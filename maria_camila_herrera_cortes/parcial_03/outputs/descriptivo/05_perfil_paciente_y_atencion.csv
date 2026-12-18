@@ -1,0 +1,28 @@
+variable,categoria,n,pct,mediana_val,media_val,iqr_val
+Sexo,Femenino,93533,53.47,583.31,1501.6,383.87
+Sexo,Masculino,81385,46.53,559.92,1457.87,370.18
+Grupo de edad,70-79 años,54147,30.96,590.42,1531.59,400.67
+Grupo de edad,60-69 años,47080,26.92,608.63,1670.05,459.36
+Grupo de edad,80+ años,43463,24.85,549.14,1207.69,290.8
+Grupo de edad,40-59 años,24279,13.88,564.63,1469.92,369.18
+Grupo de edad,< 40 años,5949,3.4,512.53,1573.83,236.71
+Raza / Color,Parda,83974,48.01,552.59,1423.88,318.27
+Raza / Color,Branca,80480,46.01,599.84,1541.68,420.2
+Raza / Color,Preta,7574,4.33,623.18,1553.34,450.18
+Raza / Color,Amarela,2587,1.48,547.27,1321.39,293.97
+Raza / Color,Indígena,303,0.17,511.19,895.04,103.62
+Carácter internación,Urgencia,166187,95.01,573.89,1468.79,368.5
+Carácter internación,Electivo,8731,4.99,626.37,1718.5,629.72
+Especialidad de la cama,Clínica,169261,96.77,575.19,1460.84,366.04
+Especialidad de la cama,Pediátrica,2823,1.61,503.19,1713.2,176.8
+Especialidad de la cama,Crónicos,2117,1.21,1088,1361.22,1507.61
+Especialidad de la cama,Quirúrgica,696,0.4,1940.97,5904.1,5320.82
+Especialidad de la cama,Otras especialidades,14,0.01,32.97,58.08,39.63
+Especialidad de la cama,Hospital Día / Quirúrgico,3,0,755.18,749.71,8.21
+Especialidad de la cama,Neumología sanitaria (Tisiología),2,0,1412.25,1412.25,736.62
+Especialidad de la cama,Obstétrica,2,0,525.74,525.74,222.3
+Subtipo CIE-10 (J44),J44.9 (No especificada),82924,47.41,535.19,1350.46,292.07
+Subtipo CIE-10 (J44),J44.1 (Con exacerbación aguda),51971,29.71,620.66,1682.28,510.44
+Subtipo CIE-10 (J44),J44.0 (Con infección resp. aguda),22670,12.96,623.11,1591.64,454.04
+Subtipo CIE-10 (J44),J44.8 (Otras especificadas),12342,7.06,675.64,1396.22,247.19
+Subtipo CIE-10 (J44),Otro J44,5011,2.86,519.19,1270.68,220.89

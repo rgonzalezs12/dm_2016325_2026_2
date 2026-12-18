@@ -1,0 +1,23 @@
+variable,valor,n,costo_total_R$,WAPE_pct
+uso_uci,0,27082,14230472.0,4.17
+uso_uci,1,2202,8132467.0,6.19
+region,Centro-Oeste,2260,1579171.0,5.54
+region,Nordeste,9773,6675337.0,3.33
+region,Norte,2376,1389580.0,3.28
+region,Sudeste,10083,8807719.0,5.73
+region,Sur,4792,3911133.0,6.06
+grupo_edad,0 a 4,9676,6778181.0,3.41
+grupo_edad,15 a 39,2877,2424175.0,7.6
+grupo_edad,40 a 59,2341,2243413.0,8.0
+grupo_edad,5 a 14,11979,8663133.0,3.59
+grupo_edad,60 o más,2411,2254038.0,8.47
+diag_subcodigo,J45 Asma (sin subcódigo),1320,975178.0,5.63
+diag_subcodigo,J45.0 Asma predominantemente alérgica,1363,1075876.0,7.62
+diag_subcodigo,J45.1 Asma no alérgica,368,305145.0,6.48
+diag_subcodigo,J45.8 Asma mixta,797,644142.0,5.11
+diag_subcodigo,J45.9 Asma no especificada,23898,18223536.0,4.73
+diag_subcodigo,J46 Estado asmático,1538,1139062.0,4.05
+anio_cmpt,2024,14107,10447614.0,4.77
+anio_cmpt,2025,15177,11915326.0,5.02
+costo,1 % más caro,293,3072903.0,10.05
+costo,resto (99 %),28991,19290037.0,4.08

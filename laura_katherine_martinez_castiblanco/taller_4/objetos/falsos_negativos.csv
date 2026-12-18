@@ -1,0 +1,37 @@
+"nombre_a","nombre_b","marca","variante","unidades","contenido","marca_a","marca_b","var_a","var_b","cont_a","cont_b"
+"Bebida energizante MONSTER zero ultra (473 ml)","BEBIDA ENERGIZANTE MONSTER ULTRA *473 ML.",FALSE,TRUE,FALSE,FALSE,"monster","monster","SIN_AZUCAR","BASE",473,473
+"Bebida energizante MONSTER zero ultra (473 ml)","BEBIDA ENERGIZANTE MONSTER ULTRA *473 ML.",FALSE,TRUE,FALSE,FALSE,"monster","monster","SIN_AZUCAR","BASE",473,473
+"Bebida energizante MONSTER zero ultra violet (473 ml)","BEBIDA ENERGIZANTE MONSTER VIOL. *473 ML.",FALSE,TRUE,FALSE,FALSE,"monster","monster","SIN_AZUCAR","BASE",473,473
+"Bebida energizante MONSTER zero ultra violet (473 ml)","BEBIDA ENERGIZANTE MONSTER VIOL. *473 ML.",FALSE,TRUE,FALSE,FALSE,"monster","monster","SIN_AZUCAR","BASE",473,473
+"JUGO FRESCAMPO (1000 ml)","JUGO FRESCAMPO (1000 ml)",FALSE,FALSE,FALSE,FALSE,"jugo frescampo","jugo frescampo","BASE","BASE",1000,1000
+"JUGO FRESCAMPO (3000 ml)","JUGO FRESCAMPO (3000 ml)",FALSE,FALSE,FALSE,FALSE,"jugo frescampo","jugo frescampo","BASE","BASE",3000,3000
+"Jugo TAEQ (400 ml)","Jugo TAEQ (400 ml)",FALSE,FALSE,FALSE,FALSE,"taeq","taeq","BASE","BASE",400,400
+"Jugo TAEQ (1000 ml)","Jugo TAEQ (1000 ml)",FALSE,FALSE,FALSE,FALSE,"taeq","taeq","BASE","BASE",1000,1000
+"Jugo TAEQ (400 ml)","Jugo TAEQ (400 ml)",FALSE,FALSE,FALSE,FALSE,"taeq","taeq","BASE","BASE",400,400
+"Soda HATSU uva blanca y romero (300 ml)","TE HATSU SODA UVA *300 ML.",FALSE,FALSE,FALSE,FALSE,"hatsu","hatsu","SODA+UVA","SODA+UVA",300,300
+"Soda HATSU uva blanca y romero (300 ml)","TE HATSU SODA UVA *300 ML.",FALSE,FALSE,FALSE,FALSE,"hatsu","hatsu","SODA+UVA","SODA+UVA",300,300
+"Agua CRISTAL aloe coco (330 ml)","AGUA CRISTAL ALOE*330 ML .",FALSE,TRUE,FALSE,FALSE,"cristal","cristal","COCO","BASE",330,330
+"Agua CRISTAL aloe coco (330 ml)","AGUA CRISTAL ALOE*330 ML .",FALSE,TRUE,FALSE,FALSE,"cristal","cristal","COCO","BASE",330,330
+"Agua CRISTAL aloe coco (330 ml)","Agua CRISTAL aloe coco (330 ml)",FALSE,FALSE,FALSE,FALSE,"cristal","cristal","COCO","COCO",330,330
+"Bebida SAVILOE QUALA con cristales de sábila (320 ml)","AGUA ALOE SAVILOE*320 ML.",TRUE,FALSE,FALSE,FALSE,"saviloe quala","aloe","BASE","BASE",320,320
+"Agua BRISA sin gas botellón (6000 ml)","AGUA BRISA BIDON*6 LT.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",6000,6000
+"Agua BRISA sin gas botellón (6000 ml)","AGUA BRISA BIDON*6 LT.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",6000,6000
+"Gaseosa QUATRO toronja original (1500 ml)","GASEOSA QUATRO *1.5 LTS.",FALSE,TRUE,FALSE,FALSE,"quatro","quatro","TORONJA","BASE",1500,1500
+"Gaseosa QUATRO toronja original (1500 ml)","GASEOSA QUATRO *1.5 LTS.",FALSE,TRUE,FALSE,FALSE,"quatro","quatro","TORONJA","BASE",1500,1500
+"Agua BRISA sin gas x6und (3000 ml)","AGUA BRISA*600 ML*6 UND.",FALSE,TRUE,FALSE,TRUE,"brisa","brisa","SIN_GAS","BASE",3000,3600
+"Agua BRISA sin gas x6und (3000 ml)","AGUA BRISA*600 ML*6 UND.",FALSE,TRUE,FALSE,TRUE,"brisa","brisa","SIN_GAS","BASE",3000,3600
+"Gaseosa QUATRO toronja original (400 ml)","GASEOSA QUATRO *400 ML.",FALSE,TRUE,FALSE,FALSE,"quatro","quatro","TORONJA","BASE",400,400
+"Gaseosa QUATRO toronja original (400 ml)","GASEOSA QUATRO *400 ML.",FALSE,TRUE,FALSE,FALSE,"quatro","quatro","TORONJA","BASE",400,400
+"Agua BRISA sin gas (1000 ml)","AGUA BRISA ECO FLEX*1000 ML.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",1000,1000
+"Agua BRISA sin gas (1000 ml)","AGUA BRISA ECO FLEX*1000 ML.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",1000,1000
+"Agua BRISA sin gas botella x6und (6000 ml)","AGUA BRISA ECO FLEX*1000 ML*6 UND.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",6000,6000
+"Agua BRISA sin gas botella x6und (6000 ml)","AGUA BRISA ECO FLEX*1000 ML*6 UND.",FALSE,TRUE,FALSE,FALSE,"brisa","brisa","SIN_GAS","BASE",6000,6000
+"Té negro FUZE durazno (1200 ml)","TE FUZETEA DURAZNO *1200 ML .",FALSE,TRUE,FALSE,FALSE,"fuze","fuze","DURAZNO+NEGRO","DURAZNO",1200,1200
+"Té negro FUZE durazno (1200 ml)","TE FUZETEA DURAZNO *1200 ML .",FALSE,TRUE,FALSE,FALSE,"fuze","fuze","DURAZNO+NEGRO","DURAZNO",1200,1200
+"Gaseosa Coca Cola ZERO x2und 1.5lt (3000 ml)","GASEOSA COCA COLA SIN AZU *1.5 LT *2 UND.",FALSE,FALSE,FALSE,FALSE,"coca cola","coca cola","SIN_AZUCAR","SIN_AZUCAR",3000,3000
+"Gaseosa Coca Cola ZERO x2und 1.5lt (3000 ml)","GASEOSA COCA COLA SIN AZU *1.5 LT *2 UND.",FALSE,FALSE,FALSE,FALSE,"coca cola","coca cola","SIN_AZUCAR","SIN_AZUCAR",3000,3000
+"Bebida DEL VALLE surtido x 6und (1128 ml)","JUGO DEL VALLE FRESH *188 ML *6 UND.",FALSE,TRUE,FALSE,FALSE,"del valle","del valle","SURTIDO","BASE",1128,1128
+"Refresco DEL VALLE surtido x6und (940 ml)","JUGO DEL VALLE FRESH FRUTAL*188ML*6UND.",FALSE,TRUE,FALSE,TRUE,"del valle","del valle","SURTIDO","BASE",940,1128
+"Refresco DEL VALLE surtido x6und (940 ml)","JUGO DEL VALLE FRESH FRUTAL*188ML*6UND.",FALSE,TRUE,FALSE,TRUE,"del valle","del valle","SURTIDO","BASE",940,1128
+"Té HATSU rosa botella vidrio (400 ml)","TE HATSU LILA *400 ML.",FALSE,FALSE,FALSE,FALSE,"hatsu","hatsu","BASE","BASE",400,400
+"Té HATSU rosa botella vidrio (400 ml)","TE HATSU LILA *400 ML.",FALSE,FALSE,FALSE,FALSE,"hatsu","hatsu","BASE","BASE",400,400

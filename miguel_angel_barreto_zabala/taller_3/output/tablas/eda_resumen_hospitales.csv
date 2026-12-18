@@ -1,0 +1,8 @@
+indicador,valor
+Total hospitales CNES con casos D25,2314
+Hospitales con >= 30 internaciones,1313
+Mediana de costo por hospital - P10 (R$),907.93
+Mediana de costo por hospital - P50 (R$),1103.64
+Mediana de costo por hospital - P90 (R$),2439.97
+Media de costo por hospital - P10 (R$),900
+Media de costo por hospital - P90 (R$),2601.53

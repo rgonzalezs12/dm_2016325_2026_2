@@ -1,0 +1,8 @@
+indicador,valor
+Hospitales distintos,4257.0
+Hospitales con >= 100 internaciones,2930.0
+% de internaciones en el 10 % de hospitales con más casos,38.74
+Costo medio por hospital: P10,577.63
+Costo medio por hospital: mediana,623.53
+Costo medio por hospital: P90,2501.4
+Correlación (Spearman) costo medio vs. % de casos con UCI,0.798

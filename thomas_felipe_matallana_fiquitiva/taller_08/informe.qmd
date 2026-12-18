@@ -1,0 +1,80 @@
+---
+title: "Clase 8: faltantes, imputación y fuga de información"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+library(dplyr)
+library(ggplot2)
+source("generar_datos.R", encoding="UTF-8")
+```
+
+## Diagnóstico observable
+
+```{r}
+diagnostico <- datos |> mutate(falta_ingreso=is.na(ingreso), mayor42=edad>42) |>
+  group_by(ciudad, mayor42) |> summarise(n=n(), tasa=mean(falta_ingreso), .groups="drop")
+knitr::kable(diagnostico)
+summary(glm(is.na(ingreso) ~ ciudad * I(edad>42), data=datos, family=binomial()))
+```
+
+La ausencia de ingreso se asocia con variables observadas, especialmente la combinación Cali y edad mayor de 42. Es evidencia contra MCAR y compatible con MAR; los datos observados por sí solos no prueban MAR ni permiten descartar MNAR.
+
+```{r}
+# Se reconstruye la verdad SOLO para evaluar la simulación, nunca para imputar.
+set.seed(2024); n <- 400
+ciudad_real <- sample(c("Bogotá","Medellín","Cali","Barranquilla"), n, TRUE, c(.35,.25,.25,.15))
+edad_real <- pmax(18,round(rnorm(n,38,12)))
+ingreso_real <- rnorm(n,2.5e6+4e4*edad_real,6e5)
+stopifnot(identical(datos$ciudad,ciudad_real), identical(datos$edad,edad_real))
+faltan <- is.na(datos$ingreso)
+global <- rep(mean(datos$ingreso,na.rm=TRUE),n)
+ajuste <- lm(ingreso ~ ciudad + edad, data=datos)
+condicional <- predict(ajuste, newdata=datos)
+subgrupo <- faltan & datos$ciudad=="Cali" & datos$edad>42
+evaluar <- function(pred) c(sesgo=mean(pred[subgrupo]-ingreso_real[subgrupo]),
+  MAE=mean(abs(pred[subgrupo]-ingreso_real[subgrupo])))
+knitr::kable(rbind(global=evaluar(global), condicional=evaluar(condicional)))
+```
+
+La media condicional usa una regresión del ingreso observado sobre ciudad y edad; evita celdas vacías por edades exactas. La comparación anterior cuantifica el sesgo en los ingresos ocultos de Cali mayor de 42. Para gasto MNAR, imputar bajo MAR no identifica la distribución faltante: se necesita información externa y análisis de sensibilidad, por ejemplo desplazar imputaciones en distintos escenarios y reportar cómo cambian las conclusiones. No existe una corrección universal identificable con los datos disponibles.
+
+## Pipeline corregido
+
+```{r}
+library(recipes)
+set.seed(7)
+# Partición estratificada sin depender del metapaquete tidymodels.
+ids <- unlist(lapply(split(seq_len(nrow(datos)), datos$compra),
+  function(i) sample(i, floor(.8*length(i)))))
+train <- datos[ids,]; test <- datos[-ids,]
+receta <- recipe(compra ~ ., data=train) |>
+  step_impute_mode(all_nominal_predictors()) |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_dummy(all_nominal_predictors()) |>
+  prep(training=train)
+train_proc <- bake(receta,new_data=NULL)
+test_proc <- bake(receta,new_data=test)
+stopifnot(!anyNA(train_proc), !anyNA(test_proc))
+extendida <- recipe(compra ~ ., data=train) |>
+  step_indicate_na(ingreso) |>
+  step_impute_mode(all_nominal_predictors()) |>
+  step_impute_bag(ingreso, impute_with=imp_vars(ciudad,edad)) |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_dummy(all_nominal_predictors()) |>
+  prep(training=train)
+stopifnot(!anyNA(bake(extendida,new_data=test)))
+```
+
+Los errores originales eran aprender con entrenamiento y prueba unidos y crear dummies antes de imputar los factores. Primero se captura la ausencia original; luego se resuelven categorías faltantes y se imputa ingreso con predictores observados; después se completan otros numéricos y se codifican categorías. Todos los parámetros se aprenden solo en entrenamiento; compra no se usa para imputar predictores.
+
+## Crédito: estrategia defendible
+
+La asociación de la ausencia con estrato e incumplimiento contradice MCAR. Es compatible con MAR condicional a variables observadas, pero un ingreso no observado que afecta su propia declaración produciría MNAR. Una mediana global borra diferencias y puede cambiar aprobaciones desigualmente entre estratos, aun con AUC parecida.
+
+1. Partir entrenamiento/validación antes de transformar; conservar indicador de ausencia y auditar tasas de aprobación y error por estrato y disponibilidad del ingreso.
+2. Aprender imputaciones condicionales solo en entrenamiento y comparar escenarios MNAR plausibles, sin eliminar el 22% de solicitudes.
+3. Evaluar calibración, falsos rechazos y estabilidad de decisiones por subgrupo; documentar límites y solicitar verificación adicional para casos sensibles.

@@ -1,0 +1,24 @@
+"medida","valor"
+"n",527628
+"Media",2401.09
+"Mediana",840.97
+"Desviación estándar",4390.95
+"Coef. de variación (%)",182.87
+"Rango intercuartílico",1397.98
+"Mínimo",15
+"Máximo",167924.52
+"Asimetría",4.75
+"Curtosis (exceso)",40.65
+"Percentil 1",44.22
+"Percentil 5",339.48
+"Percentil 25",560.65
+"Percentil 50",840.97
+"Percentil 75",1958.63
+"Percentil 95",10675.65
+"Percentil 99",22160.15
+"Percentil 99.9",38734.18
+"Límite de extremos (Q3 + 3·RIC)",6152.57
+"Internaciones sobre el límite",51423
+"% del gasto en el 1 % más caro",12.27
+"% del gasto en el 10 % más caro",54.34
+"Gasto total (R$ millones)",1266.88

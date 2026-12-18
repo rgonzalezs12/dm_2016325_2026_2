@@ -1,0 +1,717 @@
+---
+title: "Taller 3 — ¿Cuánto cuesta una internación por colelitiasis en el SUS?"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "David Esteban Márquez Bayona"
+date: "2026-12-04"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    embed-resources: true
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(dplyr)
+library(knitr)
+
+# El documento lee las salidas que generan los scripts 01 a 07 (ver README.md).
+res  <- "resultados"
+desc <- file.path(res, "descriptivo")
+leer <- function(...) read.csv(file.path(...), check.names = FALSE)
+fmt  <- function(x, d = 0) format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d)
+# En las tablas Markdown, "$" activa fórmulas: se escapa en los títulos (kable ya maneja "|")
+tabla <- function(x, ...) {
+  escapar <- function(n) {
+    ch <- strsplit(n, "")[[1]]
+    paste(ifelse(ch == "$", "\\$", ch), collapse = "")
+  }
+  names(x) <- vapply(names(x), escapar, character(1), USE.NAMES = FALSE)
+  kable(x, format.args = list(big.mark = ".", decimal.mark = ","), ...)
+}
+
+# Resultados de los modelos (05_modelos.R), para citarlos en el texto
+comp <- leer(res, "modelos_comparacion.csv")
+w    <- function(patron) comp$WAPE_test[grepl(patron, comp$modelo)][1]
+w_ref <- w("^0\\."); w_arbol <- w("^1\\."); w_lm <- w("^2\\."); w_rf <- w("^3\\.")
+w_lgb <- w("^4\\."); w_xgb <- w("^5\\."); w_xgb_fin <- w("^5b")
+validos <- comp[!grepl("proxy", comp$modelo), ]
+mejor   <- validos$modelo[which.min(validos$WAPE_test)]
+p1 <- function(x) fmt(x, 1)
+perd <- leer(res, "proxies_perdida.csv")   # elección de la pérdida (04_proxies.R)
+
+# Random Forest como modelo final (05b_modelos.R y 06b_shap.R)
+diag_rf  <- leer(res, "rf_vs_xgb_diagnostico.csv")
+d_rf     <- diag_rf[grepl("Random", diag_rf$modelo), ]
+d_xgb    <- diag_rf[grepl("XGBoost", diag_rf$modelo), ]
+boot     <- leer(res, "bootstrap_wape.csv")
+dif_boot <- boot[grepl("Diferencia", boot$medida), ]
+sub_rf   <- leer(res, "wape_subgrupos_rf.csv")
+sub_xgb  <- leer(res, "wape_subgrupos.csv")
+wt_rf    <- leer(res, "wape_temporal_rf.csv")$WAPE
+wt_xgb   <- leer(res, "wape_temporal.csv")$WAPE
+shap_res <- leer(res, "shap_rf_resumen.csv")
+imp_rf   <- leer(res, "shap_rf_importancia.csv")
+imp_xgb  <- leer(res, "shap_importancia.csv")
+casos_rf <- leer(res, "shap_rf_casos.csv")
+
+# Integración con el IBGE (03b_ibge.R y 05c_ibge.R)
+ibge_cob   <- leer(desc, "ibge_cobertura.csv")
+ibge_cor   <- leer(desc, "ibge_correlaciones.csv")
+ibge_sens  <- leer(res, "ibge_sensibilidad.csv")
+w_ibge_sin <- ibge_sens$WAPE[1]
+w_ibge_con <- ibge_sens$WAPE[2]
+ibge_dif   <- ibge_sens[3, ]
+w_ibge_per <- ibge_sens$WAPE[4]
+```
+
+# Resumen
+
+Se construyó, a partir de los microdatos del SIH-RD/DATASUS, la base de **todas las internaciones pagadas por el SUS en Brasil con diagnóstico principal de colelitiasis (CIE-10 K80)** con competencia entre enero de 2024 y diciembre de 2025: **622.220 internaciones** en los 27 estados, que costaron **R$ 944,7 millones**. Tras eliminar las variables que contienen o reconstruyen el costo, se compararon seis modelos y el mejor, un **Random Forest cuantílico**, predice el valor de cada internación con un **WAPE de `r p1(w_rf)` %** en un conjunto de prueba no usado para entrenar (intervalo bootstrap del 95 %: `r p1(boot$ic_inf[1])`–`r p1(boot$ic_sup[1])` %), frente al `r p1(w_xgb)` % de XGBoost y al `r p1(w_ref)` % de una referencia ingenua. El costo lo explican sobre todo **el hospital donde se atiende el paciente, el tipo de cama y procedimiento, la UCI y los días de estancia, y el momento del año**, este último por los ciclos de los programas federales de pago de cirugías electivas. La principal limitación es temporal: entrenado con datos hasta junio de 2025, el modelo pierde precisión en el segundo semestre (WAPE `r p1(wt_rf)` %) porque cambian las reglas de pago.
+
+# Definición del problema
+
+## Pregunta
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por colelitiasis en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+La variable objetivo es `VAL_TOT`, el valor total en reales que el SUS pagó por la internación.
+
+## Enfermedad seleccionada y códigos CIE-10
+
+La **colelitiasis** (cálculos en la vesícula o en las vías biliares) corresponde a la categoría **K80** del capítulo XI de la CIE-10, *Enfermedades del aparato digestivo*, bloque K80–K87 *Trastornos de la vesícula biliar, de las vías biliares y del páncreas*. Se incluyen todas sus subcategorías:
+
+| Código | Descripción (CIE-10, OMS) |
+|---|---|
+| K80.0 | Cálculo de la vesícula biliar con colecistitis aguda |
+| K80.1 | Cálculo de la vesícula biliar con otra colecistitis |
+| K80.2 | Cálculo de la vesícula biliar sin colecistitis |
+| K80.3 | Cálculo de conducto biliar con colangitis |
+| K80.4 | Cálculo de conducto biliar con colecistitis |
+| K80.5 | Cálculo de conducto biliar sin colangitis ni colecistitis |
+| K80.8 | Otras colelitiasis |
+
+El grupo no se solapa con categorías vecinas que podrían escoger otros compañeros (K81 colecistitis sin cálculo, K82–K83 otras enfermedades de vesícula y vías biliares, K85 pancreatitis aguda). Se eligió porque su tratamiento está muy estandarizado (colecistectomía abierta o por videolaparoscopia) y porque es una de las cirugías más frecuentes del SUS, lo que garantiza mucho más que las 10.000 internaciones exigidas.
+
+# Datos
+
+## Descarga (`01_descarga.R`)
+
+Se descargaron con `microdatasus::fetch_datasus()` los archivos **SIH-RD** de los **27 estados** para los **24 meses de competencia** de 2024 y 2025 (648 archivos). Como los datos completos no caben cómodamente en memoria, la descarga se hace **estado por estado**: cada archivo se filtra de inmediato a `DIAG_PRINC` que empieza por `K80` y solo esa parte se guarda en formato **Parquet** (`data/k80_XX.parquet`). Así nunca hay más de un estado en memoria, un fallo en un estado no obliga a repetir los demás y los códigos conservan sus ceros a la izquierda. Los datos no se suben al repositorio.
+
+```{r}
+#| eval: false
+#| code-summary: "Fragmento de 01_descarga.R"
+raw <- fetch_datasus(year_start = 2024, month_start = 1,
+                     year_end = 2025, month_end = 12,
+                     uf = uf, information_system = "SIH-RD",
+                     stop_on_error = FALSE, track_source = TRUE, timeout = 600)
+k80 <- raw[substr(raw$DIAG_PRINC, 1, 3) == "K80", ]
+arrow::write_parquet(k80, sprintf("data/k80_%s.parquet", uf))
+```
+
+**Cobertura verificada:** 622.221 registros, los 27 estados presentes (desde 1.111 internaciones en Roraima hasta 126.065 en São Paulo) y los 24 meses de competencia completos, con entre 22.690 y 28.840 internaciones al mes.
+
+**Periodo.** Los archivos se publican por **mes de competencia** (`ANO_CMPT`, `MES_CMPT`), es decir, el mes en que se procesó la AIH, no el mes en que ocurrió la internación. Por eso 12.402 internaciones (2,0 %) empezaron en 2023 y se procesaron en 2024. Se conservan: la población de estudio se define como las AIH pagadas en 2024–2025, que es como el SUS presupuesta.
+
+# Calidad de datos y limpieza (`02_limpieza.R`)
+
+| Problema | Hallazgo | Decisión |
+|---|---|---|
+| Codificación de texto | Los campos libres (`AUD_JUST`, `SIS_JUST`) venían en latin1 y rompían las funciones de texto | Recodificar a UTF-8 |
+| Columnas vacías | 4: `NUM_PROC`, `CPF_AUT`, `GESTOR_DT`, `INFEHOSP` | Eliminar |
+| Columnas constantes | 31, casi todas marcadas como descontinuadas en el diccionario (`UTI_MES_IN/AN/AL`, `VAL_SADT`, `VAL_RN`, `VAL_ORTP`, etc.) e `IDENT` (todas las AIH son tipo 1, principal) | Eliminar |
+| Identificadores y campos administrativos | `N_AIH`, `SEQUENCIA`, `REMESSA`, `CEP`, `NASC`, `CGC_HOSP`, `CNPJ_MANT`, `GESTOR_CPF`, `UF_ZI`, `GESTOR_COD`, `GESTOR_TP`, `FONTE_ORC` (solo desde mar-2025), textos de justificación | Eliminar del modelo (`N_AIH` se conserva solo como identificador de fila) |
+| Campos de planificación familiar y gestación | Diligenciados en menos del 0,03 % (`NUM_FILHOS`, `INSTRU`, `CONTRACEP1/2`, `CID_NOTIF`, `INSC_PN`, `IND_VDRL`); `GESTRISCO` relleno por defecto con un valor distinto de cero | Eliminar: no aplican a K80 |
+| Registros repetidos | 0 `N_AIH` repetidos; no hay AIH de continuación ni de larga permanencia | No requiere tratamiento |
+| Fechas | `DIAS_PERM = DT_SAIDA − DT_INTER` en el 100 % de los registros; ninguna salida anterior a la internación | Coherentes |
+| Edad | Se convirtió a años con `COD_IDADE` (2 días, 3 meses, 4 años, 5 = 100 + `IDADE`). La edad coincide al 100 % con la calculada desde `NASC`, así que los errores están en la fecha de nacimiento: 116 registros con `NASC = DT_INTER` (0 días, casi siempre con colecistectomía) o con 110 años o más | Marcar como faltante, imputar con la mediana (48 años) y crear el indicador `edad_imputada` |
+| Costo nulo | 1 registro con `VAL_TOT = 0` | Eliminar (una AIH pagada no vale cero) |
+| Costos extremos | Máximo R$ 61.056; los más caros son estancias largas en UCI (p. ej. 79 días, 77 en UCI). Los más baratos (< R$ 52) son atenciones de urgencia sin cirugía (subgrupo SIGTAP 0301060) | Conservar: son costos reales y el WAPE da más peso a los casos caros |
+
+La base limpia queda con **622.220 internaciones y 65 columnas**.
+
+## Valores faltantes
+
+```{r}
+#| label: tbl-faltantes
+#| tbl-cap: "Variables con valores faltantes o rellenos con ceros (base limpia)"
+leer(desc, "faltantes.csv") |>
+  filter(pct_na_vacio + pct_solo_ceros > 0) |>
+  rename(Variable = variable, `% NA o vacío` = pct_na_vacio, `% solo ceros` = pct_solo_ceros) |>
+  tabla()
+```
+
+![](resultados/descriptivo/faltantes.png){width=75%}
+
+Hay que distinguir dos casos. Varias columnas aparecen "vacías" porque el campo no aplica, no porque falte el dato: los diagnósticos secundarios (`DIAGSEC1` vacío en el 90,3 %), `MARCA_UTI` en cero en el 97,7 % (no usaron UCI), `MORTE` en cero en el 99,5 % (no murieron), `ETNIA` solo se llena para pacientes indígenas y `FAEC_TP` solo existe cuando el procedimiento se financia por FAEC (31,9 %). Estas ausencias se convierten en información: número de diagnósticos secundarios, uso de UCI, desenlace. En cambio, `MARCA_UCI` y `HOMONIMO` están en cero en prácticamente el 100 % y no aportan nada.
+
+# Construcción de variables (`03_variables.R`)
+
+| Grupo | Variables construidas |
+|---|---|
+| Paciente | Sexo y raza/color decodificados; edad en años y grupos de edad (<18, 18–29, 30–44, 45–59, 60–74, 75+) |
+| Lugar | UF y región del hospital (código IBGE del municipio); internación fuera del municipio de residencia (38,6 %) y fuera del estado |
+| Tiempo | Año, mes, día de la semana y fin de semana de la internación |
+| Internación | Carácter (electiva 75,5 %, urgencia 24,5 %); uso de UCI (2,3 %) y de unidad intermedia; muerte |
+| Procedimiento | Grupo SIGTAP (88 % quirúrgico, 12 % clínico); colecistectomía por video; cambio entre procedimiento solicitado y realizado |
+| Diagnóstico | Subcódigo K80; número de diagnósticos secundarios (90 % no tiene ninguno) y capítulo del primero |
+| Hospital | Volumen de internaciones por K80 del establecimiento (mediana 552) y **efecto del hospital**: media del costo del CNES calculada solo con entrenamiento, fuera de fold y suavizada (ver sección de modelamiento) |
+| Municipio (IBGE) | Población del municipio de residencia y del hospital, tamaño del municipio, PIB per cápita del municipio de residencia y si el hospital está en una capital (ver la subsección siguiente) |
+
+## Integración con el IBGE (`03b_ibge.R`)
+
+Para describir el municipio, y no solo el estado, se integraron dos tablas del IBGE descargadas del SIDRA con el paquete `sidrar`: la **población residente estimada** (tabla 6579, 2024) y el **PIB de los municipios** (tabla 5938, 2021). Con ellas se calculó el PIB per cápita (PIB / población del mismo año). Cada internación se cruzó con su **municipio de residencia** (`MUNIC_RES`) y con el **municipio del hospital** (`MUNIC_MOV`). En el SIH esos códigos tienen 6 dígitos y en el IBGE 7 (el último es un dígito verificador), así que el cruce se hizo con los 6 primeros. Se cruzó el `r p1(ibge_cob$pct_cruzado[1])` % de las residencias y el `r p1(ibge_cob$pct_cruzado[2])` % de los hospitales.
+
+```{r}
+#| label: tbl-ibge-tamano
+#| tbl-cap: "Costo y desplazamiento según el tamaño del municipio de residencia (población IBGE 2024)"
+leer(desc, "ibge_costo_tamano_res.csv") |>
+  filter(!is.na(grupo), grupo != "NA") |>
+  select(`Municipio de residencia` = grupo, Internaciones = n, `%` = pct,
+         `Costo medio (R$)` = costo_medio, `Costo mediano (R$)` = costo_mediano,
+         `% fuera del municipio` = pct_fuera_mun, `% urgencia` = pct_urgencia,
+         `% UCI` = pct_uci) |>
+  tabla()
+```
+
+```{r}
+#| label: tbl-ibge-capital
+#| tbl-cap: "Costo según si el hospital está en una capital estatal"
+leer(desc, "ibge_costo_capital.csv") |>
+  filter(!is.na(grupo), grupo != "NA") |>
+  select(Hospital = grupo, Internaciones = n, `%` = pct,
+         `Costo medio (R$)` = costo_medio, `Costo mediano (R$)` = costo_mediano,
+         `% urgencia` = pct_urgencia, `% UCI` = pct_uci) |>
+  tabla()
+```
+
+![](resultados/descriptivo/ibge_costo_tamano.png){width=85%}
+
+```{r}
+#| label: texto-ibge-desc
+#| echo: false
+#| results: asis
+fuerza <- function(r) if (abs(r) < 0.1) "prácticamente nula" else if (abs(r) < 0.3) "débil" else "moderada"
+cat(sprintf(
+  "La correlación de Spearman con el costo es %s para la población del municipio de residencia (%s), %s para la del municipio del hospital (%s) y %s para el PIB per cápita de la residencia (%s). ",
+  fuerza(ibge_cor$spearman[1]), fmt(ibge_cor$spearman[1], 3),
+  fuerza(ibge_cor$spearman[2]), fmt(ibge_cor$spearman[2], 3),
+  fuerza(ibge_cor$spearman[3]), fmt(ibge_cor$spearman[3], 3)))
+t_res <- leer(desc, "ibge_costo_tamano_res.csv")
+f_peq <- t_res$pct_fuera_mun[t_res$grupo == "< 20 mil"]
+f_gde <- t_res$pct_fuera_mun[t_res$grupo == "≥ 500 mil"]
+cat(sprintf(
+  "El tamaño del municipio se relaciona sobre todo con **dónde** se atiende el paciente: el %s %% de quienes viven en municipios de menos de 20 mil habitantes se interna fuera de su municipio, frente al %s %% de quienes viven en municipios de 500 mil o más. El costo termina dependiendo del hospital de destino, de modo que, una vez el modelo conoce el hospital, se espera que estas variables aporten poco; la sección de modelamiento lo comprueba.\n",
+  p1(f_peq), p1(f_gde)))
+```
+
+# Identificación de variables proxy (`04_proxies.R`)
+
+Antes de modelar se revisaron las variables que podrían **contener, reconstruir o expresar el costo en otra unidad**.
+
+## Evidencia 1: relaciones exactas
+
+```{r}
+#| label: tbl-relacion
+#| tbl-cap: "Porcentaje de internaciones en que la combinación es igual a VAL_TOT (diferencia < R$ 0,01)"
+leer(res, "proxies_relacion.csv") |>
+  rename(Combinación = combinacion, `% igual a VAL_TOT` = pct_igual_a_VAL_TOT) |>
+  tabla()
+```
+
+- **`VAL_SH + VAL_SP + VAL_SH_FED + VAL_SP_FED + VAL_SH_GES + VAL_SP_GES = VAL_TOT` en el 100 % de los casos.** Las seis son componentes del costo.
+- Sumar además `VAL_UTI` rompe la igualdad (97,7 %), lo que indica que la UCI ya viene incluida en `VAL_SH`: `VAL_UTI` y `VAL_UCI` son partes del costo.
+- `US_TOT` es `VAL_TOT` dividido por una tasa de cambio (razón entre 4,95 y 6,20, mediana 5,5): el mismo costo en dólares.
+- `QT_DIARIAS`, `DIAS_PERM` y `UTI_MES_TO` apenas se correlacionan con el costo (Spearman entre −0,12 y 0,20): describen la internación, no la reconstruyen.
+
+## Evidencia 2: modelo con y sin cada grupo
+
+```{r}
+#| label: tbl-proxies-modelos
+#| tbl-cap: "WAPE en prueba de un XGBoost exploratorio (150.000 internaciones, pérdida cuadrática) según las variables incluidas"
+leer(res, "proxies_modelos.csv") |>
+  rename(Escenario = escenario, `WAPE (%)` = WAPE_test) |>
+  tabla()
+```
+
+Con las variables monetarias el error es del 0,96 %: el modelo solo está sumando las partes del costo. Quitar `QT_DIARIAS` no cambia nada (16,4 % → 16,5 %), así que se excluye sin pérdida.
+
+## Evidencia 3: fuente de financiación (`FINANC`, `FAEC_TP`)
+
+En el primer modelo completo, la variable más importante según SHAP fue **`FINANC`** (tipo de financiación), seguida de **`FAEC_TP`** (subtipo FAEC). Desde 2023, el **Programa Nacional de Reducción de Filas de Cirugías Electivas** (Portaria GM/MS nº 90/2023, prorrogado y luego integrado al programa *Mais Acesso a Especialistas*) paga las cirugías electivas por FAEC con un **complemento federal**, y la colecistectomía es de los procedimientos con más ejecución del programa. Es decir, `FINANC` y `FAEC_TP` indican **si la internación recibe ese complemento**, que es una de las piezas de `VAL_TOT` (`VAL_SH_FED`, `VAL_SP_FED`).
+
+```{r}
+#| label: tbl-financ
+#| tbl-cap: "Efecto de agregar FINANC y FAEC_TP al modelo final"
+leer(res, "modelos_comparacion.csv") |>
+  filter(grepl("^5", modelo)) |>
+  rename(Modelo = modelo, `WAPE (%)` = WAPE_test) |>
+  tabla()
+```
+
+Con ellas el error cae de `r p1(w_xgb)` % a `r p1(w_xgb_fin)` %. Como no describen al paciente ni la atención sino la regla con la que se paga, y su aporte equivale a casi la mitad del error, **se tratan como proxy y se excluyen del modelo final**.
+
+## Decisión
+
+| Variable | Decisión | Motivo |
+|---|---|---|
+| `VAL_SH`, `VAL_SP`, `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES` | Eliminar | Suman exactamente `VAL_TOT` |
+| `VAL_UTI`, `VAL_UCI` | Eliminar | Parte del valor hospitalario |
+| `US_TOT` | Eliminar | `VAL_TOT` en dólares |
+| `FINANC`, `FAEC_TP` | Eliminar | Indican el complemento federal que forma parte del pago |
+| `QT_DIARIAS`, `DIAR_ACOM` | Eliminar | Unidad de pago; no aportan al modelo |
+| `PROC_REA` | **Conservar** | Es la decisión clínica (qué se le hizo al paciente). Aporta poco por sí sola (16,4 % → 17,6 % al quitarla) |
+| `DIAS_PERM`, `UTI_MES_TO`, `uso_uci` | **Conservar** | Describen la evolución clínica, no el dinero; su efecto se interpreta con SHAP |
+
+# Análisis descriptivo (`07_descriptivo.R`)
+
+## Volumen
+
+```{r}
+#| label: tbl-region
+#| tbl-cap: "Internaciones y costo por región del hospital"
+leer(desc, "n_costo_por_region.csv") |>
+  transmute(Región = region, Internaciones = n, `%` = pct,
+            `Media (R$)` = round(media), `Mediana (R$)` = round(mediana),
+            `P90 (R$)` = round(p90), `Costo total (R$ millones)` = round(costo_total / 1e6, 1)) |>
+  tabla()
+```
+
+::: {layout-ncol=2}
+![](resultados/descriptivo/n_por_mes.png)
+
+![](resultados/descriptivo/n_por_uf.png)
+:::
+
+Según el año de internación hay 311.249 internaciones en 2024, 298.569 en 2025 y 12.402 iniciadas en 2023. El Sudeste concentra el 38,8 % y São Paulo, por sí solo, el 20 %.
+
+## Distribución del costo
+
+```{r}
+#| label: tbl-dist
+#| tbl-cap: "Estadísticas de VAL_TOT (R$)"
+d <- leer(desc, "distribucion_val_tot.csv")
+tibble(Estadístico = c("Internaciones", "Media", "Mediana", "Desviación estándar",
+                       "Coeficiente de variación", "Mínimo", "Percentil 25", "Percentil 75",
+                       "Percentil 99", "Máximo", "Asimetría", "Curtosis",
+                       "% atípicos (Tukey)", "Costo total (R$ millones)"),
+       Valor = c(d$n, d$media, d$mediana, d$desv_est, d$cv, d$min, d$p25, d$p75,
+                 d$p99, d$max, d$asimetria, d$curtosis, d$pct_atipicos_tukey,
+                 d$costo_total / 1e6)) |>
+  mutate(Valor = fmt(Valor, 2)) |>
+  tabla()
+```
+
+::: {layout-ncol=2}
+![](resultados/descriptivo/hist_val_tot_p99.png)
+
+![](resultados/descriptivo/hist_val_tot_log.png)
+:::
+
+El costo es muy asimétrico (asimetría 5,8, curtosis 114): la media (R$ 1.518) supera a la mediana (R$ 1.074) y el 6,5 % de los casos son atípicos según Tukey. La distribución no es continua sino **multimodal**: hay un pico alrededor de R$ 300 (manejo clínico), uno muy marcado cerca de R$ 1.000 (valor de tabla de la colecistectomía) y otros cerca de R$ 2.000, 3.000, 4.000 y 5.000. Ese patrón en "escalones" es coherente con un valor base de tabla al que se suman complementos federales o estatales según el programa y el gestor.
+
+## Perfil de los pacientes
+
+```{r}
+#| label: tbl-perfil
+#| tbl-cap: "Internaciones y costo por características del paciente y de la internación"
+perf <- function(archivo, var, nombre)
+  leer(desc, archivo) |>
+    transmute(Variable = nombre, Categoría = .data[[var]], Internaciones = n, `%` = pct,
+              `Media (R$)` = round(media), `Mediana (R$)` = round(mediana))
+bind_rows(perf("perfil_sexo.csv", "sexo", "Sexo"),
+          perf("perfil_grupo_edad.csv", "grupo_edad", "Edad"),
+          perf("perfil_raza_color.csv", "raza_color", "Raza/color"),
+          perf("perfil_caracter.csv", "caracter", "Carácter"),
+          perf("perfil_especialidad.csv", "especialidad", "Especialidad de la cama")) |>
+  tabla()
+```
+
+![](resultados/descriptivo/edad_sexo.png){width=75%}
+
+El 77,7 % son mujeres, lo que corresponde a la epidemiología conocida de los cálculos biliares, y la edad mediana es 48 años. El 56,9 % son pardos y el 36,7 % blancos. El costo apenas cambia por sexo o raza y sube poco con la edad (mediana de R$ 1.049 en menores de 18 a R$ 1.090 en mayores de 75). **Las electivas cuestan más que las urgencias** (media de R$ 1.645 frente a R$ 1.128), al contrario de lo que se esperaría clínicamente: las electivas son colecistectomías que reciben el complemento del programa de cirugías electivas, mientras que muchas urgencias son atenciones sin cirugía. La cama quirúrgica (86 %) tiene una mediana de R$ 1.090; la clínica, de R$ 334.
+
+## Costo según UCI, estancia, desenlace, procedimiento, estado y hospital
+
+```{r}
+#| label: tbl-costo
+#| tbl-cap: "Costo según factores de la internación"
+grp <- function(archivo, var, nombre)
+  leer(desc, archivo) |>
+    transmute(Factor = nombre, Categoría = as.character(.data[[var]]), Internaciones = n, `%` = pct,
+              `Media (R$)` = round(media), `Mediana (R$)` = round(mediana), `P90 (R$)` = round(p90))
+bind_rows(grp("costo_uci.csv", "uci", "UCI"),
+          grp("costo_estancia.csv", "estancia", "Días de estancia"),
+          grp("costo_desenlace.csv", "desenlace", "Desenlace")) |>
+  tabla()
+```
+
+```{r}
+#| label: tbl-proc
+#| tbl-cap: "Costo según tipo de procedimiento (grupo SIGTAP 03 = clínico, 04 = quirúrgico)"
+leer(desc, "costo_procedimiento.csv") |>
+  transmute(`Grupo SIGTAP` = proc_grupo, `Por video` = proc_video, Internaciones = n, `%` = pct,
+            `Media (R$)` = round(media), `Mediana (R$)` = round(mediana)) |>
+  tabla()
+```
+
+::: {layout-ncol=2}
+![](resultados/descriptivo/costo_estancia_uci.png)
+
+![](resultados/descriptivo/costo_desenlace.png)
+:::
+
+- **UCI:** solo el 2,3 % la usa, pero su costo medio (R$ 4.088) casi triplica el de las demás (R$ 1.459).
+- **Estancia:** el 78 % sale en uno a tres días. El costo cambia poco hasta los 7 días y sube con fuerza desde los 15 (media de R$ 2.780).
+- **Desenlace:** el 0,46 % muere; esas internaciones cuestan en promedio R$ 3.975.
+- **Procedimiento:** la mitad son colecistectomías por video y el 38 % otras cirugías (sobre todo colecistectomía abierta), con medianas parecidas (R$ 1.090 y R$ 1.154); el 12 % clínico cuesta mucho menos (mediana R$ 329).
+
+::: {layout-ncol=2}
+![](resultados/descriptivo/costo_por_uf.png)
+
+![](resultados/descriptivo/costo_hospitales.png)
+:::
+
+Entre los hospitales con al menos 30 internaciones, el costo medio va de R$ 91 a R$ 4.557 (mediana R$ 1.221). **Ese es el mayor foco de variación**: el mismo diagnóstico cuesta muy distinto según dónde se atienda, por el tipo de procedimiento que hace cada hospital y por los complementos que paga su gestor.
+
+## El costo en el tiempo
+
+![](resultados/descriptivo/costo_por_mes.png){width=80%}
+
+El costo medio de las **urgencias** es estable (≈ R$ 1.100). El de las **electivas** no: sube durante 2024 hasta unos R$ 1.900 en agosto, cae a R$ 1.350 en enero de 2025, se recupera lentamente y **salta de nuevo en septiembre de 2025** hasta unos R$ 1.850. Estos escalones coinciden, muy probablemente, con los ciclos de financiación de las cirugías electivas y anticipan la principal limitación del modelo. La caída de las urgencias en diciembre de 2025 probablemente refleja que las internaciones largas de fin de año aún no se habían procesado en el periodo de competencia.
+
+# Modelamiento predictivo (`05_modelos.R`)
+
+## Diseño
+
+- **Partición:** 80 % entrenamiento (497.333) y 20 % prueba (124.887), aleatoria. La prueba no se usa en ningún paso del entrenamiento.
+- **Categorías raras:** las categorías con menos de 30 casos en entrenamiento se agrupan en `OTRO`.
+- **Efecto del hospital:** cada CNES se codifica con la media del costo **calculada solo en entrenamiento**, fuera de fold (5 folds) para que una internación nunca use su propio costo, y suavizada hacia la media global con un peso de 20 internaciones. En prueba se usa la media de todo el entrenamiento. No es una proxy: resume el nivel de costo histórico del hospital, no el de la internación que se predice.
+- **Modelos comparados** (todos con las mismas variables, sin proxies, evaluados en el mismo conjunto de prueba):
+  0. **Referencia:** mediana del costo por procedimiento realizado.
+  1. **Árbol de decisión** (CART, `rpart`): profundidad máxima 10, al menos 100 internaciones por hoja, podado con la regla de un error estándar sobre validación cruzada de 5 folds. Se entrena con 150.000 internaciones.
+  2. **Regresión lineal** sobre `log(VAL_TOT)`, entrenada con 150.000 internaciones por memoria.
+  3. **Random Forest** (`ranger`; **modelo final**, ver `05b_modelos.R`): 300 árboles, 10 variables candidatas por división y nodos de al menos 10 internaciones. Se usa como **bosque cuantílico** y predice la **mediana**, coherente con el WAPE. Se entrena con 150.000 internaciones, por memoria.
+  4. **LightGBM** con pérdida L1 (absoluta): tasa de aprendizaje 0,05, 63 hojas, submuestreo 0,8 de filas y columnas, y parada temprana.
+  5. **XGBoost** con **pérdida absoluta** (`reg:absoluteerror`): η = 0,05, profundidad 8, submuestreo 0,8 de filas y columnas, y parada temprana. La pérdida cuadrática daba demasiado peso a los extremos: en la prueba exploratoria de `04_proxies.R`, con las mismas variables, el WAPE baja de `r p1(perd$WAPE_test[1])` % (cuadrática) a `r p1(perd$WAPE_test[2])` % (absoluta).
+
+  Los dos modelos de *boosting* usan las mismas filas de entrenamiento y el mismo 10 % de validación para la parada temprana.
+
+## Resultados
+
+```{r}
+#| label: tbl-modelos
+#| tbl-cap: "WAPE en el conjunto de prueba (124.887 internaciones)"
+comp |>
+  rename(Modelo = modelo, `WAPE (%)` = WAPE_test) |>
+  tabla()
+```
+
+```{r}
+#| label: texto-modelos
+#| echo: false
+#| results: asis
+cat(sprintf(paste0(
+  "**Todos los modelos de ensamble cumplen la meta del 15 %%, y el mejor es el Random Forest cuantílico, ",
+  "con un WAPE de %s %%**, sin ninguna variable proxy. ",
+  "La progresión muestra de dónde viene la mejora. Una regla por procedimiento (%s %%) ",
+  "y un árbol único (%s %%) capturan la estructura gruesa del costo pero no las interacciones, ",
+  "y la regresión lineal (%s %%) supone efectos aditivos en escala log. ",
+  "Los ensambles de árboles, que modelan las interacciones entre hospital, procedimiento, UCI y estancia, ",
+  "bajan el error con fuerza: XGBoost %s %%, LightGBM %s %% y Random Forest %s %%. ",
+  "Se adopta el **Random Forest como modelo final**."),
+  p1(w_rf), p1(w_ref), p1(w_arbol), p1(w_lm), p1(w_xgb), p1(w_lgb), p1(w_rf)))
+```
+
+![Árbol de decisión simplificado: las primeras divisiones muestran qué variables separan mejor el costo](resultados/arbol_decision.png){width=100%}
+
+## ¿Por qué gana el Random Forest?
+
+```{r}
+#| label: tbl-diag
+#| tbl-cap: "Random Forest frente a XGBoost en el conjunto de prueba"
+diag_rf |>
+  transmute(Modelo = modelo, `WAPE (%)` = WAPE,
+            `% casi exacto (±R$ 5)` = pct_casi_exacto_5,
+            `Mediana del error (R$)` = mediana_error_abs,
+            `WAPE 5 % más caros` = WAPE_5pct_mas_caros,
+            `Total predicho / real` = total_predicho_sobre_real) |>
+  tabla(digits = 2)
+```
+
+Como mostró el análisis descriptivo, el costo funciona casi como una **tabla de precios**: muchas internaciones con las mismas características cuestan exactamente lo mismo (valor SIGTAP más complementos fijos). El bosque cuantílico predice la **mediana de los costos reales de las internaciones parecidas**, así que su predicción suele ser uno de esos precios. Los modelos de *boosting* suman cientos de pequeñas correcciones y su predicción tiende a quedar *entre* dos escalones. Los números lo confirman: el Random Forest predice a menos de R$ 5 del valor real el `r p1(d_rf$pct_casi_exacto_5)` % de las internaciones, frente al `r p1(d_xgb$pct_casi_exacto_5)` % de XGBoost, y la mediana de su error es de R$ `r fmt(d_rf$mediana_error_abs)` frente a R$ `r fmt(d_xgb$mediana_error_abs)`. También es mejor en el 5 % de internaciones más caras (`r p1(d_rf$WAPE_5pct_mas_caros)` % frente a `r p1(d_xgb$WAPE_5pct_mas_caros)` %). Que gane entrenado con 150.000 internaciones, frente a casi 450.000 de XGBoost, refuerza el resultado.
+
+```{r}
+#| label: tbl-boot
+#| tbl-cap: "Intervalos de confianza del 95 % por bootstrap del conjunto de prueba (1.000 remuestreos)"
+boot |>
+  rename(Medida = medida, Estimado = estimado, `IC 2,5 %` = ic_inf, `IC 97,5 %` = ic_sup) |>
+  tabla(digits = 2)
+```
+
+La diferencia de `r p1(dif_boot$estimado)` puntos a favor del Random Forest tiene un intervalo del 95 % de `r p1(dif_boot$ic_inf)` a `r p1(dif_boot$ic_sup)` puntos: no es producto del azar de la partición.
+
+**Dos advertencias.** Primero, el modelo final se eligió comparando en el conjunto de prueba; lo estricto sería elegir con una validación separada, aunque con 124.887 internaciones y una diferencia de 4 puntos el sesgo de selección es despreciable. Segundo, ningún modelo tuvo una búsqueda sistemática de hiperparámetros, así que XGBoost o LightGBM podrían acortar la distancia con más ajuste.
+
+```{r}
+#| label: tbl-sub
+#| tbl-cap: "WAPE por subgrupo en prueba: Random Forest (modelo final) y XGBoost"
+sub_rf |>
+  select(caracter, uso_uci, n, WAPE_rf = WAPE) |>
+  left_join(sub_xgb |> select(caracter, uso_uci, WAPE_xgb = WAPE), by = c("caracter", "uso_uci")) |>
+  rename(Carácter = caracter, UCI = uso_uci, Internaciones = n,
+         `WAPE Random Forest (%)` = WAPE_rf, `WAPE XGBoost (%)` = WAPE_xgb) |>
+  tabla()
+```
+
+La ventaja del Random Forest viene sobre todo de las **electivas sin UCI**, que son tres de cada cuatro internaciones y donde el costo es más "de tabla" (`r p1(sub_rf$WAPE[sub_rf$caracter == "Electiva" & !sub_rf$uso_uci])` %). En las internaciones **con UCI** es al revés: XGBoost se equivoca menos, porque con pocos casos parecidos la estrategia de "buscar vecinos" funciona peor que la tendencia continua que aprende el *boosting* (cada día de UCI suma un monto casi constante). Esto sugiere, como trabajo futuro, un modelo híbrido.
+
+## Robustez temporal
+
+Para ver qué pasaría al usar el modelo con meses futuros, se reentrenó con las internaciones iniciadas hasta junio de 2025 y se evaluó en las de julio a diciembre de 2025. El **WAPE sube a `r p1(wt_rf)` %** con el Random Forest y a `r p1(wt_xgb)` % con XGBoost: los dos se degradan igual, así que la limitación está en los datos y no en el modelo. La causa es la que muestra el gráfico de costo por mes: en septiembre de 2025 el costo de las electivas salta unos R$ 350 y un modelo entrenado con el nivel anterior no puede anticiparlo. El modelo predice bien **dentro del periodo observado**, pero necesita reentrenarse cuando cambian las reglas de pago.
+
+## Sensibilidad: variables del IBGE (`05c_ibge.R`)
+
+Para medir si la información del municipio mejora la predicción, se reentrenó el Random Forest final con **la misma partición, las mismas 150.000 internaciones de entrenamiento, la misma semilla y los mismos hiperparámetros**, agregando cuatro variables del IBGE: población del municipio de residencia y del hospital (en log10), PIB per cápita de la residencia (en log10) y si el hospital está en una capital. Además se permutaron conjuntamente esas cuatro variables en la prueba para ver cuánto depende de ellas el modelo que las usa.
+
+```{r}
+#| label: tbl-ibge-sens
+#| tbl-cap: "WAPE en prueba del Random Forest con y sin las variables del IBGE (IC 95 % por bootstrap pareado, 1.000 remuestreos)"
+ibge_sens |>
+  mutate(`IC 95 %` = if_else(is.na(ic_inf), "",
+                             paste0(fmt(ic_inf, 2), " a ", fmt(ic_sup, 2)))) |>
+  select(Modelo = modelo, `WAPE (%)` = WAPE, `IC 95 %`) |>
+  tabla()
+```
+
+```{r}
+#| label: texto-ibge-sens
+#| echo: false
+#| results: asis
+incluye_cero <- ibge_dif$ic_inf <= 0 & ibge_dif$ic_sup >= 0
+if (incluye_cero || abs(ibge_dif$WAPE) < 0.5) {
+  ic_txt <- if (incluye_cero) "el intervalo incluye el cero" else
+    sprintf("IC 95 %% de %s a %s: estadísticamente distinta de cero, pero pequeña",
+            fmt(ibge_dif$ic_inf, 2), fmt(ibge_dif$ic_sup, 2))
+  perm_txt <- if (w_ibge_per - w_ibge_con < 0.5)
+    sprintf("Al permutar las variables del IBGE el error apenas cambia (%s %%).", p1(w_ibge_per)) else
+    sprintf(paste0("Al permutar las variables del IBGE el error del modelo que las usa sube a %s %%: ",
+                   "ese modelo sí se apoya en ellas, pero porque repiten información que también está ",
+                   "en otras variables (la población del municipio del hospital, por ejemplo, identifica ",
+                   "en buena parte al hospital y su ubicación). Cuando se quitan del todo, el bosque usa ",
+                   "esas otras variables y pierde solo %s puntos; por eso la permutación exagera su aporte real."),
+            p1(w_ibge_per), fmt(abs(ibge_dif$WAPE), 2))
+  cat(sprintf(
+    "Con el IBGE el WAPE pasa de %s %% a %s %% (diferencia de %s puntos; %s). Es una diferencia despreciable frente a la meta y al resto de las decisiones del modelo. %s La información del municipio ya está contenida casi por completo en el **efecto del hospital** y en la UF: el costo lo fija el hospital que atiende, no el municipio de donde viene el paciente. **Se mantiene el modelo final sin estas variables**, por parsimonia y para no cambiar sus resultados, y la integración queda documentada como evidencia de que el contexto socioeconómico del municipio aporta muy poco una vez se conoce el hospital.\n",
+    p1(w_ibge_sin), p1(w_ibge_con), fmt(ibge_dif$WAPE, 2), ic_txt, perm_txt))
+} else if (ibge_dif$WAPE < 0) {
+  cat(sprintf(
+    "Con el IBGE el WAPE baja de %s %% a %s %% (diferencia de %s puntos, IC 95 %% de %s a %s), y al permutar esas variables sube a %s %%. La mejora es real, pero pequeña frente a la meta; se mantiene el modelo final sin estas variables para no recalcular el SHAP, y su incorporación queda como mejora inmediata.\n",
+    p1(w_ibge_sin), p1(w_ibge_con), fmt(ibge_dif$WAPE, 2),
+    fmt(ibge_dif$ic_inf, 2), fmt(ibge_dif$ic_sup, 2), p1(w_ibge_per)))
+} else {
+  cat(sprintf(
+    "Con el IBGE el WAPE sube de %s %% a %s %% (diferencia de %s puntos, IC 95 %% de %s a %s): las variables del municipio agregan ruido, porque su información ya está en el efecto del hospital y en la UF. Se mantiene el modelo final sin ellas.\n",
+    p1(w_ibge_sin), p1(w_ibge_con), fmt(ibge_dif$WAPE, 2),
+    fmt(ibge_dif$ic_inf, 2), fmt(ibge_dif$ic_sup, 2)))
+}
+```
+
+# Interpretación con SHAP (`06b_shap.R` y `06_shap.R`)
+
+El bosque cuantílico predice una **mediana**, que no se puede descomponer árbol por árbol, así que no admite el SHAP exacto para árboles (TreeSHAP). Se usó **Kernel SHAP** (paquete `kernelshap`), una aproximación por muestreo que respeta la propiedad de aditividad: base + suma de SHAP = predicción (diferencia máxima de R$ `r fmt(shap_res$max_error_aditividad, 2)`). Por su costo computacional se explicaron **`r shap_res$n_explicados` internaciones de prueba** (incluidas la más cara y la más barata) frente a un fondo de `r shap_res$n_fondo` internaciones de entrenamiento; el cálculo tomó `r p1(shap_res$minutos)` minutos. La predicción base (costo esperado sobre el fondo) es R$ `r fmt(shap_res$base)`.
+
+Como verificación, se calcularon también los SHAP **exactos** de XGBoost (TreeSHAP) en 10.000 internaciones (sección *Verificación con XGBoost*).
+
+## Importancia global
+
+```{r}
+#| label: tbl-shap
+#| tbl-cap: "Importancia global en el Random Forest: media del valor absoluto de SHAP (R$)"
+imp_rf |>
+  head(15) |>
+  rename(Variable = variable, `Media |SHAP| (R$)` = media_abs_shap_R) |>
+  tabla()
+```
+
+::: {layout-ncol=2}
+![Importancia global](resultados/shap_rf_importancia.png)
+
+![Beeswarm](resultados/shap_rf_beeswarm.png)
+:::
+
+```{r}
+#| label: texto-imp
+#| echo: false
+#| results: asis
+top <- head(imp_rf, 5)
+cat(sprintf(paste0(
+  "Las cinco variables con más peso en el Random Forest son %s. ",
+  "Las características del paciente (edad, sexo, raza/color) aportan en promedio menos de R$ %s: ",
+  "**el costo depende de la atención y de dónde se presta, no de quién es el paciente**."),
+  paste(sprintf("**%s** (R$ %s)", top$variable, fmt(top$media_abs_shap_R)), collapse = ", "),
+  fmt(ceiling(max(imp_rf$media_abs_shap_R[imp_rf$variable %in% c("Edad", "Sexo", "Raza/color")])))))
+```
+
+En el beeswarm (cada punto es una internación; el color indica si el valor de la variable es alto o bajo):
+
+- **Efecto del hospital:** los hospitales con costo histórico bajo restan unos R$ 300–600 y los caros suman hasta R$ 1.200.
+- **Procedimiento realizado:** separa con nitidez tres grupos: las atenciones de urgencia y el tratamiento clínico restan entre R$ 500 y 1.000; las colecistectomías estándar (abierta y por video) suman poco, unos R$ 50–150, y las cirugías más complejas suman R$ 400–800.
+- **Carácter:** la urgencia resta alrededor de R$ 200 y la electiva suma algo, coherente con el complemento del programa de cirugías electivas.
+- **Días de UCI, uso y tipo de UCI:** casi todas las internaciones están en cero (no usaron UCI); los pocos casos con UCI tienen aportes muy grandes, hasta R$ 13.000.
+- **Régimen contractual y especialidad de la cama:** algunos regímenes y la cama clínica bajan el costo en unos cientos de reales.
+- **Mes, año y UF:** aportes moderados en ambas direcciones, reflejo de los ciclos y las diferencias de complemento entre estados.
+
+## Dependencia
+
+::: {layout-ncol=2}
+![Días de UCI](resultados/shap_rf_dep_dias_uci.png)
+
+![Días de estancia](resultados/shap_rf_dep_dias_estancia.png)
+:::
+
+::: {layout-ncol=2}
+![Efecto del hospital](resultados/shap_rf_dep_hospital.png)
+
+![Procedimiento realizado](resultados/shap_rf_dep_procedimiento.png)
+:::
+
+- **Efecto del hospital:** la relación es creciente y casi lineal. Un hospital con costo histórico de R$ 1.000 resta unos R$ 300–600; uno de R$ 2.000, suma unos R$ 200; los de R$ 2.600 o más suman entre R$ 500 y 1.200. No hay un patrón regional claro: hay hospitales caros y baratos en todas las regiones.
+- **Procedimiento realizado:** muestra la "tabla de precios": cada código ocupa una banda casi fija. Las atenciones de urgencia (0301060070) restan cerca de R$ 1.000, el tratamiento clínico (0303070129) unos R$ 500, las colecistectomías abierta (0407030026) y por video (0407030034) suman poco y casi lo mismo, y procedimientos quirúrgicos más complejos (0407030255 y los del grupo 0415) suman entre R$ 400 y 800.
+- **Días de estancia:** crece de forma aproximadamente lineal, unos R$ 15–20 por día hasta las tres semanas; el caso de 73 días suma R$ 3.600.
+- **Días de UCI:** entre las 120 internaciones explicadas solo cuatro usaron UCI, así que este gráfico no permite ver la forma del efecto: los casos de 1 a 3 días suman hasta unos R$ 1.000 y el de 58 días, R$ 13.400. Para la forma del efecto de la UCI es más informativo el SHAP exacto de XGBoost (ver más abajo), que con 10.000 internaciones muestra una relación lineal de unos R$ 470 por día.
+
+## Explicaciones individuales
+
+::: {layout-ncol=2}
+![Internación de costo alto](resultados/shap_rf_individual_alto.png)
+
+![Internación de costo bajo](resultados/shap_rf_individual_bajo.png)
+:::
+
+```{r}
+#| label: texto-casos
+#| echo: false
+#| results: asis
+for (i in 1:2) {
+  r <- casos_rf[i, ]
+  cat(sprintf(paste0(
+    "**%s (observado R$ %s, predicho R$ %s).** Carácter: %s; procedimiento %s; ",
+    "%s días de estancia y %s de UCI; %s años; hospital en %s. ",
+    "Principales aportes respecto de la base: %s.\n\n"),
+    r$caso, fmt(r$VAL_TOT), fmt(r$pred), r$caracter, r$PROC_REA, r$DIAS_PERM,
+    r$UTI_MES_TO, fmt(r$edad_anios), r$uf_hosp, r$principales_aportes))
+}
+```
+
+## Verificación con XGBoost
+
+```{r}
+#| label: tbl-shap-comp
+#| tbl-cap: "Ranking de importancia SHAP: Random Forest (Kernel SHAP) frente a XGBoost (TreeSHAP exacto)"
+comp_imp <- imp_rf |>
+  mutate(`Puesto RF` = row_number()) |>
+  rename(`RF (R$)` = media_abs_shap_R) |>
+  left_join(imp_xgb |> mutate(`Puesto XGBoost` = row_number()) |>
+              rename(`XGBoost (R$)` = media_abs_shap_R), by = "variable")
+rho <- cor(comp_imp$`Puesto RF`, comp_imp$`Puesto XGBoost`, method = "spearman", use = "complete.obs")
+comp_imp |> head(12) |> rename(Variable = variable) |> tabla()
+```
+
+La correlación de Spearman entre los dos rankings es de **`r fmt(rho, 2)`**. Los dos modelos coinciden en lo central: el **efecto del hospital** es la variable más importante en ambos, y el procedimiento, la estancia, la UCI, el carácter, el mes, la UF y el régimen contractual están arriba en los dos. Las características del paciente quedan al final en ambos.
+
+Las diferencias tienen explicación:
+
+- El Random Forest le da más peso al **procedimiento realizado** y XGBoost a la **especialidad de la cama**. Las dos variables dicen casi lo mismo (cama clínica ↔ tratamiento sin cirugía), y cada modelo reparte ese efecto de forma distinta entre variables correlacionadas.
+- En el Random Forest los **días de UCI** suben al tercer puesto, pero ese valor depende casi por completo de un solo caso de 58 días entre las 120 explicadas. Con una muestra tan pequeña, la importancia de las variables raras es inestable, y por eso conviene leerla junto con el SHAP exacto de XGBoost.
+
+Los SHAP exactos de XGBoost, calculados sobre 10.000 internaciones, permiten además leer con precisión la forma de algunos efectos:
+
+::: {layout-ncol=2}
+![XGBoost: importancia global](resultados/shap_importancia.png)
+
+![XGBoost: beeswarm](resultados/shap_beeswarm.png)
+:::
+
+::: {layout-ncol=2}
+![XGBoost: días de UCI](resultados/shap_dep_dias_uci.png)
+
+![XGBoost: efecto del hospital](resultados/shap_dep_hospital.png)
+:::
+
+- **Días de UCI:** en XGBoost la relación es casi perfectamente lineal, de unos **R$ 470 por día** (≈ R$ 9.500 a los 20 días), coherente con un pago por diaria de UCI.
+- **Días de estancia:** crece de forma aproximadamente lineal, unos R$ 25 por día, con más dispersión en urgencias.
+- **Efecto del hospital:** curva en S. Los hospitales con costo histórico menor a R$ 1.500 restan unos R$ 300–500; desde unos R$ 1.700 el efecto sube rápido y llega a R$ 2.000–3.000 en los más caros.
+
+## ¿Tiene sentido clínico y administrativo?
+
+Sí. El modelo reproduce cómo paga el SUS: un **valor de tabla por procedimiento** (SIGTAP), **diarias** de UCI y de estancia, y **complementos** que dependen del hospital, del estado y del momento. Lo clínicamente costoso (UCI, estancias largas, muerte) sube la predicción; lo simple (urgencia sin cirugía, cama clínica) la baja. Que las electivas cuesten más que las urgencias es contraintuitivo clínicamente, pero se explica administrativamente por el complemento del programa de cirugías electivas.
+
+Hay que leer estos resultados como **asociaciones, no causas**. SHAP dice cuánto contribuye cada variable a la *predicción*, no qué pasaría al cambiarla. Por ejemplo, que la urgencia "reste" costo no significa que convertir cirugías electivas en urgencias ahorre dinero: refleja que las urgencias incluyen muchas atenciones sin cirugía y no reciben complemento. Del mismo modo, el efecto del hospital mezcla la complejidad de sus pacientes, su práctica clínica y lo que paga su gestor.
+
+# Conclusiones, limitaciones y trabajo futuro
+
+**¿Qué tan bien se predijo el costo?** Bien. Sin variables que reconstruyan el costo, el modelo final, un Random Forest cuantílico, alcanza un WAPE de `r p1(w_rf)` % en prueba, muy por debajo de la meta del 15 %. Acierta a menos de R$ 5 casi la mitad de las internaciones y su total predicho es el `r p1(100 * d_rf$total_predicho_sobre_real)` % del real. XGBoost (`r p1(w_xgb)` %) y LightGBM (`r p1(w_lgb)` %) también cumplen la meta; los modelos simples no: árbol único `r p1(w_arbol)` %, regresión lineal `r p1(w_lm)` % y regla por procedimiento `r p1(w_ref)` %.
+
+**¿Qué variables explican el costo?** Según el SHAP del modelo final: `r paste(head(imp_rf$variable, 6), collapse = ', ')`. Los dos modelos coinciden en lo esencial (correlación de rangos `r fmt(rho, 2)`): el hospital, el tipo de cama y de procedimiento, la UCI y la estancia, y el momento y el estado por los complementos de pago. Las características del paciente casi no importan, y tampoco las del municipio según el IBGE (población, PIB per cápita, capital): agregarlas cambia el WAPE en `r fmt(ibge_dif$WAPE, 2)` puntos.
+
+**¿Qué tan confiable es con datos que no usó?** En una partición aleatoria, el error en prueba es de `r p1(w_rf)` %, con un intervalo bootstrap del 95 % de `r p1(boot$ic_inf[1])` a `r p1(boot$ic_sup[1])` %. Es más bajo en las electivas sin UCI y más alto en las internaciones con UCI, donde XGBoost lo supera. En el tiempo es frágil: entrenado hasta junio de 2025, el error en el segundo semestre sube a `r p1(wt_rf)` %, porque cambian las reglas de pago.
+
+**¿Qué decisiones se tomaron sobre las proxies?** Se eliminaron los componentes del valor (`VAL_SH`, `VAL_SP`, complementos, `VAL_UTI`, `VAL_UCI`), el valor en dólares y las variables de financiación (`FINANC`, `FAEC_TP`). Con todas ellas el error sería del 1 %; solo con las de financiación, del 7 %. Se conservaron el procedimiento, los días de estancia y de UCI, que describen la atención y no el dinero. Solo excluir `FINANC` y `FAEC_TP` le cuesta a XGBoost unos `r p1(w_xgb - w_xgb_fin)` puntos de WAPE (`r p1(w_xgb_fin)` % → `r p1(w_xgb)` %), pero da un resultado honesto: predice el costo a partir de lo que le pasa al paciente y de dónde se atiende, no de cómo se liquida la cuenta.
+
+**Limitaciones.**
+
+- Base administrativa: registra lo que el SUS pagó, no el costo real para el hospital.
+- No hay identificador del paciente, así que no se pueden seguir reingresos.
+- Varias variables explicativas (días de estancia, UCI, procedimiento realizado) solo se conocen al alta. El modelo sirve para estimar y auditar costos, no para anticiparlos al ingreso.
+- Los complementos de pago cambian en el tiempo y entre gestores.
+- El efecto del hospital se calculó con la partición aleatoria, así que la prueba temporal es una aproximación.
+- Los casos extremos (estancias de meses en UCI) son pocos y el modelo los subestima; en las internaciones con UCI el Random Forest es peor que XGBoost.
+- El modelo final se eligió comparando en el conjunto de prueba, y ningún modelo tuvo búsqueda sistemática de hiperparámetros.
+- El Random Forest se entrenó con 150.000 de las 497.333 internaciones de entrenamiento, por memoria.
+- Su SHAP es aproximado (Kernel SHAP) y se calculó sobre `r shap_res$n_explicados` internaciones, de las cuales solo cuatro usaron UCI; por eso se contrastó con el SHAP exacto de XGBoost sobre 10.000 internaciones.
+- Ambos modelos apuntan a la mediana y subestiman el gasto total (el Random Forest en un `r p1(100 * (1 - d_rf$total_predicho_sobre_real))` %).
+
+**Trabajo futuro.**
+
+- Validación temporal formal, con ventanas móviles y reentrenamiento mensual.
+- Incorporar las reglas vigentes del programa de cirugías electivas por estado y por mes como variables explícitas.
+- Unir el CNES (camas, camas de UCI, tipo de establecimiento) para reemplazar el efecto del hospital por características interpretables. El IBGE ya se integró, pero describe el municipio y no el hospital, y por eso aportó poco.
+- Un modelo de dos etapas o híbrido: probabilidad de UCI y costo condicional, usando el Random Forest para las internaciones sin UCI y el *boosting* para las de UCI.
+- Ajuste sistemático de hiperparámetros con validación cruzada, separando validación y prueba para elegir el modelo.
+- Una versión "al ingreso", solo con variables conocidas al autorizar la internación.
+
+## Respuesta a la gerente financiera
+
+> Una internación por cálculos biliares le cuesta al SUS, en la mitad de los casos, alrededor de R$ 1.070, con un promedio de R$ 1.520 porque unos pocos casos se disparan: el 2 % que necesita UCI cuesta casi el triple, y cada día de UCI agrega cerca de R$ 470. Lo que más encarece la cuenta no es el paciente sino dónde y cómo se atiende: el hospital, si hubo cirugía y si fue programada (las programadas reciben un complemento federal que hoy explica buena parte del costo) y cuántos días estuvo internado. Con esa información podemos estimar el costo de cada internación con un margen de error de alrededor del 9 % en el agregado, y en casi la mitad de los casos acertamos el valor exacto, lo que sirve para detectar cobros atípicos por hospital. Para presupuestar hay que tener en cuenta que el modelo apunta al caso típico y se queda unos 3 puntos por debajo del gasto total, así que conviene ajustar por ese factor. La condición es actualizar el modelo cada vez que cambien las reglas de los programas de cirugía electiva, porque cuando cambiaron en 2025 el error pasó del `r p1(w_rf)` % al `r p1(wt_rf)` %.
+
+# Reproducibilidad
+
+El análisis completo se reproduce ejecutando, en orden, los scripts de la carpeta (ver `README.md`): `01_descarga.R` → `02_limpieza.R` → `03_variables.R` → `03b_ibge.R` → `04_proxies.R` → `05_modelos.R` → `05b_modelos.R` → `05c_ibge.R` → `06_shap.R` → `06b_shap.R` → `07_descriptivo.R`, y luego renderizando este documento con `quarto render Parcial_3.qmd`. Las versiones de los paquetes están fijadas en `renv.lock`. Las semillas son fijas (`set.seed(2026)`).
+
+```{r}
+#| label: session
+#| code-fold: true
+sessionInfo()
+```
+
+# Fuentes
+
+- DATASUS, transferencia de archivos y documentación del SIH: <https://datasus.saude.gov.br/transferencia-de-arquivos/>
+- OMS, CIE-10 (2019): <https://icd.who.int/browse10/2019/en>
+- SIGTAP, tabla de procedimientos del SUS: <http://sigtap.datasus.gov.br>
+- Saldanha, R. F. *microdatasus*: <https://github.com/rfsaldanha/microdatasus>
+- IBGE, SIDRA: tabla 6579 (estimaciones de población) <https://sidra.ibge.gov.br/tabela/6579> y tabla 5938 (PIB de los municipios) <https://sidra.ibge.gov.br/tabela/5938>; paquete `sidrar`.
+- Ministerio de Salud de Brasil. Portaria GM/MS nº 90, de 3 de febrero de 2023 (Programa Nacional de Redução das Filas de Cirurgias Eletivas) y Nota Informativa nº 18/2024.

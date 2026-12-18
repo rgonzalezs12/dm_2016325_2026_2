@@ -1,0 +1,12 @@
+indicador,n,pct
+Total registros crudos,236704,100
+DT_INTER faltante o invalida,0,0
+DT_SAIDA faltante o invalida,0,0
+DT_SAIDA < DT_INTER (duracion negativa),0,0
+DIAS_PERM == DIAS_CALC (coincidencia exacta),236704,100
+|DIAS_PERM - DIAS_CALC| == 1 dia,0,0
+|DIAS_PERM - DIAS_CALC| > 1 dia,0,0
+DIAS_PERM > 30 dias,195,0.082
+DT_INTER anterior a 2024-01-01 (ingreso 2023 procesado en 2024),3969,1.677
+QT_DIARIAS == DIAS_PERM,226937,95.874
+QT_DIARIAS != DIAS_PERM,9767,4.126

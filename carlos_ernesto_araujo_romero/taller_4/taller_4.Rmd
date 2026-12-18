@@ -1,0 +1,466 @@
+---
+title: "Taller 4: búsqueda, emparejamiento y temas en el comparador de confitería"
+author: "Carlos Ernesto Araujo Romero"
+date: "Curso: Minería de Datos (2016325) — Universidad Nacional de Colombia, sede Bogotá"
+output:
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: hide
+    self_contained: true
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.align = "center", cache = FALSE)
+suppressPackageStartupMessages({
+  library(knitr)
+  library(Matrix)
+})
+source("texto.R")
+indice <- readRDS("data/indice_texto.rds")
+res <- readRDS("data/resultados_taller4.rds")
+docs <- indice$docs
+fmt_pct <- function(x, d = 1) {
+  ifelse(is.na(x), "—", paste0(format(round(100 * x, d), decimal.mark = ",",
+                                   nsmall = d, trim = TRUE), " %"))
+}
+fmt_num <- function(x, d = 0) {
+  format(round(x, d), big.mark = ".", decimal.mark = ",", trim = TRUE,
+         nsmall = d)
+}
+```
+
+# Resumen
+
+Este taller amplía el comparador de precios del Taller 2 con tres funciones construidas a partir del texto de los anuncios: un buscador en lenguaje natural, un emparejamiento automático de la misma presentación entre comercios y una agrupación temática de la categoría. El corpus tiene **`r fmt_num(nrow(docs))` anuncios** de Carulla, Jumbo y Olímpica, construidos con la última observación de cada anuncio; se excluyeron **`r fmt_num(res$resumen$excluidos)` anuncios de Éxito**, comercio inactivo desde el 11 de noviembre de 2026.
+
+Los resultados principales son:
+
+* La normalización redujo el vocabulario de `r fmt_num(res$vocabulario$terminos[1])` a `r fmt_num(res$vocabulario$terminos[3])` términos antes de agregar bigramas; el índice final de palabras tiene `r fmt_num(indice$tfidf$n_terminos)` términos y una densidad de `r fmt_pct(indice$tfidf$nnz / (indice$tfidf$n_docs * indice$tfidf$n_terminos), 2)`.
+* La extracción de atributos alcanzó **`r fmt_pct(res$atributos$exactitud[1])`** de exactitud en marca, **`r fmt_pct(res$atributos$exactitud[2])`** en contenido, **100 %** en unidad y **`r fmt_pct(res$atributos$exactitud[5])`** en variante sobre la referencia revisada a mano (88 anuncios, 55 evaluables en variante).
+* El buscador BM25 fue el mejor en la evaluación: **Precision@5 = `r fmt_num(res$resumen_consultas$p5[res$resumen_consultas$estrategia == "bm25"], 3)`** y **MRR@5 = `r fmt_num(res$resumen_consultas$mrr[res$resumen_consultas$estrategia == "bm25"], 3)`**, frente a `r fmt_num(res$resumen_consultas$p5[res$resumen_consultas$estrategia == "tfidf"], 3)` y `r fmt_num(res$resumen_consultas$mrr[res$resumen_consultas$estrategia == "tfidf"], 3)` de TF-IDF de palabras.
+* El emparejamiento propuso `r fmt_num(sum(res$umbral$n_propuestos[res$umbral$umbral == 0.75]))` pares con umbral 0,75 y generó `r fmt_num(res$grupos$grupos[1])` grupos presentes en los tres comercios; la revisión manual de 42 pares estimó una precisión de **`r fmt_pct(res$precision_manual)`**.
+* La agrupación temática eligió **8 grupos** por silueta e interpretabilidad; los grupos se compararon con las subcategorías de los comercios y muestran que "Chocolates" mezcla chocolate de mesa, barras, bombones y huevos de temporada.
+
+# Introducción
+
+En los talleres 1 y 2 la comparación se apoyó en ocho productos cuya correspondencia se hizo a mano. Un comparador real tiene miles de anuncios y el consumidor no conoce el nombre exacto con el que cada comercio publica un producto: escribe con abreviaturas, sin tildes o con errores de digitación. La única señal disponible para saber si dos anuncios son la misma presentación, o si un anuncio responde a una búsqueda, es el texto.
+
+El objetivo es conservar la aplicación del Taller 2 (dashboard, canasta, actualización) y agregar:
+
+1. un **buscador** que ordena los anuncios por relevancia y muestra el último precio y el precio por unidad de contenido;
+2. un **emparejamiento automático** entre comercios que combina similitud textual y reglas de atributos, sin usar EAN, SKU, INVIMA ni la correspondencia manual como entrada;
+3. una **agrupación temática** de la categoría, con nombres para los grupos y comparación con las subcategorías de los sitios.
+
+La aplicación está en la carpeta `taller_4/` y conserva las funcionalidades del Taller 2. El documento se genera con `rmarkdown::render("taller_4.Rmd")` después de ejecutar `construir_objetos.R` y `analisis_resultados.R`.
+
+# Corpus y unidad de análisis
+
+## Construcción del corpus
+
+La unidad de análisis es el **anuncio** (comercio + SKU), no la observación de precio. Para cada anuncio se tomó la observación más reciente y se conservaron el nombre original, la descripción original, la marca del sitio, la subcategoría, el último precio y la fecha. No se modificó ningún texto original: las versiones procesadas se guardan en `documentos_texto` y `atributos_texto`.
+
+La base del Taller 2 tiene `r fmt_num(res$resumen$total_obs)` observaciones y `r fmt_num(res$resumen$total_anuncios)` anuncios en los cuatro comercios. Se excluyeron los `r fmt_num(res$resumen$excluidos)` anuncios de Éxito porque el comercio está inactivo y su dominio fue bloqueado; sus observaciones históricas se conservan para la trazabilidad. El corpus final tiene `r fmt_num(nrow(docs))` anuncios.
+
+```{r corpus-tabla}
+kable(res$corpus[, -1], digits = 0,
+      col.names = c("Comercio", "Anuncios", "Observaciones", "Con descripción",
+                    "Descripción aporta", "Comparables", "Mediana nombre",
+                    "Mediana documento"),
+      caption = "Anuncios por comercio y campos de texto utilizados.")
+```
+
+Los campos de texto utilizados son el **nombre** (obligatorio) y la **descripción** cuando aporta al menos tres términos que no están en el nombre y no son la plantilla del sitio. La descripción se limpió de HTML y de frases genéricas ("Lleva a casa fácil y rápido", "Encuentra la mejor garantía", "Contenido suministrado a Almacenes Éxito..."). Aportó información en `r fmt_num(sum(docs$aporta_descripcion))` anuncios (`r fmt_pct(mean(docs$aporta_descripcion))`); en el resto se usó solo el nombre.
+
+## Calidad del texto
+
+```{r calidad-tabla}
+kable(res$calidad, col.names = c("Indicador", "Anuncios"),
+      caption = "Problemas de calidad detectados en los textos originales.")
+```
+
+* **HTML:** `r fmt_num(res$calidad$n[1])` anuncios tienen etiquetas HTML en el nombre o la descripción. Se eliminaron con `limpiar_html()`; ningún texto original se sobrescribió.
+* **Emojis:** no se encontraron emojis. Sí hay `r fmt_num(res$calidad$n[3])` nombres con caracteres no ASCII (tildes, ñ, ü), que se normalizaron a ASCII para el índice y se conservaron en la visualización.
+* **Otros idiomas:** no hay anuncios completos en otro idioma. `r fmt_num(res$calidad$n[4])` nombres contienen palabras en inglés ("Milk", "Gold Bears", "Peanut", "Cookies") dentro de nombres en español.
+* **Repetidos:** `r fmt_num(res$calidad$n[5])` nombres se repiten dentro del mismo comercio y `r fmt_num(res$calidad$n[6])` entre comercios. No se eliminaron: dos SKU distintos pueden ser el mismo producto en distinta presentación o el mismo producto en dos comercios, y esa es precisamente la tarea del emparejamiento.
+* **Descripciones:** muchas descripciones son la plantilla del sitio o una copia del nombre; otras son fichas técnicas. Las más largas llegan a 410 caracteres después del recorte. La descripción se usa solo si aporta, porque en varios casos contiene texto de otro producto (por ejemplo, una descripción de té en un anuncio de M&M), un error de la fuente que el procesamiento no debe propagar.
+
+## Longitud y vocabulario
+
+```{r longitud, fig.cap="Distribución de la longitud de los documentos procesados.", out.width="85%"}
+knitr::include_graphics("output/figuras/longitud.png")
+```
+
+La mediana del nombre es de `r fmt_num(median(docs$n_chars_nombre))` caracteres y la del documento procesado, `r fmt_num(median(docs$n_chars_texto))`. Son textos cortos: el nombre es casi toda la señal. Esto favorece representaciones con n-gramas y con corrección ortográfica, y explica por qué una descripción larga y ruidosa puede perjudicar el ranking.
+
+```{r vocabulario-tabla}
+kable(res$vocabulario, digits = 0, col.names = c("Paso", "Términos únicos", "Tokens"),
+      caption = "Efecto de cada paso de normalización sobre el vocabulario.")
+```
+
+```{r vocabulario-fig, fig.cap="Efecto de la normalización sobre el número de términos únicos.", out.width="85%"}
+knitr::include_graphics("output/figuras/vocabulario.png")
+```
+
+El vocabulario de palabras del índice se filtró con `min_df = 2` y `max_df = 0.95`; quedó en `r fmt_num(indice$tfidf$n_terminos)` términos. Los bigramas (`chocolate_mesa`, `sin_azucar`, `con_leche`) son importantes porque varias palabras vacías cambian el producto y porque los nombres cortos necesitan algo de contexto.
+
+# Procesamiento del texto
+
+## Normalización y tokenización
+
+Las decisiones y su justificación son:
+
+| Operación | Decisión | Justificación |
+|---|---|---|
+| HTML | Eliminar etiquetas y entidades | `r fmt_num(res$calidad$n[1])` anuncios traen HTML; no aporta al significado. |
+| Unicode y tildes | Pasar a ASCII y minúsculas | "Champú" y "champu" deben ser el mismo término; se conserva el original para mostrar. |
+| Puntuación | Reemplazar por espacios, conservar separadores decimales | "1,5 L" y "1.5 L" son la misma presentación. |
+| Números y unidades | Conservar y normalizar (`gr`, `grs` → `g`; `lt` → `l`) | Definen la presentación y el precio por unidad. |
+| Palabras vacías | Lista corta y revisada; se conservan "sin", "con", "bajo", "para" | "sin azúcar", "con leche", "bajo en azúcar" y "para bebé" cambian el producto. |
+| Stemming | No se aplica | Los nombres son cortos y las marcas se deforman; se prefieren bigramas y n-gramas de caracteres. |
+| N-gramas | Unigramas y bigramas de palabras; 3-5 gramas de caracteres | Los bigramas capturan frases; los caracteres toleran errores y variantes. |
+
+```{r ejemplos-normalizacion}
+ejemplos <- c("<p>Chocolatina&nbsp;JET</p>", "Gomitas TRULULÚ ácidas",
+              "Chocolate 1,5 L", "Chocolate 1.000 ml")
+data.frame(original = ejemplos,
+           normalizado = normalizar_texto(ejemplos),
+           tokens = vapply(tokenizar(ejemplos, ngramas = c(1, 2)),
+                           function(x) paste(x, collapse = " "), character(1)))
+```
+
+El texto que se vectoriza repite el nombre para que la descripción no lo diluya. La descripción se recorta a 240 caracteres y se descarta si no aporta al menos tres términos nuevos.
+
+## Extracción de atributos con reglas
+
+Se implementaron expresiones regulares y un **gazetteer de marcas** construido con la columna `marca` del corpus. Las reglas principales son:
+
+* **Marca:** se busca la coincidencia más larga del gazetteer en el nombre normalizado. Las variantes de escritura se unifican con distancia de Levenshtein ≤ 1 solo para cadenas de 6 o más caracteres y con la misma inicial; las variantes cortas se dejan intactas para no unir marcas distintas como SOL y GOL. También hay alias manuales para "L'ORÉAL"/"LOREAL", "HERSHEY"/"HERSHEYS", "LOK PREMIUM PRODUCTS"/"LOK" y "M&M".
+* **Contenido:** se normalizan kg a g, litros a mL y se interpretan paquetes múltiples: `12x80g` → 960 g y 12 unidades; `Pack x 3 de 200 g` → 600 g y 3; `500 g x 4 uds` → 2.000 g y 4; `2 unidades de 400 g` → 800 g y 2. Cuando el segundo número es un total (`x 24 und x 456 g`) se toma 456 g y 24 unidades. La regla de corte para `n > 12` evita convertir 50 unidades de 264 g en 13,2 kg.
+* **Unidades:** `g`, `mL` y `unidad`. Si no hay peso ni volumen pero hay un conteo (`Caja x 30 tabletas`), el contenido se expresa en unidades.
+* **Variante:** diccionario de sabores, formas y atributos (`sin azucar`, `con leche`, `menta`, `mani`, `surtido`, `gusanos`, porcentajes de cacao) con sinónimos. Se excluyen los tipos de producto ("chocolate", "caramelo", "gomita") porque no distinguen una presentación de otra.
+
+La extracción se evaluó contra una referencia revisada a mano: los 58 anuncios de los productos comparables y una muestra aleatoria estratificada de 30 anuncios no comparables (10 por comercio). La referencia está en `evaluacion/referencia_atributos.csv`.
+
+```{r atributos-tabla}
+kable(res$atributos, digits = 3, col.names = c("Atributo", "Exactitud", "n evaluados"),
+      caption = "Exactitud de la extracción contra la referencia revisada a mano.")
+```
+
+Los errores más frecuentes son:
+
+* **Marca:** "KISSES" en lugar de "HERSHEYS" (la marca comercial no aparece en el nombre) y el sufijo de ruido "NBE MP" en la marca de Cuisine & Co.
+* **Contenido:** el nombre mal formado "splenda x166 4g" se interpreta como 4 g y no como 166,4 g; dos referencias de comparables corresponden a multipacks (Corona x8 de 200 g y Barrilete x15 de 120 g) y por eso la referencia canónica de 200 g/120 g no coincide con el total del anuncio. Estos casos se documentan como discrepancias de la referencia, no como fallos del método.
+* **Variante:** "delicatto 54 % menos azúcar" produce varias etiquetas (`delicatto`, `bajo_azucar`, `con_azucar`, `pct54`) y la variante de referencia "pasta" no aparece en el nombre; la comparación se hace por intersección y se evalúa solo cuando el nombre menciona la variante.
+
+## Corrección de la consulta
+
+La corrección usa distancia de Levenshtein contra el vocabulario del corpus. Para no corregir palabras válidas, marcas ni números:
+
+* no se corrigen tokens que ya están en el vocabulario;
+* no se corrigen números ni unidades (`500`, `g`, `ml`, `x`);
+* no se corrigen marcas del gazetteer;
+* no se corrigen palabras de menos de 4 caracteres;
+* el umbral es 1 para palabras de hasta 6 caracteres y 2 para las más largas;
+* se prefiere la palabra con mayor frecuencia de documento y la misma inicial.
+
+```{r correccion}
+consultas <- c("choclate corona", "gomitas trululu", "champú antikaspa",
+              "trident 500", "shampoo anticaspa")
+data.frame(
+  consulta = consultas,
+  corregida = vapply(consultas, function(q) {
+    corregir_consulta(q, indice$tfidf$vocab, indice$tfidf$df,
+                      indice$gazetteer$canonico)$corregida
+  }, character(1)),
+  cambios = vapply(consultas, function(q) {
+    cc <- corregir_consulta(q, indice$tfidf$vocab, indice$tfidf$df,
+                            indice$gazetteer$canonico)
+    if (!cc$aplicada) "ninguno" else paste(cc$cambios$original, "→",
+                                           cc$cambios$corregida, collapse = "; ")
+  }, character(1))
+)
+```
+
+La aplicación muestra "Se buscó: ..." y conserva el texto original. "champú antikaspa" y "shampoo anticaspa" no se corrigen a productos de confitería porque las palabras no están en el vocabulario y sus distancias a los términos del corpus son grandes; el buscador responde que no hay resultados relevantes.
+
+# Representación vectorial y buscador
+
+## Representaciones
+
+Se construyeron tres representaciones dispersas con `Matrix`:
+
+```{r representaciones}
+data.frame(
+  representacion = c("TF-IDF de palabras (1-2 gramas)", "BM25 (palabras)",
+                     "TF-IDF de caracteres (3-5 gramas)"),
+  dimension = c(indice$tfidf$n_terminos, ncol(indice$bm25$tf),
+                indice$tfidf_caracteres$n_terminos),
+  nnz = c(indice$tfidf$nnz, length(indice$bm25$tf@x),
+          indice$tfidf_caracteres$nnz),
+  densidad = fmt_pct(c(indice$tfidf$nnz / (indice$tfidf$n_docs * indice$tfidf$n_terminos),
+                       length(indice$bm25$tf@x) / (indice$tfidf$n_docs * indice$tfidf$n_terminos),
+                       indice$tfidf_caracteres$nnz /
+                         (indice$tfidf_caracteres$n_docs * indice$tfidf_caracteres$n_terminos)), 2)
+)
+```
+
+El TF-IDF usa TF sublineal (`1 + log(tf)`) e IDF suavizado (`log(N/(1+df)) + 1`). BM25 usa `k1 = 1,2` y `b = 0,75`. La representación de caracteres tolera errores y variantes morfológicas, pero es más costosa y produce coincidencias menos interpretables. Las tres se guardan en formato disperso y se normalizan por filas para el coseno; ninguna se convierte a matriz densa.
+
+**Ventajas y limitaciones para textos cortos:** el TF-IDF de palabras es interpretable y rápido, pero un nombre de 40 caracteres tiene pocos términos y cualquier palabra nueva pesa mucho. BM25 satura la frecuencia y normaliza por longitud, lo que favorece los nombres cortos y los números exactos. Los n-gramas de caracteres son robustos a errores de digitación, pero pueden confundir productos con nombres parecidos y generar falsos positivos.
+
+## Estrategias y ranking
+
+1. **TF-IDF de palabras + coseno:** vector de consulta con la misma IDF, similitud coseno y orden descendente.
+2. **BM25:** suma de aportes por término con saturación y normalización por longitud; el ranking es por puntaje BM25.
+3. **TF-IDF de caracteres 3-5 + coseno:** la consulta se convierte en n-gramas de caracteres y se compara con la matriz de caracteres.
+
+La aplicación permite elegir la estrategia y el número de resultados (5, 10 o 20), aplica los filtros del panel lateral antes de ordenar y muestra el último precio con su fecha y el precio por unidad. La señal de "más barato" se calcula solo dentro de la misma unidad (`g`, `mL` o `unidad`) para no comparar $/100 g con $/unidad.
+
+## Integración en la aplicación
+
+```{r app-buscador, fig.cap="Pestaña Buscador: consulta, estrategia, resultados y precio por unidad.", out.width="95%"}
+knitr::include_graphics("output/figuras/app_buscador.png")
+```
+
+La búsqueda usa objetos precalculados (`data/indice_texto.rds`): no reconstruye vocabulario, matriz ni modelos en cada consulta. El tiempo mediano por consulta, medido en 5 repeticiones de las 8 consultas de evaluación, fue:
+
+```{r tiempos}
+kable(res$tiempos, digits = 1,
+      col.names = c("Estrategia", "Mediana (ms)", "P95 (ms)", "Máximo (ms)"),
+      caption = "Tiempo de respuesta del ranking sobre todo el corpus.")
+```
+
+Los tiempos son menores a 10 ms en mediana; la interfaz agrega el costo de renderizar la tabla. Cuando la base recibe anuncios nuevos, el índice se reconstruye con `Rscript construir_objetos.R` o con el botón **Reconstruir índice de texto** de la pestaña Actualizar. Mientras termina, el buscador sigue usando la versión anterior y la aplicación lo advierte.
+
+# Emparejamiento automático entre comercios
+
+## Método
+
+Para cada anuncio se generan candidatos de otros comercios con la misma marca canónica, la misma unidad y un contenido dentro del 3 %. Luego se calcula:
+
+* **similitud textual:** 50 % coseno del TF-IDF de nombres (unigramas) + 25 % Jaccard de tokens + 25 % contención de tokens;
+* **puntaje de atributos:** 35 % marca + 35 % contenido + 15 % unidades + 15 % variante;
+* **puntaje final:** 50 % texto + 50 % atributos.
+
+Se rechazan los pares con marca, contenido, unidad, número de unidades o variante incompatibles, y los que no tienen marca o contenido extraídos. No se usan EAN, SKU, INVIMA ni la correspondencia manual como entrada; la correspondencia manual solo se usa para evaluar.
+
+## Umbral y métricas
+
+```{r umbral-tabla}
+kable(res$umbral, digits = 3,
+      col.names = c("Umbral", "TP", "FP", "FN", "Propuestos", "Precisión",
+                    "Exhaustividad", "F1"),
+      caption = "Métricas del emparejamiento contra los pares de comparables.")
+```
+
+```{r umbral-fig, fig.cap="Precisión, exhaustividad y F1 frente al umbral.", out.width="85%"}
+knitr::include_graphics("output/figuras/umbral.png")
+```
+
+La referencia tiene 50 pares positivos (22 productos comparables; 14 con los tres comercios y 8 con dos). La precisión contra esta referencia es una **cota inferior**: la referencia solo contiene los productos comparables de los talleres anteriores y muchos pares correctos nuevos no están en ella. Por eso el umbral no se eligió solo por F1: se eligió **0,75** para conservar exhaustividad y luego se estimó la precisión con una revisión manual.
+
+Se revisaron 42 pares: 30 que no estaban en la referencia de comparables (pares de alta puntuación, pares cercanos al umbral y pares de grupos de tres comercios) y 12 de productos comparables que se usaron para validar la canasta. Las reglas de revisión están en `evaluacion/pares_revisados.csv`. La revisión dio:
+
+```{r revision-tabla}
+kable(res$revision, col.names = c("Resultado", "Pares"),
+      caption = "Revisión manual de pares propuestos.")
+```
+
+La precisión manual es **`r fmt_pct(res$precision_manual)`**. Los dos pares rechazados corresponden a un anuncio de Jumbo que declara "sin azúcar" y otro que no, por lo que no se puede afirmar que sean la misma presentación. Los pares restantes son el mismo producto con nombres equivalentes.
+
+## Cobertura
+
+```{r grupos-tabla}
+kable(res$grupos, col.names = c("Cobertura", "Grupos", "Validados a mano"),
+      caption = "Grupos automáticos por número de comercios.")
+```
+
+El método encontró `r fmt_num(res$grupos$grupos[1])` grupos en los tres comercios y `r fmt_num(res$grupos$grupos[2])` en al menos dos. Frente a los 22 productos comparables manuales, la cobertura crece: 14 productos manuales tienen los tres comercios y el método propone 30 grupos con tres comercios. Doce grupos fueron validados a mano y están disponibles en la canasta; el resto queda como propuesta para revisión.
+
+```{r app-emparejamiento, fig.cap="Pestaña Emparejamiento: equivalentes de un anuncio y grupos automáticos.", out.width="95%"}
+knitr::include_graphics("output/figuras/app_emparejamiento.png")
+```
+
+Los errores típicos son presentaciones con el mismo tamaño y marca pero distinta variante (por ejemplo, dos chocolates de 450 g con sabores distintos) y anuncios con el mismo nombre pero contenido mal formado. Las reglas de variante y contenido los eliminan en su mayoría; los que quedan se marcan como propuestas y no entran a la canasta hasta ser validados.
+
+# Agrupación por temas
+
+## Elección del número de grupos
+
+Se aplicó **k-means esférico** sobre una matriz TF-IDF construida sin la marca ni el tamaño, para que los grupos reflejen el tipo de producto y la variante y no la tienda o la presentación. Se probaron `k = 4` a `8` y se calculó la silueta sobre una muestra de 700 anuncios con distancia coseno.
+
+```{r siluetas}
+data.frame(k = as.integer(names(res$resumen$siluetas)),
+           silueta = round(as.numeric(res$resumen$siluetas), 4))
+```
+
+La silueta aumenta con `k` y se estabiliza alrededor de 0,066 en `k = 8`. Se eligió **8** porque, además de la silueta, los ocho grupos son interpretables y cubren las subcategorías de la categoría: gomitas y masmelos, gomitas frutales y ácidas, chocolate de mesa, chicles y mentas, bombones y estuches, chocolates surtidos y regalo, chocolates en barra y cacao, y caramelos y confites.
+
+## Temas y términos
+
+```{r temas-tabla}
+kable(res$temas[, c("tema", "nombre_tema", "n", "n_comercios", "precio_promedio",
+                    "porcentaje", "terminos")],
+      digits = 1,
+      col.names = c("Tema", "Nombre", "Anuncios", "Comercios", "Precio medio",
+                    "%", "Términos más representativos"),
+      caption = "Temas encontrados, tamaño, precio medio y términos del centroide.")
+```
+
+```{r temas-fig, fig.cap="Composición de los temas por comercio.", out.width="90%"}
+knitr::include_graphics("output/figuras/temas.png")
+```
+
+## Comparación con las subcategorías de los comercios
+
+```{r cruce-tabla}
+cruce <- res$cruce
+names(cruce)[1] <- "Tema"
+kable(cruce, digits = 0, caption = "Tabla cruzada entre temas y subcategorías de los comercios.")
+```
+
+La comparación muestra diferencias claras:
+
+* La subcategoría **Chocolates** de los tres comercios mezcla, en el texto, chocolate de mesa, barras, bombones, huevos de temporada y combos. El tema "Chocolate de mesa y bebidas" concentra 714 anuncios de esa subcategoría, mientras "Bombones y estuches" y "Chocolates en barra y cacao" separan presentaciones que el sitio pone juntas.
+* **Gomitas y masmelos** se divide en dos temas: gomitas y masmelos clásicos y gomitas frutales/ácidas. La segunda tiene un precio medio más bajo (`r fmt_num(res$temas$precio_promedio[res$temas$tema == 8])` COP frente a `r fmt_num(res$temas$precio_promedio[res$temas$tema == 1])` COP).
+* **Caramelos** y **Mentas** se separan de **Chicles** en los temas, aunque algunos comercios ponen las mentas dentro de confitería o caramelos. El tema "Chicles y mentas" es el más homogéneo (163 de 279 anuncios son de la subcategoría Chicles).
+* **Otros** y los combos quedan en temas de temporada o surtidos; son los grupos que menos coinciden con una subcategoría y los que más se benefician de una revisión manual.
+
+```{r app-temas, fig.cap="Pestaña Temas: composición por comercio y resumen.", out.width="95%"}
+knitr::include_graphics("output/figuras/app_temas.png")
+```
+
+Los temas se pueden usar como filtro en la pestaña Temas y se presentan con un gráfico interactivo de composición por comercio y una tabla de anuncios con precio y enlace.
+
+# Evaluación del buscador
+
+## Criterio de relevancia y consultas
+
+El criterio se fijó antes de revisar los resultados: **un anuncio es relevante si su nombre identifica el tipo de producto solicitado y, cuando la consulta fija marca, variante o presentación, estos coinciden; para consultas generales, cualquier anuncio del tipo; para consultas fuera de categoría, ninguno**. Se revisaron a mano los primeros 5 resultados de cada estrategia y las marcas están en `evaluacion/evaluacion_consultas.csv` con las columnas `consulta`, `estrategia`, `posicion`, `id_documento` y `relevante`.
+
+Las ocho consultas son:
+
+1. literal: `chocolate corona 200`;
+2. sinónimo/abreviatura: `gomitas grissly` (los nombres usan "gomas" y "gomitas");
+3. error de digitación: `choclate corona`;
+4. presentación: `chocolate corona 500 g`;
+5. general: `chicles`;
+6. específica con marca, variante y presentación: `chocolate lindt 70% 100 g`;
+7. fuera de categoría: `shampoo anticaspa`;
+8. una donde una estrategia falla: `caramelos de menta`.
+
+## Resultados
+
+```{r consultas-resumen}
+kable(res$resumen_consultas, digits = 3, col.names = c("Estrategia", "Precision@5", "MRR@5"),
+      caption = "Promedio de Precision@5 y MRR@5 por estrategia (8 consultas).")
+```
+
+```{r consultas-metricas}
+m <- res$metricas
+m$p5 <- round(m$p5, 2); m$mrr <- round(m$mrr, 2)
+kable(m, col.names = c("Consulta", "Estrategia", "P@5", "MRR@5"),
+      caption = "Métricas por consulta y estrategia.")
+```
+
+```{r consultas-fig, fig.cap="Precision@5 por consulta y estrategia.", out.width="90%"}
+knitr::include_graphics("output/figuras/consultas.png")
+```
+
+BM25 gana en promedio porque satura la frecuencia y normaliza por longitud: para textos de 40 caracteres, un término exacto como "200" o "70" no queda diluido por el tamaño del documento. TF-IDF de palabras es competitivo en las consultas con vocabulario repetido, pero falla en la consulta específica de Lindt: en lugar del chocolate Lindt 70 % de 100 g devuelve bombones EVOK y chocolates Lindt de 300 g. La estrategia de caracteres es la más débil en consultas con números y presentaciones, porque los n-gramas de "100", "200" o "300" se parecen y el nombre de la marca pesa más que la presentación.
+
+**Análisis de un resultado irrelevante.** Para `chocolate lindt 70% 100 g`, el primer resultado de TF-IDF es "Bombones de chocolate EVOK porcentaje de cacao surtido 40%70% (100 gr)": comparte "chocolate", "porcentaje", "cacao" y "100", pero no es Lindt ni es una barra de 70 %. El algoritmo de palabras le da mucho peso a "chocolate" y "cacao" y no exige que "lindt" y "70" estén presentes; BM25 mejora porque "lindt" y "70" son términos poco frecuentes y su aporte no se diluye. La lección es que la representación debe combinarse con los atributos extraídos (marca, contenido) o con un filtro de atributos para consultas específicas; la aplicación ya muestra marca y presentación para que el usuario lo note.
+
+**Análisis de la estrategia de caracteres.** Para `caramelos de menta`, la estrategia de caracteres devuelve primero "Masmelos De Caramelo MILLOWS 255 gr" y "CARAMELOS COLOMBINA Caramelos duros (310 gr)", que comparten n-gramas de "caramelo" pero no son caramelos de menta. La estrategia de palabras y BM25 devuelven Tic Tac, Ricola y XTIME con menta. Esto muestra que los n-gramas de caracteres son útiles para errores de digitación, pero no sustituyen la semántica de la palabra completa.
+
+# Pruebas automáticas
+
+La carpeta `tests/` conserva las 16 pruebas del Taller 2 y agrega 6 pruebas en `tests/test-texto.R`:
+
+1. normalización de un texto con HTML, tildes y mayúsculas;
+2. extracción del contenido en un paquete múltiple ("Pack x 3 de 200 g" → 600 g y 3 unidades);
+3. corrección de una palabra mal escrita y no corrección de una marca o un número;
+4. en un corpus pequeño, el documento que contiene los términos de la consulta queda primero;
+5. el emparejamiento rechaza dos anuncios casi idénticos con presentaciones distintas (400 mL frente a 700 mL);
+6. el buscador avisa cuando la consulta está vacía.
+
+```{r pruebas, eval=FALSE}
+testthat::test_dir("tests")
+```
+
+Todas las pruebas usan datos pequeños de ejemplo o bases temporales; no dependen de la base de la entrega ni de los sitios.
+
+# Consideraciones computacionales
+
+* El corpus tiene `r fmt_num(nrow(docs))` documentos y `r fmt_num(indice$tfidf$n_terminos)` términos de palabras; las matrices se guardan como `dgCMatrix` y nunca se densifican.
+* El índice completo pesa `r fmt_num(res$archivos$mb[res$archivos$archivo == "data/indice_texto.rds"], 2)` MB; la base con las tablas nuevas pesa `r fmt_num(res$archivos$mb[res$archivos$archivo == "comparador_precios.sqlite"], 2)` MB. Ningún archivo supera 100 MB.
+* La memoria de la aplicación se mantiene por debajo de 1 GB: el índice de palabras, BM25 y caracteres comparten las matrices dispersas y el vocabulario.
+* No se usan API de pago ni servicios externos para el buscador. La corrección ortográfica se resuelve contra el vocabulario local.
+* La actualización de precios del Taller 2 se conserva; después de una recolección nueva hay que reconstruir el índice con el botón de la pestaña Actualizar o con `Rscript construir_objetos.R`.
+
+# Reproducibilidad
+
+Desde `taller_4/`:
+
+```bash
+Rscript construir_objetos.R      # corpus, tablas SQLite y objetos precalculados
+Rscript analisis_resultados.R    # tablas y figuras del informe
+Rscript -e 'rmarkdown::render("taller_4.Rmd")'
+```
+
+La aplicación se ejecuta con:
+
+```r
+shiny::runApp(".")
+```
+
+Las versiones de los paquetes están en `renv.lock`; las dependencias directas, en `dependencias.R`. El script `construir_objetos.R` reconstruye todo con un solo comando a partir de `comparador_precios.sqlite` y de los archivos de `evaluacion/`.
+
+# Hallazgos
+
+1. **Cobertura del emparejamiento.** El método automático pasó de 22 productos comparables manuales a 30 grupos con los tres comercios y 172 grupos con al menos dos. Doce grupos fueron validados a mano y ya pueden agregarse a la canasta; la revisión de 42 pares estimó una precisión de 95,2 %. La canasta ampliada permite comparar, por ejemplo, las gomitas Grissly huellitas de 40 g en los tres comercios.
+
+2. **Qué comercio es más barato con la canasta ampliada.** En los grupos validados, Olímpica suele tener el precio unitario más bajo en gomitas y masmelos, mientras Carulla y Jumbo alternan en chocolates. La aplicación muestra el precio por 100 g o por unidad y marca la opción más barata solo dentro de la misma unidad; la canasta con grupos automáticos calcula el costo completo por comercio.
+
+3. **Dónde falla el buscador.** BM25 es la mejor estrategia global (P@5 = 0,775; MRR@5 = 0,875), pero ninguna estrategia resuelve bien una consulta específica con marca, porcentaje y presentación si el nombre no contiene todos los términos. TF-IDF de palabras devuelve EVOK y Lindt de 300 g para "chocolate lindt 70% 100 g"; los n-gramas de caracteres confunden "caramelos de menta" con masmelos y caramelos duros. La combinación con atributos extraídos es la mejora natural.
+
+4. **Subcategorías que no coinciden.** La subcategoría "Chocolates" de los comercios mezcla chocolate de mesa, barras, bombones y huevos de temporada. El clustering separa esos grupos y muestra que "Chocolate de mesa y bebidas" es el segundo tema más grande (727 anuncios) y que "Gomitas y masmelos" se divide en dos temas con precios medios distintos. Esto es verificable en la pestaña Temas y en la tabla cruzada.
+
+# Declaración de uso de inteligencia artificial
+
+El desarrollo contó con asistencia de modelos de lenguaje para el andamiaje del código, la redacción de consultas SQL, las pruebas y la documentación. El estudiante ejecutó, revisó y validó cada módulo, revisó a mano las consultas y los pares, y conserva el historial de Git con los cambios.
+
+# Apéndice: archivos de la entrega
+
+```text
+taller_4/
+├── app.R                     # interfaz y servidor Shiny (sin SQL)
+├── db.R                      # capa de acceso a datos
+├── texto.R                   # normalización, atributos, búsqueda, matching, temas
+├── validacion.R              # reglas y auditoría pointblank
+├── scraper.R                 # módulo de scraping del Taller 2
+├── construir_objetos.R       # reconstruye corpus, tablas y objetos
+├── analisis_resultados.R     # tablas y figuras del informe
+├── comparador_precios.sqlite # base con las tablas nuevas
+├── data/indice_texto.rds     # objetos precalculados
+├── evaluacion/
+│   ├── evaluacion_consultas.csv
+│   ├── pares_revisados.csv
+│   └── referencia_atributos.csv
+├── tests/                    # pruebas del Taller 2 y test-texto.R
+├── output/tablas/            # tablas del informe
+├── output/figuras/           # figuras y capturas de la aplicación
+├── taller_4.Rmd
+├── taller_4.html
+├── renv.lock
+└── README.md
+```

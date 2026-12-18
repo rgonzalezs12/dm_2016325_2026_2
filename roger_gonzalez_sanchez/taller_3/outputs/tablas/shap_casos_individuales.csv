@@ -1,0 +1,3 @@
+caso,observado,predicho,proc_rea,estancia_dias,dias_uci,edad,uf,sube_1,sube_1_rs,baja_1,baja_1_rs
+alto,6478.99,4444.21823109953,0409030023 Prostatectomia suprapúbica,9,3,74,MG,dias_uci,1409.8085768406686,cnes,-449.68923576721255
+bajo,115.51,107.05138693038408,0303150017 Tratamento de doencas dos orgaos genitais ...,3,0,77,PA,log_pop_mun_hosp,7.8720820348534835,proc_rea,-405.7663769082708

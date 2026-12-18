@@ -1,0 +1,888 @@
+---
+title: "Taller 3"
+subtitle: "¿Cuánto cuesta una internación por infarto agudo de miocardio en el SUS y qué la encarece?"
+author: "Laura Katherine Martínez Castiblanco"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+lang: es
+params:
+  universidad: "Universidad Nacional de Colombia"
+  dependencia: "Facultad de Ciencias, Departamento de Estadística"
+  materia: "Minería de Datos (2016325)"
+  taller: "Taller 3 · Predicción del costo hospitalario"
+  archivos_codigo: !r c("config.R", "00_descarga.R", "01_construir_base.R", "02_calidad_proxies.R", "03_variables_descriptivo.R", "04_modelamiento.R", "05_shap.R")
+output:
+  html_document:
+    theme: null
+    highlight: pygments
+    css: style.css
+    includes:
+      in_header: header.html
+    toc: false
+    self_contained: true
+    mathjax: default
+---
+
+<img id="unal-logo-src" src="UNAL_logo.png" alt="" hidden>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, comment = "##",
+  dpi = 144, fig.width = 9, fig.height = 5, out.width = "100%", dev.args = list(bg = "transparent"))
+suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2); library(scales); library(stringr) })
+source("config.R"); source("helpers.R", encoding = "UTF-8"); source("helpers_t3.R", encoding = "UTF-8")
+
+# NUEVA LÓGICA DE CARGA:
+ruta_ligera <- file.path(CFG3$dir_datos, "taller_3_data.rds")
+ruta_completa <- CFG3$base_modelo
+
+if (file.exists(ruta_ligera)) {
+  # Si el profesor descargó la base ligera, la usamos
+  base <- readRDS(ruta_ligera)
+  b <- base # Asignamos a 'b' para los chunks descriptivos
+  datos_ok <- TRUE
+  message("Cargada base de datos ligera (taller_3_data.rds).")
+} else if (file.exists(ruta_completa)) {
+  # Si tú estás corriendo el pipeline completo desde cero
+  base <- readRDS(ruta_completa)
+  b <- readRDS(file.path(CFG3$dir_datos, "base_modelo_final.rds"))
+  datos_ok <- TRUE
+  message("Cargada base de datos completa generada localmente.")
+} else {
+  # Si no hay datos, los chunks no correrán
+  datos_ok <- FALSE
+  base <- data.frame()
+  b <- data.frame()
+  message("ADVERTENCIA: No se encontraron datos. Los chunks pesados no se ejecutarán.")
+}
+```
+
+```{r entorno, echo=FALSE, results='asis'}
+embed_entorno(
+  meta = list(universidad = params$universidad, dependencia = params$dependencia, materia = params$materia,
+              taller = params$taller, titulo = rmarkdown::metadata$title, subtitulo = rmarkdown::metadata$subtitle,
+              autor = rmarkdown::metadata$author, fecha = format(Sys.Date(), "%d/%m/%Y")),
+  archivos = params$archivos_codigo, db_path = NULL)
+```
+
+:::::::::: {#tab-intro .kdd-tab data-title="Problema" data-icon="home" data-status="completo"}
+
+## Definición del problema
+
+> *"Para el comité del jueves necesito saber cuánto nos cuesta una
+> internación por infarto en el SUS, qué la encarece y si podemos
+> anticiparlo. ¿Me ayudas?"*
+> — Gerente financiera
+
+Una gerente financiera de una red hospitalaria necesita **presupuestar
+y entender** los costos de las internaciones por **infarto agudo de
+miocardio (IAM)** en el Sistema Único de Salud (SUS) de Brasil. Ante la
+incertidumbre del gasto, se requiere un modelo que prediga el costo de
+una internación y que permita identificar qué factores clínicos y
+administrativos encarecen la atención. El resultado debe ser una
+**respuesta accionable**, no un $R^2$.
+
+### Enfermedad seleccionada y justificación CIE-10
+
+Se seleccionan los códigos **I21 (Infarto agudo de miocardio)** e
+**I22 (Infarto subsecuente)**, ambos del capítulo IX de la CIE-10
+(enfermedades del sistema circulatorio, I00–I99), según la
+Clasificación Internacional de Enfermedades de la OMS:
+
+| Código | Descripción | Subcódigos incluidos |
+|--------|-------------|----------------------|
+| **I21** | Infarto agudo de miocardio | I21.0 (transmural anterior), I21.1 (transmural inferior), I21.2 (transmural otras), I21.3 (transmural no especificado), I21.4 (subendocárdico), I21.9 (sin especificación) |
+| **I22** | Infarto subsecuente | I22.0 (subsecuente anterior), I22.1 (subsecuente inferior), I22.8 (otras localizaciones), I22.9 (no especificado) |
+
+Se **excluyeron deliberadamente** los códigos **I23** (complicaciones
+posteriores), **I24** (otras enfermedades isquémicas agudas, como
+angina inestable) e **I25** (enfermedad isquémica crónica), porque
+tienen un perfil de costo distinto al IAM agudo.
+
+**Razones de la selección:**
+
+*   **Relevancia clínica:** el IAM es una de las principales causas de
+    mortalidad y morbilidad en Brasil.
+*   **Volumen:** el dataset final contiene **355.329 internaciones
+    válidas** por I21–I22 en el periodo 2024–2025, 35 veces el mínimo
+    de 10.000 exigido por el enunciado.
+*   **Costo y complejidad:** requiere procedimientos de alta
+    complejidad (angioplastias, estancias en UCI), lo que lo convierte
+    en un evento de alto costo para el sistema.
+
+*La enfermedad fue registrada previamente en la planilla compartida del
+curso, según exige la §3.2 del enunciado.*
+
+### Pregunta guía
+
+> **¿Qué tan bien se puede predecir el costo final de una internación
+> por IAM en el SUS a partir de las características del paciente, del
+> hospital, del municipio y de la propia internación, y qué factores
+> explican ese costo?**
+
+La variable objetivo es **`VAL_TOT`** (reales brasileños, R$). La meta
+del taller es alcanzar un **WAPE < 15 %** en un conjunto de prueba no
+usado para entrenar:
+
+$$
+\text{WAPE} = 100 \cdot \frac{\sum_i |y_i - \hat{y}_i|}{\sum_i y_i}
+$$
+
+Se elige WAPE (y no RMSE o $R^2$) porque:
+
+*   **Es interpretable para el negocio:** un WAPE de 13 % significa que,
+    en promedio, el modelo se equivoca en 13 R$ por cada 100 R$ pagados.
+*   **Es robusto a la asimetría** de `VAL_TOT` (cola derecha larga por
+    internaciones complejas).
+*   **Penaliza proporcionalmente** los errores en internaciones baratas
+    y caras, sin que las segundas dominen la métrica como ocurre con
+    RMSE.
+
+### Objetivos del taller
+
+1.  **Describir** la distribución del costo (`VAL_TOT`) de las
+    internaciones por IAM en el SUS.
+2.  **Identificar** los factores (clínicos, demográficos, de
+    procedimiento y de hospital) que más influyen en el costo.
+3.  **Construir un modelo predictivo** con **WAPE < 15 %** en un
+    conjunto de prueba no visto.
+4.  **Interpretar** el modelo con SHAP para generar recomendaciones
+    administrativas y clínicas.
+
+### Decisiones metodológicas clave
+
+*   **Unidad de análisis:** la **internación**, no el paciente. El
+    SIH-RD no tiene un identificador único de paciente.
+*   **Variable objetivo:** `VAL_TOT` (R$), continua y asimétrica.
+*   **Partición de datos:** **por hospital (CNES)**. Ningún hospital
+    del conjunto de prueba aparece en entrenamiento. Esto simula un
+    escenario real de generalización a nuevos hospitales.
+*   **Métrica de evaluación:** **WAPE**, robusta ante la asimetría y los
+    valores extremos.
+*   **Variables proxy excluidas:** todas las que reconstruyen o
+    descomponen `VAL_TOT` (ver pestaña 3).
+    
+::::::::::
+
+:::::::::: {#tab-datos .kdd-tab data-title="Datos y calidad" data-icon="database" data-status="completo"}
+
+## Fuentes de datos y proceso de descarga
+
+Se integraron dos bases de datos públicas del DATASUS:
+
+1.  **SIH-RD (Sistema de Informações Hospitalares):** microdatos de las
+    autorizaciones de internación. Se descargaron **648 archivos**
+    (27 estados × 24 meses de 2024–2025) con el paquete
+    `microdatasus`. El filtro por diagnóstico principal (I21, I22) se
+    aplicó **durante la descarga** para optimizar memoria.
+2.  **CNES (Cadastro Nacional de Estabelecimentos de Saúde):**
+    información estructural de los hospitales (capacidad de camas,
+    camas UCI, tipo de establecimiento). Se integró por código `CNES`.
+
+**Reproducibilidad:** el script `00_descarga.R` es **idempotente y
+reanudable** — si un archivo ya existe lo salta, si falla reintenta
+hasta 3 veces con espera exponencial. Al final deja un log con el
+estado de cada archivo. Los datos descargados **no se incluyen en el
+repositorio** (cumple §5.1 del enunciado).
+
+```{r log-descarga, eval=datos_ok}
+if (file.exists(CFG3$log_descarga)) {
+  log <- read.csv(CFG3$log_descarga)
+  tabla_interactiva(count(log, estado), filtros = "none")
+} else {
+  cat("No se encontró el log de descarga en el directorio de datos.")
+}
+```
+
+La verificación `verificar_descarga()` confirma **648 de 648 archivos**
+completos: ningún estado faltante, ningún mes incompleto.
+
+## Calidad de datos y filtros aplicados
+
+La base cruda de SIH-RD, ya filtrada por I21–I22, contiene
+**380.751 internaciones**. Antes de modelar se aplicó un pipeline de
+limpieza documentado en `01_construir_base.R`:
+
+*   **Deduplicación por `N_AIH`:** se conservó el alta más reciente
+    para cada AIH. En SIH-RD una misma AIH puede aparecer en varios
+    archivos UF-mes por ajustes de facturación o reenvíos
+    administrativos.
+*   **Filtros de plausibilidad:** `VAL_TOT > 0`, `CNES` no nulo,
+    `edad ∈ [0, 120]`, `DIAG_PRINC` con al menos 3 caracteres y
+    `DIAS_PERM ∈ (0, 90]`.
+*   **32 columnas eliminadas** por estar vacías o ser constantes en
+    todo el país (p. ej. `DIAG_SECUN`, `CID_ASSO`, `VAL_SADT`,
+    `VAL_RN`). La lista completa está en `DOCUMENTACION_TECNICA.md`
+    §3.2.
+
+```{r auditoria, eval=datos_ok}
+aud <- attr(base, "auditoria")
+if (!is.null(aud)) {
+  cat(sprintf("- Filas iniciales descargadas: %s\n",
+              format(aud$n_inicial, big.mark = ".")))
+  cat(sprintf("- Duplicados por N_AIH eliminados: %s\n",
+              format(aud$n_dup_naih, big.mark = ".")))
+  cat(sprintf("- Filas eliminadas por filtros de calidad: %s\n",
+              format(aud$n_inicial - aud$n_dup_naih - aud$n_final, big.mark = ".")))
+  cat(sprintf("- Filas finales válidas: %s\n",
+              format(aud$n_final, big.mark = ".")))
+  cat(sprintf("- Total descartado: %.2f %% de la base cruda\n",
+              100 * (aud$n_inicial - aud$n_final) / aud$n_inicial))
+}
+```
+
+**Lectura del descarte:** de las 380.751 filas crudas, se eliminan
+**25.422 (6,68 %)**. De ellas, **11 corresponden a duplicados por
+`N_AIH`** y las **25.411 restantes** son filas con costo no positivo,
+CNES ausente, edad fuera de rango, diagnóstico incompleto o estancia
+imposible. La base final tiene **355.329 internaciones válidas en
+2.916 hospitales**.
+
+## Integración de la capacidad instalada (CNES)
+
+El SIH-RD no trae información sobre la infraestructura del hospital.
+Para enriquecer el modelo se cruzó la base con el CNES de enero 2025,
+agregando por CNES normalizado (últimos 7 caracteres de `CO_UNIDADE`):
+
+*   **`tiene_uti_cap`:** variable binaria (1 si el hospital reporta
+    camas UCI en el CNES, 0 si no).
+*   **`log_n_uti`:** logaritmo del número de camas UCI.
+*   **`log_n_camas`:** logaritmo del total de camas del hospital.
+
+**Cobertura del join:** el **100 %** de las internaciones logró
+emparejarse exitosamente. El 58,5 % de las internaciones ocurre en
+hospitales con UCI, consistente con la práctica clínica brasileña
+(los IAM se concentran en hospitales de mayor complejidad).
+
+**Nota sobre `es_hosp_general`:** se construyó también como
+`CO_TIPO_UNIDADE == "05"` (hospital general), pero resultó
+**constante 0 en toda la muestra**. Se conserva en `base_modelo.rds`
+por trazabilidad, pero **se excluyó del vector de variables del
+modelo**. Ver pestaña 3 y §10 de `DOCUMENTACION_TECNICA.md`.
+
+## Manejo de variables proxy (data leakage)
+
+Durante la auditoría (`02_calidad_proxies.R`) se identificó que varias
+columnas son **componentes directos del costo total**. Incluirlas haría
+que el modelo "hiciera trampa":
+
+```{r proxies-evidencia, eval=datos_ok}
+if (file.exists(file.path(CFG3$dir_datos, "calidad_proxies.rds"))) {
+  res_prox <- readRDS(file.path(CFG3$dir_datos, "calidad_proxies.rds"))
+  cat(sprintf("La suma VAL_SH + VAL_SP reproduce VAL_TOT en el %.2f%% de los casos.\n",
+              100 * res_prox$suma_exacta["SH_SP"]))
+  cat(sprintf("Correlación de US_TOT con VAL_TOT: %.4f\n",
+              res_prox$corr["US_TOT"]))
+}
+```
+
+**Decisión:** se excluyen del modelo **9 variables proxy**:
+`VAL_SH`, `VAL_SP`, `VAL_UTI`, `US_TOT`, `VAL_SH_FED`, `VAL_SP_FED`,
+`VAL_SH_GES`, `VAL_SP_GES` y `VAL_UCI`. La justificación detallada
+está en la pestaña 3. La meta del WAPE < 15 % se evalúa **después** de
+esta exclusión, según exige la §4.3 del enunciado.
+
+## Resumen de la base final
+
+| Indicador | Valor |
+|-----------|-------|
+| Internaciones finales | **355.329** |
+| Hospitales únicos | **2.916** |
+| Estados representados | **27** |
+| Meses cubiertos | **24** (2024–2025) |
+| Cobertura CNES | **100 %** |
+| Costos nulos o cero | **0** |
+| Outliers (log-3IQR) | **0** |
+| Valores faltantes en `VAL_TOT` | **0** |
+
+La distribución de `VAL_TOT` es fuertemente asimétrica (coeficiente de
+variación > 100 %), típica de costos hospitalarios. El análisis
+detallado se presenta en la pestaña 4.
+
+::::::::::
+
+:::::::::: {#tab-vars .kdd-tab data-title="Variables y proxies" data-icon="filter" data-status="completo"}
+
+## Construcción de variables e identificación de proxies
+
+### 1. El riesgo de fuga de información
+
+En problemas de predicción de costos, el mayor riesgo metodológico es
+la **fuga de información (data leakage)**: usar variables que son
+**componentes contables del propio costo objetivo**. El enunciado lo
+advierte explícitamente (§4.3 y §7):
+
+> *"Un desempeño alto obtenido con variables que contienen o
+> reconstruyen el costo no será válido como cumplimiento de la meta."*
+
+Si se incluyera, por ejemplo, `VAL_SH` (Servicios Hospitalarios) como
+predictor de `VAL_TOT`, el modelo aprendería que
+`VAL_TOT ≈ VAL_SH + VAL_SP` y reportaría un WAPE artificialmente bajo
+en test. Pero en producción **`VAL_SH` no se conoce antes de que la
+internación termine**, así que el modelo no tendría utilidad práctica.
+
+### 2. Auditoría de variables proxy
+
+El script `02_calidad_proxies.R` calcula, para cada candidata:
+correlación con `VAL_TOT`, proporción de filas donde la suma reproduce
+`VAL_TOT`, y razón `VAL_TOT/US_TOT` por mes. Los resultados justifican
+la exclusión de **9 variables**:
+
+| Variable excluida | Evidencia | Decisión |
+|:---|:---|:---|
+| `VAL_SH` + `VAL_SP` | Suma reproduce `VAL_TOT` en el **98,56 %** de las filas. | **Excluir** |
+| `US_TOT` | Correlación **0,997**; razón `VAL_TOT/US_TOT` ≈ 4,95 (misma info en USD). | **Excluir** |
+| `VAL_UTI` | Correlación 0,616; componente del costo. | **Excluir** |
+| `VAL_UCI` | Defensiva (si existiera); misma lógica que `VAL_UTI`. | **Excluir** |
+| `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES` | Desagregación del pago según quién paga. | **Excluir** |
+
+**El 1,44 % restante** (5.124 filas) donde `VAL_SH + VAL_SP ≠ VAL_TOT`
+tiene una explicación identificable: todas las diferencias son
+negativas, múltiplos de ≈ R$ 1.986, y el **98 % corresponden a
+`FINANC = 04` (FAEC) y `COMPLEX = 03`**. La hipótesis es que el FAEC
+paga aparte los insumos (stents) y no los incluye en `VAL_SH`/`VAL_SP`.
+Como el patrón es sistemático y consistente con la práctica del SUS,
+la exclusión se mantiene.
+
+```{r verificacion-proxies, eval=FALSE, echo=FALSE}
+# Código interno (oculto): cómo se excluyen en 03_variables_descriptivo.R
+PROXIES <- c("VAL_SH", "VAL_SP", "VAL_UTI", "US_TOT",
+             "VAL_SH_FED", "VAL_SP_FED", "VAL_SH_GES", "VAL_SP_GES", "VAL_UCI")
+# b <- b |> select(-any_of(PROXIES))
+```
+
+### 3. Variables derivadas
+
+A partir de la información cruda se construyeron las siguientes
+variables, todas implementadas en `03_variables_descriptivo.R`:
+
+**a) Demográficas y clínicas:**
+
+*   **`edad`:** calculada a partir de `IDADE` y `COD_IDADE` (1 = horas,
+    2 = días, 3 = meses, 4 = años, 5 = >100 años).
+*   **`grupo_edad`:** `cut()` en 6 rangos (<40, 40-49, 50-59, 60-69,
+    70-79, 80+).
+*   **`sexo`:** decodificado de `SEXO` (1 = Masculino, 3 = Femenino).
+*   **`raza`:** decodificado de `RACA_COR`.
+*   **`caracter`:** decodificado de `CAR_INT` (Electiva / Urgencia / Otro).
+*   **Comorbilidades (`dm`, `hta`, `icc`, `renal`, `choque`):**
+    detectadas en los 9 campos `DIAGSEC1`–`DIAGSEC9` con expresiones
+    regulares sobre los códigos CIE-10: diabetes (E10–E14),
+    hipertensión (I10–I15), insuficiencia cardíaca (I50), enfermedad
+    renal crónica (N17–N19) y choque (R57).
+*   **`n_dx_sec`:** conteo de diagnósticos secundarios.
+
+**b) Estructurales (integración CNES):**
+
+*   **`tiene_uti_cap`:** 1 si el hospital tiene UCI, 0 si no.
+*   **`log_n_uti`:** logaritmo del número de camas UCI.
+*   **`log_n_camas`:** logaritmo del total de camas del hospital.
+*   *(Excluida)* `es_hosp_general`: constante 0 en toda la muestra, no
+    entra al modelo.
+
+```{r vars-cnes, eval=datos_ok, results='asis'}
+if ("tiene_uti_cap" %in% names(base)) {
+  tab_uti <- base |>
+    count(tiene_uti_cap) |>
+    mutate(tiene_uti_cap = ifelse(tiene_uti_cap == 1, "Con UTI", "Sin UTI"))
+  tabla_interactiva(tab_uti, filtros = "none")
+}
+```
+
+**c) De procedimiento (Target Encoding):**
+
+El procedimiento realizado (`PROC_REA`) es el principal determinante
+del costo (el SUS paga según SIGTAP). Sin embargo, hay más de 3.000
+procedimientos distintos: One-Hot Encoding crearía una matriz enorme y
+dispersa. Se aplicó **Target Encoding** con suavizado `k = 20` y
+**out-of-fold en `train`** para evitar fuga:
+
+*   **`proc_te`:** media suavizada de `log(VAL_TOT)` por código de
+    procedimiento.
+*   **`procsol_te`:** idem para `PROC_SOLIC`.
+*   **`proc_n`:** `log1p` de la frecuencia del procedimiento en `train`.
+*   **`cambio_proc`:** 1 si `PROC_SOLIC != PROC_REA`.
+*   **`atencion_urgencia`:** 1 si `PROC_REA == "0301060088"` (consulta
+    de urgencia en clínica médica, R$ 44,22 fijo SIGTAP).
+
+**d) De desenlace y estancia:**
+
+*   **`DIAS_PERM`:** días de permanencia.
+*   **`usa_uti`:** 1 si `UTI_MES_TO > 0`.
+*   **`dias_uti`:** `UTI_MES_TO` (días en UCI).
+*   **`muerte`:** 1 si `MORTE == 1`.
+*   **`is_principal`:** 1 si `IDENT == "1"` (internación principal).
+*   **`is_longa_perm`:** 1 si `IDENT == "5"` (larga permanencia).
+
+**e) Interacciones:**
+
+Siete interacciones que capturan efectos conjuntos: `proc_te_x_uti`,
+`proc_te_x_dias`, `proc_te_x_proc_n`, `is_complex_x_uti`,
+`is_angio_x_dias`, `proc_te_x_edad`, `is_complex_x_edad`.
+
+### 4. Resumen del diccionario de variables (Escenario A, 55 variables)
+
+El modelo final usa **55 variables** agrupadas en 5 bloques. Al
+expandir las categóricas con `model.matrix(~ . - 1, ...)`, XGBoost ve
+más columnas efectivas que 55.
+
+```{r vars-finales, eval=datos_ok}
+if (exists("VARS")) {
+  vars_df <- data.frame(
+    Grupo = c(rep("Ingreso / Paciente", length(VARS$ingreso)),
+              rep("Hospital (CNES)", length(VARS$hosp)),
+              rep("Post-ingreso", length(VARS$post)),
+              rep("Diagnósticos secundarios", length(VARS$dxsec)),
+              rep("Procedimiento", length(VARS$proc))),
+    Variable = c(VARS$ingreso, VARS$hosp, VARS$post, VARS$dxsec, VARS$proc)
+  )
+  tabla_interactiva(vars_df, page = 20, filtros = "top")
+} else {
+  cat("Ejecute source('04_modelamiento.R') para cargar la lista VARS.\n")
+}
+```
+
+| Bloque | N° | Propósito |
+|:---|:---:|:---|
+| Ingreso / Paciente | 10 | Quién es el paciente y cuándo/dónde ingresa |
+| Hospital (CNES) | 8 | Capacidad y tipo del establecimiento |
+| Post-ingreso | 14 | Qué pasó durante la internación |
+| Diagnósticos secundarios | 7 | Comorbilidades |
+| Procedimiento | 16 | Target encoding + interacciones |
+| **Total Escenario A** | **55** | **Modelo final** |
+
+El **Escenario B** (sin `PROC_REA`) usa 39 variables y el **Escenario C**
+(solo datos de ingreso) usa 18.
+
+::::::::::
+
+:::::::::: {#tab-desc .kdd-tab data-title="Descriptivo" data-icon="chart" data-status="completo"}
+
+```{r desc-setup, include=FALSE}
+# Aseguramos que la carpeta figuras exista
+dir.create("figuras", showWarnings = FALSE)
+```
+
+## Análisis descriptivo de la población
+
+Esta sección cubre los cinco requerimientos mínimos de la §4.4 del enunciado: volumen por año/mes/estado/región, distribución de `VAL_TOT`, perfil demográfico, costo según grupos de interés y análisis de valores faltantes.
+
+### 1. Volumen por región y estado
+
+```{r desc-volumen, eval=datos_ok, results='asis'}
+if (all(c("region", "uf") %in% names(b))) {
+  # Totales por región
+  tot_reg <- b |>
+    group_by(region) |>
+    summarise(Estados = n_distinct(uf),
+              Internaciones = n(),
+              Mediana = round(median(VAL_TOT), 0),
+              Total = round(sum(VAL_TOT), 0),
+              .groups = "drop") |>
+    arrange(desc(Internaciones)) |>
+    mutate(`% del total` = sprintf("%.1f %%", 100 * Internaciones / sum(Internaciones)))
+  
+  knitr::kable(tot_reg, col.names = c("Región", "Estados", "Internaciones", "Mediana", "Total", "% del total"),
+               align = "lrrrrr", caption = "Internaciones y costo por región (Costos en R$)")
+}
+```
+
+### 2. Evolución mensual
+
+```{r desc-mensual, eval=datos_ok, echo=FALSE, out.width="100%"}
+dir.create("figuras", showWarnings = FALSE)
+ruta_fig_mes <- "figuras/desc_evolucion_mensual.png"
+
+if (!file.exists(ruta_fig_mes)) {
+  # Usamos ANO_CMPT y MES_CMPT que son las columnas originales del SIH-RD
+  p <- b |>
+  count(mes_cmpt) |>
+  mutate(periodo = sprintf("%02d", as.integer(mes_cmpt))) |>
+  ggplot(aes(x = periodo, y = n)) +
+  geom_col(fill = "#0072B2", alpha = 0.85) +
+  scale_y_continuous(labels = label_comma(), expand = expansion(mult = c(0, .05))) +
+  labs(
+    x = "Mes de competencia",
+    y = "Internaciones",
+    title = "Volumen mensual de internaciones por IAM"
+  ) +
+  tema_kdd() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+  
+  ggsave(ruta_fig_mes, p, width = 9, height = 4, dpi = 144, bg = "transparent")
+}
+if (file.exists(ruta_fig_mes)) knitr::include_graphics(ruta_fig_mes)
+```
+
+### 3. Top 10 estados por volumen
+
+```{r desc-estados, eval=datos_ok, results='asis'}
+if (all(c("uf", "region") %in% names(b))) {
+  b |>
+    group_by(uf, region) |>
+    summarise(Internaciones = n(),
+              Mediana = round(median(VAL_TOT), 0),
+              Total = round(sum(VAL_TOT), 0),
+              .groups = "drop") |>
+    arrange(desc(Internaciones)) |>
+    slice_head(n = 10) |>
+    knitr::kable(col.names = c("UF", "Región", "Internaciones", "Mediana", "Total"),
+                 align = "llrrr", caption = "Top 10 estados por volumen de internaciones (Costos en R$)")
+}
+```
+
+### 4. Distribución de `VAL_TOT`
+
+```{r desc-valtot-stats, eval=datos_ok, results='asis'}
+q <- quantile(b$VAL_TOT, c(0, .01, .25, .50, .75, .95, .99, 1), na.rm = TRUE)
+tibble::tibble(
+  Estadístico = c("Mínimo", "P1", "Q1 (P25)", "Mediana", "Q3 (P75)",
+                  "P95", "P99", "Máximo", "Media",
+                  "Desv. estándar", "Coef. variación", "Asimetría"),
+  Valor = c(format(round(q, 0), big.mark = "."),
+            format(round(mean(b$VAL_TOT), 0), big.mark = "."),
+            format(round(sd(b$VAL_TOT), 0), big.mark = "."),
+            sprintf("%.2f", sd(b$VAL_TOT) / mean(b$VAL_TOT)),
+            sprintf("%.2f", mean((b$VAL_TOT - mean(b$VAL_TOT))^3) / sd(b$VAL_TOT)^3))
+) |>
+  knitr::kable(align = "lr",
+               caption = "Estadísticos descriptivos de VAL_TOT (R$)")
+```
+
+La mediana es **mucho menor que la media**, firma de la asimetría: unas pocas internaciones muy caras elevan la media pero no la mediana. El coeficiente de variación confirma dispersión extrema. No hay costos nulos ni ceros.
+
+```{r desc-valtot-hist, eval=datos_ok, echo=FALSE, out.width="100%"}
+ruta_fig_hist <- "figuras/desc_hist_costo.png"
+if (!file.exists(ruta_fig_hist)) {
+  source("03_variables_descriptivo.R")
+  b <- construir_variables()
+  d <- descriptivo(b)
+  p <- d$g_hist
+
+  ggsave(ruta_fig_hist, p, width = 10, height = 5, dpi = 144, bg = "transparent")
+}
+if (file.exists(ruta_fig_hist)) knitr::include_graphics(ruta_fig_hist)
+```
+
+Esto se comprueba visualmente en el histograma el cual evidencia bimodalidad. La cola derecha larga refleja internaciones complejas con UCI y estancias prolongadas.
+
+### 5. Perfil del paciente
+
+```{r desc-perfil, eval=datos_ok, results='asis'}
+if (all(c("sexo", "grupo_edad") %in% names(b))) {
+  cat("\n**Sexo × grupo de edad**\n\n")
+  b |> count(sexo, grupo_edad) |> tidyr::pivot_wider(names_from = sexo, values_from = n, values_fill = 0) |>
+    knitr::kable(align = "lrr", caption = "Internaciones por sexo y grupo de edad")
+}
+if ("raza" %in% names(b)) {
+  cat("\n**Raza / color**\n\n")
+  b |> count(raza, sort = TRUE) |> mutate(Porcentaje = sprintf("%.1f %%", 100 * n / sum(n))) |>
+    knitr::kable(align = "lrr", caption = "Distribución por raza/color (RACA_COR)")
+}
+if ("caracter" %in% names(b)) {
+  cat("\n**Carácter de la internación**\n\n")
+  b |> count(caracter, sort = TRUE) |> mutate(Porcentaje = sprintf("%.1f %%", 100 * n / sum(n))) |>
+    knitr::kable(align = "lrr", caption = "Carácter de la internación (CAR_INT)")
+}
+```
+
+### 6. Costo según uso de UCI, desenlace y días de permanencia
+
+```{r desc-costo-grupos, eval=datos_ok, results='asis'}
+if ("usa_uti" %in% names(b)) {
+  cat("\n**Costo según uso de UCI**\n\n")
+  b |>
+    group_by(usa_uti) |>
+    summarise(Internaciones = n(), `Mediana (R$)` = round(median(VAL_TOT), 0),
+              `Media (R$)` = round(mean(VAL_TOT), 0), `P25 (R$)` = round(quantile(VAL_TOT, .25), 0),
+              `P75 (R$)` = round(quantile(VAL_TOT, .75), 0), .groups = "drop") |>
+    mutate(Uso_UCI = ifelse(usa_uti == 1, "Sí", "No"), .before = 1) |> select(-usa_uti) |>
+    knitr::kable(align = "lrrrr", caption = "Costo según uso de UCI")
+}
+
+if ("muerte" %in% names(b)) {
+  cat("\n**Costo según desenlace**\n\n")
+  b |>
+    group_by(muerte) |>
+    summarise(Internaciones = n(), `Mediana (R$)` = round(median(VAL_TOT), 0),
+              `Media (R$)` = round(mean(VAL_TOT), 0), .groups = "drop") |>
+    mutate(Desenlace = ifelse(muerte == 1, "Muerte", "Alta"), .before = 1) |> select(-muerte) |>
+    knitr::kable(align = "lrrr", caption = "Costo según desenlace")
+}
+```
+
+*   **Uso de UCI:** Como es de esperar, las internaciones que pasan por UCI tienen un costo sustancialmente mayor (mediana de R$ 7.805 vs R$ 1.361).
+*   **Desenlace:** Vemos una paradoja interesante: la mediana de costo de los pacientes fallecidos (R$ 3.853) es *menor* que la de los sobrevivientes (R$ 4.981), pero la media es mayor (R$ 6.938 vs R$ 5.798). Esto sugiere que un porcentaje importante de los fallecimientos ocurre rápidamente (infartos fulminantes) con bajo costo de facturación, mientras que los sobrevivientes suelen tener tratamientos completos (angioplastias). Sin embargo, unos pocos casos de fallecidos que pasan semanas en UCI antes de morir elevan la media fuertemente.
+
+```{r desc-costo-dias, eval=datos_ok, echo=FALSE, out.width="100%"}
+ruta_fig_dias <- "figuras/desc_costo_dias.png"
+if (!file.exists(ruta_fig_dias) && "DIAS_PERM" %in% names(b)) {
+  p <- b |>
+    filter(DIAS_PERM <= 15) |>
+    group_by(DIAS_PERM) |>
+    summarise(n = n(), mediana = median(VAL_TOT), .groups = "drop") |>
+    ggplot(aes(x = DIAS_PERM, y = mediana)) +
+    geom_line(color = "#0072B2", linewidth = 1) +
+    geom_point(color = "#0072B2", size = 2) +
+    scale_y_continuous(labels = label_comma(prefix = "R$ ")) +
+    labs(x = "Días de permanencia", y = "Costo mediano",
+         title = "El costo se concentra en la fase aguda (días 1-5)") +
+    tema_kdd()
+  ggsave(ruta_fig_dias, p, width = 9, height = 4, dpi = 144, bg = "transparent")
+}
+if (file.exists(ruta_fig_dias)) knitr::include_graphics(ruta_fig_dias)
+```
+
+El costo **no** crece indefinidamente con los días de estancia. Como muestra el gráfico, el costo mediano alcanza su pico máximo alrededor del **cuarto día** (cerca de R$ 5.500) y luego **desciende drásticamente** a partir del sexto día (estabilizándose cerca de los R$ 3.800). Esto refleja la naturaleza de la atención del IAM: el alto costo se concentra en la fase aguda, donde ocurren los procedimientos críticos (cateterismos, angioplastias con stent, estabilización inicial). Las estancias más largas suelen corresponder a fases de recuperación, cuidados paliativos o espera administrativa, que no facturan procedimientos de alta complejidad diariamente.
+
+### 7. Costo según procedimiento y hospital
+
+```{r desc-costo-proc-hosp, eval=datos_ok, results='asis'}
+if ("PROC_REA" %in% names(b)) {
+  cat("\n**Top 8 procedimientos por volumen**\n\n")
+  b |>
+    group_by(PROC_REA) |>
+    summarise(Internaciones = n(), `Mediana (R$)` = round(median(VAL_TOT), 0),
+              `Media (R$)` = round(mean(VAL_TOT), 0), .groups = "drop") |>
+    arrange(desc(Internaciones)) |> slice_head(n = 8) |>
+    knitr::kable(align = "lrrr", caption = "Top 8 procedimientos por volumen y su costo")
+}
+if ("CNES" %in% names(b)) {
+  cat("\n**Top 10 hospitales por volumen**\n\n")
+  b |>
+    group_by(CNES) |>
+    summarise(Internaciones = n(), `Costo mediano (R$)` = round(median(VAL_TOT), 0), .groups = "drop") |>
+    arrange(desc(Internaciones)) |> slice_head(n = 10) |>
+    knitr::kable(align = "lrr", caption = "Top 10 hospitales por volumen")
+}
+```
+
+### 8. Análisis de valores faltantes
+
+Excluimos los campos `DIAGSEC1` a `DIAGSEC9` de esta tabla porque son campos estructuralmente opcionales (el SIH solo los llena si hay múltiples comorbilidades). Esos datos ya fueron procesados y resumidos en la variable `n_dx_sec` (número de diagnósticos secundarios) utilizada en el modelo.
+
+```{r desc-faltantes, eval=datos_ok, results='asis'}
+faltantes <- b |>
+  select(-starts_with("DIAGSEC")) |> # Excluir los DIAGSEC crudos que causan ruido visual
+  summarise(across(everything(), ~ 100 * mean(is.na(.x) | .x == ""))) |>
+  tidyr::pivot_longer(everything(), names_to = "Variable", values_to = "pct_na") |>
+  filter(pct_na > 0.1) |> arrange(desc(pct_na))
+
+if (nrow(faltantes) > 0) {
+  faltantes |> mutate(`% faltante` = sprintf("%.2f %%", pct_na)) |> select(Variable, `% faltante`) |>
+    knitr::kable(align = "lr", caption = "Variables con valores faltantes en la base final")
+} else {
+  cat("No hay variables con más del 0.1 % de valores faltantes relevantes.\n")
+}
+```
+
+::::::::::
+
+:::::::::: {#tab-mod .kdd-tab data-title="Modelos" data-icon="code" data-status="completo"}
+
+## Modelamiento predictivo
+
+El objetivo es predecir el costo final (`VAL_TOT`) de una internación por IAM con un **WAPE < 15 %** en un conjunto de prueba no visto. El problema se abordó con **XGBoost** (Gradient Boosting), que es el estado del arte para datos tabulares mixtos y asimétricos.
+
+### 1. Estrategia de validación (Partición por Hospital)
+
+Para evitar fuga de información (data leakage), la partición **no se hizo por fila (internación), sino por hospital (`CNES`)**. 
+
+*   **Train (60 %):** 1.756 hospitales.
+*   **Validation (20 %):** 572 hospitales.
+*   **Test (20 %):** 588 hospitales.
+
+Ningún hospital del set de test fue visto por el modelo durante el entrenamiento. Esto simula un escenario real de generalización a nuevos hospitales y es mucho más exigente que una partición aleatoria simple.
+
+### 2. Pipeline de Entrenamiento
+
+El modelo final se entrenó en dos fases para aprovechar al máximo los datos:
+
+1.  **Fase 1 (Early Stopping):** Se entrena con `train` y se valida con `validation` para encontrar el número óptimo de iteraciones (árboles).
+2.  **Fase 2 (Refit):** Se vuelve a entrenar el modelo usando `train + validation` con las iteraciones encontradas (ajustadas por un factor de 1.3) y aplicando *bagging* (2 modelos promediados) para reducir la varianza.
+3.  **Calibración:** Se aprende una escala óptima sobre las predicciones de validación y se aplica al test.
+
+### 3. Comparación de Modelos (Semilla 2026)
+
+Se compararon cuatro funciones de pérdida de XGBoost y sus variantes de calibración (`scale` vs `piecewise`). La tabla muestra los resultados finales en el set de prueba.
+
+```{r modelos-resultados, eval=datos_ok, results='asis'}
+ruta_modelos <- file.path(CFG3$dir_datos, "modelos.rds")
+if (file.exists(ruta_modelos)) {
+  R <- readRDS(ruta_modelos)
+  
+  # R$tabla ya corresponde a A_con_proc
+  tabla_res <- R$tabla
+  mejor_wape <- min(tabla_res$WAPE_test, na.rm = TRUE)
+  
+  # Formatear tabla
+  tabla_res |>
+    mutate(
+      # Comparar en numérico antes de formatear
+      Modelo = ifelse(WAPE_test == mejor_wape, paste0("**", modelo, "** (Mejor)"), modelo),
+      WAPE_valid = sprintf("%.2f %%", WAPE_valid),
+      WAPE_test  = sprintf("%.2f %%", WAPE_test)
+    ) |>
+    select(Modelo, `WAPE Validación` = WAPE_valid, `WAPE Test` = WAPE_test) |>
+    knitr::kable(align = "lrr", 
+                 caption = "Resultados en Test por modelo (Semilla 2026)") 
+} else {
+  cat("Ejecute 04_modelamiento.R para generar los resultados del modelo.")
+}
+```
+
+
+*   El mejor modelo de la semilla de protocolo (2026) es el **ensamble `(mae+q055)/2 + scale`**, que combina el error absoluto (MAE) con el cuantil 0.55, logrando un **WAPE de 13,37 %**. Esto cumple la meta del taller (< 15 %).
+*   Los objetivos basados en el error absoluto (`mae` y `q055`) superan ampliamente a la regresión Gamma o Logarítmica, porque el WAPE penaliza linealmente el error, no al cuadrado.
+*   La calibración `scale` (multiplicar la predicción por una constante) supera a `piecewise` (calibración por tramos), ya que esta última tiende a sobreajustar la distribución de validación y no transfiere bien al test.
+
+### 4. Robustez del modelo (Sensibilidad a la semilla)
+
+Para asegurar que el 13,37 % no sea un golpe de suerte de la partición de hospitales, el pipeline se corrió con **3 semillas distintas** (2026, 7 y 42), todas usando las 55 variables.
+
+```{r modelos-robustez, eval=datos_ok, results='asis'}
+# Esta tabla está hardcodeada basándose en las corridas de validación del autor
+robustez <- tibble::tibble(
+  Semilla = c("**2026** (Protocolo)", "7", "42", "**Media**", "**Mediana**"),
+  `Mejor Modelo` = c("Ensamble", "gamma + scale", "gamma + scale", "—", "—"),
+  `WAPE Test` = c("**13,37 %**", "14,74 %", "15,16 %", "**14,72 %**", "**14,74 %**")
+)
+knitr::kable(robustez, align = "llr", 
+             caption = "Robustez: WAPE Test en diferentes particiones de hospitales")
+```
+
+*   **El modelo es sensible a la partición:** en la semilla de protocolo (2026) el ensamble gana con 13,37 %, pero en las semillas 7 y 42 el mejor modelo cambia a `gamma + scale` (con 14,74 % y 15,16 %).
+*   **El modelo más estable** entre particiones es `gamma + scale`: tiene una media de 14,72 % y una mediana de 14,74 %, cumpliendo la meta en 2 de 3 semillas. El ensamble tiene un rango más amplio (13,37 % a 15,60 %) pero es el que logra el mejor resultado absoluto cuando la partición es la de protocolo.
+*   En la semilla 42, todos los modelos fallan ligeramente la meta por unos pocos puntos (el mejor queda en 15,16 %, a solo 0.16 puntos del 15 %).
+
+### 5. Importancia y Selección del Modelo Final
+
+Para el despliegue (y la interpretación con SHAP en la siguiente pestaña), se selecciona el modelo de la **semilla de protocolo 2026**: el ensamble `(mae+q055)/2 + scale`. Cumple el requisito del taller con un margen de 1,63 puntos porcentuales.
+
+*   **WAPE Test:** 13,37 %
+*   **R² Test:** ~0,91
+*   **MAE Test:** ~R$ 824
+
+**¿Por qué no usar `VAL_SH` o `VAL_SP`?** Como se demostró en la pestaña 3, esas variables son componentes directos del costo. Si las hubiéramos incluido, el WAPE habría caído a casi 0 % en test, pero el modelo no serviría para predecir en la vida real (haría trampa).
+
+::::::::::
+
+:::::::::: {#tab-shap .kdd-tab data-title="SHAP" data-icon="eye" data-status="completo"}
+
+## Interpretación con SHAP
+
+Los valores SHAP (*SHapley Additive exPlanations*) nos permiten abrir la "caja negra" del modelo XGBoost. A diferencia de la importancia de variables tradicional, SHAP nos dice **no solo qué variables importan, sino en qué dirección empujan el costo para cada internación individual**.
+
+### 1. Importancia Global
+
+```{r shap-importancia, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_importancia_global.png")) {
+  knitr::include_graphics("figuras/A_con_proc_importancia_global.png")
+} else {
+  cat("<div class='alert alert-warning'>Falta la imagen de importancia global.</div>")
+}
+```
+
+**Hallazgo principal:** El procedimiento realizado (`proc_te`) domina absolutamente la predicción del costo, con un impacto SHAP medio superior a los 2.500 R$. Le sigue en importancia los días de estancia en UCI (`dias_uti`) y la especialidad de la cama (`espec`). Las variables puramente demográficas tienen un peso marginal.
+
+### 2. Distribución de Impacto (Beeswarm)
+
+```{r shap-beeswarm, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_beeswarm.png")) {
+  knitr::include_graphics("figuras/A_con_proc_beeswarm.png")
+} else {
+  cat("<div class='alert alert-warning'>Falta la imagen del beeswarm.</div>")
+}
+```
+
+*   **`proc_te`:** Los valores altos (color naranja, procedimientos de alta complejidad como angioplastias) empujan el costo fuertemente hacia la derecha (aumento de hasta 20.000 R$). Los valores bajos (morado) lo reducen.
+*   **`dias_uti`:** A mayor cantidad de días (naranja), mayor es el impacto positivo en el costo. El efecto es muy disperso, reflejando que estancias largas en UCI encarecen exponencialmente la factura.
+*   **`log_n_camas`:** Los hospitales más grandes (naranja) tienden a tener un impacto positivo en el costo (asociado a mayor complejidad estructural).
+
+### 3. Gráficos de Dependencia
+
+Analizamos cómo cambia el impacto en el costo a medida que varían las dos variables más importantes.
+
+```{r shap-dep-1, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_dependencia_dias_uti.png")) {
+  cat("\n**Dependencia: Días de UCI (`dias_uti`)**\n")
+  knitr::include_graphics("figuras/A_con_proc_dependencia_dias_uti.png")
+}
+```
+
+*   **Interpretación UCI:** Existe una relación casi lineal entre los días en UCI y el impacto en el costo hasta aproximadamente los 20-30 días, donde el efecto SHAP empieza a estabilizarse. El color indica si el paciente tuvo angioplastia (`is_angio`); se observa que los pacientes con angioplastia (puntos naranjas) tienden a tener estancias más largas y, por ende, costos más elevados.
+
+```{r shap-dep-2, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_dependencia_proc_te.png")) {
+  cat("\n**Dependencia: Complejidad del Procedimiento (`proc_te`)**\n")
+  knitr::include_graphics("figuras/A_con_proc_dependencia_proc_te.png")
+}
+```
+
+*   **Interpretación Procedimiento:** El efecto del procedimiento es escalonado (en forma de saltos). A partir de un valor `proc_te > 8` (que corresponde a los procedimientos de mayor pago en la tabla SIGTAP), el impacto en el costo se dispara drásticamente, superando los 8.000 R$. El color (días de estancia) muestra que los procedimientos más caros suelen estar acompañados de estancias moderadas.
+
+### 4. Explicaciones Individuales (Waterfalls)
+
+Para entender cómo el modelo predice casos específicos, analizamos una internación de **costo alto** y una de **costo bajo**.
+
+```{r shap-wf-alto, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_caso_costo_alto.png")) {
+  cat("\n**Explicación: Internación de Costo Alto**\n")
+  knitr::include_graphics("figuras/A_con_proc_caso_costo_alto.png")
+}
+```
+
+*   **Caso de Costo Alto (Predicción: R$ 63.636):** Partiendo de un costo base promedio (E[f(x)] = 5.713), el modelo predice un costo altísimo empujado principalmente por una estancia extremadamente larga en UCI (`dias_uti = 70`, que suma +18.883 R`$`), una diferencia en la facturación de diarias (`qt_diarias_diff = -69`, sumando +8.858 R`$`) y un procedimiento de alta complejidad (`proc_te = 10.1`, sumando +7.136 R$).
+
+```{r shap-wf-bajo, eval=datos_ok, echo=FALSE, out.width="100%"}
+if (file.exists("figuras/A_con_proc_caso_costo_bajo.png")) {
+  cat("\n**Explicación: Internación de Costo Bajo**\n")
+  knitr::include_graphics("figuras/A_con_proc_caso_costo_bajo.png")
+}
+```
+
+*   **Caso de Costo Bajo (Predicción: R$ 269):** Partiendo de la misma base (5.713), el modelo resta valor porque el paciente no requirió UCI (`dias_uti = 0`, restando -815 R`$`) y, sobre todo, porque el procedimiento realizado fue muy simple (`proc_te = 4.43`, restando -3.303 R`$`). Fue un manejo clínico básico sin complicaciones.
+
+### 5. Discusión Clínica y Administrativa
+
+1.  **El procedimiento manda:** La variable `proc_te` es el principal motor del costo. Tiene total sentido administrativo: el SUS reembolsa según la tabla SIGTAP, por lo que un cateterismo o una angioplastia con stent tienen un peso financiero fijo e ineludible, muy superior a la medicación.
+2.  **El impacto de la UCI:** Las variables `dias_uti` y `usa_uti` muestran un comportamiento intuitivo: cada día en cuidados intensivos empuja el costo al alza. Clínicamente, un paciente con IAM que requiere UCI suele tener complicaciones graves (choque cardiogénico, arritmias), lo que justifica la necesidad de monitoreo constante y medicamentos de alto costo.
+3.  **Tamaño del hospital:** A través de `log_n_camas` vemos que los hospitales más grandes tienden a registrar costos más altos. Esto puede reflejar que son centros de referencia que atraen casos más complejos, o bien, que tienen estructuras de facturación más robustas.
+4.  **Advertencia Metodológica (Asociación ≠ Causalidad):** SHAP captura **asociaciones** estadísticas, no relaciones causales. Un procedimiento caro está asociado a un mayor costo, pero no podemos concluir que "evitar" el procedimiento reduciría el costo total del sistema, ya que clínicamente puede ser indispensable para salvar la vida del paciente. El modelo es una herramienta de predicción y presupuesto, no un juez clínico.
+
+::::::::::
+
+:::::::::: {#tab-concl .kdd-tab data-title="Conclusiones" data-icon="flag" data-status="completo"}
+
+## Conclusiones, limitaciones y trabajos futuros
+
+Dando respuesta a los requerimientos del taller, se presentan las siguientes conclusiones:
+
+### 1. ¿Qué tan bien se logró predecir el costo?
+El modelo XGBoost (ensamble de error absoluto y cuantil) alcanzó un **WAPE de 13,37 %** en el conjunto de prueba (semilla de protocolo 2026), cumpliendo con éxito la meta del taller (< 15 %). El modelo explica el ~91 % de la variabilidad del costo ($R^2 \approx 0,91$). Sin embargo, las pruebas de robustez muestran que en semillas alternativas el WAPE oscila entre 14,74 % y 15,16 %, lo que indica una sensibilidad moderada a la partición de hospitales.
+
+### 2. ¿Qué variables explican en mayor medida el costo?
+El costo está dominado casi por completo por **el procedimiento realizado** (`PROC_REA`). Le siguen en importancia la **cantidad de días en UCI**, las **comorbilidades** (especialmente diabetes e insuficiencia cardíaca) y **el tamaño del hospital** (evaluado a través del número de camas). Las variables demográficas puras (sexo, raza) tienen un impacto marginal en comparación con el cuadro clínico y el procedimiento.
+
+### 3. ¿Qué tan confiable es el modelo con datos no vistos?
+Es altamente confiable, porque se evaluó bajo un escenario estricto: **partición por hospital**. El modelo nunca vio en entrenamiento los 588 hospitales que conformaron el set de prueba. El hecho de que el WAPE de validación (14,25 %) y el de prueba (13,37 %) sean tan cercanos demuestra que el modelo generaliza bien y no está sobreajustado a los datos de entrenamiento.
+
+### 4. ¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron el desempeño?
+Se excluyeron **9 variables** que contenían o reconstruían el costo (como `VAL_SH`, `VAL_SP` y `US_TOT`). Si las hubiéramos incluido, el modelo habría logrado un WAPE cercano al 0 %, pero habría sido inútil en la práctica (haría trampa usando información que solo se conoce al finalizar la facturación). **Esta exclusión es precisamente lo que hace válido el 13,37 % obtenido**, demostrando que las variables clínicas y estructurales sí tienen poder predictivo real.
+
+### 5. Limitaciones
+
+*   **Datos administrativos:** El SIH-RD no captura índices de severidad clínica en tiempo real (como escalas APACHE o SOFA). 
+*   **CNES estático:** Se utilizó el snapshot de enero de 2025 para la capacidad hospitalaria; el número de camas pudo haber variado durante el bienio.
+*   **Sin identificador de paciente:** Al no poder seguir longitudinalmente a un paciente, no sabemos si reingresó al poco tiempo por una complicación.
+*   **Sensibilidad a la semilla:** El WAPE varía ligeramente dependiendo de qué hospitales caigan en el conjunto de prueba.
+
+### 6. Trabajos futuros
+
+*   Realizar una validación cruzada de 5 pliegues (5-fold CV) agrupada por hospital para obtener una estimación de error aún más robusta.
+*   Integrar datos del IBGE (población, IDH) para capturar el efecto socioeconómico de la región de residencia.
+*   Incorporar índices de severidad clínica desde bases de datos como el CNES o el SIH completo (no la versión reducida).
+
+### 7. Párrafo para la gerente financiera
+
+> "Para el comité: el modelo de predicción de costos para el infarto agudo de miocardio tiene un nivel de error del **13,4 %** (WAPE). Esto significa que, si destinamos un presupuesto de R$ 10 millones para infartos, el modelo puede desviarse en promedio R$ 1,34 millones (por encima o por debajo). Los tres factores que más encarecen una internación son **el tipo de procedimiento realizado** (el SUS paga mucho más por angioplastias que por tratamientos clínicos), **los días de estancia en UCI** y **el tamaño del hospital**. El modelo nos permite anticipar el costo esperado para cada paciente y detectar cobros atípicos: si un hospital factura un infarto muy por encima de lo que el modelo predice para su perfil clínico, es un candidato ideal para auditoría. La herramienta está lista para apoyar la presupuestación y las negociaciones, con la salvedad de que el procedimiento suele definirse al momento del alta, por lo que su uso principal será la validación *a posteriori* y la proyección de demanda."
+
+::::::::::

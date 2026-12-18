@@ -1,0 +1,13 @@
+{
+  "rondas": 6000,
+  "WAPE_%": 8.71,
+  "IC95_WAPE_%": [
+    8.47,
+    8.94
+  ],
+  "pct_internaciones_error_<=10%": 81.1,
+  "pct_internaciones_error_<=25%": 93.4,
+  "error_relativo_mediano_%": 1.16,
+  "costo_total_real": 34839693.0,
+  "costo_total_predicho": 34146209.0
+}

@@ -1,0 +1,781 @@
+---
+title: "Taller 3 - Costo de las internaciones por artrosis de cadera y rodilla en el SUS"
+subtitle: "Mineria de Datos (2016325) - 2026-2"
+author: "Juan Felipe Rojas Casallas"
+date: "6 de diciembre de 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    number_sections: true
+lang: es
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center",
+                      out.width = "85%")
+library(dplyr)
+library(knitr)
+
+# el informe solo lee lo que dejan los scripts 01 a 07 en resultados/
+# los codigos, fechas y años se leen como texto: asi no pierden los ceros de la
+# izquierda (0408050063) ni salen con separador de miles (2.024)
+como_texto <- c("proc_solic", "N_AIH", "IDENT", "ANO_CMPT", "MES_CMPT", "DT_INTER", "DT_SAIDA",
+                "PROC_REA", "CNES", "anio", "anio_ingreso")
+leer <- function(nombre) {
+  archivo <- file.path("resultados", paste0(nombre, ".csv"))
+  columnas <- names(read.csv(archivo, nrows = 1, check.names = FALSE))
+  read.csv(archivo, check.names = FALSE, colClasses = ifelse(columnas %in% como_texto, "character", NA))
+}
+fig <- function(nombre) include_graphics(file.path("resultados/figuras", paste0(nombre, ".png")))
+num <- function(x, d = 0) format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d,
+                                 scientific = FALSE, trim = TRUE)
+rs <- function(x) paste0("R$ ", num(x))
+pct <- function(x, d = 1) paste0(num(x, d), " %")
+tabla <- function(df, caption = NULL, digits = 1) {
+  kable(df, caption = caption, digits = digits, row.names = FALSE,
+        format.args = list(big.mark = ".", decimal.mark = ","))
+}
+
+cal <- readRDS("resultados/calidad.rds")
+res <- readRDS("resultados/resumen_modelos.rds")
+shp <- readRDS("resultados/shap_resumen.rds")
+variables <- readRDS("resultados/variables_modelo.rds")
+comp <- leer("completitud")
+costo <- leer("resumen_costo")
+costo_anio <- leer("costo_anio")
+cambio <- leer("cambio_precios_2025")
+perfil <- leer("perfil_categoricas")
+procs <- leer("procedimientos")
+uci <- leer("costo_uci")
+comparacion <- leer("comparacion_modelos")
+con_sin <- leer("proxy_con_sin")
+imp <- leer("shap_importancia")
+indiv <- leer("shap_individuales")
+casos <- leer("shap_casos")
+por_grupo <- leer("error_por_grupo")
+ext <- leer("extremos")
+fin_anio <- leer("financiacion_anio")
+cuf <- leer("costo_uf")
+uci_art <- leer("costo_uci_artroplastia_2025")
+dias <- leer("costo_dias")
+reg <- leer("n_region")
+falt <- leer("faltantes")
+
+n_final <- cal$filas_finales
+art <- leer("costo_articulacion")
+fila <- function(v, cat) perfil[perfil$variable == v & perfil$categoria == cat, ]
+base_wape <- con_sin$wape_validacion[1]
+# error en prueba de un grupo (por ejemplo wg("region", "Norte"))
+wg <- function(g, nivel) por_grupo[por_grupo$grupo == g & por_grupo$nivel == nivel, ]
+# aporte SHAP de una variable en uno de los dos casos individuales
+aporte <- function(cas, v) casos$shap[casos$caso == cas & casos$variable == v]
+```
+
+# Introduccion
+
+La pregunta de la gerente financiera del enunciado, adaptada a mi enfermedad, seria algo asi: *"cuanto nos cuesta una hospitalizacion por artrosis de cadera o de rodilla, que la encarece y si podemos anticiparlo"*. En este taller trato de responder eso con las internaciones que pago el SUS de Brasil en 2024 y 2025.
+
+La pregunta formal del taller es: **que tan bien se puede predecir el costo final de una internacion (`VAL_TOT`) por artrosis de cadera y rodilla, a partir de las caracteristicas del paciente, del hospital, del municipio y de la propia internacion, y que factores explican ese costo.**
+
+Lo principal que encontre:
+
+- Hay **`r num(n_final)` internaciones** por artrosis de cadera o rodilla en los dos años, de un total de `r num(cal$internaciones_sih)` internaciones del SIH. El costo mediano es de **`r rs(costo$mediana)`** y en total el SUS pago **`r rs(costo$costo_total)`**.
+- La gran mayoria (`r pct(sum(cuf$n * cuf$pct_artroplastia) / sum(cuf$n), 0)`) son cirugias programadas para poner una protesis (artroplastia de cadera o de rodilla).
+- En **enero de 2025 el SUS subio el valor de tabla de las artroplastias** (mas o menos lo multiplico por 3,4). Por eso el costo mediano de las cuentas paso de `r rs(costo_anio$costo_mediano[1])` en 2024 a `r rs(costo_anio$costo_mediano[2])` en 2025. Esto lo confirme con la tabla oficial SIGTAP y fue clave para el modelo: lo que define el precio es la fecha de ingreso del paciente.
+- El modelo final es **`r res$final`**. Predice el costo con un **WAPE de `r pct(res$wape_prueba)`** en un conjunto de prueba que no se uso para entrenar, por debajo de la meta del 15 %, y sin usar variables proxy.
+- Lo que mas explica el costo son las reglas de pago del SUS: el año de ingreso (la tabla de precios), el procedimiento solicitado, la complejidad y el tipo de financiacion. Las caracteristicas del paciente casi no pesan.
+- Entrenando con las internaciones hasta junio de 2025 y prediciendo las de julio a diciembre de 2025, el WAPE es de `r pct(res$wape_semestre)`. El modelo sirve para predecir lo que viene, pero solo mientras no cambie la tabla de precios.
+
+Todo el codigo esta en scripts separados, en el orden en que se corren:
+
+```{r scripts}
+tabla(data.frame(
+  Script = c("01_descarga.R", "02_fuentes.R", "03_limpieza.R", "04_descriptivo.R",
+             "05_proxies.R", "06_modelos.R", "07_shap.R"),
+  `Que hace` = c("Descarga los 648 archivos SIH-RD (27 estados x 24 meses) con microdatasus",
+                 "Descarga las fuentes adicionales: CNES, IBGE y SIGTAP",
+                 "Filtra la enfermedad, revisa la calidad, limpia y construye las variables",
+                 "Tablas y graficos del analisis descriptivo",
+                 "Particion de los datos, variables del modelo y evidencia de las variables proxy",
+                 "Entrena y compara los modelos, error por grupos y validacion en el tiempo",
+                 "Valores SHAP del modelo final y sus graficos"),
+  check.names = FALSE))
+```
+
+# La enfermedad y los codigos CIE-10
+
+La artrosis (u osteoartrosis) es el desgaste del cartilago de las articulaciones. En la CIE-10 esta en el **capitulo XIII, Enfermedades del sistema osteomuscular y del tejido conectivo (M00-M99)**, dentro del grupo **M15-M19 Artrosis**. Yo tome dos categorias de ese grupo:
+
+- **M16 Coxartrosis** (artrosis de la cadera)
+- **M17 Gonartrosis** (artrosis de la rodilla)
+
+Las junte porque son la misma enfermedad en las dos articulaciones grandes que cargan el peso del cuerpo, y porque cuando la artrosis es grave el tratamiento en el hospital es el mismo tipo de cirugia: cambiar la articulacion por una protesis (artroplastia). No inclui M15 (poliartrosis), M18 (artrosis de la base del pulgar) ni M19 (otras artrosis) porque son otras articulaciones y casi no generan internaciones de este tipo. La enfermedad quedo registrada en la planilla del curso.
+
+El cuarto caracter del codigo dice si la artrosis es primaria, displasica, postraumatica o secundaria, y si es bilateral. Asi quedan los codigos en el diagnostico principal (antes de la limpieza):
+
+```{r cid}
+nombres_cid <- c(
+  M160 = "Coxartrosis primaria, bilateral", M161 = "Otras coxartrosis primarias",
+  M162 = "Coxartrosis a consecuencia de displasia, bilateral", M163 = "Otras coxartrosis displasicas",
+  M164 = "Coxartrosis postraumatica, bilateral", M165 = "Otras coxartrosis postraumaticas",
+  M166 = "Otras coxartrosis secundarias, bilaterales", M167 = "Otras coxartrosis secundarias",
+  M169 = "Coxartrosis, no especificada", M170 = "Gonartrosis primaria, bilateral",
+  M171 = "Otras gonartrosis primarias", M172 = "Gonartrosis postraumatica, bilateral",
+  M173 = "Otras gonartrosis postraumaticas", M174 = "Otras gonartrosis secundarias, bilaterales",
+  M175 = "Otras gonartrosis secundarias", M179 = "Gonartrosis, no especificada")
+cid <- leer("codigos_cid") %>% arrange(DIAG_PRINC)
+cid$Descripcion <- unname(nombres_cid[cid$DIAG_PRINC])
+# algunos registros traen solo la categoria (M16 o M17) sin el cuarto caracter
+cid$Descripcion[is.na(cid$Descripcion)] <- ifelse(substr(cid$DIAG_PRINC[is.na(cid$Descripcion)], 1, 3) == "M16",
+                                                  "Coxartrosis, sin cuarto caracter",
+                                                  "Gonartrosis, sin cuarto caracter")
+cid$pct <- 100 * cid$internaciones / sum(cid$internaciones)
+tabla(cid %>% select(Codigo = DIAG_PRINC, Descripcion, Internaciones = internaciones, `%` = pct),
+      "Codigos CIE-10 del diagnostico principal")
+```
+
+Con `r num(sum(cid$internaciones))` internaciones la poblacion supera de lejos el minimo de 10.000 que pide el taller.
+
+# Descarga de los datos
+
+La descarga la hace `01_descarga.R` con `microdatasus::fetch_datasus()`, el sistema `SIH-RD`, los 27 estados y los 24 meses de 2024 y 2025, o sea **648 archivos**. Algunas decisiones que tome:
+
+- **Guardo los archivos completos** (todas las enfermedades) en `data/sih_rd/` en formato `.rds`, uno por estado y mes. La enfermedad se filtra despues, en `03_limpieza.R`. Asi, si cambia algo del filtro no hay que volver a descargar, que es lo que mas se demora, y ademas puedo verificar el total de internaciones del SIH.
+- **Varias consolas a la vez.** El FTP del DATASUS es lento, entonces corri 8 consolas de R en paralelo, cada una con un grupo de estados (SP solo, porque es el mas grande). El script recibe los estados como argumento y es reanudable: si un archivo ya esta descargado lo salta. Si el FTP no responde lo intenta hasta 3 veces. Cuando algunas consolas terminaron, abri otras sobre los estados mas atrasados con la opcion `--al-reves`, que baja los meses de diciembre de 2025 hacia atras; asi cada estado se bajaba desde los dos extremos.
+- **Un log por archivo** en `data/log/` con el numero de filas, los segundos que se demoro y la hora. Con eso se arma la tabla de completitud.
+- Nada de `data/` se sube al repositorio (esta en `.gitignore`).
+
+```{r descarga}
+horas <- as.numeric(difftime(max(as.POSIXct(comp$fecha_descarga)),
+                             min(as.POSIXct(comp$fecha_descarga)), units = "hours"))
+tabla(comp %>% group_by(Año = anio) %>%
+        summarise(Archivos = n(), Estados = n_distinct(uf), Meses = n_distinct(mes),
+                  `Internaciones (todas las causas)` = sum(filas)),
+      "Archivos descargados por año")
+```
+
+Se descargaron **`r cal$archivos` de 648 archivos** (faltan `r cal$archivos_faltantes`), con `r num(cal$internaciones_sih)` internaciones de todas las causas. Sumando lo que se demoro cada archivo serian `r num(sum(comp$segundos) / 3600, 1)` horas, pero como iban varias consolas a la vez la descarga termino en unos `r num(horas * 60)` minutos.
+
+```{r completitud, out.width="95%"}
+fig("completitud")
+```
+
+**Fuentes adicionales** (`02_fuentes.R`, todo queda en `data/aux/`):
+
+- **CNES** (DATASUS), diciembre de 2024: numero de camas totales, camas SUS y camas de UCI de cada hospital (archivo LT) y el tipo de establecimiento (archivo ST).
+- **IBGE**: poblacion estimada de cada municipio en 2024 (API de SIDRA, tabla 6579).
+- **SIGTAP**: nombres de los procedimientos (version de diciembre de 2025) y los valores de tabla de diciembre de 2024 y enero de 2025, que use para confirmar el cambio de precios.
+
+# Calidad de datos y limpieza
+
+Todo esto esta en `03_limpieza.R`. Para no tener nunca los `r num(cal$internaciones_sih / 1e6, 1)` millones de filas en memoria, cada archivo se lee y se deja solo lo de artrosis (con 8 nucleos a la vez), y despues se juntan. Asi quedan `r num(cal$filas_crudo)` registros.
+
+## Completitud
+
+Revise que estuvieran los 27 estados y los 24 meses: hay `r cal$archivos` archivos y faltan `r cal$archivos_faltantes`. En el grafico de arriba no hay cuadros vacios. El numero de internaciones (de todas las causas) de cada estado es estable mes a mes: en todos los estados el mes con menos internaciones tiene al menos el `r pct(100 * min(tapply(comp$filas, comp$uf, function(x) min(x) / median(x))), 0)` de la mediana del estado. Entonces no parece haber archivos incompletos.
+
+## Columnas vacias, constantes e identificadores
+
+Con el diccionario de las 114 variables (`diccionario_sih_rd.csv`) revise cada columna en los registros de artrosis. Considere vacia una columna con 99 % o mas de valores vacios o en cero.
+
+```{r columnas}
+perfil_col <- leer("perfil_columnas")
+tabla(perfil_col %>% count(Tipo = tipo, name = "Columnas"), "Clasificacion de las columnas del SIH-RD")
+ejemplos <- function(t, n = 40) paste(head(perfil_col$variable[perfil_col$tipo == t], n), collapse = ", ")
+```
+
+- **Identificadores o datos de gestion** (no sirven para predecir): `r ejemplos("Identificador o dato de gestion")`.
+- **Vacias**: `r ejemplos("Vacia (99% o mas vacia o en cero)")`.
+- **Constantes**: `r ejemplos("Constante")`.
+
+Las vacias y las constantes no se usan. Varias de las vacias son valores (`VAL_SADT`, `VAL_RN`, `VAL_ORTP`, etc.) que el SIH dejo de llenar hace años. La tabla completa esta en `resultados/perfil_columnas.csv`.
+
+## Decodificacion de variables
+
+Las variables categoricas vienen como codigos. Las decodifique con la documentacion del SIH (DATASUS) y la del CNES:
+
+```{r codigos}
+tabla(data.frame(
+  Variable = c("SEXO", "RACA_COR", "CAR_INT", "ESPEC", "COMPLEX", "FINANC", "NAT_JUR",
+               "COBRANCA", "MARCA_UTI", "MUNIC_MOV", "TP_UNID (CNES)"),
+  Codigos = c("1 hombre; 2 y 3 mujer; 0 y 9 ignorado",
+              "01 blanca, 02 negra, 03 parda, 04 amarilla, 05 indigena; 99 sin informacion",
+              "01 electiva, 02 urgencia; 03 a 06 (accidentes y lesiones) quedan en Otro",
+              "01 quirurgica, 03 clinica, 07 pediatrica, 09 hospital dia quirurgico, etc.",
+              "02 media complejidad, 03 alta complejidad",
+              "04 FAEC (fondo de acciones estrategicas), 06 MAC (media y alta complejidad)",
+              "primer digito: 1 publico, 2 privado (empresa), 3 sin animo de lucro",
+              "motivo de salida, primer digito: 1 alta, 2 permanencia, 3 transferencia, 4 muerte, 5 cierre administrativo",
+              "74, 75 y 76 UCI adulto tipo I, II y III; 85 y 86 UCI coronaria; 00 sin UCI",
+              "dos primeros digitos: estado (codigo IBGE); primer digito: region",
+              "05 hospital general, 07 hospital especializado, 15 unidad mixta, 62 hospital dia")))
+```
+
+## Edad
+
+La edad viene en `IDADE` y la unidad en `COD_IDADE` (2 dias, 3 meses, 4 años, 5 mas de 100 años). La converti toda a años. En artrosis casi todo viene en años:
+
+```{r edad}
+tabla(data.frame(COD_IDADE = names(cal$cod_idade), Registros = as.numeric(cal$cod_idade)))
+```
+
+Edades sin dato despues de la conversion: `r cal$edad_na`. Tambien compare la edad con la que sale de la fecha de nacimiento (`NASC`) y la fecha de ingreso: solo en `r cal$edad_difiere_nasc` caso la diferencia pasa de año y medio.
+
+Hay `r cal$menores_18` pacientes menores de 18 años. La mayoria son adolescentes, y una artrosis por displasia o por un trauma puede aparecer joven. Pero hay `r sum(cal$cod_idade[c("2", "3")])` registros con la edad en dias o en meses, y varios son artroplastias totales de cadera, lo que no es posible en un bebe. Seguramente la fecha de nacimiento se lleno mal (es casi igual a la fecha de ingreso), y por eso la comparacion con `NASC` no lo detecta. Los deje porque son muy pocos y la edad casi no pesa en el modelo (ver SHAP), pero es un error de la base.
+
+## Registros repetidos (N_AIH)
+
+No hubo filas exactamente duplicadas (`r cal$duplicados_exactos`). Pero `r num(cal$aih_repetidas)` numeros de AIH aparecen en mas de un registro (`r num(cal$filas_aih_repetidas)` filas). Todas son AIH de larga permanencia (`IDENT` = 5): el paciente sigue hospitalizado y el hospital cobra cada mes en un registro nuevo con el mismo numero, a veces despues de la AIH principal (`IDENT` = 1):
+
+```{r repetidas}
+tabla(leer("ejemplos_aih_repetidas") %>% head(6), "Ejemplos de AIH en mas de un registro", digits = 2)
+```
+
+Como la unidad de analisis es la internacion, deje un registro por `N_AIH`: los valores (`VAL_TOT` y sus componentes) y los dias de UCI se suman, la fecha de salida es la ultima y el resto de datos sale del registro principal. Asi el costo es todo lo que el SUS pago por esa internacion. Quedan `r num(cal$filas_sin_repetidos)` internaciones.
+
+## Fechas y dias de permanencia
+
+Revise `DT_INTER`, `DT_SAIDA` y `DIAS_PERM`:
+
+- Fechas invalidas: `r cal$fechas_invalidas`. Salida antes del ingreso: `r cal$salida_antes_ingreso`.
+- `DIAS_PERM` es distinto de la resta de las fechas en solo `r num(cal$dias_perm_distinto)` registros, y todos son AIH de larga permanencia (ver la seccion anterior), donde `DIAS_PERM` cuenta solo los dias cobrados en ese mes. Para las AIH que venian en varios registros, la estancia la saque con las fechas.
+- `r num(cal$ingreso_2023)` internaciones entraron en 2023 y se cobraron en 2024. Son normales: la cuenta se presenta despues de la salida. Solo `r cal$ingreso_antes_2023` es de antes de 2023: entro en octubre de 2012 y es un paciente en cuidados prolongados (el procedimiento cobrado es "atencion a paciente bajo cuidados prolongados") que seguia hospitalizado en 2024 y se cobraba mes a mes. No se puede comparar con las demas internaciones, que duran pocos dias, y la quite.
+- Dias de UCI mayores que la estancia mas un dia: `r cal$uci_mas_que_estancia`.
+
+Despues de esto quedan `r num(cal$filas_fechas_ok)` internaciones.
+
+## Costos nulos y extremos
+
+Revise si habia internaciones con `VAL_TOT` en cero o vacio, que habria que quitar porque no hay costo que predecir: hubo `r cal$costo_cero`. Para los extremos use la regla de Tukey con 3 veces el rango intercuartil: un costo es extremo si pasa de **`r rs(cal$limite_extremo)`**. Hay `r num(cal$n_extremos)` internaciones extremas, que son el `r pct(cal$pct_costo_extremos)` del costo total.
+
+```{r extremos}
+tabla(ext %>% mutate(nombre_solic = substr(nombre_solic, 1, 55)) %>%
+        select(Codigo = proc_solic, Procedimiento = nombre_solic, n, `Costo mediano` = costo_mediano,
+               `% UCI` = pct_uci, `Dias (mediana)` = dias_mediana),
+      "Internaciones con costo extremo segun el procedimiento solicitado")
+```
+
+**No quite los extremos.** Revisandolos, son internaciones reales: `r ext$n[1]` de las `r cal$n_extremos` son revisiones de protesis de rodilla (cambiar una protesis que ya estaba puesta, que es una cirugia mas dificil y con piezas especiales), con un costo mediano de `r rs(ext$costo_mediano[1])` y una estancia mediana de solo `r ext$dias_mediana[1]` dias. O sea que lo que las encarece son los materiales y no los dias. Quitarlos haria que el modelo se viera mejor de lo que es, y para la gerente justamente esos casos son los que mas cuestan. Solo los marque con la variable `extremo`.
+
+```{r resumen_limpieza}
+tabla(data.frame(
+  Paso = c("Registros de artrosis (M16-M17) en los 648 archivos", "Sin duplicados y una fila por N_AIH",
+           "Con fechas validas y desde 2023", "Con costo mayor que cero (base final)"),
+  Internaciones = c(cal$filas_crudo, cal$filas_sin_repetidos, cal$filas_fechas_ok, cal$filas_finales)),
+  "Como cambia la base en la limpieza")
+```
+
+# Construccion de variables
+
+## Variables del modelo
+
+A partir del SIH y de las fuentes adicionales construi estas variables (en `03_limpieza.R`):
+
+```{r variables}
+tabla(data.frame(
+  Grupo = c(rep("Paciente", 3), rep("Diagnostico", 7), rep("Internacion", 12), rep("Hospital", 8),
+            rep("Municipio", 4)),
+  Variable = c("edad", "sexo", "raza",
+               "articulacion", "tipo_artrosis", "bilateral", "n_diag_sec", "cap_diag_sec",
+               "hipertension, diabetes", "obesidad",
+               "car_int", "espec", "complejidad", "financiacion", "proc_solic_g", "dias_perm",
+               "dias_uci", "uso_uci, tipo_uci", "salida", "mes_inter (no quedo)", "dia_semana", "anio_ingreso",
+               "nat_jur", "gestion", "tipo_unidad", "camas_total", "camas_uci", "vol_hosp", "uf",
+               "region",
+               "fuera_municipio", "fuera_estado", "pob_mun_res", "pob_mun_hosp"),
+  `De donde sale` = c("IDADE y COD_IDADE", "SEXO", "RACA_COR",
+                      "DIAG_PRINC (M16 cadera, M17 rodilla)", "4to caracter de DIAG_PRINC",
+                      "4to caracter de DIAG_PRINC (0, 2, 4, 6)", "DIAGSEC1 a DIAGSEC9",
+                      "capitulo CIE-10 de DIAGSEC1", "DIAGSEC1-9 (I10-I15, E10-E14)", "DIAGSEC1-9 (E66)",
+                      "CAR_INT", "ESPEC", "COMPLEX", "FINANC", "PROC_SOLIC (30 mas comunes)",
+                      "DIAS_PERM y fechas", "UTI_MES_TO", "MARCA_UTI y UTI_MES_TO", "COBRANCA",
+                      "mes de DT_INTER", "dia de la semana de DT_INTER", "año de DT_INTER",
+                      "NAT_JUR", "GESTAO", "CNES (ST)", "CNES (LT)", "CNES (LT, codigos de UCI)",
+                      "internaciones por artrosis del hospital", "MUNIC_MOV", "MUNIC_MOV",
+                      "MUNIC_RES vs MUNIC_MOV", "MUNIC_RES vs MUNIC_MOV", "IBGE 2024", "IBGE 2024"),
+  check.names = FALSE), "Variables construidas")
+```
+
+Algunas aclaraciones:
+
+- **proc_solic_g** es el procedimiento que el medico **solicito** al autorizar la internacion. Deje los 30 mas comunes y el resto en "Otro". No use el procedimiento realizado (`PROC_REA`), ver la seccion de proxies.
+- **vol_hosp** es cuantas internaciones por artrosis tuvo el hospital en los dos años. Es una medida de la experiencia del hospital con estas cirugias.
+- **anio_ingreso** es el año en que entro el paciente. Al principio use el año de la cuenta (`ANO_CMPT`), pero en el descriptivo encontre que el precio depende de la **fecha de ingreso** (ver la seccion del cambio de precios): una internacion que entro en diciembre de 2024 y se cobro en enero de 2025 se pago con la tabla vieja. Con el año de ingreso el modelo sabe exactamente con que tabla se pago.
+- No use variables que solo sirven para identificar (`N_AIH`, `CNES`, `CGC_HOSP`, `CEP`, `NASC`, etc.) ni la variable `muerte` (se usa `salida`).
+
+**El mes de ingreso no quedo en el modelo.** Lo construi, pero antes de dejarlo hice una prueba solo con entrenamiento y validacion: ademas de la particion al azar, entrene con las internaciones que entraron antes de julio de 2025 y medi en las de validacion que entraron de julio a diciembre de 2025, que es como se usaria el modelo en la practica (prediciendo meses que todavia no han pasado).
+
+```{r mes_inter}
+pm <- leer("prueba_mes_inter")
+tabla(pm %>% rename(Modelo = modelo, `WAPE validacion al azar (%)` = wape_validacion,
+                    `WAPE validacion jul-dic 2025 (%)` = wape_jul_dic_2025),
+      "Prueba del mes de ingreso (LightGBM rapido, validacion)", digits = 2)
+```
+
+Con el mes de ingreso el modelo mejora un poco en la particion al azar, pero empeora cuando tiene que predecir meses que no vio, porque aprende cosas propias de cada mes (por ejemplo, de que meses venian las cuentas atrasadas de 2024) que no se repiten. Como lo que le sirve a la gerente es predecir lo que viene, lo saque.
+
+## Fuentes adicionales
+
+- **CNES**: pegue al hospital (por el codigo CNES) sus camas totales, camas de UCI y el tipo de unidad. Las camas de UCI son las de los codigos 51, 52, 74 a 83, 85 y 86 del CNES. Se encontraron las camas del hospital para todas las internaciones menos `r cal$sin_cnes_camas`.
+- **IBGE**: la poblacion del municipio de residencia del paciente y la del municipio del hospital. El SIH usa el codigo del municipio de 6 digitos, entonces uni con los 6 primeros digitos del codigo IBGE.
+- **SIGTAP**: el nombre de cada procedimiento y su valor de tabla antes y despues de enero de 2025.
+
+## Categorias raras y variables constantes
+
+Antes de modelar (`05_proxies.R`), las categorias con menos de 30 casos en entrenamiento se juntan en "Otro". Asi ningun modelo se encuentra en prueba con una categoria que nunca vio, que es algo que hace fallar a la regresion lineal. Tambien se quitan las variables que quedan con un solo valor.
+
+```{r agrupadas}
+tabla(leer("categorias_agrupadas") %>% filter(categorias_antes != categorias_modelo | casos_en_otro > 0),
+      "Variables en las que se agruparon categorias")
+```
+
+El modelo queda con **`r length(variables)` variables**.
+
+# Variables proxy
+
+Una variable es proxy del costo si lo contiene, lo reconstruye o lo expresa en otra unidad. Si se deja en el modelo, el modelo "hace trampa": predice muy bien, pero porque ya le estan dando la respuesta. Para cada candidata mire tres cosas (`05_proxies.R`): si tiene una relacion exacta con `VAL_TOT`, su correlacion y cuanto cambia el WAPE de un mismo LightGBM con y sin la variable. Este ultimo WAPE se mide en el conjunto de **validacion**, no en el de prueba.
+
+## Evidencia 1: relaciones exactas
+
+```{r relaciones}
+tabla(leer("proxy_relaciones") %>% rename(Relacion = relacion, `% de internaciones que cumple` = pct_cumple),
+      "Relaciones exactas entre VAL_TOT y otras variables", digits = 2)
+```
+
+`VAL_TOT` es exactamente la suma de los servicios hospitalarios (`VAL_SH`), los profesionales (`VAL_SP`) y los complementos federal y estatal (`VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES`). `VAL_UTI` esta dentro de `VAL_SH` y `US_TOT` es el mismo costo en dolares (el cociente es la tasa de cambio del mes). Todas estas reconstruyen el costo.
+
+## Evidencia 2: correlaciones
+
+```{r correlaciones}
+tabla(leer("proxy_correlaciones") %>%
+        rename(Variable = variable, `% distinto de cero` = pct_distinto_de_cero,
+               Pearson = pearson, Spearman = spearman), "Correlacion con VAL_TOT", digits = 3)
+```
+
+## Evidencia 3: el mismo modelo con y sin cada variable
+
+```{r con_sin}
+tabla(con_sin %>% rename(Modelo = conjunto, `WAPE validacion (%)` = wape_validacion),
+      "WAPE de un mismo LightGBM agregando cada variable al modelo base", digits = 2)
+```
+
+El modelo base, sin proxies, tiene un WAPE de `r pct(base_wape, 2)`. Cuando le agrego `US_TOT` o `VAL_SH` el error se desploma, y con todos los valores queda cerca de cero: esas variables le dan la respuesta al modelo.
+
+## Decision
+
+```{r decision}
+tabla(data.frame(
+  Variable = c("VAL_SH, VAL_SP, VAL_UTI y los demas VAL_*", "VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES",
+               "US_TOT", "PROC_REA (procedimiento realizado)", "QT_DIARIAS, DIAR_ACOM",
+               "PROC_SOLIC (procedimiento solicitado)", "dias_perm, dias_uci", "FINANC (financiacion)"),
+  Decision = c("Se quita", "Se quita", "Se quita", "Se quita", "Se quita", "Se deja", "Se deja", "Se deja"),
+  Razon = c("Son partes del costo: sumadas dan VAL_TOT",
+            "Son el complemento que se suma al valor de tabla, tambien son parte de VAL_TOT",
+            "Es el mismo costo en dolares",
+            "Es lo que se cobra al final: define el valor de tabla que se paga. Se conoce cuando ya se facturo",
+            "Son unidades de cobro (diarias pagadas), no informacion clinica",
+            "Se conoce al autorizar la internacion, antes de que exista el costo. Coincide mucho con PROC_REA pero no siempre",
+            "Son caracteristicas de la internacion (cuanto duro y si fue a UCI), no valores. Explican el costo pero no lo contienen",
+            "Dice que fondo paga (FAEC o MAC). Se define al autorizar, no es un valor; ver abajo")),
+  "Decision sobre las variables proxy")
+```
+
+Las dos decisiones que mas pense fueron:
+
+- **Dias de estancia y de UCI.** No contienen el costo, pero se conocen hasta la salida. Los deje porque la pregunta del taller es explicar el **costo final** con las caracteristicas de la internacion, y la duracion es una de ellas. Para ver cuanto dependia el modelo de ellos lo corri sin estas variables: el WAPE pasa de `r pct(base_wape, 2)` a `r pct(con_sin$wape_validacion[con_sin$conjunto == "Base sin dias de estancia ni de UCI"], 2)`, o sea que el modelo no depende solo de eso.
+- **Financiacion (FINANC).** En 2024 casi todas las internaciones pagadas por FAEC traian un complemento federal, seguramente por el programa nacional para reducir las filas de cirugias electivas, que pagaba un extra (en 2025 el complemento casi desaparece, ver el descriptivo). FINANC no es un valor: es el tipo de fondo, que se define cuando se autoriza la cirugia. Sin esta variable el WAPE pasa de `r pct(base_wape, 2)` a `r pct(con_sin$wape_validacion[con_sin$conjunto == "Base sin financiacion (FINANC)"], 2)`.
+
+```{r financiacion}
+tabla(leer("proxy_financiacion") %>%
+        rename(Financiacion = financiacion, `%` = pct, `% con complemento federal` = con_complemento,
+               `Costo mediano` = costo_mediano, `Complemento medio` = complemento_medio),
+      "Financiacion y complemento federal")
+```
+
+# Analisis descriptivo
+
+Todo esto sale de `04_descriptivo.R`.
+
+## Internaciones por año, mes, estado y region
+
+```{r n_anio}
+tabla(leer("n_anio") %>% rename(Año = anio), "Internaciones por año y articulacion")
+```
+
+```{r n_mes}
+fig("n_por_mes")
+```
+
+Hay mas internaciones por artrosis de rodilla (`r pct(fila("articulacion", "Rodilla")$pct)`) que de cadera. El numero de internaciones por mes **crece casi todo el periodo**: pasa de unas 2.300 al mes a comienzos de 2024 a unas 4.600 al final de 2025, o sea que casi se duplica. La unica caida grande es entre noviembre de 2024 y enero de 2025, en las fiestas de fin de año, cuando se programan menos cirugias. El aumento puede tener que ver con el esfuerzo del SUS por reducir la fila de cirugias electivas y con la subida de precios de 2025, que hace mas atractivo para los hospitales hacer estas cirugias, pero con estos datos no se puede saber la causa.
+
+```{r n_region}
+tabla(leer("n_region") %>% rename(Region = region, Internaciones = n, `%` = pct), "Internaciones por region")
+```
+
+```{r n_uf, out.width="75%"}
+fig("n_por_uf")
+```
+
+La region Sudeste (sobre todo SP y MG) tiene casi la mitad de las internaciones (`r pct(reg$pct[reg$region == "Sudeste"])`) y el Sur un tercio (`r pct(reg$pct[reg$region == "Sur"])`). El Sur tiene muchas mas internaciones de las que le tocarian por poblacion (segun el Censo 2022 tiene cerca del 15 % de la poblacion de Brasil) y el Nordeste muchas menos: tiene cerca del 27 % de la poblacion y solo el `r pct(reg$pct[reg$region == "Nordeste"])` de las internaciones. Esto refleja mas donde estan los hospitales que hacen estas cirugias y el acceso a ellas que diferencias en la enfermedad.
+
+## Distribucion del costo
+
+```{r costo}
+tabla(costo %>% select(n, media, mediana, desv_est, cv, minimo, p01, p25, p75, p99, maximo,
+                       asimetria, curtosis), "Resumen de VAL_TOT (R$)", digits = 2)
+```
+
+```{r hist}
+fig("hist_costo")
+```
+
+El costo mediano es de `r rs(costo$mediana)` y la media de `r rs(costo$media)`. Algo raro para un costo de salud es que **la media es menor que la mediana** y la asimetria es de solo `r num(costo$asimetria, 2)`: no tiene la tipica cola larga hacia la derecha. En el histograma se ve por que. Hay **dos grupos grandes**, que corresponden a los precios de 2024 (alrededor de R$ 5.000) y de 2025 (alrededor de R$ 11.000), y una cola larga hacia la izquierda de internaciones baratas, de menos de R$ 2.000, que son atenciones de urgencia o procedimientos menores sin protesis. La cola de la derecha es corta: el percentil 99 es `r rs(costo$p99)` y el maximo `r rs(costo$maximo)`.
+
+```{r costo_art}
+tabla(art %>% rename(Articulacion = articulacion, `Costo total` = costo_total), "Costo por articulacion (R$)")
+```
+
+La cadera es mas cara que la rodilla: el costo mediano es de `r rs(art$mediana[art$articulacion == "Cadera"])` contra `r rs(art$mediana[art$articulacion == "Rodilla"])`. El valor de tabla de las dos cirugias es parecido, entonces la diferencia debe venir sobre todo de la protesis.
+
+## El cambio de precios de enero de 2025
+
+Este fue el hallazgo mas importante del descriptivo. Al ver el costo mes a mes de los procedimientos mas comunes, el valor **salta en enero de 2025** y despues las artroplastias se quedan estables todo el año:
+
+```{r costo_mes}
+fig("costo_por_mes")
+```
+
+Para confirmar que no era un error de los datos baje la tabla SIGTAP de diciembre de 2024 y la de enero de 2025, y compare el valor de tabla de cada procedimiento (servicios hospitalarios + profesionales):
+
+```{r cambio}
+tabla(cambio %>% mutate(nombre_solic = substr(nombre_solic, 1, 50)) %>%
+        rename(Codigo = proc_solic, Procedimiento = nombre_solic, Internaciones = n,
+               `Costo mediano 2024` = costo_mediano_2024, `Costo mediano 2025` = costo_mediano_2025,
+               `Tabla dic-2024` = tabla_202412, `Tabla ene-2025` = tabla_202501),
+      "Valor de tabla SIGTAP y costo observado (R$)")
+```
+
+El valor de tabla de las artroplastias de cadera y de rodilla se multiplico por unos 3,4 entre diciembre de 2024 y enero de 2025. El costo observado no se multiplica igual porque `VAL_TOT` tambien incluye la protesis y los materiales especiales (grupo 0702 de la tabla). Mirando la tabla, esos componentes tambien subieron en enero de 2025, pero menos: entre 1,3 y 3,3 veces segun la pieza (por ejemplo, el componente femoral cementado modular paso de R$ 1.008 a R$ 2.016). Por eso el costo total mas o menos se duplica. Ademas, como la tabla subio, el complemento federal se volvio menos comun: paso del `r pct(costo_anio$pct_complemento_federal[1])` de las internaciones en 2024 al `r pct(costo_anio$pct_complemento_federal[2])` en 2025.
+
+```{r costo_anio}
+tabla(costo_anio %>% rename(Año = anio, `Costo mediano` = costo_mediano, `Costo medio` = costo_medio,
+                            `Costo total` = costo_total, `% con complemento federal` = pct_complemento_federal),
+      "Costo por año de la cuenta (R$)")
+```
+
+La tabla nueva tambien cambio lo que significa la financiacion:
+
+```{r fin_anio}
+tabla(fin_anio %>% rename(`Año de ingreso` = anio_ingreso, Financiacion = financiacion, Internaciones = n,
+                          `Costo mediano` = costo_mediano, `% con complemento federal` = pct_complemento_federal),
+      "Costo y complemento federal segun el año de ingreso y la financiacion")
+```
+
+```{r fin_anio_valores, include=FALSE}
+f24 <- fin_anio %>% filter(anio_ingreso == 2024)
+f25 <- fin_anio %>% filter(anio_ingreso == 2025)
+```
+
+En 2024 casi todas las internaciones FAEC traian complemento federal (`r pct(f24$pct_complemento_federal[f24$financiacion == "FAEC"])`) y costaban mucho mas que las MAC: `r rs(f24$costo_mediano[f24$financiacion == "FAEC"])` contra `r rs(f24$costo_mediano[f24$financiacion == "MAC"])`. En 2025 el complemento casi desaparece y la diferencia es pequeña: `r rs(f25$costo_mediano[f25$financiacion == "FAEC"])` contra `r rs(f25$costo_mediano[f25$financiacion == "MAC"])`. Parece que lo que antes se pagaba como complemento quedo incluido en la tabla nueva.
+
+**El precio depende de la fecha de ingreso, no del mes de la cuenta.** Los archivos del SIH estan organizados por mes de la cuenta (cuando el hospital cobra), y muchas internaciones se cobran uno o dos meses despues de la salida. Mirando las cuentas de enero a marzo de 2025 de los 3 procedimientos mas comunes:
+
+```{r precio_ingreso}
+tabla(leer("precio_segun_ingreso") %>%
+        rename(`Mes de la cuenta (2025)` = mes_cuenta, `Año de ingreso` = anio_ingreso,
+               Internaciones = n, `Costo mediano` = costo_mediano),
+      "Costo mediano en las cuentas de enero a marzo de 2025 segun el año de ingreso (R$)")
+```
+
+Las internaciones que entraron en 2024 y se cobraron en 2025 se pagaron con la tabla vieja. Por eso en el modelo uso el **año de ingreso** y no el año de la cuenta. Tambien quiere decir que un modelo entrenado solo con 2024 no sirve para predecir 2025.
+
+## Perfil de los pacientes y de las internaciones
+
+```{r edad_sexo}
+fig("edad_sexo")
+```
+
+```{r perfil}
+tabla(perfil %>% filter(variable %in% c("sexo", "grupo_edad", "raza", "car_int", "espec")) %>%
+        rename(Variable = variable, Categoria = categoria, `Costo mediano` = costo_mediano,
+               `Costo medio` = costo_medio, `%` = pct),
+      "Distribucion por sexo, edad, raza, caracter de la internacion y especialidad de la cama")
+```
+
+La mayoria de los pacientes son mujeres (`r pct(fila("sexo", "Mujer")$pct)`) y personas mayores: el grupo de 60 a 69 años es el mas grande (`r pct(fila("grupo_edad", "60-69")$pct)`). El `r pct(fila("car_int", "Electiva")$pct)` de las internaciones son electivas y el `r pct(fila("espec", "Quirurgica")$pct)` estan en cama quirurgica, lo que confirma que son cirugias programadas. La raza esta llena en todas las internaciones: la mayoria son blancos (`r pct(fila("raza", "Blanca")$pct)`) y pardos (`r pct(fila("raza", "Parda")$pct)`).
+
+```{r procedimientos}
+tabla(procs %>% mutate(nombre_solic = substr(nombre_solic, 1, 55)) %>%
+        select(Codigo = proc_solic, Procedimiento = nombre_solic, n, `%` = pct,
+               `Costo mediano` = costo_mediano, `% UCI` = pct_uci, `Dias (mediana)` = dias_mediana),
+      "Procedimientos solicitados mas comunes")
+```
+
+## Costo segun estado, hospital, UCI, dias y desenlace
+
+```{r costo_uf, out.width="75%"}
+fig("costo_uf")
+```
+
+Hay diferencias grandes entre estados: el costo mediano va de `r rs(min(cuf$costo_mediano))` en `r cuf$uf[which.min(cuf$costo_mediano)]` a `r rs(max(cuf$costo_mediano))` en `r cuf$uf[which.max(cuf$costo_mediano)]`. Pero esa comparacion mezcla cosas distintas. En la tabla agregue el costo mediano de las artroplastias que entraron en 2025, o sea la misma cirugia con la misma tabla de precios:
+
+```{r costo_uf_tabla}
+tabla(cuf %>% select(Region = region, UF = uf, Internaciones = n, `Costo mediano` = costo_mediano,
+                     `% artroplastias` = pct_artroplastia, `% FAEC` = pct_faec,
+                     `Artroplastias 2025` = artroplastias_2025,
+                     `Costo mediano artroplastias 2025` = mediano_artroplastia_2025),
+      "Costo por estado (ordenado por el costo mediano, R$)")
+```
+
+Con la misma cirugia y la misma tabla, `r sum(cuf$mediano_artroplastia_2025 >= 10700 & cuf$mediano_artroplastia_2025 <= 12300)` de los 27 estados quedan entre R$ 10.700 y R$ 12.300. Las diferencias del costo mediano general vienen sobre todo de cuantas artroplastias hace cada estado (en PE y PA son menos del 40 % de las internaciones) y de cuantas hizo con la tabla vieja. Hay excepciones que parecen administrativas: en AL y RR las artroplastias de 2025 cuestan casi el valor de tabla de la cirugia sin la protesis (R$ 5.622,68 en la rodilla), lo que sugiere que alli la protesis no se cobra en la AIH, y en PB cuestan bastante mas que en los demas. AC y AP tienen muy pocas internaciones.
+
+```{r costo_hosp}
+rh <- leer("resumen_hospitales")
+fig("costo_hospital")
+```
+
+Hay `r num(rh$hospitales)` hospitales con al menos una internacion por artrosis y `r num(rh$hosp_10_o_mas)` con 10 o mas. Entre estos ultimos, el costo mediano va de `r rs(rh$p10_costo_mediano)` (percentil 10) a `r rs(rh$p90_costo_mediano)` (percentil 90).
+
+```{r uci}
+tabla(uci %>% rename(`Uso de UCI` = uso_uci, `Costo mediano` = costo_mediano, `Costo medio` = costo_medio,
+                     `Dias de UCI (media)` = dias_uci_medio), "Costo segun uso de UCI")
+fig("costo_uci")
+```
+
+En general la UCI sube poco el costo mediano (de `r rs(uci$costo_mediano[1])` a `r rs(uci$costo_mediano[2])`), pero esa comparacion mezcla procedimientos y tablas de precios. Si se miran solo las artroplastias que entraron en 2025, el efecto se ve claro:
+
+```{r uci_art}
+tabla(uci_art %>% rename(`Dias de UCI` = dias_uci, Internaciones = n, `Costo mediano` = costo_mediano,
+                         `Costo medio` = costo_medio),
+      "Costo de las artroplastias que entraron en 2025 segun los dias de UCI (R$)")
+```
+
+El costo mediano pasa de `r rs(uci_art$costo_mediano[1])` sin UCI a `r rs(uci_art$costo_mediano[2])` con un dia y `r rs(uci_art$costo_mediano[3])` con dos dias. La mayoria de los que pasan por UCI se quedan uno o dos dias (en promedio `r num(uci$dias_uci_medio[2], 1)`), seguramente como vigilancia despues de la cirugia.
+
+```{r dias}
+fig("costo_dias")
+fig("costo_salida")
+```
+
+**El costo casi no cambia con los dias de permanencia.** Dentro de cada tabla de precios, el costo mediano de una estancia de 1 dia es casi el mismo que el de una de 10 o mas. Esto es porque el SUS paga cada procedimiento como un paquete (el valor de tabla) que ya incluye los dias normales de estancia. Las internaciones de 0 dias son atenciones cortas sin cirugia y por eso son las mas baratas. La mayoria de las internaciones dura de 1 a 3 dias (`r pct(100 * sum(dias$n[dias$dias %in% 1:3]) / sum(dias$n))`).
+
+Casi todas las internaciones terminan en alta (`r pct(fila("salida", "Alta")$pct)`). Las que terminan en muerte (`r pct(fila("salida", "Muerte")$pct, 2)`) o en transferencia (`r pct(fila("salida", "Transferencia")$pct, 2)`) son muy pocas. Las transferencias tienen el costo mediano mas bajo (`r rs(fila("salida", "Transferencia")$costo_mediano)`), seguramente porque muchos pacientes se transfieren a otro hospital antes de operarse.
+
+## Valores faltantes
+
+```{r faltantes}
+fig("faltantes")
+```
+
+El SIH casi no tiene faltantes en las variables principales. Lo unico que falta mucho es el diagnostico secundario (`r pct(falt$pct_faltante[falt$variable == "diagnostico secundario"])`), y es normal: la mayoria de las internaciones no tiene un segundo diagnostico registrado. En las fuentes adicionales solo `r cal$sin_cnes_camas` internaciones no encontraron su hospital en el CNES de diciembre de 2024 (por ejemplo, porque el hospital cerro o cambio de codigo) y todos los municipios cruzaron con el IBGE. LightGBM maneja los faltantes solo; para la regresion, el arbol y el random forest llene los numericos con la mediana de entrenamiento.
+
+# Modelos
+
+Todo esto esta en `06_modelos.R`.
+
+## Particion y metrica
+
+Parti la base al azar (semilla 2016325) en **70 % entrenamiento, 10 % validacion y 20 % prueba**. La validacion sirve para escoger el numero de arboles del boosting y el modelo final. **La prueba solo se usa al final**, para reportar el error. La metrica es la del taller:
+
+$$\text{WAPE} = 100 \cdot \frac{\sum_i |y_i - \hat{y}_i|}{\sum_i y_i}$$
+
+## Modelos comparados
+
+1. **Regresion lineal** sobre el logaritmo del costo. Es la linea base.
+2. **Arbol de decision** (`rpart`) sobre el logaritmo del costo.
+3. **Random Forest** (`ranger`, 300 arboles) sobre el logaritmo del costo.
+4. **LightGBM** (gradient boosting) sobre el logaritmo del costo.
+5. **LightGBM** sobre el costo en reales.
+
+Use el logaritmo porque los costos van de `r rs(costo$minimo)` a `r rs(costo$maximo)` y en logaritmo el modelo trabaja con errores relativos, que es lo usual con costos. Pero como el WAPE mide el error en reales, tambien probe el LightGBM directamente sobre el costo en reales. Para comparar, todas las predicciones se pasan otra vez a reales. Use LightGBM en vez de XGBoost porque en mi computador Windows bloqueaba la libreria de XGBoost; los dos son boosting de arboles y LightGBM ademas trae los valores SHAP exactos. Para el boosting use una tasa de aprendizaje de 0,05, hojas de hasta 63 y parada temprana con la validacion (se detiene si en 100 rondas no mejora).
+
+## Resultados
+
+```{r comparacion}
+tabla(comparacion %>% rename(Modelo = modelo, `WAPE validacion (%)` = wape_validacion,
+                             `WAPE prueba (%)` = wape_prueba, MAE = mae, RMSE = rmse, R2 = r2),
+      "Comparacion de los modelos", digits = 2)
+```
+
+El mejor modelo en validacion es **`r res$mejor_validacion`**. Este es el modelo final, y con el se hace el SHAP (`r res$arboles` arboles).
+
+- **WAPE en prueba: `r pct(res$wape_prueba, 2)`**, con un intervalo de confianza del 95 % (bootstrap, 500 remuestras) de `r pct(res$ic95[1], 2)` a `r pct(res$ic95[2], 2)`. **Cumple la meta de menos del 15 %.**
+- Todos los modelos de arboles cumplen la meta, hasta un solo arbol de decision (`r pct(comparacion$wape_prueba[2], 2)`). La regresion lineal queda muy lejos (`r pct(comparacion$wape_prueba[1], 2)`) porque el costo depende de combinaciones de variables (por ejemplo, el precio cambia segun el procedimiento y el año de ingreso), y eso los arboles lo capturan solos.
+- Los dos LightGBM y el Random Forest quedan muy cerca. El LightGBM sobre reales gana por poco porque se entrena para reducir el error en reales, que es lo que mide el WAPE. El de logaritmo le da el mismo peso a equivocarse en un 10 % en una internacion de R$ 50 que en una de R$ 12.000.
+- En el conjunto de prueba el costo real total fue de `r rs(res$costo_real_prueba)` y el modelo predijo `r rs(res$costo_predicho_prueba)` en total.
+
+```{r real_pred, out.width="70%"}
+fig("real_vs_predicho")
+```
+
+En el grafico se ven los dos grupos de precios: los puntos azules (ingreso antes de 2025) alrededor de R$ 5.000 y los rojos (ingreso en 2025) alrededor de R$ 11.000 a 12.000, casi todos cerca de la diagonal. Las lineas verticales son grupos de internaciones con el mismo costo real que el modelo predice muy distinto. Por ejemplo, cerca de R$ 1.739 (el valor de tabla de 2024 de la artroplastia de cadera, sin la protesis) hay internaciones que el modelo predice mucho mas caras, porque casi en todos los hospitales la protesis si se cobra.
+
+## Que tan confiable es el modelo
+
+**Por grupos.** El error no es igual para todas las internaciones:
+
+```{r por_grupo}
+nombres_grupo <- c(articulacion = "Articulacion", uso_uci = "Uso de UCI", financiacion = "Financiacion",
+                   region = "Region", anio_ingreso = "Año de ingreso", tramo_costo = "Tramo del costo real")
+orden_tramo <- c("25 % mas barato", "25-75 %", "75-95 %", "5 % mas caro")
+pg <- por_grupo %>%
+  mutate(pos = ifelse(grupo == "tramo_costo", match(nivel, orden_tramo), 0)) %>%
+  arrange(match(grupo, unique(grupo)), pos) %>%
+  mutate(grupo = nombres_grupo[grupo])
+tabla(pg %>% select(Grupo = grupo, Nivel = nivel, n, `WAPE (%)` = wape, `Costo real` = costo_real,
+                    `Costo predicho` = costo_predicho), "WAPE en prueba por grupos")
+```
+
+- **Por tramo de costo.** En porcentaje el error es mas alto en el 25 % mas barato (`r pct(wg("tramo_costo", "25 % mas barato")$wape)`). Ahi se mezclan artroplastias de 2024 pagadas con la tabla vieja y atenciones sin protesis (urgencias, procedimientos menores) que cuestan pocos reales, y el modelo tiende a predecir de mas: `r rs(wg("tramo_costo", "25 % mas barato")$costo_predicho)` contra `r rs(wg("tramo_costo", "25 % mas barato")$costo_real)` reales. En el 5 % mas caro pasa lo contrario, el modelo se queda corto: predijo `r rs(wg("tramo_costo", "5 % mas caro")$costo_predicho)` contra `r rs(wg("tramo_costo", "5 % mas caro")$costo_real)`. Son sobre todo cirugias multiples, revisiones de protesis y casos con UCI, y lo que las hace tan caras (complicaciones, piezas especiales) no esta del todo en las variables. Del percentil 25 al 95, que es donde esta la mayor parte del dinero, el error es bajo.
+- **Por año de ingreso.** El error es menor en 2025 (`r pct(wg("anio_ingreso", "2025")$wape)`) que en 2024 (`r pct(wg("anio_ingreso", "2024")$wape)`). En 2024 el costo de una misma cirugia variaba mas, porque dependia de si habia complemento federal.
+- **Por region.** El error es mas alto en el Norte (`r pct(wg("region", "Norte")$wape)`) y el Nordeste (`r pct(wg("region", "Nordeste")$wape)`), que tienen pocas internaciones (el modelo tiene menos ejemplos) y mas diferencias administrativas entre estados. El mas bajo es el Sur (`r pct(wg("region", "Sur")$wape)`), donde hay muchos datos y precios parejos.
+- **Por articulacion, UCI y financiacion** las diferencias son menores: el error va del `r pct(min(pg$wape[pg$grupo %in% c("Articulacion", "Uso de UCI", "Financiacion")]))` al `r pct(max(pg$wape[pg$grupo %in% c("Articulacion", "Uso de UCI", "Financiacion")]))`.
+
+**En el tiempo.** Hice dos pruebas con el mismo tipo de modelo, separando por fecha de ingreso:
+
+- Entrenar con los ingresos de antes de 2025 (`r num(res$n_antes_2025)` internaciones) y predecir los de 2025 (`r num(res$n_2025)`): el WAPE es **`r pct(res$wape_2024_2025, 1)`**. El modelo falla porque nunca vio los precios nuevos de la tabla de 2025. Es la mejor prueba de que el modelo hay que reentrenarlo cuando cambia la tabla SIGTAP.
+- Entrenar con los ingresos hasta junio de 2025 y predecir los de julio a diciembre de 2025 (`r num(res$n_segundo_sem)` internaciones): el WAPE es **`r pct(res$wape_semestre, 2)`**. Este es el uso real del modelo, predecir el semestre siguiente con la tabla vigente, y el error es casi el mismo que en la particion al azar. O sea que el modelo si sirve para predecir hacia adelante mientras no cambien los precios.
+
+# Interpretacion con SHAP
+
+Los valores SHAP reparten la prediccion de cada internacion entre las variables: la prediccion es el valor base (el promedio) mas la suma de los aportes. LightGBM los calcula exactos con `predict(type = "contrib")` (`07_shap.R`). Revise que base + aportes de igual a la prediccion: la diferencia maxima fue de `r format(shp$diferencia, digits = 2)`. Los calcule para las `r num(shp$n)` internaciones del conjunto de prueba.
+
+```{r unidad, results="asis"}
+if (shp$en_log) {
+  cat("El modelo final esta en logaritmo, entonces los SHAP estan en log del costo y se leen como efectos multiplicativos: un SHAP de 0,2 multiplica el costo por exp(0,2) = 1,22, o sea lo sube un 22 %.\n")
+} else {
+  cat("El modelo final esta en reales, entonces los SHAP estan en reales: un SHAP de 1.000 quiere decir que esa variable sube la prediccion en R$ 1.000 frente al valor base de ", rs(shp$base), ".\n", sep = "")
+}
+```
+
+## Importancia global
+
+```{r shap_imp}
+fig("shap_importancia")
+tabla(imp %>% head(10) %>% rename(Variable = variable, `Promedio de abs(SHAP)` = media_abs_shap, `%` = pct),
+      "Las 10 variables mas importantes")
+```
+
+El año de ingreso es por lejos la variable mas importante (`r pct(imp$pct[1])` del total), seguido del procedimiento solicitado, la complejidad y la financiacion. Entre las cuatro suman el `r pct(sum(imp$pct[1:4]))`. Las variables del paciente pesan muy poco: la edad tiene el `r pct(imp$pct[imp$variable == "edad"])`, y el sexo, la raza y las comorbilidades menos del 0,1 % cada una.
+
+## Beeswarm
+
+```{r shap_bee}
+fig("shap_beeswarm")
+```
+
+Cada punto es una internacion. Si esta a la derecha del cero, esa variable sube su costo; si esta a la izquierda, lo baja. El color es el valor de la variable (rojo alto, azul bajo; en las categoricas solo separa las categorias).
+
+Algunas cosas que se ven: el año de ingreso parte las internaciones en dos grupos (las de 2025 suben la prediccion entre unos R$ 700 y R$ 3.000, y las de antes la bajan); la complejidad media y la cama clinica bajan mucho el costo, porque son atenciones sin cirugia; la financiacion FAEC lo sube y MAC lo baja; y los dias de UCI casi siempre lo suben, en algunos casos mas de R$ 5.000.
+
+## Dependencia
+
+Hice los graficos de dependencia de las dos variables numericas y las dos categoricas mas importantes.
+
+```{r shap_dep, out.width="85%"}
+include_graphics(file.path("resultados/figuras", paste0("shap_dep_", c(shp$dep_num, shp$dep_cat), ".png")))
+```
+
+- **dias_uci**: el efecto crece con cada dia: unos R$ 400 con un dia, R$ 800 con dos, R$ 1.400 con tres y R$ 2.000 con cuatro, igual en cadera y en rodilla. Parte del efecto de la UCI tambien lo toman `uso_uci` y `tipo_uci`, por eso es un poco menor que en la tabla de UCI del descriptivo.
+- **pob_mun_hosp**: el efecto es pequeño y desordenado. Las dos columnas de puntos de la derecha son Rio de Janeiro (unos 6,7 millones de habitantes) y Sao Paulo (unos 11,9 millones), donde el modelo baja un poco la prediccion. Lo explico en la discusion de abajo.
+- **anio_ingreso**: ingresar en 2025 sube la prediccion en unos R$ 2.400 y ingresar en 2023 o 2024 la baja en unos R$ 3.000. Es el cambio de la tabla SIGTAP.
+- **proc_solic_g**: la revision de protesis de rodilla es el procedimiento que mas sube el costo (unos R$ 3.500 en la mediana), seguida de los procedimientos secuenciales y las cirugias multiples. Las artroplastias primarias quedan cerca de cero porque son el caso tipico, y el valor base ya se parece a ellas. Todo lo que no lleva protesis (urgencias, osteotomias, artroscopias, manipulacion articular) baja el costo entre R$ 3.000 y R$ 5.500.
+
+## Explicaciones individuales
+
+Tome dos internaciones del conjunto de prueba: una de costo alto (la mas cercana al percentil 99) y una de costo bajo (la mas cercana al percentil 1). No tome el maximo ni el minimo porque suelen ser registros rarisimos.
+
+```{r indiv}
+tabla(indiv %>% mutate(procedimiento = substr(procedimiento, 1, 45)) %>%
+        rename(Caso = caso, `Costo real` = costo_real, `Costo predicho` = costo_predicho),
+      "Las dos internaciones explicadas")
+```
+
+```{r casos}
+fig("shap_caso_alto")
+fig("shap_caso_bajo")
+```
+
+**Caso de costo alto.** Son cirugias multiples en un paciente con artrosis de `r tolower(indiv$articulacion[1])`, en `r indiv$uf[1]`, de `r indiv$edad[1]` años, con `r indiv$dias_perm[1]` dias de estancia y `r indiv$dias_uci[1]` de UCI. Costo real `r rs(indiv$costo_real[1])` y predicho `r rs(indiv$costo_predicho[1])`. Partiendo del valor base (`r rs(shp$base)`), lo que mas sube la prediccion es que entro en 2025 (`r rs(aporte("Costo alto", "anio_ingreso"))`), los dias de UCI (`r rs(aporte("Costo alto", "dias_uci"))`) y el procedimiento de cirugias multiples (`r rs(aporte("Costo alto", "proc_solic_g"))`). La edad la baja un poco (`r rs(-aporte("Costo alto", "edad"))`). Aun asi el modelo se queda corto por unos `r rs(indiv$costo_real[1] - indiv$costo_predicho[1])`, que es lo mismo que se vio en el 5 % mas caro: con las variables que tiene, el modelo no sabe que paso en esa cirugia para que costara tanto.
+
+**Caso de costo bajo.** Es una atencion de urgencia en clinica medica, en `r indiv$uf[2]`, de una persona de `r indiv$edad[2]` años con artrosis de `r tolower(indiv$articulacion[2])`, de `r indiv$dias_perm[2]` dia y sin UCI. Costo real `r rs(indiv$costo_real[2])` y predicho `r rs(indiv$costo_predicho[2])`. El procedimiento por si solo baja la prediccion en `r rs(-aporte("Costo bajo", "proc_solic_g"))`: el modelo reconoce que no es una cirugia. Despues la bajan la complejidad media (`r rs(-aporte("Costo bajo", "complejidad"))`), que entro en 2023 con la tabla vieja (`r rs(-aporte("Costo bajo", "anio_ingreso"))`) y la cama clinica (`r rs(-aporte("Costo bajo", "espec"))`). En reales el modelo casi acierta (se equivoca por `r rs(indiv$costo_predicho[2] - indiv$costo_real[2])`), aunque en porcentaje el error sea grande. Por eso el WAPE, que pesa cada error por el costo, es mejor medida para este problema que el error porcentual de cada internacion.
+
+## Tienen sentido las variables?
+
+En general si, pero hay que leerlas con cuidado. SHAP explica **como predice el modelo**, no que causa el costo: un SHAP grande dice que el modelo usa mucho esa variable, no que si uno la cambia el costo va a cambiar. Separo las variables en tres grupos.
+
+**1. Reglas de pago del SUS (sentido administrativo).** Las cuatro variables mas importantes no son clinicas, son la forma en que el SUS paga:
+
+- `anio_ingreso` es la tabla SIGTAP con la que se pago la internacion. Que 2025 suba la prediccion en unos R$ 2.400 no quiere decir que operarse en 2025 sea mas caro por alguna razon medica: fue una decision de precios del Ministerio de Salud. Por eso, si la tabla vuelve a cambiar, el modelo deja de servir hasta que se reentrene.
+- `proc_solic_g`, `complejidad` y `espec` dicen que se va a hacer, y cada procedimiento tiene su valor de tabla, entonces es logico que pesen. Tambien tienen sentido clinico: una revision de protesis cuesta mas que una primera protesis porque hay que sacar la protesis vieja, suele haber perdida de hueso y se usan piezas especiales. Y una atencion de urgencia o una cama clinica cuestan poco porque no hay protesis.
+- `financiacion` sube la prediccion cuando es FAEC porque en 2024 esas internaciones traian el complemento federal (ver la tabla de financiacion por año de ingreso). FAEC no "causa" un costo mayor: es la marca del programa que pagaba el extra.
+
+**2. Variables clinicas.**
+
+- `dias_uci` es la variable clinica mas importante y su efecto tiene sentido: la diaria de UCI se paga aparte del paquete de la cirugia, entonces cada dia suma. Pero tampoco es una causa aislada, porque los pacientes que van a UCI suelen ser mayores o tener mas riesgo. El modelo no dice que si se evita la UCI se ahorra esa plata: si un paciente la necesitaba y no la tuvo, puede terminar con complicaciones mas caras.
+- `articulacion`: la cadera sube un poco la prediccion frente a la rodilla, igual que en el descriptivo.
+- `dias_perm` y `edad` pesan poco. Coincide con el descriptivo: el paquete del SUS ya incluye los dias normales de estancia, y la edad cambia mas el riesgo que el precio.
+- Las comorbilidades (hipertension, diabetes, obesidad) casi no aportan. Eso no quiere decir que no importen: en el SIH casi no se registran (el `r pct(falt$pct_faltante[falt$variable == "diagnostico secundario"])` de las internaciones no tiene diagnostico secundario), entonces el modelo no las puede ver.
+
+**3. Asociaciones que no son causas.**
+
+- `uf` tiene peso, pero no porque un estado haga las cirugias mas caras. Captura diferencias administrativas que se vieron en la tabla de costo por estado: en AL y RR la protesis no parece cobrarse en la AIH, en PB las artroplastias cuestan mas que en los demas, y la parte de internaciones FAEC va de `r pct(min(cuf$pct_faec), 0)` a `r pct(max(cuf$pct_faec), 0)` segun el estado.
+- `pob_mun_hosp` baja la prediccion en Rio de Janeiro y Sao Paulo, pero no es que operarse en una ciudad grande sea mas barato:
+
+```{r pob_hosp}
+tabla(leer("costo_poblacion_hospital") %>%
+        rename(`Poblacion del municipio del hospital` = poblacion, Internaciones = n,
+               `Costo mediano` = costo_mediano, `% FAEC` = pct_faec, `% ingreso en 2025` = pct_ingreso_2025,
+               `% con UCI` = pct_uci),
+      "Costo segun el tamaño del municipio del hospital")
+```
+
+En los municipios de mas de un millon de habitantes hubo muchas menos internaciones FAEC (con complemento federal en 2024) y un poco menos de ingresos en 2025, aunque usan mas la UCI. El modelo usa el tamaño de la ciudad como un atajo para esas diferencias de financiacion.
+
+- `nat_jur`: los hospitales sin animo de lucro (como las Santas Casas) suben un poco la prediccion frente a los publicos y privados. Con estos datos no se puede saber si es por el tipo de hospital o por los pacientes y programas que atienden.
+- `vol_hosp`, `camas_total` y `camas_uci` pesan poco y de forma desordenada. Eso tambien dice algo: el tamaño del hospital casi no cambia lo que el SUS paga por la misma cirugia.
+
+En resumen, ninguna variable se comporta de forma absurda, y las mas importantes son las que uno esperaria conociendo como paga el SUS. Pero el modelo sirve para **anticipar** el costo, no para decidir que cambiar para que el costo baje.
+
+# Conclusiones
+
+**Que tan bien se logro predecir el costo?** Bien. El modelo final (`r res$final`) tiene un WAPE de **`r pct(res$wape_prueba, 2)`** en el conjunto de prueba (intervalo del 95 % de `r pct(res$ic95[1], 2)` a `r pct(res$ic95[2], 2)`), muy por debajo de la meta del 15 % y sin variables proxy. Sumando las `r num(res$n_prueba)` internaciones de prueba, el costo predicho quedo a `r pct(100 * abs(res$costo_predicho_prueba - res$costo_real_prueba) / res$costo_real_prueba)` del costo real. Ademas, los tres modelos de ensamble (Random Forest y los dos LightGBM) quedaron entre `r pct(min(comparacion$wape_prueba[3:5]), 2)` y `r pct(max(comparacion$wape_prueba[3:5]), 2)`, entonces el resultado no depende de un solo modelo.
+
+**Que variables explican en mayor medida el costo?** Las reglas de pago del SUS. El año de ingreso (que dice con que tabla SIGTAP se pago), el procedimiento solicitado, la complejidad y la financiacion (FAEC o MAC) suman el `r pct(sum(imp$pct[1:4]))` de la importancia SHAP. Despues vienen el estado, los dias de UCI, el tipo de hospital y la articulacion. Las caracteristicas del paciente (edad, sexo, raza, comorbilidades) casi no pesan, en parte porque el SIH casi no tiene informacion clinica.
+
+**Que tan confiable es el modelo con datos que no uso para entrenar?** Bastante, con dos condiciones. En la particion al azar el error es bajo y el intervalo de confianza es estrecho. Hacia adelante tambien funciona: entrenado con los ingresos hasta junio de 2025 predice el segundo semestre de 2025 con un WAPE de `r pct(res$wape_semestre, 2)`. Pero (1) si cambia la tabla de precios el modelo falla (entrenado antes de 2025 y probado en 2025 el WAPE sube a `r pct(res$wape_2024_2025)`), y (2) es menos preciso en los extremos (se queda corto en el 5 % mas caro y predice de mas en las atenciones mas baratas) y en las regiones con pocos datos, como el Norte y el Nordeste.
+
+**Que decisiones se tomaron sobre las variables proxy y como afectaron el desempeño?** Quite todos los valores (`VAL_SH`, `VAL_SP`, `VAL_UTI`, complementos), `US_TOT`, `PROC_REA`, `QT_DIARIAS` y `DIAR_ACOM`, porque contienen o reconstruyen el costo, o solo se conocen cuando ya se facturo. Con ellos el WAPE en validacion bajaba de `r pct(base_wape, 2)` hasta `r pct(con_sin$wape_validacion[con_sin$conjunto == "+ todos los valores"], 2)`, un resultado que no sirve porque el modelo ya tiene la respuesta. Deje el procedimiento solicitado, los dias de estancia y de UCI y la financiacion, porque son caracteristicas de la internacion y no valores. Sin la financiacion el WAPE en validacion sube a `r pct(con_sin$wape_validacion[con_sin$conjunto == "Base sin financiacion (FINANC)"], 2)` y sin los dias a `r pct(con_sin$wape_validacion[con_sin$conjunto == "Base sin dias de estancia ni de UCI"], 2)`: el modelo cumple la meta aun sin ellas. Por una razon parecida quite el mes de ingreso: mejoraba la particion al azar pero empeoraba la prediccion de meses que el modelo no habia visto.
+
+**Que limitaciones tienen la base de datos y la estrategia de modelamiento?**
+
+- El SIH es una base de cobro: registra lo que el SUS pago, no lo que le costo al hospital, y depende de reglas que cambian (la tabla de 2025, el complemento federal, la forma en que cada estado cobra la protesis).
+- Casi no tiene informacion clinica: las comorbilidades casi no se registran y no hay gravedad de la artrosis, peso del paciente ni complicaciones de la cirugia. Por eso el modelo no anticipa bien los casos mas caros.
+- Tiene errores de registro, como fechas de nacimiento mal llenadas o artroplastias sin la protesis cobrada.
+- Algunas variables que use (dias de estancia, dias de UCI y tipo de salida) solo se conocen al final de la internacion. Sirven para explicar el costo final, que es la pregunta del taller, pero para predecir antes de la cirugia habria que quitarlas.
+- Solo hay dos años y una sola tabla de precios nueva, entonces no se puede probar como se comporta el modelo con varios cambios de tabla.
+- Solo son datos del SUS; no dicen nada del sector privado.
+
+**Que mejoras podrian realizarse en un trabajo futuro?**
+
+- Usar como variable el valor de tabla SIGTAP vigente de cada procedimiento en la fecha de ingreso, en vez del año. Asi el modelo se ajustaria solo cuando cambie la tabla, sin tener que esperar datos nuevos.
+- Hacer un segundo modelo solo con lo que se sabe al autorizar la cirugia (sin dias ni UCI), que es lo que necesita quien arma el presupuesto.
+- Agregar mas años y otras bases del DATASUS, por ejemplo el SIA (atencion ambulatoria antes y despues de la cirugia).
+- Tratar aparte los casos mas caros (revisiones de protesis, cirugias multiples), o usar una funcion de perdida que castigue mas quedarse corto.
+- Ajustar los hiperparametros con validacion cruzada, en lugar de usar una sola particion de validacion.
+
+**Si tuviera que responderle a la gerente financiera en un solo parrafo:**
+
+> Una hospitalizacion por artrosis de cadera o de rodilla le cuesta hoy al SUS unos `r rs(round(costo_anio$costo_mediano[2], -3))` (casi siempre es una cirugia para poner una protesis), mas o menos el doble que en 2024, porque en enero de 2025 el Ministerio de Salud subio el precio de tabla de estas cirugias. El costo casi no depende de cuantos dias se quede el paciente: lo definen la cirugia que se hace (una revision de protesis cuesta mucho mas que una primera protesis), si el paciente pasa por UCI (cada dia suma cerca de R$ 1.000) y como se financia. Con esa informacion podemos anticipar el costo con un error de alrededor del `r num(res$wape_prueba, 0)` % del gasto, y para un grupo grande de pacientes el total predicho queda muy cerca del real, asi que sirve para planear el presupuesto. Hay dos cuidados: el modelo se queda corto con los casos mas complicados, y hay que volver a entrenarlo cada vez que el SUS cambie la tabla de precios.
+
+# Reproducibilidad
+
+Los pasos para reproducir todo desde la descarga estan en el `README.md`. En resumen:
+
+1. Instalar R 4.5 y restaurar los paquetes con `renv::restore()` (versiones en `renv.lock`).
+2. Correr los scripts en orden desde la carpeta `taller_3/`: `01_descarga.R` (se puede repartir en varias consolas), `02_fuentes.R`, `03_limpieza.R`, `04_descriptivo.R`, `05_proxies.R`, `06_modelos.R` y `07_shap.R`.
+3. Renderizar este documento con `rmarkdown::render("taller_3.Rmd")`.
+
+Los datos quedan en `data/` y no se suben al repositorio. Todo lo que muestra este informe sale de `resultados/`.

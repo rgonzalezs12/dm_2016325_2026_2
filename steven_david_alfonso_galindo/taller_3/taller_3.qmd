@@ -1,0 +1,563 @@
+---
+title: "Taller 3 · ¿Cuánto cuesta una internación por diabetes en el SUS y qué la encarece?"
+subtitle: "Minería de Datos (2016325) · Predicción del costo de internaciones con el SIH-RD/DATASUS, 2024-2025"
+author: "Steven David Alfonso Galindo"
+date: 2026-12-04
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Ver código"
+    fig-align: center
+    df-print: kable
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/00_config.R")
+source("R/decodificacion.R")
+source("R/funciones_modelo.R")
+library(knitr)
+calidad <- readRDS(file.path(DIR_RES, "calidad.rds"))
+prox    <- readRDS(file.path(DIR_RES, "proxies.rds"))
+desc    <- readRDS(file.path(DIR_RES, "descriptivo.rds"))
+mods    <- readRDS(file.path(DIR_RES, "modelos.rds"))
+shap    <- readRDS(file.path(DIR_RES, "shap.rds"))
+fig <- function(nombre) knitr::include_graphics(file.path(DIR_FIG, nombre))
+f0 <- function(x) format(round(x), big.mark = ".", decimal.mark = ",", scientific = FALSE)
+f1 <- function(x, d = 1) format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d, scientific = FALSE)
+rs <- function(x, d = 0) paste0("R$ ", f1(x, d))
+tab <- function(d, ...) kable(d, format.args = list(big.mark = ".", decimal.mark = ","), digits = 2, ...)
+comp <- mods$comparacion
+final_test <- mods$final_train_vs_test[conjunto == "prueba"]
+log_desc <- calidad$completitud
+esc <- function(nombre) { v <- prox$escenarios[escenario == nombre, WAPE_prueba]; if (length(v) == 0) NA_real_ else v }
+E_PROXY <- "Final + proxies directas (VAL_SH, VAL_SP, VAL_UTI, US_TOT, TOT_PT_SP)"
+E_CANT  <- "Final + cantidades facturadas (QT_DIARIAS, DIAR_ACOM)"
+E_FINAL <- "Final (sin proxies)"
+E_PROC  <- "Final sin procedimiento realizado"
+E_UTI   <- "Final sin días de UTI (conserva el uso de UTI)"
+E_PERM  <- "Final sin días de permanencia"
+E_AMBOS <- "Final sin días de estancia ni UTI"
+E_ING   <- "Solo información al ingreso"
+```
+
+::: {.callout-note}
+## Respuesta corta para la gerencia
+
+```{r}
+#| echo: false
+#| results: asis
+cat(sprintf(
+"Entre 2024 y 2025 el SUS pagó **%s internaciones** por %s en los 27 estados de Brasil, por un total de **%s**. La internación típica (mediana) costó **%s** y el promedio fue **%s**. El modelo final predice el costo de cada internación con un **error porcentual ponderado (WAPE) de %s %%** en internaciones que no vio al entrenar (meta: < 15 %%), y el costo total del grupo de prueba con un error de %s %%. Lo que más mueve el costo es %s.",
+f0(calidad$n_final), tolower(ENFERMEDAD), rs(desc$resumen_costo$total), rs(desc$resumen_costo$mediana, 2),
+rs(desc$resumen_costo$media, 2), f1(final_test$WAPE), f1(abs(mods$costo_total_test$dif_pct)),
+"cuántos días estuvo el paciente en cuidados intensivos (UTI), seguido de la complejidad del hospital, los días de estancia y el procedimiento realizado"))
+```
+:::
+
+# El problema
+
+## La pregunta
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por `r tolower(ENFERMEDAD)` en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+La variable objetivo es `VAL_TOT`, el valor total en reales que el SUS pagó por la internación. La unidad de análisis es la internación (la AIH), no el paciente, porque el SIH-RD no identifica a la persona.
+
+## La enfermedad y sus códigos CID-10
+
+Se eligió la **diabetes mellitus**. Es una de las enfermedades crónicas de mayor carga en Brasil y en Colombia, y buena parte de sus internaciones (cetoacidosis, coma, pie diabético) son evitables con un buen control ambulatorio: entender su costo sirve tanto para presupuestar como para decidir dónde invertir en prevención.
+
+En la CIE-10 (OMS, versión 2019) la diabetes mellitus es el bloque **E10-E14** del capítulo IV (Enfermedades endocrinas, nutricionales y metabólicas):
+
+| Código | Descripción |
+|---|---|
+| E10 | Diabetes mellitus insulinodependiente (tipo 1) |
+| E11 | Diabetes mellitus no insulinodependiente (tipo 2) |
+| E12 | Diabetes mellitus asociada con desnutrición |
+| E13 | Otras diabetes mellitus especificadas |
+| E14 | Diabetes mellitus no especificada |
+
+En las cinco categorías el cuarto carácter indica la complicación: .0 con coma, .1 con cetoacidosis, .2 con complicaciones renales, .3 oftálmicas, .4 neurológicas, .5 circulatorias periféricas, .6 otras especificadas, .7 múltiples, .8 no especificadas y .9 sin complicaciones. Con él se construyeron las variables de tipo de diabetes y de complicación. No se incluyen la diabetes en el embarazo (O24, capítulo XV) ni la hiperglucemia sin diagnóstico de diabetes (R73, capítulo XVIII), porque la CIE-10 las clasifica fuera del bloque. La enfermedad y los códigos quedaron registrados en la planilla del curso.
+
+La población de estudio son todas las internaciones de Brasil con competencia entre enero de 2024 y diciembre de 2025 cuyo diagnóstico principal (`DIAG_PRINC`) empieza por `r paste(CID_PREFIJOS, collapse = ", ")`. Son **`r f0(calidad$n_inicial)` registros** antes de la limpieza, muy por encima del mínimo de 10.000.
+
+# Los datos
+
+## Descarga
+
+El script `R/01_descarga.R` descarga con `microdatasus::fetch_datasus()` los archivos SIH-RD de los **27 estados y los 24 meses** (648 archivos). Son decenas de millones de internaciones, que no caben con comodidad en memoria. La estrategia fue:
+
+1. **Un archivo UF-mes a la vez**, con 4 descargas en paralelo (`future.apply`). El archivo más grande (`r log_desc[which.max(n_total_archivo), paste0(uf, " ", sprintf("%02d", mes), "/", anio)]`) tiene `r f0(max(log_desc$n_total_archivo))` internaciones, que caben sin problema en memoria.
+2. **Filtrar en el momento de la descarga** por el diagnóstico principal y guardar solo esas filas en un `.rds` por archivo, junto con cuántas internaciones tenía el archivo completo. Luego se libera la memoria.
+3. **Reanudable**: si la descarga se corta, al volver a correr el script se saltan los archivos ya guardados.
+
+Así, de `r f0(sum(log_desc$n_total_archivo))` internaciones de todo el SIH en el periodo se pasa a una base de `r f0(sum(log_desc$n_enfermedad))` filas (`r f1(100 * sum(log_desc$n_enfermedad) / sum(log_desc$n_total_archivo), 2)` % del total). El mismo script descarga también el CNES de diciembre de 2024 (establecimientos y camas), la población municipal estimada por el IBGE (API SIDRA, tabla 6579) y los nombres de los procedimientos del SIGTAP.
+
+## Completitud: 27 estados × 24 meses
+
+```{r}
+#| label: completitud
+cat("Archivos descargados:", sum(log_desc$descargado), "de", nrow(log_desc), "\n")
+m <- dcast(log_desc, uf ~ paste0(anio), value.var = "n_enfermedad", fun.aggregate = sum)
+m2 <- dcast(log_desc, uf ~ paste0(anio), value.var = "descargado", fun.aggregate = sum)
+setnames(m2, c("uf", "meses_2024", "meses_2025"))
+tab(merge(m2, m, by = "uf"), col.names = c("UF", "Meses 2024", "Meses 2025",
+    "Internaciones 2024", "Internaciones 2025"),
+    caption = "Archivos descargados y registros de la enfermedad por estado y año")
+```
+
+Todos los estados tienen sus 24 meses y ningún archivo está vacío: el archivo más pequeño (`r log_desc[which.min(n_total_archivo), paste0(uf, " ", sprintf("%02d", mes), "/", anio)]`) tiene `r f0(min(log_desc$n_total_archivo))` internaciones en total, y el mes con menos casos de diabetes en un estado tiene `r f0(min(log_desc$n_enfermedad))`. La serie mensual de la sección 6 no muestra caídas al final del periodo que sugieran meses incompletos. Además se verificó que la competencia de cada registro (`ANO_CMPT`, `MES_CMPT`) coincide con el archivo del que vino: hay `r calidad$competencia_distinta` registros donde no coincide.
+
+# Calidad de los datos y limpieza
+
+El código está en `R/02_limpieza.R`. Cada paso deja su evidencia en `resultados/calidad.rds`.
+
+## Columnas vacías, constantes e identificadores
+
+```{r}
+#| label: columnas
+pc <- calidad$perfil_columnas
+tab(pc[, .N, by = tipo][order(-N)], col.names = c("Tipo de columna", "Columnas"))
+```
+
+```{r}
+#| label: columnas-detalle
+tab(pc[tipo != "informativa", .(variable, tipo, pct_na = round(pct_na, 1), n_distintos)],
+    caption = "Columnas que no aportan información o que no deben usarse como predictores")
+```
+
+**Decisión:** las columnas vacías, constantes o casi vacías no se usan como predictores. Hay dos matices. `DIAG_SECUN` está vacía (vale 0 en todos los registros) porque desde hace años los diagnósticos secundarios se registran en `DIAGSEC1` a `DIAGSEC9`: esas columnas se usan para contar los diagnósticos secundarios, aunque las últimas casi siempre estén vacías. Y los componentes del valor que aparecen como constantes o casi vacíos (`VAL_SADT`, `VAL_SH_FED`, etc.) se excluyen además por ser proxies del costo (sección 5). Los identificadores (`N_AIH`, `CNES`, `CNPJ_MANT`, `CEP`, `NASC`, entre otros) no entran al modelo: `N_AIH` se usa para detectar repetidos, `CNES` para unir las características del hospital y `NASC` para verificar la edad.
+
+## Decodificación de las variables categóricas
+
+Las variables codificadas se tradujeron con la documentación del SIH (archivo `R/decodificacion.R`): sexo (1 masculino, 2 y 3 femenino), raza o color, carácter de la internación, especialidad de la cama, complejidad, tipo de financiación, motivo de salida (`COBRANCA`, agrupado por su primer dígito en alta, permanencia, transferencia y óbito), naturaleza jurídica del hospital (primer dígito de la tabla CONCLA), y el estado y la región a partir de los dos primeros dígitos del código IBGE del municipio. Los códigos que no aparecen en la documentación se conservan como "Otro (código)", para no perder la información.
+
+## Edad
+
+`IDADE` está en unidades distintas según `COD_IDADE`: 2 = días, 3 = meses, 4 = años y 5 = años a partir de 100. Se convirtió todo a años.
+
+```{r}
+#| label: edad
+tab(calidad$edad_cod, col.names = c("COD_IDADE", "Registros", "IDADE mínima", "IDADE máxima"))
+```
+
+Como control se calculó la edad con la fecha de nacimiento (`NASC`) y la de ingreso: solo el `r f1(calidad$edad_dif_nasc$pct_dif_mayor_1, 2)` % de los registros difiere en más de un año. Hubo `r calidad$edad_fuera_rango` edades faltantes o fuera de 0-120 años; cuando la fecha de nacimiento daba una edad válida se usó esa.
+
+## Fechas y días de permanencia
+
+```{r}
+#| label: fechas
+f <- calidad$fechas
+tab(data.table(
+  control = c("Sin fecha de ingreso", "Sin fecha de salida", "Salida anterior al ingreso",
+              "Salida fuera de 2024-2025", "DIAS_PERM = DT_SAIDA - DT_INTER",
+              "Diferencia de 1 día", "Diferencia de más de 1 día"),
+  registros = c(f$dt_inter_na, f$dt_saida_na, f$saida_antes_inter, f$saida_fuera_periodo,
+                f$dias_igual, f$dias_dif_1, f$dias_dif_mas_1)))
+```
+
+La salida fuera del periodo no es un error: el archivo de una competencia puede traer internaciones que terminaron en meses anteriores y se pagaron después. **Decisión:** los registros sin fechas o con salida anterior al ingreso se eliminarían, porque no se puede saber cuál fecha está mal; en esta base `r if (calidad$elim_fechas == 0) "no hubo ninguno" else paste("fueron", f0(calidad$elim_fechas))`. Cuando `DIAS_PERM` difiere en más de un día de la diferencia de fechas, se usa la diferencia de fechas.
+
+## Internaciones repetidas (`N_AIH`)
+
+Hay `r f0(calidad$n_aih_repetidos)` números de AIH que aparecen en más de un registro (`r f0(calidad$n_filas_en_repetidos)` filas). `r if (calidad$copias_exactas == 0) "Ninguna era una copia exacta de otro registro: son internaciones largas que se cobran por partes" else paste0("De ellas, ", f0(calidad$copias_exactas), " eran copias exactas y se eliminaron")`. La tabla muestra que casi todos estos registros son AIH de larga permanencia (`IDENT` = 5), que se presentan una vez por mes con el mismo número mientras el paciente sigue internado.
+
+```{r}
+#| label: repetidos
+tab(calidad$ident_repetidos, col.names = c("Tipo de AIH (IDENT)", "Registros"))
+tab(calidad$ejemplos_repetidos, caption = "Ejemplos de AIH en más de un registro")
+```
+
+**Decisión:** la unidad de análisis es la internación, así que los registros de una misma AIH se consolidan en uno: el costo es la suma de lo pagado, la fecha de ingreso es la mínima, la de salida la máxima, y el resto de atributos se toma del registro con la salida más reciente (que tiene el desenlace). Tras este paso quedan `r f0(calidad$n_tras_duplicados)` internaciones.
+
+## Costos nulos y valores extremos
+
+```{r}
+#| label: costo-calidad
+tab(calidad$costo_resumen_inicial)
+tab(calidad$extremos, col.names = c("Extremo (regla de Tukey, 3 RIC en log)", "Internaciones", "% internaciones", "% del costo"))
+```
+
+**Decisión:** se eliminan los `r calidad$elim_costo` registros con costo nulo, cero o negativo, porque no representan una internación pagada. Los extremos altos (por encima de `r rs(calidad$limites_extremos[2])`) **se conservan**. No hay señales de que sean errores de registro: tienen fechas, procedimientos y estancias coherentes, y el `r f1(desc$extremos_perfil[extremo == "Extremo alto", pct_uti], 0)` % pasó por UTI, frente al `r f1(desc$extremos_perfil[extremo == "Resto", pct_uti], 0)` % del resto (ver la tabla de la sección 6.2). Además son justo las internaciones que más le importan a quien paga. Se marcan para describirlas y para medir el error del modelo en ellas.
+
+## Faltantes
+
+```{r}
+#| label: faltantes
+tab(calidad$faltantes[order(-pct_faltante)], col.names = c("Variable", "% faltante o sin dato"))
+```
+
+XGBoost maneja los faltantes numéricos de forma nativa (aprende hacia qué rama enviarlos). En las categóricas, "Sin dato" es un nivel más. Para la regresión lineal, el árbol y el bosque aleatorio, los faltantes numéricos se imputan con la mediana del conjunto de entrenamiento.
+
+**Resultado de la limpieza:** `r f0(calidad$n_inicial)` registros iniciales → **`r f0(calidad$n_final)` internaciones** en la base de análisis.
+
+# Construcción de variables
+
+| Grupo | Variables | Fuente |
+|---|---|---|
+| Paciente | edad en años, grupo de edad, sexo, raza o color | SIH-RD (`IDADE`, `COD_IDADE`, `SEXO`, `RACA_COR`) |
+| Diagnóstico | subcategoría CID del diagnóstico principal, tipo de diabetes (E10-E14) y complicación (cuarto carácter: coma, cetoacidosis, renal, circulatoria periférica, etc.), número de diagnósticos secundarios y capítulo CIE-10 del primero | SIH-RD (`DIAG_PRINC`, `DIAGSEC1-9`) |
+| Internación | carácter (electiva/urgencia), especialidad de la cama, procedimiento solicitado y realizado, si el procedimiento cambió, días de permanencia, días y uso de UTI, desenlace, complejidad y financiación, número de registros de la AIH | SIH-RD |
+| Tiempo | mes, día de la semana, ingreso en fin de semana | `DT_INTER` |
+| Lugar | estado y región del hospital, internación fuera del municipio y del estado de residencia | `MUNIC_MOV`, `MUNIC_RES` |
+| Hospital | tipo de establecimiento, naturaleza jurídica, gestión, camas totales, camas de UTI, si tiene UTI, volumen de internaciones por la enfermedad | **CNES** (dic. 2024) + SIH-RD |
+| Municipio | población del municipio de residencia y del hospital | **IBGE** (estimación 2024) |
+| Interpretación | nombre del procedimiento | **SIGTAP** |
+
+Las categóricas de muchos niveles (procedimientos) se reducen a los 30 más frecuentes del conjunto de entrenamiento y el resto va a "Otros", para no sobreajustar y para que el modelo funcione con procedimientos nuevos. El código del hospital no entra directamente: entra a través de sus características, que generalizan a hospitales que el modelo no vio. `r calidad$hosp_sin_cnes` internaciones no encontraron su hospital en el CNES de referencia y quedan con "Sin dato CNES".
+
+# Variables proxy del costo
+
+El código está en `R/03_proxies.R`. Una variable es proxy del costo si lo contiene, lo reconstruye o lo expresa en otra unidad. Usarla daría un modelo que "acierta" sin responder la pregunta: no diría nada sobre qué encarece una internación, y no serviría para anticipar el costo.
+
+## Evidencia 1: relaciones exactas
+
+```{r}
+#| label: proxy-exactas
+e <- prox$exactas
+tab(data.table(
+  relacion = c("VAL_TOT = VAL_SH + VAL_SP", "VAL_TOT = suma de todos los componentes VAL_*",
+               "VAL_TOT = VAL_SH + VAL_SP + VAL_UTI", "Mediana de VAL_TOT / US_TOT", "RIC de VAL_TOT / US_TOT"),
+  valor = c(paste0(f1(e$pct_tot_igual_sh_sp), " % de los registros"),
+            paste0(f1(e$pct_tot_igual_componentes), " % de los registros"),
+            paste0(f1(e$pct_sh_mas_sp_mas_uti), " % de los registros"),
+            f1(e$tasa_val_tot_us_tot_med, 3), f1(e$tasa_val_tot_us_tot_iqr, 3))))
+```
+
+`VAL_TOT` se arma sumando los valores de servicios hospitalarios (`VAL_SH`) y profesionales (`VAL_SP`): la igualdad se cumple en el `r f1(e$pct_tot_igual_sh_sp)` % de los registros. Si además se suma `VAL_UTI`, la igualdad se rompe justo en las internaciones con UTI. Eso muestra que **el valor de la UTI ya está incluido dentro de `VAL_SH`**: es una parte del costo, no un costo adicional. `US_TOT` es el mismo valor en dólares: la razón `VAL_TOT / US_TOT` es la tasa de cambio (mediana de `r f1(e$tasa_val_tot_us_tot_med, 2)` reales por dólar), que solo varía de un mes a otro.
+
+## Evidencia 2: correlación con el costo
+
+```{r}
+#| label: proxy-cor
+tab(prox$correlaciones, caption = "Correlación con VAL_TOT (Pearson y Spearman)")
+```
+
+## Evidencia 3: el modelo con y sin cada grupo de variables
+
+Mismo XGBoost, misma partición 80/20 y misma muestra; solo cambia el conjunto de variables.
+
+```{r}
+#| label: proxy-escenarios
+tab(prox$escenarios, col.names = c("Escenario", "Variables", "WAPE en prueba (%)"))
+```
+
+Con las proxies directas el error cae a `r f1(esc(E_PROXY))` %: el modelo solo está sumando. Eso confirma que reconstruyen el costo. Estos ajustes son rápidos (muestra de 150 mil internaciones, tasa de aprendizaje 0,1 y 3 pliegues), por eso el escenario "Final (sin proxies)" da un WAPE algo mayor (`r f1(esc(E_FINAL))` %) que el modelo final de la sección 7 (`r f1(final_test$WAPE)` %), que usa toda la base y una búsqueda de hiperparámetros. Lo que importa aquí es la comparación entre escenarios, que usan exactamente la misma configuración.
+
+Lecturas de la tabla:
+
+- **Cantidades facturadas:** agregar `QT_DIARIAS` y `DIAR_ACOM` casi no cambia el error (`r f1(esc(E_CANT))` % frente a `r f1(esc(E_FINAL))` %). No aportan información nueva.
+- **Procedimiento realizado:** quitarlo sube el error de `r f1(esc(E_FINAL))` % a `r f1(esc(E_PROC))` %. Ayuda, pero no "hace trampa": por sí solo deja un WAPE de `r f1(prox$r2_procedimiento$WAPE_mediana_por_proc, 0)` % (sección 5.4).
+- **Días de UTI y de permanencia:** son lo que más pesa. Sin los días de UTI (conservando si el paciente usó UTI) el error sube a `r f1(esc(E_UTI))` %. Sin los días de permanencia sube a `r f1(esc(E_PERM))` %. Sin ninguna de las dos (ni el uso de UTI) llega a `r f1(esc(E_AMBOS))` %. En diabetes el costo depende sobre todo de cuánto tiempo estuvo el paciente internado y en UTI. Por eso se discuten aparte en la sección 5.5.
+
+## El caso del procedimiento realizado
+
+```{r}
+#| label: proxy-proc
+tab(prox$r2_procedimiento, col.names = c("R² con el promedio por procedimiento", "WAPE con la mediana por procedimiento (%)", "Procedimientos distintos"))
+tab(prox$costo_por_proc[, .(proc_rea, proc_nombre, n, media, mediana, cv, pct_igual_a_moda)],
+    caption = "Costo dentro de los procedimientos más frecuentes")
+```
+
+El SUS paga cada procedimiento con un valor de referencia de la tabla SIGTAP, así que podría sospecharse que el procedimiento realizado reconstruye el costo. La evidencia dice que no. Si se predice cada internación con el costo promedio de su procedimiento, el R² es apenas `r f1(prox$r2_procedimiento$R2_promedio_por_proc, 2)`, y con la mediana de su procedimiento el WAPE es `r f1(prox$r2_procedimiento$WAPE_mediana_por_proc, 0)` %. Dentro del procedimiento más frecuente ("`r tolower(prox$costo_por_proc$proc_nombre[1])`", `r f0(prox$costo_por_proc$n[1])` internaciones), el coeficiente de variación del costo es `r f1(prox$costo_por_proc$cv[1], 2)`: lo pagado depende de la estancia, la UTI y el hospital mucho más que de la tarifa base. Además, saber qué atención se hizo (tratamiento clínico, desbridamiento, amputación) es información clínica que un pagador usa para presupuestar. Por eso se conserva.
+
+## El caso de los días de UTI y de permanencia
+
+```{r}
+#| label: proxy-uti
+uu <- prox$uti
+tab(data.table(
+  medida = c("Internaciones con días y valor de UTI", "% de las internaciones",
+             "% del gasto total que corresponde a VAL_UTI",
+             "Valor de UTI por día: mediana (R\\$)", "Valor de UTI por día: percentil 10 (R\\$)",
+             "Valor de UTI por día: percentil 90 (R\\$)",
+             "% de internaciones a menos de 5 % de la mediana por día",
+             "Internaciones con días de UTI pero sin valor de UTI",
+             "Internaciones con valor de UTI pero sin días de UTI",
+             "R² de VAL_UTI con los días de UTI (internaciones con UTI)",
+             "R² de VAL_TOT con los días de UTI (todas)",
+             "R² de VAL_TOT con los días de permanencia (todas)"),
+  valor = unlist(uu[, .(n_con_uti, pct_internaciones, pct_val_uti_del_total, razon_mediana,
+                        razon_p10, razon_p90, pct_razon_a_5pct, n_dias_sin_valor, n_valor_sin_dias,
+                        r2_val_uti_dias, r2_val_tot_dias_uti, r2_val_tot_dias_perm)])),
+  col.names = c("Medida", "Valor"))
+```
+
+Los días de UTI (`UTI_MES_TO`) merecen una discusión aparte, porque son la variable más importante del modelo (sección 8). El SUS paga la UTI por día. El valor de UTI por día tiene una mediana de `r rs(uu$razon_mediana)`, y el `r f1(uu$pct_razon_a_5pct, 0)` % de las internaciones con UTI está a menos de 5 % de esa mediana. Los días explican el `r f1(100 * uu$r2_val_uti_dias, 0)` % de la variación de `VAL_UTI`. `r if (isTRUE(uu$r2_val_uti_dias > 0.8)) "Es decir, para el componente de UTI los días funcionan casi como el valor pagado expresado en días." else "Es decir, los días no reproducen exactamente lo pagado por UTI, porque la tarifa diaria cambia según el tipo de UTI."`
+
+Aun así se conservan, por tres razones:
+
+1. **No reconstruyen el costo total.** `VAL_UTI` es el `r f1(uu$pct_val_uti_del_total, 0)` % del gasto, y los días de UTI por sí solos explican el `r f1(100 * uu$r2_val_tot_dias_uti, 0)` % de la variación de `VAL_TOT` (los días de permanencia, el `r f1(100 * uu$r2_val_tot_dias_perm, 0)` %).
+2. **Miden cuánta atención necesitó el paciente, no cuánto se cobró.** Un día en UTI es un hecho clínico que se puede verificar en la historia clínica. `VAL_UTI`, en cambio, es dinero, y por eso se elimina.
+3. **Responden la pregunta.** El taller pide explicar el costo con las características de la propia internación, y la gerente pregunta qué la encarece. La UTI es justamente la respuesta sobre la que puede actuar.
+
+El costo de esta decisión queda a la vista. Sin los días de UTI el WAPE sube de `r f1(esc(E_FINAL))` % a `r f1(esc(E_UTI))` %, y sin estancia ni UTI llega a `r f1(esc(E_AMBOS))` %. La meta del 15 % se cumple, entonces, con información que solo se conoce al alta. Por eso se presenta también un modelo con la información disponible al ingreso (sección 7.3). `QT_DIARIAS` y `DIAR_ACOM` se tratan distinto porque son la versión **facturada** de la estancia (cuántas diarias se cobraron): son redundantes con `DIAS_PERM` y no mejoran el modelo. Ante la duda, se conserva la medida clínica y se excluye la de facturación.
+
+## Decisión
+
+```{r}
+#| label: proxy-decision
+tab(data.table(
+  variable = c("VAL_SH, VAL_SP y demás componentes VAL_*", "VAL_UTI, VAL_UCI",
+               "VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES", "US_TOT", "TOT_PT_SP",
+               "QT_DIARIAS, DIAR_ACOM", "PROC_REA (procedimiento realizado)",
+               "UTI_MES_TO (días de UTI)", "DIAS_PERM (días de permanencia)", "COMPLEX, FINANC"),
+  evidencia = c(
+    paste0("VAL_SH + VAL_SP = VAL_TOT en el ", f1(prox$exactas$pct_tot_igual_sh_sp), " % de los registros; con ellos el WAPE cae a ", f1(esc(E_PROXY)), " %"),
+    "Parte del valor pagado (VAL_UTI ya está incluido en VAL_SH)",
+    "VAL_SH y VAL_SP divididos por fuente de pago",
+    paste0("VAL_TOT en dólares: la razón es la tasa de cambio (mediana ", f1(prox$exactas$tasa_val_tot_us_tot_med, 2), ")"),
+    "Puntos de servicios profesionales, insumo del cálculo de VAL_SP (constante en esta base)",
+    paste0("Diarias cobradas, redundantes con DIAS_PERM; WAPE ", f1(esc(E_CANT)), " % con ellas y ", f1(esc(E_FINAL)), " % sin ellas"),
+    paste0("Solo con el procedimiento: R² ", f1(prox$r2_procedimiento$R2_promedio_por_proc, 2), " y WAPE ", f1(prox$r2_procedimiento$WAPE_mediana_por_proc, 0), " %; sin él el WAPE sube a ", f1(esc(E_PROC)), " %"),
+    paste0("Determina VAL_UTI (", f1(prox$uti$pct_val_uti_del_total, 0), " % del gasto) por la tarifa diaria; sin él el WAPE sube a ", f1(esc(E_UTI)), " %"),
+    paste0("Correlación de Spearman ", f1(prox$correlaciones[variable == "DIAS_PERM", spearman], 2), "; sin ella el WAPE sube a ", f1(esc(E_PERM)), " %"),
+    "Atributos del procedimiento en el SIGTAP (nivel de complejidad y fuente de financiación)"),
+  decision = c("Eliminar", "Eliminar", "Eliminar", "Eliminar", "Eliminar", "Eliminar",
+               "Conservar", "Conservar (análisis de sensibilidad)",
+               "Conservar (análisis de sensibilidad)", "Conservar")),
+  col.names = c("Variable", "Evidencia", "Decisión"))
+```
+
+Ninguna de las variables conservadas está en reales ni se calcula a partir del valor pagado. Todas describen al paciente, el hospital, el municipio o la atención que recibió el paciente.
+
+# Análisis descriptivo
+
+El código está en `R/04_descriptivo.R`.
+
+## Cuántas internaciones, cuándo y dónde
+
+```{r}
+#| label: desc-volumen
+tab(desc$por_anio[, .(anio = as.character(anio_cmpt), internaciones, costo_total)], col.names = c("Año de competencia", "Internaciones", "Costo total (R$)"))
+fig("desc_mes.png")
+pm <- dcast(desc$por_mes, mes_cmpt ~ paste0("Internaciones ", anio_cmpt), value.var = "internaciones")
+tab(pm, col.names = c("Mes", names(pm)[-1]), caption = "Internaciones por mes de competencia")
+tab(desc$por_region, col.names = c("Región", "Internaciones", "%", "Costo medio", "Costo mediano"))
+fig("desc_uf.png")
+```
+
+## Distribución del costo
+
+```{r}
+#| label: desc-costo
+r <- desc$resumen_costo
+tab(data.table(medida = names(r), valor = unlist(r)), caption = "VAL_TOT (R$)")
+fig("desc_costo_hist.png")
+```
+
+El costo es muy asimétrico a la derecha (asimetría `r f1(r$asimetria, 2)`; en logaritmo, `r f1(r$asimetria_log, 2)`): la mayoría de las internaciones cuesta cerca de la mediana (`r rs(r$mediana, 2)`), y unas pocas, con UTI o complicaciones, cuestan muchas veces más. La media (`r rs(r$media, 2)`) queda por encima de la mediana por esas internaciones caras.
+
+```{r}
+#| label: desc-top
+tab(desc$top_costos, caption = "Las 10 internaciones más caras")
+tab(desc$extremos_perfil, col.names = c("Grupo", "Internaciones", "% con UTI", "Mediana de días", "Mediana de días de UTI", "% con cirugía", "Costo medio"),
+    caption = "Extremos altos (regla de Tukey) frente al resto")
+```
+
+## Quiénes se internan
+
+```{r}
+#| label: desc-perfil
+fig("desc_edad_sexo.png")
+tab(desc$sexo, caption = "Sexo")
+tab(desc$edad, caption = "Grupo de edad")
+tab(desc$raza, caption = "Raza o color")
+tab(desc$caracter, caption = "Carácter de la internación")
+tab(desc$espec, caption = "Especialidad de la cama")
+tab(desc$tipo_dm, caption = "Tipo de diabetes (categoría CID)")
+tab(desc$complic_dm, caption = "Complicación registrada (cuarto carácter del CID)")
+tab(desc$procedimientos, caption = "Procedimientos realizados más frecuentes")
+```
+
+## Costo según estado, hospital, UTI, estancia y desenlace
+
+```{r}
+#| label: desc-costo-factores
+fig("desc_costo_uf.png")
+fig("desc_costo_uti.png"); tab(desc$uti, caption = "Uso de UTI (1 = sí)")
+fig("desc_costo_estancia.png"); tab(desc$estancia, caption = "Días de permanencia")
+fig("desc_costo_desenlace.png"); tab(desc$desenlace, caption = "Desenlace")
+fig("desc_costo_cid.png"); fig("desc_costo_tipo_dm.png")
+fig("desc_costo_caracter.png")
+fig("desc_costo_tipo_unidad.png")
+fig("desc_costo_hospital.png")
+tab(desc$hospitales, caption = "Hospitales")
+tab(desc$hosp_top, col.names = c("Internaciones", "Costo medio", "% con UTI", "Procedimiento más frecuente", "UF", "Naturaleza jurídica", "Tipo"),
+    caption = "Los 5 hospitales con mayor costo medio (10 o más internaciones)")
+```
+
+**Lo que muestra el descriptivo:**
+
+- **Volumen.** Son unas 146 mil internaciones por año, el 1 % de todas las del SIH. En 2025 hubo un 10 % más que en 2024 (153 mil frente a 140 mil), y el gasto subió un 14 %. El Sudeste concentra el 38 % de las internaciones y el Nordeste el 30 %. São Paulo y Minas Gerais son los estados con más casos.
+- **Pacientes.** Predominan los hombres (53 %) y los adultos mayores: seis de cada diez pacientes tienen entre 45 y 74 años. El 93 % de las internaciones son de urgencia, lo que es coherente con una enfermedad crónica que llega al hospital cuando se descompensa.
+- **Diagnóstico.** La complicación más frecuente es la **circulatoria periférica** (42 %, el pie diabético), seguida de la **cetoacidosis** (18 %, con un costo medio de R$ 1.778, de los más altos). Entre las dos suman dos tercios del gasto. El 56 % de las internaciones se registra con el procedimiento clínico "tratamiento de diabetes mellitus", el 19 % como "pie diabético complicado" y cerca del 15 % termina en una **amputación** (dedo, pie o miembro inferior).
+- **Costo.** El costo es muy concentrado. El 13 % de las internaciones usa UTI, con un costo medio de R$ 4.354 frente a R$ 638 sin UTI, y **esas internaciones suman la mitad del gasto total** (R$ 167 millones de R$ 329 millones). El costo también crece con la estancia: la mediana pasa de R$ 361 con 1 día a R$ 999 con 11 días o más. Las internaciones que terminan en óbito cuestan en promedio casi tres veces más que las que terminan en alta.
+- **Casos extremos.** Las 10 internaciones más caras (unos R$ 128 mil cada una) son todas "tratamiento con cirugías múltiples" en São Paulo, con 8 a 12 días de estancia y de 2 a 5 días de UTI. La que se explica con SHAP en la sección 8 es de alta complejidad, financiada por el FAEC y en un hospital privado. El gráfico de costo medio por hospital muestra que este patrón se concentra en muy pocos establecimientos. El de mayor costo medio está en `r desc$hosp_top$uf[1]`, tiene `r f0(desc$hosp_top$n[1])` internaciones por diabetes y un costo medio de `r rs(desc$hosp_top$costo_medio[1])`, frente a `r rs(desc$resumen_costo$media)` en todo Brasil. Un patrón tan concentrado merece una revisión de auditoría, que es justo uno de los usos que tiene este análisis.
+
+## Valores faltantes
+
+En las variables que se usan en el análisis casi no hay faltantes (tabla de la sección 3.7). La excepción es la complicación del CID: un `r f1(calidad$faltantes[variable == "complic_dm", pct_faltante], 1)` % de los diagnósticos no trae un cuarto carácter válido y quedan como "Sin dato". Además, `r f0(calidad$hosp_sin_cnes)` internaciones no encontraron su hospital en el CNES de referencia. Los faltantes "estructurales" de la base son otra cosa. Son columnas que solo se llenan para cierto tipo de internación (partos, notificaciones obligatorias, cuidados intermedios neonatales) y por eso aparecen vacías o casi vacías en la sección 3.1. No son datos perdidos: no aplican a la diabetes.
+
+# Modelamiento
+
+El código está en `R/05_modelos.R`.
+
+## Diseño
+
+- **Partición:** 80 % entrenamiento (`r f0(mods$n[1])` internaciones) y 20 % prueba (`r f0(mods$n[2])`), aleatoria con semilla fija. La prueba no se usa para elegir nada.
+- **Selección de hiperparámetros:** validación cruzada de 5 pliegues dentro de entrenamiento (XGBoost), error fuera de la bolsa (Random Forest) y la regla de un error estándar en la poda (árbol).
+- **Validación temporal:** el modelo final se reentrena solo con 2024 y se evalúa en todo 2025, para ver si el desempeño se sostiene en el tiempo.
+- **Métrica principal:** WAPE = 100 · Σ|y − ŷ| / Σy. Se reportan también MAE, RMSE y R².
+
+Modelos comparados:
+
+- **Línea base:** la mediana del costo en entrenamiento, igual para todas las internaciones.
+- **Regresión lineal sobre log(costo).** Se vuelve a reales con exp(), que estima la mediana condicional. La corrección de Duan se descartó porque unos pocos residuos enormes la llevaban a un factor de casi 800. La predicción en log se acota al rango observado en entrenamiento.
+- **Árbol de decisión** (rpart), podado con la regla de un error estándar.
+- **Random Forest** (ranger): grilla de `mtry` y tamaño mínimo de nodo con el error fuera de la bolsa, y 400 árboles. Se entrenó con una muestra de 200 mil internaciones del entrenamiento por memoria.
+- **XGBoost** con pérdida cuadrática y con pérdida absoluta, profundidad 6 o 10, tasa de aprendizaje 0,05, submuestreo de filas y columnas de 0,8. El número de árboles se elige con parada temprana en la validación cruzada, con un tope de 2.000. La pérdida absoluta apunta a la mediana condicional, que es lo que minimiza el WAPE.
+
+Las categóricas entran como variables indicadoras. k-NN y SVM, vistos en clase, no se incluyeron. Con `r f0(mods$n[1])` internaciones de entrenamiento y cientos de columnas indicadoras, k-NN tendría que calcular distancias a todas las internaciones para cada predicción. Un SVM con kernel crece de forma cuadrática con el número de filas. Además, ninguno de los dos maneja de forma natural los faltantes ni las categóricas de muchos niveles.
+
+## Comparación en el conjunto de prueba
+
+```{r}
+#| label: comparacion
+tab(comp[, .(modelo, WAPE, MAE, RMSE, R2)], caption = "Desempeño en prueba (ordenado por WAPE)")
+```
+
+```{r}
+#| label: grillas
+tab(mods$grid_xgb, caption = "XGBoost: validación cruzada de 5 pliegues en entrenamiento")
+tab(mods$grid_rf, caption = "Random Forest: error absoluto medio fuera de la bolsa")
+```
+
+Los mejores XGBoost usaron casi todos los 2.000 árboles permitidos, así que con más árboles la mejora sería pequeña pero posible.
+
+**Modelo final:** el XGBoost con menor WAPE en validación cruzada. En prueba alcanza un **WAPE de `r f1(final_test$WAPE, 2)` %**, por debajo de la meta del 15 %, sin ninguna variable proxy.
+
+## ¿Qué tan confiable es con datos nuevos?
+
+```{r}
+#| label: confiabilidad
+tab(rbind(mods$final_train_vs_test, mods$temporal, mods$ingreso), caption = "Modelo final en entrenamiento, validación cruzada, prueba y 2025")
+```
+
+```{r}
+#| label: error-grupos
+tab(mods$error_deciles, caption = "Error por decil de costo real (1 = más barato)")
+tab(mods$error_grupos$region, caption = "WAPE por región")
+tab(mods$error_grupos$caracter, caption = "WAPE por carácter")
+tab(mods$error_grupos$uti, caption = "WAPE por uso de UTI")
+tab(mods$error_grupos$extremo, caption = "WAPE por costo extremo")
+tab(mods$costo_total_test, caption = "Costo total del conjunto de prueba: real vs. predicho (R$)")
+```
+
+**Discusión de los resultados del modelamiento:**
+
+- **Los modelos de árboles en conjunto ganan con claridad.** XGBoost con pérdida absoluta (13,2 %) y con pérdida cuadrática (14,0 %) cumplen la meta. Random Forest queda cerca (15,6 %). El árbol simple (29,8 %) y la regresión lineal (36,9 %) quedan muy lejos: la relación del costo con la estancia, la UTI y el procedimiento tiene umbrales e interacciones que un modelo lineal no capta. Por ejemplo, la estancia solo empieza a encarecer después de unos 6 días (sección 8.2), y los costos extremos aparecen con combinaciones particulares de procedimiento, hospital y estado.
+- **La pérdida importa.** La pérdida absoluta da mejor WAPE porque apunta a la mediana condicional, y el WAPE es un error absoluto. La cuadrática da mejor RMSE y R² porque persigue la media, que está más influida por los extremos. Como la meta se mide en WAPE, se eligió la absoluta, y la elección se hizo con validación cruzada (13,6 %), no con la prueba.
+- **No hay sobreajuste preocupante.** El error en entrenamiento (9,4 %) es menor, como es normal, pero la validación cruzada (13,6 %) y la prueba (13,2 %) coinciden.
+- **Se sostiene en el tiempo.** Entrenado solo con 2024 y evaluado en todo 2025, el WAPE es 14,5 %, todavía bajo la meta, a pesar de que en 2025 hubo más internaciones y más gasto.
+- **Dónde se equivoca.** El error es menor en las internaciones con UTI (9,0 %) que en las que no la usan (17,6 %). Por deciles, el modelo acierta muy bien las internaciones típicas de R$ 360-420 (deciles 2 a 4, error de 4-6 %) y le cuesta más el rango intermedio de R$ 600-1.600 (deciles 7 a 9, error de 17-19 %), donde se mezclan estancias medias y procedimientos distintos. Funciona igual de bien en las cinco regiones (12-14 %) y también en los costos extremos (13,4 %).
+- **Para presupuestar, el error es mucho menor.** Sumando las predicciones del conjunto de prueba, el gasto total se estima con un error de -4,4 %. El modelo tiende a quedarse un poco corto, como era de esperar de una pérdida que apunta a la mediana.
+- **Al ingreso no se puede anticipar bien el costo individual.** Sin la estancia, la UTI ni el procedimiento realizado, el WAPE sube a 50,9 %. El modelo final sirve para explicar, auditar y presupuestar a partir de lo que pasó en la internación, no para fijar el costo de un paciente el día que entra.
+
+
+# Interpretación con SHAP
+
+El código está en `R/06_shap.R`. Se usaron los valores SHAP exactos de XGBoost (TreeSHAP) para 5.000 internaciones de prueba. Las columnas indicadoras de una misma variable categórica se suman para obtener la contribución de la variable original (los SHAP son aditivos). Control: la suma de los SHAP más el valor base reproduce la predicción con un error máximo de `r f1(shap$max_error_aditividad, 2)` reales. Es redondeo numérico, porque XGBoost calcula en precisión simple, y es despreciable frente a costos de cientos o miles de reales.
+
+## Importancia global
+
+```{r}
+#| label: shap-global
+fig("shap_importancia.png")
+fig("shap_beeswarm.png")
+```
+
+## Dependencia
+
+```{r}
+#| label: shap-dep-show
+#| echo: false
+knitr::include_graphics(file.path(DIR_FIG, paste0("shap_dep_", c(shap$dep_num, shap$dep_cat), ".png")))
+```
+
+## Dos internaciones explicadas
+
+```{r}
+#| label: shap-casos
+fig("shap_caso_alto.png")
+tab(shap$caso_alto$datos)
+fig("shap_caso_bajo.png")
+tab(shap$caso_bajo$datos)
+```
+
+**Lectura de los valores SHAP:**
+
+- **Días de UTI** es, de lejos, la variable más importante (impacto medio de unos R$ 610 por internación, más del triple que la siguiente). La dependencia es casi lineal: sin UTI resta unos R$ 400 frente al promedio, y cada día de UTI suma del orden de **R$ 500-550**, hasta llegar a cerca de R$ 10 mil con 18 días. Esto tiene sentido administrativo: el SUS paga la UTI por día, con una tarifa de unos `r rs(prox$uti$razon_mediana)` (sección 5.5).
+- **Días de permanencia** resta en las estancias cortas (hasta unos 6 días) y desde ahí suma del orden de R$ 40-50 por día adicional. El efecto de un día en sala general es unas diez veces menor que el de un día en UTI.
+- **Camas de UTI del hospital y camas totales**: los hospitales sin UTI restan unos R$ 250; los que tienen UTI suman entre R$ 100 y R$ 200, casi sin importar cuántas camas tengan. No es que tener camas encarezca la internación. Lo que indican es la **complejidad del hospital**: los hospitales grandes reciben los casos más graves y hacen procedimientos más caros.
+- **Procedimiento realizado**: las cirugías múltiples, las infecciones bacterianas y las amputaciones de miembro inferior suben el costo. El tratamiento clínico de diabetes, el pie diabético y la atención de urgencia lo bajan. Esto es coherente con el costo medio de cada procedimiento (sección 5.4).
+- **Complejidad, financiación (FAEC), estado, tamaño del municipio y naturaleza jurídica** pesan poco en promedio, pero son decisivas en pocos casos. Es lo que se ve en los puntos aislados del beeswarm a la derecha.
+
+**Las dos internaciones explicadas:**
+
+- **Costo alto (real R$ 128.718, predicho R$ 122.781):** es una de las internaciones de "cirugías múltiples" de São Paulo. El modelo la explica con la alta complejidad (+R$ 19 mil), la financiación FAEC (+R$ 17 mil), el municipio del hospital (+R$ 14 mil, la ciudad de São Paulo), el hospital privado (+R$ 14 mil), el procedimiento (+R$ 13 mil), el estado (+R$ 7 mil), el tamaño del hospital y los 10 días de estancia. Varias de estas variables, combinadas, identifican en la práctica a un grupo muy pequeño de hospitales. El modelo aprendió ese patrón de cobro, pero no explica por qué ocurre.
+- **Costo bajo (real R$ 321,68, predicho R$ 319,40):** un tratamiento clínico de insuficiencia arterial en una mujer de 66 años, 3 días, sin UTI, en un hospital público. Sin UTI resta R$ 445, el hospital público resta R$ 259 y la estancia corta R$ 118. La ubicación en São Paulo y el tamaño del hospital suman algo. La predicción coincide casi exactamente con el costo real.
+
+**¿Tienen sentido clínico y administrativo?** Sí. Las variables que más explican el costo son las que describen la **gravedad y la intensidad de la atención** (UTI, estancia, procedimiento) y la **complejidad del hospital**, que es lo que se esperaría en una enfermedad cuya internación cara es la descompensación aguda o la complicación vascular que termina en cirugía. Las características del paciente (edad, sexo, raza) casi no influyen una vez se sabe qué le pasó en el hospital. Hay que leer todo esto como **asociación, no causalidad**. Que un hospital público tenga costos más bajos puede deberse a que recibe menos incentivos y complementos sobre la tabla del SUS, o a que atiende casos distintos. Y el tamaño del hospital es un indicador de la gravedad de los casos que atiende, no una causa del costo.
+
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se logró predecir el costo?** Bien. El modelo final (XGBoost con pérdida absoluta) tiene un WAPE de **13,2 %** en 58.547 internaciones que no usó para entrenar, por debajo de la meta del 15 %, con un R² de 0,95. Supera con amplitud a la línea base (68,4 %), a la regresión lineal (36,9 %) y al árbol (29,8 %), y algo menos a Random Forest (15,6 %).
+
+**¿Qué variables explican el costo?** En orden: los días de UTI, la complejidad del hospital (camas de UTI y camas totales), los días de permanencia y el procedimiento realizado. La UTI concentra la mitad del gasto: el 13 % de las internaciones que la usan suma el 51 % del costo total.
+
+**¿Qué tan confiable es con datos nuevos?** El error es estable: 13,6 % en validación cruzada, 13,2 % en prueba y 14,5 % al predecir todo 2025 con un modelo entrenado solo con 2024. Es igual de bueno en todas las regiones. El gasto total se estima con un error de -4,4 %. El punto débil son las internaciones de costo intermedio (R$ 600-1.600), con errores cercanos al 18 %.
+
+**¿Qué decisiones se tomaron sobre las proxies y cómo afectaron?** Se eliminaron todos los componentes del valor (`VAL_*`), el valor en dólares (`US_TOT`), los puntos (`TOT_PT_SP`) y las cantidades facturadas (`QT_DIARIAS`, `DIAR_ACOM`). Con ellos el error bajaba a 3 %, pero por construcción. Se conservaron el procedimiento realizado y los días de estancia y de UTI, porque describen la atención y no el pago. Es la decisión más discutible del trabajo, sobre todo para los días de UTI, que el SUS paga con una tarifa diaria. Por eso se mostró cuánto cambia el error sin cada uno. Sin el procedimiento el WAPE del ajuste rápido sube de `r f1(esc(E_FINAL))` % a `r f1(esc(E_PROC))` %. Sin los días de UTI sube a `r f1(esc(E_UTI))` %. Sin estancia ni UTI llega a `r f1(esc(E_AMBOS))` %. Esto deja claro que la meta se cumple gracias a información de la propia internación, que el enunciado permite, pero que no está disponible al momento del ingreso.
+
+**Limitaciones.**
+
+- `VAL_TOT` es lo que el SUS **pagó** según sus tablas, no lo que le costó al hospital atender. Las conclusiones son sobre el gasto del pagador.
+- El modelo usa información que solo se conoce al alta. Con lo que se sabe al ingreso el error sube a 51 %.
+- La base no identifica pacientes: no se pueden ver reingresos ni el historial de cada persona, que seguramente explicarían parte del costo.
+- La codificación del diagnóstico es imperfecta. Por ejemplo, el 42 % de las internaciones está codificado como diabetes tipo 1 (E10), aunque la tipo 1 es una fracción pequeña de los casos de diabetes. Probablemente E10 se usa también para pacientes tipo 2 que usan insulina. Además, el 39 % está codificado como "no especificada".
+- Las características de los hospitales son de un solo mes (dic. 2024). La partición aleatoria pone internaciones de los mismos hospitales en entrenamiento y en prueba, así que el error con hospitales nuevos podría ser algo mayor.
+- Los extremos altos (0,4 % de las internaciones y 12 % del gasto) incluyen un grupo de internaciones de unos R$ 128 mil en São Paulo. El modelo los aprende como un patrón de pocos hospitales, y en hospitales nuevos sería difícil anticiparlos.
+
+**Trabajos futuros.**
+
+- Validar con hospitales que el modelo nunca vio (validación cruzada agrupada por CNES).
+- Un modelo en dos etapas: primero la probabilidad de ir a UTI y la estancia esperada con información del ingreso, luego el costo. Así se podría anticipar el costo desde la admisión.
+- Intervalos de predicción con regresión por cuantiles, para presupuestar con un margen.
+- Usar el CNES de cada mes e integrar indicadores de atención primaria del municipio (cobertura, control de la diabetes), para medir cuánto gasto hospitalario se podría evitar con prevención.
+- Investigar los costos extremos de São Paulo como posible cobro atípico.
+
+**Respuesta a la gerente financiera, en un párrafo:**
+
+> En 2024 y 2025 el SUS pagó unas 146 mil internaciones por diabetes al año, por cerca de R$ 165 millones anuales. La internación típica cuesta unos R$ 450, pero el promedio es R$ 1.124 porque una minoría de casos graves es muy cara: **la mitad del gasto se va en el 13 % de internaciones que pasan por cuidados intensivos**, y cada día en UTI añade unos R$ 500. Lo que más encarece una internación es la UTI, que el paciente se quede muchos días, que termine en cirugía o amputación, y que lo atienda un hospital de alta complejidad. Una vez el paciente sale, nuestro modelo estima el costo de cada internación con un error del 13 % (ponderado por el costo) y el gasto total con un error del 4 %, así que sirve para presupuestar y para detectar cobros fuera de lo normal. Al momento del ingreso todavía no podemos anticipar el costo de un paciente individual con precisión. Dos tercios del gasto vienen de complicaciones circulatorias (pie diabético y amputaciones) y de cetoacidosis, que llegan casi siempre por urgencias. Por eso la mejor palanca para reducirlo está antes del hospital: el control ambulatorio de la diabetes y el cuidado del pie.
+
+
+# Reproducibilidad
+
+Todo se reproduce desde la carpeta `taller_3` con `renv::restore()` y `Rscript ejecutar_todo.R` (ver `README.md`). Los datos no están en el repositorio.
+
+```{r}
+#| label: sesion
+sessionInfo()
+```

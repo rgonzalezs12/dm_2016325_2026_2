@@ -1,0 +1,20 @@
+# Datos (no deben subirse al repositorio)
+data/
+*.dbc
+*.parquet
+
+# Particiones y modelos pesados (se regeneran con R/06_modelamiento.R)
+outputs/modelos/*.parquet
+
+# R / RStudio / renv
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/staging/
+
+# Quarto
+/.quarto/
+*_cache/
+*_files/

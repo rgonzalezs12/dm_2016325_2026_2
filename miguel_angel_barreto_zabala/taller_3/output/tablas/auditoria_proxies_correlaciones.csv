@@ -1,0 +1,13 @@
+variable,pct_mayor_cero,media,mediana,cor_pearson,cor_spearman,decision
+VAL_SH,100,717.72,671.24,0.4794,0.6901,ELIMINAR - Componente aditivo exacto (VAL_SH + VAL_SP = VAL_TOT)
+VAL_SP,100,336.2,317.49,0.4657,0.6429,ELIMINAR - Componente aditivo exacto (VAL_SH + VAL_SP = VAL_TOT)
+US_TOT,100,286.36,203.05,0.9967,0.9843,ELIMINAR - Reexpresion exacta de VAL_TOT en dolares (USD)
+VAL_UTI,0.89,14.72,0,0.2563,0.1119,ELIMINAR - Subcomponente monetario directo del costo de UCI (R$)
+VAL_UCI,0,0,0,,,ELIMINAR - Subcomponente monetario directo del costo de UCI (R$)
+VAL_SH_FED,25.57,338.24,0,0.9056,0.6985,ELIMINAR - Complemento monetario directo del pago (R$)
+VAL_SP_FED,25.48,178.39,0,0.8997,0.6965,ELIMINAR - Complemento monetario directo del pago (R$)
+VAL_SH_GES,0.79,4.19,0,0.0705,0.0874,ELIMINAR - Complemento monetario directo del pago (R$)
+VAL_SP_GES,0.59,4.67,0,0.0699,0.0897,ELIMINAR - Complemento monetario directo del pago (R$)
+QT_DIARIAS,99.11,2.13,2,0.0327,0.0995,ELIMINAR - Diarias facturadas (redundante con DIAS_PERM y ligado a cobro)
+DIAS_PERM,96.49,2.12,2,0.0843,0.1289,CONSERVAR - Variable clinico-operativa (no monetaria; parte de la internacion)
+UTI_MES_TO,0.89,0.02,0,0.2527,0.1119,CONSERVAR - Variable clinico-operativa (no monetaria; parte de la internacion)

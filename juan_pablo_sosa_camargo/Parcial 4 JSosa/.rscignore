@@ -1,0 +1,9 @@
+# Archivos que NO se suben al desplegar la aplicacion (rsconnect los omite)
+raw/
+taller_4.html
+taller_4_files/
+README_taller_2.md
+crear_pares_revisados.R
+crear_referencia_atributos.R
+crear_evaluacion_consultas.R
+evaluacion_consultas_detalle.csv

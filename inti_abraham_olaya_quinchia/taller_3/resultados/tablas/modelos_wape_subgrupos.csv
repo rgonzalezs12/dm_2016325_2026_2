@@ -1,0 +1,34 @@
+dimension,grupo,internaciones,pct_gasto,WAPE,costo_obs_medio,costo_pred_medio
+uci,Con UCI,16524,53.18,6.16,7229.7,7099.2
+uci,Sin UCI,140438,46.82,9.97,748.9,719.8
+region_hospital,Centro-Oeste,12512,8.82,7.44,1583.7,1541.7
+region_hospital,Nordeste,40671,21.68,6.67,1197.2,1166.3
+region_hospital,Norte,15566,8.04,6.5,1160.5,1130.7
+region_hospital,Sudeste,57844,42.81,8.65,1662.6,1617.1
+region_hospital,Sul,30369,18.65,8.64,1379.2,1334.5
+grupo_edad,1-4,24812,11.13,4.52,1008.0,993.3
+grupo_edad,15-39,11841,8.18,8.99,1552.2,1504.7
+grupo_edad,40-59,18293,14.64,9.25,1797.3,1740.6
+grupo_edad,5-14,13162,6.6,5.44,1125.7,1106.1
+grupo_edad,60-79,41998,32.17,9.23,1720.9,1663.1
+grupo_edad,80+,33902,18.27,8.42,1210.7,1178.6
+grupo_edad,<1,12954,9.0,5.32,1561.4,1522.8
+motivo_salida,Alta,124433,60.56,7.2,1093.3,1065.5
+motivo_salida,Alta (madre/puérpera),3,0.0,31.54,1090.8,746.7
+motivo_salida,Encerramiento administrativo,2098,5.76,8.36,6171.0,6007.7
+motivo_salida,Permanencia,3816,7.31,10.9,4301.1,4135.5
+motivo_salida,Transferencia,10244,6.02,7.55,1321.1,1284.6
+motivo_salida,Óbito,16368,20.34,9.06,2791.7,2704.1
+mes,2025-10,56333,35.58,7.84,1418.9,1380.8
+mes,2025-11,51904,33.16,7.93,1435.0,1395.1
+mes,2025-12,48725,31.26,8.07,1441.1,1399.7
+decil_costo,D1,24828,5.56,4.74,503.1,517.0
+decil_costo,D2,6726,1.77,1.91,590.0,598.7
+decil_costo,D3,22538,6.04,1.71,601.8,607.9
+decil_costo,D4,8968,2.45,2.32,613.3,620.7
+decil_costo,D5,16755,4.68,3.09,627.6,636.0
+decil_costo,D6,14365,4.24,5.49,663.0,670.0
+decil_costo,D7,15694,5.21,9.72,745.7,723.3
+decil_costo,D8,15697,6.29,12.99,900.2,858.8
+decil_costo,D9,15694,9.93,17.59,1421.7,1287.7
+decil_costo,D10,15697,53.83,7.49,7703.4,7450.1

@@ -1,0 +1,5 @@
+metrica,valor
+% filas donde VAL_SH + VAL_SP == VAL_TOT (tolerancia < 0.05 R$),99.966
+% filas donde suma ampliada VAL_* == VAL_TOT (tolerancia < 0.05 R$),86.854
+Mediana tipo de cambio implícito (VAL_TOT / US_TOT),5.55
+Desv. estándar tipo de cambio implícito (VAL_TOT / US_TOT),0.2866

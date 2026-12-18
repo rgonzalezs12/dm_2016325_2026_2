@@ -1,0 +1,195 @@
+---
+title: "Taller 18: TabPFN sobre el conjunto heart"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: paquetes
+#| include: false
+import os
+import time
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown, display
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
+from sklearn.model_selection import train_test_split
+from tabpfn import TabPFNClassifier
+
+
+def f(x, d=1):
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def pct(x, d=1):
+    return f"{f(100 * x, d)} %"
+
+
+def tabla(df, d=3):
+    salida = df.copy()
+    for c in salida.columns:
+        if pd.api.types.is_float_dtype(salida[c]):
+            salida[c] = salida[c].map(lambda v: f(v, d))
+    display(Markdown(salida.to_markdown(index=False)))
+```
+
+## Datos
+
+Se eligió `heart.csv`: la pregunta es si el paciente tiene enfermedad cardíaca (`target`, 1 = sí, 0 = no) a partir de 13 variables clínicas, como la edad, el sexo, el tipo de dolor en el pecho, la presión arterial en reposo, el colesterol, la frecuencia cardíaca máxima y el resultado de la prueba de esfuerzo. El archivo está en `data/heart.csv`, descargado de Classroom; la carpeta `data/` no se sube al repositorio.
+
+El token de TabPFN está guardado como variable de entorno (`TABPFN_TOKEN`) y no aparece en ningún archivo de la entrega.
+
+```{python}
+#| label: token
+print("Token disponible:", "TABPFN_TOKEN" in os.environ)
+```
+
+```{python}
+#| label: datos
+archivo = "data/heart.csv"
+respuesta = "target"
+quitar = []
+
+original = pd.read_csv(archivo)
+d = original.drop_duplicates()
+if len(d) > 3000:
+    d = d.sample(3000, random_state=2026)
+y = d[respuesta]
+X = d.drop(columns=[respuesta] + quitar)
+for c in X.select_dtypes(exclude="number"):
+    X[c] = X[c].astype("category").cat.codes
+
+print("Filas del archivo:", len(original), "  filas distintas:", len(d), "  variables:", X.shape[1])
+y.value_counts()
+```
+
+```{python}
+#| label: valores-datos
+#| include: false
+n_original, n_distintas = len(original), len(d)
+tasa = (y == 1).mean()
+```
+
+El archivo tiene `{python} f(n_original, 0)` filas, pero solo `{python} f(n_distintas, 0)` son distintas. Las filas repetidas se eliminan antes de partir la tabla. Si no se eliminan, la misma fila puede quedar en entrenamiento y en prueba, y el modelo "acierta" porque ya vio la respuesta. En los datos sin repetidos, el `{python} pct(tasa)` de los pacientes tiene enfermedad cardíaca, así que las dos clases están relativamente equilibradas.
+
+## Partición
+
+```{python}
+#| label: particion
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=2026)
+print("Entrenamiento:", len(X_tr), "  prueba:", len(X_te))
+```
+
+El 75 % (`{python} len(X_tr)` pacientes) es el contexto que lee TabPFN y el 25 % (`{python} len(X_te)`) es la prueba, que el modelo no ve al ajustarse. Random Forest usa exactamente la misma partición, para que la comparación sea justa.
+
+## TabPFN
+
+```{python}
+#| label: tabpfn
+inicio = time.time()
+tab = TabPFNClassifier(random_state=1)
+tab.fit(X_tr, y_tr)
+pred_tab = tab.predict(X_te)
+seg_tab = time.time() - inicio
+
+error_tab = (pred_tab != y_te).mean()
+comun = y_tr.mode()[0]
+base = (y_te != comun).mean()
+print(f"Sin modelo: {base:.1%}   TabPFN: {error_tab:.1%}   ({seg_tab:.1f} s)")
+```
+
+TabPFN se ajusta con cuatro líneas y sin elegir ningún hiperparámetro: lee las filas de entrenamiento como contexto y predice la prueba en una sola pasada.
+
+## Comparación con el modelo sin información y con Random Forest
+
+```{python}
+#| label: random-forest
+inicio = time.time()
+rf = RandomForestClassifier(n_estimators=500, random_state=1).fit(X_tr, y_tr)
+pred_rf = rf.predict(X_te)
+seg_rf = time.time() - inicio
+error_rf = (pred_rf != y_te).mean()
+
+n_te = len(y_te)
+ee = np.sqrt(error_tab * (1 - error_tab) / n_te)
+
+resumen = pd.DataFrame({
+    "Modelo": ["Sin modelo (clase más común)", "Random Forest (500 árboles)", "TabPFN"],
+    "Error en prueba": [base, error_rf, error_tab],
+    "Mal clasificados": [int((y_te != comun).sum()), int((pred_rf != y_te).sum()),
+                         int((pred_tab != y_te).sum())],
+    "Segundos": ["—", f(seg_rf), f(seg_tab)],
+})
+tabla(resumen)
+```
+
+```{python}
+#| label: lectura-comparacion
+#| include: false
+dif = error_rf - error_tab
+dif_casos = int((pred_rf != y_te).sum()) - int((pred_tab != y_te).sum())
+if abs(dif) < 1e-12:
+    frase_rf = "TabPFN y Random Forest tienen exactamente el mismo error en prueba."
+elif dif > 0:
+    frase_rf = (f"TabPFN tiene un error {f(100 * dif)} puntos menor que Random Forest "
+                f"({abs(dif_casos)} pacientes menos mal clasificados).")
+else:
+    frase_rf = (f"Random Forest tiene un error {f(-100 * dif)} puntos menor que TabPFN "
+                f"({abs(dif_casos)} pacientes menos mal clasificados).")
+frase_nivel = ("los dos modelos quedan en el mismo nivel." if abs(dif) < 2 * ee else
+               ("TabPFN es mejor." if dif > 0 else "Random Forest es mejor."))
+if abs(dif) < 2 * ee:
+    frase_ee = ("Esa diferencia es menor que dos errores estándar, así que con esta prueba "
+                "no se puede afirmar que un modelo sea mejor que el otro.")
+else:
+    frase_ee = ("Esa diferencia supera dos errores estándar, así que es poco probable que "
+                "se deba solo al azar de la partición.")
+```
+
+| Resultado | Valor |
+|---|---|
+| Conjunto de datos | heart.csv |
+| Error sin modelo | `{python} pct(base)` |
+| Error de TabPFN | `{python} pct(error_tab)` |
+
+El modelo sin información responde siempre la clase más común del entrenamiento y se equivoca en el `{python} pct(base)` de la prueba. TabPFN baja el error a `{python} pct(error_tab)`, sin ningún ajuste de hiperparámetros.
+
+`{python} frase_rf` Con solo `{python} n_te` pacientes en prueba, el error estándar del error de TabPFN es de unos `{python} f(100 * ee)` puntos, y cada paciente mal clasificado cambia el error en `{python} f(100 / n_te)` puntos. `{python} frase_ee`
+
+## Importancia de las variables
+
+TabPFN no trae una importancia propia, pero la importancia por permutación solo necesita las predicciones: se baraja una variable en la prueba y se mide cuánto cae la exactitud.
+
+```{python}
+#| label: importancia
+imp = permutation_importance(tab, X_te, y_te, scoring="accuracy", n_repeats=3, random_state=1)
+importancia = (pd.DataFrame({"Variable": X.columns, "Caída de exactitud": imp.importances_mean})
+               .sort_values("Caída de exactitud", ascending=False))
+tabla(importancia)
+```
+
+```{python}
+#| label: valores-importancia
+#| include: false
+top = importancia["Variable"].head(3).tolist()
+casi_cero = importancia.loc[importancia["Caída de exactitud"].abs() < 0.01, "Variable"].tolist()
+```
+
+Las variables que más usa TabPFN son `{python} top[0]`, `{python} top[1]` y `{python} top[2]`. `{python} len(casi_cero)` variables tienen una importancia cercana a cero (menos de un punto de exactitud). Esto no significa que no tengan relación con la enfermedad: con `{python} n_te` pacientes de prueba la importancia es muy variable, y si dos variables llevan información parecida, barajar una sola cambia poco la predicción.
+
+## Conclusión
+
+Con el conjunto heart, TabPFN mejora con claridad al modelo sin información (`{python} pct(base)` frente a `{python} pct(error_tab)` de error) sin elegir ningún hiperparámetro. Frente a un Random Forest de 500 árboles con la misma partición, `{python} frase_nivel` Su ventaja es que ofrece una línea base fuerte en segundos. Sus límites son que necesita aceptar una licencia y un token para usar los pesos, y que la prueba es pequeña: con `{python} n_te` pacientes, diferencias de pocos puntos entre modelos no prueban nada.

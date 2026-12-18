@@ -1,0 +1,8 @@
+escenario,n_features,wape_test_pct,mae_test_rs,rmse_test_rs,r2_test,top3_variables_gain
+1. TRAMPA: Con proxies directos (VAL_SH + VAL_SP + US_TOT),69,6.017,64.4,252.82,0.9282,US_TOT (44.8%); VAL_SH (26.6%); mes_cmpt_num (10.5%)
+2. TRAMPA PARCIAL: Con proxies parciales (VAL_SH_FED + VAL_UTI),68,8.278,88.59,378.58,0.8391,VAL_SH_FED (20.0%); log_vol_hosp_temp (11.1%); UF_ARCHIVO (10.6%)
+"3. LIMPIO COMPLETO: Sin proxies (con PROC_REA, DIAS_PERM, UTI_MES_TO)",66,21.01,224.86,515.07,0.7022,UF_ARCHIVO (14.6%); log_vol_hosp_temp (9.4%); proc_rea_top (8.4%)
+4. Ablación: Sin PROC_REA (solo PROC_SOLIC + estancia + UCI),63,21.734,232.6,525.6,0.6899,UF_ARCHIVO (14.6%); log_vol_hosp_temp (10.2%); financ_desc (8.1%)
+5. Ablación: Sin DIAS_PERM / QT_DIARIAS / DIAR_ACOM,60,21.271,227.65,515.23,0.702,UF_ARCHIVO (13.9%); log_vol_hosp_temp (9.5%); proc_rea_top (8.5%)
+6. Ablación: Sin UTI_MES_TO / MARCA_UTI / UCI,59,21.165,226.51,554.91,0.6543,UF_ARCHIVO (14.3%); log_vol_hosp_temp (9.6%); proc_rea_top (7.8%)
+"7. Solo ex-ante al ingreso (sin PROC_REA, estancia, UCI ni egreso)",50,24.47,261.88,828.42,0.2296,UF_ARCHIVO (15.1%); log_vol_hosp_temp (9.7%); financ_desc (8.4%)

@@ -1,0 +1,10 @@
+# Datos descargados y derivados: no van al repositorio (se regeneran con los scripts)
+datos/
+# Entorno virtual y cachés de Python
+.venv/
+__pycache__/
+# Modelo entrenado (unos 110 MB, más que el límite de 100 MB) y registros de la corrida: se regeneran con modelos.py y descarga_fuentes.py
+salidas/*.txt
+# Archivos temporales de Quarto
+.quarto/
+taller_3_files/

@@ -1,0 +1,5 @@
+"paso","terminos","tokens"
+"Tokens brutos (minúsculas)",4963,102850
+"Sin tildes ni signos",4854,102865
+"Sin palabras vacías",4032,98252
+"Con bigramas (1-2)",20113,158911

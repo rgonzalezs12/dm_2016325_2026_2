@@ -1,0 +1,150 @@
+anuncio_id,comercio,grupo_muestra,nombre_original,marca,contenido,unidad,unidades,familia,linea,piel,aroma,genero,hojas,es_repuesto,comentario
+77,Locatel,comparable,Bandas Cera Veet Depilacion Facial Piel Sensible X 16,veet,16,unidad,16,,,sensible,,,,0,
+78,Locatel,comparable,Repuestos de Afeitar Gillette Fusion5 X 2Und,gillette,2,unidad,2,fusion,,,,,5,1,
+79,Locatel,comparable,Maquina Afeitar Schick Hydro 5 Hojas X 2Und,schick,2,unidad,2,hydro,,,,,5,0,
+80,Locatel,comparable,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,gillette,4,unidad,4,prestobarba,,,,,3,0,
+81,Locatel,comparable,Repuesto Máquina Afeitar Schick Women Sensitive X 2 Unidades,schick,2,unidad,2,,sensitive,sensible,,mujer,,1,gama no indicada (Schick Women)
+88,Locatel,comparable,Maquina De Afeitar Desechable Venus Tropical X 3Und,gillette,3,unidad,3,venus,tropical,,tropical,,,0,
+90,Locatel,comparable,After Shave Nivea For Men Pos/Sensitive 100Ml,nivea,100,mL,1,,sensitive,sensible,,hombre,,0,
+91,Locatel,comparable,Maquina Afeitar Schick Xtreme3 Hawaiian Tropic X 2Und,schick,2,unidad,2,xtreme,hawaiian tropic,,hawaiian tropic,,3,0,
+92,Locatel,comparable,Maquina de Afeitar Schick Quattro 4 Piel Delicada x 2und,schick,2,unidad,2,quattro,,sensible,,,4,0,piel delicada -> sensible
+95,Locatel,comparable,Bandas Cera Veet Piel Sensible X 12,veet,12,unidad,12,,,sensible,,,,0,
+96,Locatel,comparable,Maquina De Afeitar Gillette Mach3 Carbono X 1und,gillette,1,unidad,1,mach3,carbono,,carbon,,3,0,
+98,Locatel,comparable,Maquina de Afeitar Recargable Schick Intuition Mujer x 1und,schick,1,unidad,1,intuition,,,,mujer,4,0,
+100,Locatel,comparable,Gel De Afeitar Nivea Men Deep Clean Shave X 200Ml,nivea,200,mL,1,,deep clean,,carbon,hombre,,0,
+101,Locatel,comparable,Repuestos De Afeitar Gillette Mach3 X 6Und,gillette,6,unidad,6,mach3,,,,,3,1,
+102,Locatel,comparable,Recortadora Afeitadora y Perfiladora De Barba Gillette Styler X 1Und,gillette,1,unidad,1,styler,,,,,,0,
+103,Locatel,comparable,Maquina De Afeitar Venus Spa X 1Und,gillette,1,unidad,1,venus,spa,,,,,0,
+104,Locatel,comparable,Repuestos De Afeitar Gillette Mach3 Sensitive X 2Und,gillette,2,unidad,2,mach3,sensitive,sensible,aloe,,3,1,
+105,Locatel,comparable,Maquina de Afeitar Schick Quattro Titanium x 2und,schick,2,unidad,2,quattro,titanium,,,,4,0,4 hojas + 1 de precision
+111,Locatel,comparable,Maquina de Afeitar Schick Quattro 4 You X 2Und,schick,2,unidad,2,quattro,you,,aloe,,4,0,
+113,Locatel,comparable,Máquina De Afeitar Gillete Prestobarba 3 Carbón X 2Und,gillette,2,unidad,2,prestobarba,carbono,,carbon,,3,0,
+114,Locatel,comparable,Bandas Cera Veet Axilas Y Bikini X 16,veet,16,unidad,16,,,,,,,0,
+117,Locatel,comparable,Repuesto Maquina De Afeitar Gillette Mach3 Carbon X 4und,gillette,4,unidad,4,mach3,carbono,,carbon,,3,1,
+124,Locatel,comparable,Maquina de Afeitar Venus Breeze X 1Und,gillette,1,unidad,1,venus,breeze,,,,,0,
+128,Locatel,comparable,Maquina De Afeitar Gillette Proshield X 1Und,gillette,1,unidad,1,proshield,,,,,5,0,
+135,Locatel,comparable,Maquina De Afeitar Gillette Fusion5 Recargable X 1Und,gillette,1,unidad,1,fusion,,,,,5,0,
+139,Locatel,comparable,Repuestos De Afeitar Gillette Mach3 Sensitive X 4Und,gillette,4,unidad,4,mach3,sensitive,sensible,aloe,,3,1,
+140,Locatel,comparable,Gillette Prestobarba Sense Care X 2 Und,gillette,2,unidad,2,prestobarba,sensitive,sensible,aloe,,3,0,nombre dice Sense Care; descripcion: Prestobarba3 Sensitive con Aloe
+153,Locatel,comparable,Repuesto Maquina De Afeitar Intima Venus X 2und,gillette,2,unidad,2,venus,intima,,,,,1,
+154,Locatel,comparable,Maquina De Afeitar Intima Venus Intima Desechable X 2und,gillette,2,unidad,2,venus,intima,,,,,0,
+156,Locatel,comparable,Repuestos de Afeitar Venus Breeze X 2Und,gillette,2,unidad,2,venus,breeze,,,,,1,
+157,Locatel,comparable,Maquina De Afeitar Schick Xtreme 3 Beauty X 2und,schick,2,unidad,2,xtreme,beauty,,coco,mujer,3,0,
+158,Locatel,comparable,Crema Depilatoria Axilas y Bikini Veet X 100ML,veet,100,mL,1,,,,,,,0,
+160,Locatel,comparable,Maquinas De Afeitar Desechables Gillette Venus Sensitive X 2Und,gillette,2,unidad,2,venus,sensitive,sensible,,,3,0,
+161,Locatel,comparable,Crema Depilatoria Veet Pure Piel Normal X 200ml,veet,200,mL,1,,pure,normal,,,,0,
+162,Locatel,comparable,Crema Depilatoria Veet Pure Piel Sensible X 200ml,veet,200,mL,1,,pure,sensible,,,,0,descripcion dice piel normal (copia); se usa el nombre
+164,Locatel,comparable,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,gillette,4,unidad,4,prestobarba,,,,mujer,3,0,marca_original es la gama
+5409,Jumbo,comparable,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar  x4und,gillette,4,unidad,4,prestobarba,,,,,3,0,
+5412,Jumbo,comparable,Repuestos Cuchilla de Afeitar Gillette Fusión 5 2Und,gillette,2,unidad,2,fusion,,,,,5,1,
+5417,Jumbo,comparable,Cuchilla de Afeitar Hombre Gillette Fusión 5 1Und,gillette,1,unidad,1,fusion,,,,hombre,5,0,
+5428,Jumbo,comparable,Cuchillas de Afeitar GILLETTE Prestobarba 3 Carbono con Carbón 2 Uds,gillette,2,unidad,2,prestobarba,carbono,,carbon,,3,0,
+5432,Jumbo,comparable,Gel para Afeitar Antibacterial Nivea Men Deep Carbón Activo x200ml,nivea,200,mL,1,,deep,,carbon,hombre,,0,
+5435,Jumbo,comparable,Bálsamo After Shave Nivea Men Sensitive x100ml,nivea,100,mL,1,,sensitive,sensible,,hombre,,0,
+5437,Jumbo,comparable,Máquina de Afeitar Desechable x2 und Schick Quattro Titanium para Piel Normal,schick,2,unidad,2,quattro,titanium,normal,,,4,0,
+5438,Jumbo,comparable,Cuchilla de Afeitar con Aloe Gillette Prestobarba 3 Sensitive x2und,gillette,2,unidad,2,prestobarba,sensitive,sensible,aloe,,3,0,
+5441,Jumbo,comparable,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Ud Repuestos para afeitar Gillette Mach3 Sensitive x4und,gillette,4,unidad,4,mach3,sensitive,sensible,aloe,hombre,3,1,
+5445,Jumbo,comparable,"Repuestos para Cuchilla de Afeitar  GILLETTE Mach 3 Carbono con 3 Hojas, 4 Und Repuesto para Máquina de Afeitar Gillette Mach3 Carbono x4und",gillette,4,unidad,4,mach3,carbono,,carbon,,3,1,
+5451,Jumbo,comparable,Máquina para Afeitar Desechables x2 und Schick Hydro 5 hojas,schick,2,unidad,2,hydro,,,,,5,0,
+5456,Jumbo,comparable,Repuestos para Cuchilla de Afeitar Gillette Mach 3 con 3 Hojas x6und,gillette,6,unidad,6,mach3,,,,,3,1,
+5471,Jumbo,comparable,Cuchilla de Afeitar con Carbón Gillette Mach 3 Carbono x1und,gillette,1,unidad,1,mach3,carbono,,carbon,,3,0,
+5475,Jumbo,comparable,Maquina Schick Desechable x2und,schick,2,unidad,2,,,,,,,0,
+5485,Jumbo,comparable,Afeitadora Eléctrica Gillette Styler Afeitado Barba y Cuerpo x1und,gillette,1,unidad,1,styler,,,,hombre,,0,
+5486,Jumbo,comparable,Cuchilla de Afeitar Gillette Proshield 5 Hojas x1und,gillette,1,unidad,1,proshield,,,,,5,0,
+5489,Jumbo,comparable,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 2 Und Repuestos de afeitar Gillette Mach3 Sensitive con Aloe x2und,gillette,2,unidad,2,mach3,sensitive,sensible,aloe,hombre,3,1,
+5491,Jumbo,comparable,Crema depilatoria Veet para pieles sensibles x200ml,veet,200,mL,1,,,sensible,,,,0,
+5492,Jumbo,comparable,Cuchilla de Afeitar Mujer GILLETTE Venus Íntima 2Und Cuchilla de Afeitar Gillette Venus íntima Máquina Afeitar íntima x2und,gillette,2,unidad,2,venus,intima,,,mujer,,0,
+5493,Jumbo,comparable,Cuchilla de Afeitar  Gillette Venus Extra Suave 3 Uds Máquina Afeitar Desechable Gillette Venus Tropical x3und,gillette,3,unidad,3,venus,extra suave,,,mujer,3,0,nombre mezcla Extra Suave y Tropical; descripcion confirma Extra Suave
+5495,Jumbo,comparable,Cuchilla de Afeitar Gillette Venus Extra Suave Sensitive 2 Uds Cuchilla de Afeitar Gillette Venus Sensitive Aloe x2und,gillette,2,unidad,2,venus,sensitive,sensible,aloe,mujer,3,0,Venus Extra Suave Sensitive / Sensitive Aloe
+5498,Jumbo,comparable,Bandas Depilatorias Veet Facial Piel Sensible x16 Und,veet,16,unidad,16,,,sensible,,,,0,
+5501,Jumbo,comparable,Crema depilatoria Veet para pieles normales x200ml,veet,200,mL,1,,,normal,,,,0,
+5502,Jumbo,comparable,Crema Veet depilatoria piel sensible con espatula x100ml,veet,100,mL,1,,,sensible,,,,0,incluye espatula
+5503,Jumbo,comparable,Maquina schick xtreme3 beauty mujer x2 unidades,schick,2,unidad,2,xtreme,beauty,,,mujer,3,0,
+5504,Jumbo,comparable,Cuchilla de Afeitar Mujer Gillette Venus Ultra Comfort Spa 1 Ud Máquina de Afeitar Gillette Venus Spa Cuchilla de Afeitar 1 Ud,gillette,1,unidad,1,venus,spa,,,mujer,3,0,
+5506,Jumbo,comparable,Máquina de afeitar Desechable x2 und Quattro Mujer Sensitive x2,schick,2,unidad,2,quattro,sensitive,sensible,,mujer,4,0,
+5507,Jumbo,comparable,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Breeze 2 Uds Repuesto Cuchilla de Afeitar Gillette Venus Breeze x2und,gillette,2,unidad,2,venus,breeze,,,,3,1,
+5508,Jumbo,comparable,Cuchilla de Afeitar Gillette Venus Breeze Máquina de Afeitar x1und,gillette,1,unidad,1,venus,breeze,,,,3,0,
+5509,Jumbo,comparable,Máquina de Afeitar para Mujer Schick Intuition x1 und,schick,1,unidad,1,intuition,sensitive,sensible,,mujer,,0,sensitive tomado de la descripcion
+5511,Jumbo,comparable,Bandas Depilatorias Veet Piernas Cuerpo x12 Und,veet,12,unidad,12,,,,,,,0,
+5513,Jumbo,comparable,Repuestos Cuchilla de Afeitar Mujer GILLETTE Venus Área Íntima 2 Und Repuestos para afeitar Gillette Venus Especial Para Area íntima x2und,gillette,2,unidad,2,venus,intima,,,mujer,,1,
+5516,Jumbo,comparable,"Cuchilla de Afeitar Gillette Prestobarba 3, 4 Uds Máquina de afeitar desechable Mujer Gillette Prestobarba3 x4und",gillette,4,unidad,4,prestobarba,,,,mujer,3,0,
+5517,Jumbo,comparable,Máquina Desechable x2 und Xtreme 3 Mujer Hawaiian Tropic,schick,2,unidad,2,xtreme,hawaiian tropic,,hawaiian tropic,mujer,3,0,
+5529,Jumbo,comparable,Bandas Depilatorias Veet Axilas Bikini x16 Und,veet,16,unidad,16,,,,,,,0,
+5537,Jumbo,comparable,Repuestos para Máquina de afeitar Schick Quattro Mujer x2 und,schick,2,unidad,2,quattro,,,,mujer,4,1,
+5550,Carulla,comparable,Repuesto cuchilla de afeitar VENUS ultra comfort breeze (2  und),gillette,2,unidad,2,venus,breeze,,,,3,1,
+5555,Carulla,comparable,Cuchilla de afeitar VENUS íntima (2  und),gillette,2,unidad,2,venus,intima,,,mujer,,0,
+5560,Carulla,comparable,Gel de afeitar NIVEA men deep carbón (200  ml),nivea,200,mL,1,,deep,,carbon,hombre,,0,descripcion dice 250 ml; se usa el nombre (200 ml)
+5562,Carulla,comparable,Máquina de afeitar SCHICK quattro for women sensitive (2  und),schick,2,unidad,2,quattro,sensitive,sensible,,mujer,4,0,
+5586,Carulla,comparable,Cuchilla de afeitar GILLETTE prestobarba 3 carbono (2  und),gillette,2,unidad,2,prestobarba,carbono,,carbon,,3,0,
+5607,Carulla,comparable,Cuchilla de afeitar MACH 3 gillette carbono (1  und),gillette,1,unidad,1,mach3,carbono,,carbon,,3,0,
+5608,Carulla,comparable,Repuesto cuchilla de afeitar MACH 3 carbono (4  und),gillette,4,unidad,4,mach3,carbono,,carbon,,3,1,
+5619,Carulla,comparable,Repuesto cuchilla de afeitar VENUS íntima (2  und),gillette,2,unidad,2,venus,intima,,,,,1,
+5621,Carulla,comparable,Máquina de afeitar SCHICK quattro you raspberry rain (2  und),schick,2,unidad,2,quattro,you,,raspberry rain,,4,0,
+5636,Carulla,comparable,Cuchilla de afeitar FUSION 5 gillette  (1  und),gillette,1,unidad,1,fusion,,,,,5,0,
+5643,Carulla,comparable,Cuchilla de afeitar VENUS ultra comfort spa (1  und),gillette,1,unidad,1,venus,spa,,,,3,0,
+5644,Carulla,comparable,Cuchilla de afeitar VENUS extra suave (3  und),gillette,3,unidad,3,venus,extra suave,,,mujer,3,0,
+5645,Carulla,comparable,Máquina de afeitar SCHICK hydro 5 piel sensible (2  und),schick,2,unidad,2,hydro,,sensible,,,5,0,
+5646,Carulla,comparable,Repuesto cuchilla de afeitar FUSION Gillette 5 (2  und),gillette,2,unidad,2,fusion,,,,,5,1,
+5647,Carulla,comparable,Máquina de afeitar SCHICK intuition sensitive (1  und),schick,1,unidad,1,intuition,sensitive,sensible,,,,0,
+5650,Carulla,comparable,Cuchilla de afeitar FUSION gillette proshield (1  und),gillette,1,unidad,1,proshield,,,,,5,0,marca_original FUSION (Fusion Proshield)
+5656,Carulla,comparable,Máquina De Afeitar Gillette PRESTOBARBA 3 Sensitive Aloe  (2  und),gillette,2,unidad,2,prestobarba,sensitive,sensible,aloe,,3,0,
+5657,Carulla,comparable,Repuesto cuchilla de afeitar MACH 3 gillette con 3 hojas  (6  und),gillette,6,unidad,6,mach3,,,,,3,1,
+5658,Carulla,comparable,Cuchilla de afeitar VENUS ultra comfort breeze (1  und),gillette,1,unidad,1,venus,breeze,,,,3,0,
+5659,Carulla,comparable,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (4  und),gillette,4,unidad,4,mach3,sensitive,sensible,,hombre,3,1,
+5660,Carulla,comparable,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (2  und),gillette,2,unidad,2,mach3,sensitive,sensible,aloe,,3,1,
+5661,Carulla,comparable,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),gillette,4,unidad,4,prestobarba,,,,,3,0,
+5662,Carulla,comparable,Repuesto máquina de afeitar SCHICK quattro for women (2  und),schick,2,unidad,2,quattro,,,,mujer,4,1,
+5667,Carulla,comparable,Cuchilla de afeitar VENUS extra suave sensitive (2  und),gillette,2,unidad,2,venus,sensitive,sensible,,mujer,,0,Venus Extra Suave Sensitive
+5669,Carulla,comparable,Afeitadora GILLETTE eléctrica styler (1  und),gillette,1,unidad,1,styler,,,,,,0,
+5673,Carulla,comparable,Máquina de afeitar SCHICK xtreme3 piel delicada (2  und),schick,2,unidad,2,xtreme,hawaiian tropic,sensible,aloe,,3,0,nombre dice piel delicada; descripcion dice Hawaiian Tropic
+5678,Carulla,comparable,Máquina de afeitar SCHICK quattro titanium (2  und),schick,2,unidad,2,quattro,titanium,,,hombre,4,0,descripcion menciona Titanium sensitive
+5679,Carulla,comparable,Máquina de afeitar SCHICK xtreme3 beauty (2  und),schick,2,unidad,2,xtreme,beauty,,,,3,0,
+5689,Carulla,comparable,Bálsamo pos afeitada NIVEA sensitive (100  ml),nivea,100,mL,1,,sensitive,sensible,,,,0,
+5904,Carulla,comparable,Maquina De Afeitar Gillette Styler 3En1 Original,gillette,,,1,styler,,,,,,0,electrica sin cantidad
+6134,Carulla,comparable,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),gillette,4,unidad,4,prestobarba,,,,mujer,3,0,
+6207,Carulla,comparable,Crema depilatoria VEET piernas & cuerpo piel sensible (200  ml),veet,200,mL,1,,,sensible,,,,0,
+6231,Carulla,comparable,Bandas de cera depilatoria VEET piernas & cuerpo (14  UNIDAD),veet,14,unidad,14,,,,,,,0,
+6232,Carulla,comparable,Bandas de cera depilatoria VEET axilas & bikini (19  UNIDAD),veet,19,unidad,19,,,,,,,0,
+6233,Carulla,comparable,"Bandas de cera depilatoria VEET Faciales, piel sensible (19  UNIDAD)",veet,19,unidad,19,,,sensible,,,,0,
+6234,Carulla,comparable,Crema depilatoria VEET piernas & cuerpo piel normal (200  ml),veet,200,mL,1,,,normal,,,,0,
+6239,Carulla,comparable,Crema depilatoria VEET axilas y bikini (100  ml),veet,100,mL,1,,,,,,,0,
+8002,Carulla,aleatorio_no_comparable,Kemei Recargable Cortador De Pelo Impermeable Recortador De Barba Recortador,kemei,,,1,,,,,,,0,
+6534,Carulla,aleatorio_no_comparable,Paletas Aplicadores Para Cera Grande X 100 Unidades,,100,unidad,100,,,,,,,0,sin marca
+7278,Carulla,aleatorio_no_comparable,Cuchillas Afeitadora Reemplazo Cabezal Cr Calidad Universal Diametro,,,,1,,,,,,,1,cabezal generico compatible con Philips; marca no es Philips
+5813,Carulla,aleatorio_no_comparable,Pezoneras Levanta Busto Adhesiva Silicona Invisible,,,,1,,,,,,,0,fuera de categoria (pezoneras)
+9155,Carulla,aleatorio_no_comparable,Recortador Para Barba 7 En 1 PHILIPS MG3721/77,philips,,,1,,,,,,,0,
+6268,Carulla,aleatorio_no_comparable,Cera Fria 180Gr Bell Franz Depilación Rápida Fácil,bell franz,180,g,1,,,,,,,0,
+8699,Carulla,aleatorio_no_comparable,Trimmer Rechargeable Electric Razor Men's Beard Razor Hair,sokany,,,1,,,,,hombre,,0,marca tomada de la descripcion
+9055,Carulla,aleatorio_no_comparable,"Recortador De Pelo, Nariz Y Orejas Gemei Gm 3106 2 En 1",gemei,,,1,,,,,,,0,marca_original GEEMY; nombre Gemei
+6462,Carulla,aleatorio_no_comparable,Depiladora Láser Permanente Mujer Con Ajuste De 8 Velocidades,omkarsy,,,1,,,,,mujer,,0,
+8945,Carulla,aleatorio_no_comparable,Mini 3D Roller Facial Massager 360 Rotate Thin Face Y Lift,kinsei beauty,,,1,,,,,,,0,marca de la descripcion; fuera de categoria (rodillo facial)
+5523,Jumbo,aleatorio_no_comparable,Máquina de afeitar recargable Venus Original con Aloe x1und,gillette,1,unidad,1,venus,original,,aloe,,3,0,Venus Essential Care Original
+7803,Carulla,aleatorio_no_comparable,Kemei Afeitadora Eléctrica Triple Flotante Cuchilla Nariz Recortador 3,kemei,,,1,,,,,hombre,,0,triple cabezal flotante; hojas ambiguas
+6318,Carulla,aleatorio_no_comparable,Depilador 2 En 1 De Cejas Y Rostro,,,,1,,,,,,,0,
+6181,Carulla,aleatorio_no_comparable,Gel de afeitar NIVEA men silver protect (200  ml),nivea,200,mL,1,,silver protect,,,hombre,,0,
+7918,Carulla,aleatorio_no_comparable,Kemei Hair Clipper Hair Trimmer Corte Beard Trimmer Razor,kemei,,,1,,,,,,,0,
+5916,Carulla,aleatorio_no_comparable,Maquina de motilara Progemei GM-6059,gemei,,,1,,,,,,,0,Progemei
+7577,Carulla,aleatorio_no_comparable,Micro Touch Afeitadora Recorta Perfila Bordea Recargable,micro touch,,,1,,,,,,,0,marca_original SOLO (Micro Touch Solo)
+7400,Carulla,aleatorio_no_comparable,Afeitadora Rasuradora Recargable Retro Vg,,,,1,,,,,,,0,"Vg posible marca, no confirmada"
+5545,Carulla,aleatorio_no_comparable,Repuesto cuchilla de afeitar MACH 3 gillette con 3 hojas  (2  und),gillette,2,unidad,2,mach3,,,,,3,1,
+7667,Carulla,aleatorio_no_comparable,Patillera Turbox Profesional Recargable,turbox,,,1,,,,,,,0,Turbox posible marca o modelo
+9183,Carulla,aleatorio_no_comparable,Afeitadora Eléctrica Recargable Philips Norelco,philips,,,1,norelco,,,,,,0,Norelco 7700
+9494,Carulla,aleatorio_no_comparable,Maquina Depiladora Para Mujer Geemy 4 En 1 Gm 7006,gemei,,,1,,,,,mujer,,0,Geemy = Gemei
+8291,Carulla,aleatorio_no_comparable,5 In 1 Multifunction Hair Clipper Nose Hair Trimmer Beard,fghgf,,,1,,,,,,,0,marca de la descripcion
+9463,Carulla,aleatorio_no_comparable,Depiladora Corporal Flawless Legs Recargable,flawless,,,1,,legs,,,,,0,
+8074,Carulla,aleatorio_no_comparable,Turbo Impermeable Profesional Afeitadora Eléctrica Recargable,jinding,,,1,,,,,hombre,3,0,marca y Triple Blade de la descripcion
+7956,Carulla,aleatorio_no_comparable,Afeitadora Eléctrica Profesional Recargable 2 Cuchillas Hombres 43,kemei,,,1,,,,,hombre,2,0,marca de la descripcion; 2 cuchillas
+6522,Carulla,aleatorio_no_comparable,Depilador Nasal Electrico Es 520 Blanco Depilador Nasal Electrico Es-520 Blanco,miniso,,,1,,,,,,,0,
+6623,Carulla,aleatorio_no_comparable,Recortadora Y Afeitadora Philips Oneblade Qp1324,philips,,,1,oneblade,,,,,,0,
+7366,Carulla,aleatorio_no_comparable,Plantilla Para Dar Forma De La Barba Color Negro,,,,1,,,,,,,0,
+7265,Carulla,aleatorio_no_comparable,Afeitadora Electrica Con Patillera Shaver Dos Rodillos,,,,1,,,,,,,0,incluye patillera; dos rodillos
+8424,Carulla,aleatorio_no_comparable,1000W Multifunction Air Fryer Chicken Oil Free Healthy Food,becornce,,,1,,,,,,,0,fuera de categoria (freidora de aire)
+9487,Carulla,aleatorio_no_comparable,Depiladora Profesional Mujer Super Look Slp 020 Afeitadora Shaver,super look,,,1,,,,,mujer,,0,
+5745,Carulla,aleatorio_no_comparable,Morfose Ossion Gel De Afeitar Perfumado Linea Barberia 1000 Ml,morfose,1000,mL,1,ossion,,,,,,0,
+6106,Carulla,aleatorio_no_comparable,Maquina VENUS Rasuradora (2  und),gillette,2,unidad,2,venus,,,,,,0,
+6241,Carulla,aleatorio_no_comparable,Cera Depilatoria Kiwi 905Gr Bell Franz Suaviza Cero Vellos,bell franz,905,g,1,,,,kiwi,,,0,
+7185,Carulla,aleatorio_no_comparable,Máquina Afeitadora Babylisspro 4Artists Foil Fx02,babyliss pro,,,1,4artists,,,,,,0,
+6937,Carulla,aleatorio_no_comparable,Kit De Corte Y Afeitado Inalámbrico Y Multifunción,,,,1,,,,,,,0,kit sin detalle de piezas
+5634,Carulla,aleatorio_no_comparable,Espuma de afeitar GILLETTE foamy sensitive (175  gr),gillette,175,g,1,foamy,sensitive,sensible,,,,0,
+9357,Carulla,aleatorio_no_comparable,Depilador Corporal Flawless Body Bikini Axilas Piernas,flawless,,,1,,body,,,mujer,,0,
+8263,Carulla,aleatorio_no_comparable,5In1 Professional Hair Trimmer Waterproof Hair Clipper Car,ufree,,,1,,,,,,,0,marca de la descripcion

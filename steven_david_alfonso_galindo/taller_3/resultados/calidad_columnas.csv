@@ -1,0 +1,115 @@
+variable,pct_na,pct_cero,n_distintos,ejemplo,tipo,uso
+AUD_JUST,99.4669134596668,0.128122998078155,355,PACIENTE NAO APRESENTOU CNS,"casi vacía (>=99,5 % NA o cero)",
+CBOR,0,99.9989754903133,2,000000,"casi vacía (>=99,5 % NA o cero)",
+CNAER,0,99.9989754903133,2,000,"casi vacía (>=99,5 % NA o cero)",
+CONTRACEP1,0,99.9900964063615,6,00,"casi vacía (>=99,5 % NA o cero)",
+CONTRACEP2,0,99.9907794128194,7,00,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC4,99.6038562544609,0,403,I10,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC5,99.8340294307483,0,242,I10,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC6,99.9265768057837,0,142,L989,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC7,99.9651666706509,0,75,Z489,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC8,99.9859983676146,0,30,B968,"casi vacía (>=99,5 % NA o cero)",
+DIAGSEC9,99.9972679741687,0,5,N,"casi vacía (>=99,5 % NA o cero)",
+ETNIA,0,99.6673758550387,109,0000,"casi vacía (>=99,5 % NA o cero)",
+FAEC_TP,99.7551421848694,0,6,040032,"casi vacía (>=99,5 % NA o cero)",
+HOMONIMO,0,99.9433104640004,3,0,"casi vacía (>=99,5 % NA o cero)",
+IND_VDRL,0,99.7390915331104,2,0,"casi vacía (>=99,5 % NA o cero)",
+INSC_PN,0,99.9877058837591,28,000000000000,"casi vacía (>=99,5 % NA o cero)",
+INSTRU,0,99.9900964063615,5,0,"casi vacía (>=99,5 % NA o cero)",
+MARCA_UCI,0,99.9982924838555,2,00,"casi vacía (>=99,5 % NA o cero)",
+NUM_FILHOS,0,99.9900964063615,6,0,"casi vacía (>=99,5 % NA o cero)",
+SIS_JUST,99.67010788087,0,268,SEM CARTAO,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC4,0,99.6038562544609,3,0,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC5,0,99.8340294307483,3,0,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC6,0,99.9265768057837,3,0,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC7,0,99.9651666706509,3,0,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC8,0,99.9859983676146,3,0,"casi vacía (>=99,5 % NA o cero)",
+TPDISEC9,0,99.9972679741687,2,0,"casi vacía (>=99,5 % NA o cero)",
+UTI_INT_TO,0,99.9982924838555,4,0,"casi vacía (>=99,5 % NA o cero)",
+VAL_SH_FED,0,99.9532140576389,46,0,"casi vacía (>=99,5 % NA o cero)",proxy directa: componente del costo
+VAL_SH_GES,0,99.8924264828924,68,0,"casi vacía (>=99,5 % NA o cero)",proxy directa: componente del costo
+VAL_SP_FED,0,99.9532140576389,49,0,"casi vacía (>=99,5 % NA o cero)",proxy directa: componente del costo
+VAL_SP_GES,0,99.9443349736872,17,0,"casi vacía (>=99,5 % NA o cero)",proxy directa: componente del costo
+VAL_UCI,0,99.9982924838555,4,0,"casi vacía (>=99,5 % NA o cero)",proxy directa: componente del costo
+VINCPREV,0,99.9989754903133,2,0,"casi vacía (>=99,5 % NA o cero)",
+CID_ASSO,0,100,1,0000,constante,
+CID_MORTE,0,100,1,0000,constante,
+CID_NOTIF,99.9900964063615,0,1,Z302,constante,
+DIAG_SECUN,0,100,1,0000,constante,
+FONTE_ORC,56.3032958476622,100,1,00,constante,
+NATUREZA,0,100,1,00,constante,
+RUBRICA,0,100,1,0,constante,
+SEQ_AIH5,0,100,1,000,constante,
+TOT_PT_SP,0,100,1,0,constante,proxy: puntos de servicios profesionales
+UTI_INT_AL,0,100,1,0,constante,
+UTI_INT_AN,0,100,1,0,constante,
+UTI_INT_IN,0,100,1,0,constante,
+UTI_MES_AL,0,100,1,0,constante,
+UTI_MES_AN,0,100,1,0,constante,
+UTI_MES_IN,0,100,1,0,constante,
+VAL_ACOMP,0,100,1,0,constante,proxy directa: componente del costo
+VAL_OBSANG,0,100,1,0,constante,proxy directa: componente del costo
+VAL_ORTP,0,100,1,0,constante,proxy directa: componente del costo
+VAL_PED1AC,0,100,1,0,constante,proxy directa: componente del costo
+VAL_RN,0,100,1,0,constante,proxy directa: componente del costo
+VAL_SADT,0,100,1,0,constante,proxy directa: componente del costo
+VAL_SADTSR,0,100,1,0,constante,proxy directa: componente del costo
+VAL_SANGUE,0,100,1,0,constante,proxy directa: componente del costo
+VAL_TRANSP,0,100,1,0,constante,proxy directa: componente del costo
+CEP,0,0,92623,66013090,identificador o dato personal,
+CGC_HOSP,34.1984748465797,0,2251,00697295006138,identificador o dato personal,
+CNES,0,0,4088,2337339,identificador o dato personal,
+CNPJ_MANT,39.0611393230723,0,1823,46374500000194,identificador o dato personal,
+GESTOR_COD,0,93.466018721207,17,00000,identificador o dato personal,
+GESTOR_CPF,0,74.5040519358111,2108,000000000000000,identificador o dato personal,
+NASC,0,0,33268,19581225,identificador o dato personal,
+N_AIH,0,0,292735,3518118090003,identificador o dato personal,
+REMESSA,0,0,33702,HE35000001N202510.DTS,identificador o dato personal,
+SEQUENCIA,0,0,54333,9,identificador o dato personal,
+ANO_CMPT,0,0,2,2025,informativa,
+CAR_INT,0,0,2,02,informativa,
+COBRANCA,0,0,25,12,informativa,
+COD_IDADE,0,0,4,4,informativa,
+COMPLEX,0,0,2,02,informativa,
+DIAGSEC1,88.8195257886163,0,1960,I10,informativa,
+DIAGSEC2,97.4520444090799,0,1052,I10,informativa,
+DIAGSEC3,99.0233007653087,0,629,I10,informativa,
+DIAG_PRINC,0,0,55,E145,informativa,
+DIAR_ACOM,0,45.9311597791157,102,0,informativa,candidata a proxy: cantidad facturada
+DIAS_PERM,0,2.06916806398405,130,2,informativa,evaluada: días de permanencia
+DT_INTER,0,0,875,20250903,informativa,
+DT_SAIDA,0,0,852,20250228,informativa,
+ESPEC,0,0,11,03,informativa,
+FINANC,0,0,2,06,informativa,
+GESTAO,0,0,2,1,informativa,
+GESTOR_TP,0,74.5040519358111,2,0,informativa,
+GESTRISCO,0,0.00683006457826059,2,1,informativa,
+IDADE,0,0.0474689488189111,100,67,informativa,
+IDENT,0,0,2,1,informativa,
+MARCA_UTI,0,86.9316959391851,14,00,informativa,
+MES_CMPT,0,0,12,10,informativa,
+MORTE,0,96.2786393145347,2,0,informativa,
+MUNIC_MOV,0,0,3069,355030,informativa,
+MUNIC_RES,0,0,5461,355030,informativa,
+NACIONAL,0,0,75,010,informativa,
+NAT_JUR,0,0,28,3999,informativa,
+PROC_REA,0,0,299,0303030038,informativa,evaluada: procedimiento realizado
+PROC_SOLIC,0,0,474,0303030038,informativa,predictor: procedimiento solicitado
+QT_DIARIAS,0,1.34415670900168,132,2,informativa,candidata a proxy: cantidad facturada
+RACA_COR,0,0,5,03,informativa,
+REGCT,0,79.7283683317226,8,0000,informativa,
+SEXO,0,0,2,1,informativa,
+TPDISEC1,0,88.8195257886163,3,0,informativa,
+TPDISEC2,0,97.4520444090799,3,0,informativa,
+TPDISEC3,0,99.0233007653087,3,0,informativa,
+UF_ZI,0,0,2299,350000,informativa,
+US_TOT,0,0.00136601291565212,55039,63.74,informativa,proxy directa: costo en dólares
+UTI_MES_TO,0,86.9316959391851,64,0,informativa,evaluada: días de UTI
+VAL_SH,0,0.00170751614456515,76298,310.79,informativa,proxy directa: componente del costo
+VAL_SP,0,0.00136601291565212,10801,50.01,informativa,proxy directa: componente del costo
+VAL_TOT,0,0.00136601291565212,78918,360.8,informativa,objetivo
+VAL_UTI,0,86.9316959391851,341,0,informativa,proxy directa: componente del costo
+CPF_AUT,100,,0,,vacía,
+GESTOR_DT,100,,0,,vacía,
+INFEHOSP,100,,0,,vacía,
+NUM_PROC,100,,0,,vacía,

@@ -1,0 +1,81 @@
+﻿consulta,estrategia,posicion,id_anuncio,relevante
+jabon protex avena,tfidf,1,6dce319cc708da6a9005,1
+jabon protex avena,tfidf,2,2caf9742e28ebb6c13b3,1
+jabon protex avena,tfidf,3,476b9a3767711cb66aac,1
+jabon protex avena,tfidf,4,24e3d5ccd433efad70d1,1
+jabon protex avena,tfidf,5,817ef29659f3057f255b,1
+jabon protex avena,bm25,1,fdcd4b7ba0d9955f9ac3,1
+jabon protex avena,bm25,2,817ef29659f3057f255b,1
+jabon protex avena,bm25,3,5582cf9b3f88e87a4042,1
+jabon protex avena,bm25,4,3f729a3c145c81255a50,1
+jabon protex avena,bm25,5,6dce319cc708da6a9005,1
+dte rexona,tfidf,1,9c0efce4f21e112de3d8,1
+dte rexona,tfidf,2,c963ec2417b1507054ca,1
+dte rexona,tfidf,3,19fdda2deaf4175cfc4f,1
+dte rexona,tfidf,4,d78ca5aeb3589db7745e,1
+dte rexona,tfidf,5,ac7874aa51707ffd9090,1
+dte rexona,bm25,1,9c0efce4f21e112de3d8,1
+dte rexona,bm25,2,c963ec2417b1507054ca,1
+dte rexona,bm25,3,19fdda2deaf4175cfc4f,1
+dte rexona,bm25,4,b1bb1791c31c83ae0fd1,1
+dte rexona,bm25,5,f033e9cb0aa549b714f3,1
+desodorante rexnoa,tfidf,1,24a05c1f4bf2aab36f50,1
+desodorante rexnoa,tfidf,2,5c6404ba7f052a8d73fb,1
+desodorante rexnoa,tfidf,3,f89adbac572d73c327a9,1
+desodorante rexnoa,tfidf,4,b710463cd9fa63c9d943,1
+desodorante rexnoa,tfidf,5,c99002de747af8d118d3,1
+desodorante rexnoa,bm25,1,87e1c210b8635b11f8de,1
+desodorante rexnoa,bm25,2,0d527ecfa3b02ec68caf,1
+desodorante rexnoa,bm25,3,0143f4d950b62d6d7f59,1
+desodorante rexnoa,bm25,4,b1bb1791c31c83ae0fd1,1
+desodorante rexnoa,bm25,5,f033e9cb0aa549b714f3,1
+jabon x 3 110 g,tfidf,1,a72c4dcdb415fe692993,1
+jabon x 3 110 g,tfidf,2,daf29cd61ae0af55203b,1
+jabon x 3 110 g,tfidf,3,438e586609c02bfcdbe9,1
+jabon x 3 110 g,tfidf,4,476b9a3767711cb66aac,0
+jabon x 3 110 g,tfidf,5,1c7c5219673b3fe337ca,0
+jabon x 3 110 g,bm25,1,daf29cd61ae0af55203b,1
+jabon x 3 110 g,bm25,2,438e586609c02bfcdbe9,1
+jabon x 3 110 g,bm25,3,a72c4dcdb415fe692993,1
+jabon x 3 110 g,bm25,4,942e53d4369bceaa0f31,1
+jabon x 3 110 g,bm25,5,fdcd4b7ba0d9955f9ac3,1
+talco,tfidf,1,392718597929c66b8b18,1
+talco,tfidf,2,d91361f45ecfc3b23317,1
+talco,tfidf,3,2df7cd243ac2de3ea213,1
+talco,tfidf,4,75d6112f72aaa7c09831,1
+talco,tfidf,5,b6e5639319b70d35a60d,1
+talco,bm25,1,b6e5639319b70d35a60d,1
+talco,bm25,2,58b8a8735bb47e0f29e1,1
+talco,bm25,3,d91361f45ecfc3b23317,1
+talco,bm25,4,392718597929c66b8b18,1
+talco,bm25,5,75d6112f72aaa7c09831,1
+rexona clinical men 48 g,tfidf,1,b3864416ba1e7fba455f,1
+rexona clinical men 48 g,tfidf,2,1e03020194a56b034834,0
+rexona clinical men 48 g,tfidf,3,91bc766c9ef3851069e8,0
+rexona clinical men 48 g,tfidf,4,a52976dc65f523d128a4,0
+rexona clinical men 48 g,tfidf,5,2aa1e357b633173ca033,0
+rexona clinical men 48 g,bm25,1,f033e9cb0aa549b714f3,0
+rexona clinical men 48 g,bm25,2,0d527ecfa3b02ec68caf,1
+rexona clinical men 48 g,bm25,3,b3864416ba1e7fba455f,1
+rexona clinical men 48 g,bm25,4,a52976dc65f523d128a4,0
+rexona clinical men 48 g,bm25,5,42676cf4375641784c4f,1
+computador portatil,tfidf,1,,0
+computador portatil,tfidf,2,,0
+computador portatil,tfidf,3,,0
+computador portatil,tfidf,4,,0
+computador portatil,tfidf,5,,0
+computador portatil,bm25,1,,0
+computador portatil,bm25,2,,0
+computador portatil,bm25,3,,0
+computador portatil,bm25,4,,0
+computador portatil,bm25,5,,0
+desodorante sin aluminio,tfidf,1,6568556aad425bb99658,0
+desodorante sin aluminio,tfidf,2,319b26a8fcb5299858d9,0
+desodorante sin aluminio,tfidf,3,f294724d42f0a9ac1bec,0
+desodorante sin aluminio,tfidf,4,8a00d493839d491cc5d3,0
+desodorante sin aluminio,tfidf,5,f31aa77661712e25c521,0
+desodorante sin aluminio,bm25,1,f294724d42f0a9ac1bec,0
+desodorante sin aluminio,bm25,2,319b26a8fcb5299858d9,0
+desodorante sin aluminio,bm25,3,8a00d493839d491cc5d3,0
+desodorante sin aluminio,bm25,4,4cc51dd29817a3af4fe7,0
+desodorante sin aluminio,bm25,5,f31aa77661712e25c521,0

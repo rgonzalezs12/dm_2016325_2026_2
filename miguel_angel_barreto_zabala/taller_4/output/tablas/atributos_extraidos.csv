@@ -1,0 +1,218 @@
+anuncio_id,marca_extraida_raw,marca_extraida,contenido_valor_txt,contenido_unidad_txt,num_unidades_txt,concentracion_txt,variante_extraida
+2,Optive,Optive,15,mL,1,0.9%,fusion
+3,Refresh,Refresh,10,mL,1,0.5%,0.5%
+4,Systane,Systane,10,mL,1,NA,ultra
+5,Lagricel,Lagricel,10,mL,1,0.4%,0.4%
+6,Freegen,Freegen,25,mL,1,0.5%,0.5%
+7,Lagrigen,Lagrigen,10,mL,1,0.5%,0.5%
+8,Hialtears,Hialtears,25,mL,1,0.4%,0.4%
+9,Refresh,Refresh,20,mL,2,NA,pack
+10,Systane,Systane,10,mL,1,0.4%,ha
+11,Hylo,Hylo,10,mL,1,NA,gel
+12,Lagricel,Lagricel,0.5,mL,1,0.4%,unidosis
+13,Manzanilla Sophia,Manzanilla Sophia,30,mL,2,NA,pack
+14,Humylub,Humylub,10,mL,1,0.18%,0.18%
+15,Systane,Systane,10,mL,1,0.3%+0.4%,ha sp
+16,Systane,Systane,10,mL,1,0.6%,complete
+17,Lagrifresh,Lagrifresh,30,mL,2,NA,pack
+18,Freegen,Freegen,15,mL,1,1%,gel
+19,Optive,Optive,10,mL,1,0.9%,fusion
+20,Splash Tears,Splash Tears,15,mL,1,NA,estandar
+21,Hylo,Hylo,10,mL,1,NA,dual
+22,Splash Tears,Splash Tears,30,mL,2,NA,pack
+23,Systane,Systane,10,mL,1,0.3%+0.4%,gel
+24,Hylo,Hylo,10,mL,1,NA,comod
+25,Hialub,Hialub,10,mL,1,0.4%,0.4%
+29,Vital Vision,Vital Vision,10,mL,1,0.3%+0.4%,ultra
+30,Systane,Systane,15,mL,1,0.3%+0.4%,0.3%+0.4%
+31,Tears Naturale,Tears Naturale,30,mL,2,NA,pack
+32,Optive,Optive,10,mL,1,0.9%,0.9%
+33,Freegen,Freegen,10,mL,1,0.5%,pf
+34,Carmelub,Carmelub,15,mL,1,0.5%,0.5%
+35,Systane,Systane,10,mL,1,0.6%,balance
+36,Hylo,Hylo,10,mL,1,NA,fresh
+37,Cristaltears,Cristaltears,10,mL,1,0.5%+0.9%,plus
+38,Hialsoft,Hialsoft,10,mL,1,NA,estandar
+39,Glicolub,Glicolub,10,mL,1,NA,ultra
+40,Tearsoft,Tearsoft,15,mL,1,5%,5%
+41,Freegen,Freegen,15,mL,1,0.5%,pf
+42,Systane,Systane,30,unidad,30,NA,ultra | unidosis
+44,La Sante,La Sante,15,mL,1,0.1%,nafazolina
+45,Glicolub,Glicolub,10,mL,1,0.6%,0.6%
+46,Softane,Softane,10,mL,1,NA,estandar
+47,Tears Naturale,Tears Naturale,15,mL,1,0.3%,0.3%
+48,Hiprolub,Hiprolub,15,mL,1,0.3%,0.3%
+49,La Sante,La Sante,15,mL,1,0.3%,0.3%
+50,Labsoft,Labsoft,15,mL,1,0.5%,0.5%
+72,Panotil B,Panotil B,8,mL,1,0.375%+4.000%,otico
+73,Fixamicin,Fixamicin,7.5,mL,1,0.1%,dexacipro | otico
+74,Oticaina,Oticaina,10,mL,1,2%,otico
+75,Otirilin,Otirilin,13,mL,1,NA,otico
+76,Fixamicin,Fixamicin,15,mL,1,0.05%+0.50%,neomicina+hidrocortisona | otico
+82,Lagricel,Lagricel,10,mL,1,0.4%,0.4%
+84,Hialsoft,Hialsoft,10,mL,1,NA,pf
+85,Lagricel,Lagricel,20,unidad,20,0.4%,0.4%
+86,Freegen,Freegen,25,mL,2,0.5%,pack
+87,Systane,Systane,10,mL,1,NA,ultra
+88,Hylo,Hylo,10,mL,1,0.2%,gel
+89,Hialtears,Hialtears,25,mL,2,0.4%,pack
+90,Humylub,Humylub,15,mL,1,NA,estandar
+91,Systane,Systane,10,mL,1,NA,ha
+92,La Sante,La Sante,15,mL,1,1.4%,1.4%
+93,Carmelub,Carmelub,30,mL,2,NA,pack
+94,Toptear,Toptear,10,mL,1,0.4%,0.4%
+95,Systane,Systane,10,mL,1,NA,ha sp
+96,Vital Vision,Vital Vision,30,mL,2,NA,pack
+97,Carmelub,Carmelub,15,mL,1,1%,tearsgel
+98,Systane,Systane,10,mL,1,NA,complete
+101,Gatidex,Gatidex,5,mL,1,0.1%+0.3%,0.1%+0.3%
+102,Optive,Optive,15,mL,1,NA,fusion
+103,Humylub,Humylub,10,mL,1,NA,estandar
+104,Refresh,Refresh,25,mL,2,NA,pack
+105,Hialtears,Hialtears,5,mL,1,0.4%,0.4%
+106,Hiprolub,Hiprolub,15,mL,1,0.3%,0.3%
+107,Hialtears,Hialtears,15,mL,1,0.4%,pf
+108,Hylo,Hylo,10,mL,1,0.05%+2.00%,dual
+109,Systane,Systane,10,mL,1,NA,gel
+111,Glicolub,Glicolub,10,mL,1,0.3%+0.4%,ultra
+112,Hylo,Hylo,10,mL,1,0.1%,comod
+113,Cristaltears,Cristaltears,10,mL,1,0.5%+0.9%,plus
+115,Hialub,Hialub,10,mL,1,0.4%,0.4%
+118,Osmotears,Osmotears,15,mL,1,NA,estandar
+119,Labsoft,Labsoft,15,mL,1,0.5%,0.5%
+120,Tearsoft,Tearsoft,30,mL,2,NA,pack
+123,Systane,Systane,10,mL,1,0.6%,balance
+124,Freegen,Freegen,10,mL,1,0.5%,pf
+125,Clarivis,Clarivis,20,mL,1,0.025%,0.025%
+126,Nazil,Nazil,15,mL,1,NA,estandar
+127,Optive,Optive,15,mL,1,NA,estandar
+128,Hialtears,Hialtears,5,mL,1,0.4%,pf
+130,Hylo,Hylo,10,mL,1,0.03%,fresh
+131,Systane,Systane,0.7,mL,1,NA,ultra | unidosis
+133,Vitaltears,Vitaltears,10,mL,1,0.3%+0.4%,ultra
+134,Freegen,Freegen,15,mL,1,0.5%,pf
+135,Optive,Optive,10,mL,1,NA,fusion
+136,Opticel,Opticel,15,mL,1,0.4%,0.4%
+137,Lagrigen,Lagrigen,10,mL,1,0.5%,0.5%
+138,Ophthacril,Ophthacril,2,unidad,2,0.3%,pack
+139,Manzanilla Sophia,Manzanilla Sophia,30,mL,2,NA,pack
+141,Refresh,Refresh,10,mL,1,NA,estandar
+142,Nazil,Nazil,15,mL,1,0.02%,advanced
+143,Hialtears,Hialtears,10,mL,1,0.4%,0.4%
+144,Optive,Optive,0.4,mL,1,NA,fusion | unidosis
+146,Brimolol,Brimolol,5,mL,1,0.2%+0.5%,pf
+148,Toptear,Toptear,10,mL,1,0.2%,p 0.2%
+149,Tears Naturale,Tears Naturale,15,mL,1,NA,estandar
+150,Comfortvision,Comfortvision,15,mL,1,NA,estandar
+154,Eye Zul,Eye Zul,7,mL,1,1%,1%
+155,Optive,Optive,10,mL,1,NA,estandar
+156,Oftalmotrimax,Oftalmotrimax,5,mL,1,NA,estandar
+157,Splash Tears,Splash Tears,15,mL,1,NA,estandar
+160,Hialtears,Hialtears,15,mL,1,0.4%,0.4%
+161,Splash Tears,Splash Tears,15,mL,1,NA,estandar
+162,Lacril,Lacril,15,mL,1,14%,14%
+165,Refresh,Refresh,15,mL,1,NA,estandar
+166,Nafvision,Nafvision,7,mL,1,0.1%,0.1%
+167,Manzanilla Sophia,Manzanilla Sophia,15,mL,1,NA,estandar
+172,Freegen,Freegen,15,mL,1,0.5%,0.5%
+176,Oftalmotrifresh,Oftalmotrifresh,15,mL,1,1.4%,1.4%
+177,Lagrifresh,Lagrifresh,15,mL,1,NA,estandar
+178,Lagrifresh,Lagrifresh,30,mL,2,NA,pack
+179,Softane,Softane,10,mL,1,0.3%,0.3%
+181,Opticel,Opticel,30,mL,1,0.4%,0.4%
+183,La Sante,La Sante,15,mL,1,NA,estandar
+185,Lagrigen,Lagrigen,NA,NA,1,0.5%,0.5%
+188,Humylub,Humylub,15,mL,1,0.10%+0.18%,0.10%+0.18%
+189,Oftalmotrimox,Oftalmotrimox,5,mL,1,0.5%,0.5%
+191,Refresh,Refresh,15,mL,1,NA,liquigel
+192,Tearsoft,Tearsoft,15,mL,1,NA,estandar
+193,Renu,Renu,8,mL,1,NA,plus
+194,Optive,Optive,10,mL,1,0.9%+1.0%,liquigel
+195,ROPIM,ROPIM,10,mL,1,NA,otico
+198,Lacrisyn,Lacrisyn,10,mL,1,0.3%+0.4%,0.3%+0.4%
+200,Lagrimpro,Lagrimpro,5,mL,1,0.3%,0.3%
+201,Vital Vision,Vital Vision,15,mL,1,0.5%,0.5%
+203,Frexcur,Frexcur,10,mL,1,0.5%,0.5%
+204,Eye Zul,Eye Zul,2,unidad,2,0.1%,pack
+206,Carmelub,Carmelub,15,mL,1,NA,tearsgel
+207,Cristaltears,Cristaltears,10,mL,1,NA,plus
+208,Lagrigen,Lagrigen,20,mL,2,0.5%,pack
+209,Eye Zul,Eye Zul,14,mL,2,0.1%,pack
+210,Freegen,Freegen,15,mL,1,1%,gel
+211,Freegen,Freegen,10,mL,1,0.5%,pf
+212,Freegen,Freegen,15,mL,1,0.5%,pf
+213,Freegen,Freegen,25,mL,2,0.5%,pack
+214,Glicolub,Glicolub,10,mL,1,0.6%,0.6%
+215,Glicolub,Glicolub,10,mL,1,0.3%+0.4%,ultra
+216,Carmelub,Carmelub,2,unidad,2,NA,pack
+217,Refresh,Refresh,25,mL,2,NA,estandar
+218,Hialsoft,Hialsoft,10,mL,1,0.15%,0.15%
+219,Hialtears,Hialtears,10,mL,1,0.4%,0.4%
+220,Hialtears,Hialtears,10,mL,1,0.4%,pf
+221,Hialtears,Hialtears,15,mL,1,0.4%,pf
+222,Hialtears,Hialtears,5,mL,1,0.4%,pf
+223,Hialtears,Hialtears,25,mL,2,0.4%,pack
+224,Hialub,Hialub,10,mL,1,0.4%,0.4%
+225,Hiprolub,Hiprolub,15,mL,1,0.3%,0.3%
+226,Humylub,Humylub,15,mL,1,NA,estandar
+227,Humylub,Humylub,10,mL,1,NA,pf
+228,Ialuvit,Ialuvit,15,unidad,15,NA,unidosis
+229,Labsoft,Labsoft,15,mL,1,NA,estandar
+230,Lacril,Lacril,15,mL,1,NA,estandar
+231,Lacrisyn,Lacrisyn,10,mL,1,0.3%,0.3%
+232,Lagricel,Lagricel,10,mL,1,0.4%,pf
+233,Lagricel,Lagricel,20,unidad,20,0.4%,unidosis
+234,Lagrifresh,Lagrifresh,30,mL,2,NA,pack
+235,Lagrifresh,Lagrifresh,15,mL,1,NA,estandar
+236,Lagrigen,Lagrigen,10,mL,1,NA,estandar
+237,Lagrikov,Lagrikov,15,mL,1,NA,estandar
+238,Manzanilla Sophia,Manzanilla Sophia,15,mL,1,NA,estandar
+239,Nazil,Nazil,15,mL,1,NA,advanced
+240,Nazil,Nazil,15,mL,1,NA,estandar
+241,Oftalmotrilub,Oftalmotrilub,15,mL,1,0.5%,0.5%
+242,Oftalmotrisol,Oftalmotrisol,15,mL,1,NA,estandar
+243,Opticel,Opticel,2,unidad,2,0.4%,pack
+244,Opticel,Opticel,1,unidad,1,0.4%,0.4%
+245,Optive,Optive,15,mL,1,0.5%,fusion
+246,Optive,Optive,10,mL,1,NA,fusion
+247,Optive,Optive,30,unidad,30,NA,fusion | unidosis
+248,Optive,Optive,10,mL,1,NA,estandar
+249,Optive,Optive,15,mL,1,NA,estandar
+250,Osmotears,Osmotears,15,mL,1,NA,estandar
+251,Refresh,Refresh,15,mL,1,NA,estandar
+252,Softane,Softane,10,mL,1,0.3%,0.3%+0.4%
+253,Multi Solution,Multi Solution,150,mL,2,NA,multisol oxi | pack
+254,Splash Tears,Splash Tears,15,mL,1,NA,estandar
+255,Systane,Systane,10,mL,1,NA,balance
+256,Systane,Systane,10,mL,1,0.6%,complete
+257,Systane,Systane,10,mL,1,NA,ha
+258,Systane,Systane,10,mL,1,NA,ha sp
+259,Systane,Systane,15,mL,1,NA,estandar
+260,Systane,Systane,10,mL,1,NA,gel
+261,Systane,Systane,10,mL,1,NA,ultra
+262,Systane,Systane,30,unidad,30,NA,ultra | unidosis
+263,Tears Naturale,Tears Naturale,15,mL,1,NA,estandar
+264,Tearsoft,Tearsoft,2,unidad,2,NA,pack
+265,Toptear,Toptear,10,mL,1,0.4%,0.4%
+266,Toptear,Toptear,10,mL,1,0.2%,p 0.2%
+267,Vercyt,Vercyt,15,mL,1,NA,estandar
+268,Vital Vision,Vital Vision,15,mL,1,0.5%,0.5%
+269,Hyabak,Hyabak,10,mL,1,0.15%,0.15%
+270,Hylo,Hylo,10,mL,1,0.1%,comod
+271,Hylo,Hylo,10,mL,1,NA,dual
+272,Hylo,Hylo,10,mL,1,0.2%,gel
+273,Renu,Renu,8,mL,1,NA,plus
+274,Vital Vision,Vital Vision,2,unidad,2,0.5%,pack
+275,Lagrifresh,Lagrifresh,15,mL,1,0.3%,0.3%
+276,Lagrimart,Lagrimart,5,mL,1,0.5%,0.5%
+277,Freegen,Freegen,25,mL,2,0.5%,pack
+278,Hialtears,Hialtears,25,mL,2,0.4%,pack
+279,Hialtears,Hialtears,10,mL,1,0.4%,0.4%
+280,Vital Vision,Vital Vision,15,mL,1,0.5%,0.5%
+281,Freegen,Freegen,15,mL,1,1%,gel
+282,Freegen,Freegen,15,mL,1,0.5%,pf
+284,Multi Solution,Multi Solution,150,mL,2,NA,multi plus | pack
+285,Lagricel,Lagricel,20,unidad,20,0.4%,unidosis
+286,Freegen,Freegen,10,mL,1,0.5%,pf
+287,Hialtears,Hialtears,10,mL,1,0.4%,pf
+288,Systane,Systane,30,unidad,30,NA,ultra | unidosis

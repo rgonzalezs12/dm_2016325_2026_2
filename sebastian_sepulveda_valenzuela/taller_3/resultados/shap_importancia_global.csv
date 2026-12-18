@@ -1,0 +1,69 @@
+variable,etiqueta,mean_abs_shap_rs,pct_importancia
+tarifa_prev_cnes_fp,Tarifa histórica hospital (CNES×Financ×Proc),210.06,35.23
+tarifa_prev_ufzi_fp,Tarifa histórica municipio gestor (UF_ZI),115.4,19.35
+tarifa_prev_cnes_f,Tarifa histórica hospital (CNES×Financ),81.23,13.62
+UTI_MES_TO,Días en UCI (UTI_MES_TO),50.69,8.5
+tarifa_prev_uf_fp,Tarifa histórica estatal (UF×Financ×Proc),21.51,3.61
+diff_diarias_perm,Diferencia diarias pagadas vs. permanencia,14.97,2.51
+proc_rea_top,Código SIGTAP procedimiento realizado,10.29,1.73
+DIAS_PERM,Días de permanencia (DIAS_PERM),10.18,1.71
+UF_ARCHIVO,Estado (UF),8.81,1.48
+mes_cmpt_num,Mes de competencia,8.35,1.4
+edad_anios,Edad del paciente (años),7.52,1.26
+tarifa_prev_proc,Tarifa histórica procedimiento (SIGTAP),4.84,0.81
+DIAR_ACOM,Diarias de acompañante (DIAR_ACOM),4.57,0.77
+marca_uti_grupo,Tipo de UCI utilizada,4.49,0.75
+ratio_cnes_vs_proc,Razón tarifaria hospital / procedimiento,3.84,0.64
+tasa_uci_hosp_tr,Tasa histórica de UCI del hospital,3.31,0.56
+log_vol_hosp_tr,Log volumen histórico K40 del hospital,3.23,0.54
+uso_uci_bin,Uso de UCI (sí/no),3.21,0.54
+prop_dias_uci,Proporción de estancia en UCI,3,0.5
+financ_desc,Tipo de financiamiento (MAC vs. FAEC),2.63,0.44
+log_pop_mov,Log población municipio hospital (IBGE),2.13,0.36
+cnes_leitos_cirurgicos,Camas quirúrgicas del hospital (CNES),1.54,0.26
+gestao_desc,Tipo de gestión (municipal/estatal),1.51,0.25
+tasa_urg_hosp_tr,Tasa histórica de urgencias del hospital,1.44,0.24
+tasa_faec_hosp_tr,Tasa histórica FAEC del hospital,1.36,0.23
+car_int_desc,Carácter de la internación (electiva/urgencia),1.33,0.22
+es_faec_pnrf,Financiamiento FAEC–PNRF (040080),1.23,0.21
+cap_diagsec1,Capítulo CID-10 diagnóstico secundario 1,1.05,0.18
+nat_jur_grupo,Naturaleza jurídica del hospital,1.05,0.18
+proc_rea_grupo,Grupo de procedimiento realizado,1,0.17
+cnes_leitos_total,Camas totales del hospital (CNES),0.99,0.17
+n_diag_sec,N.º de diagnósticos secundarios,0.98,0.16
+cnes_leitos_uci,Camas UCI del hospital (CNES),0.96,0.16
+cnes_tp_unid_desc,Tipo de establecimiento (CNES),0.86,0.14
+log_pop_res,Log población municipio residencia (IBGE),0.81,0.14
+cnes_leitos_sus,Camas SUS del hospital (CNES),0.81,0.14
+faec_tp_clean,Subtipo de financiamiento FAEC,0.78,0.13
+cobranca_grupo,Motivo de egreso / cobranza,0.78,0.13
+cnes_pct_leitos_sus,% camas SUS del hospital (CNES),0.55,0.09
+QT_DIARIAS,Diarias pagadas (QT_DIARIAS),0.52,0.09
+espec_desc,Especialidad de la cama,0.43,0.07
+MORTE,Desenlace: óbito (MORTE),0.4,0.07
+region,Macrorregión de Brasil,0.31,0.05
+proc_solic_grupo,Grupo de procedimiento solicitado,0.29,0.05
+cnes_ensino,Hospital de enseñanza / universitario (CNES),0.26,0.04
+dias_sin_uci,Días de estancia fuera de UCI,0.22,0.04
+regct_clean,Código de régimen contractual,0.11,0.02
+sexo_desc,Sexo del paciente,0.1,0.02
+UTI_INT_TO,Días en unidad intermedia (UTI_INT_TO),0.07,0.01
+DIAG_PRINC,Subcategoría diagnóstica (K40.x),0.07,0.01
+k40_obstruccion,Hernia con obstrucción (K40.0/K40.3),0.05,0.01
+cnes_urgemerg,Hospital con urgencias (CNES),0.05,0.01
+cnes_centrcir,Hospital con centro quirúrgico (CNES),0.04,0.01
+complex_desc,Complejidad del procedimiento,0.04,0.01
+cnes_tiene_uci,Hospital dispone de UCI (CNES),0.03,0.01
+dia_semana_num,Día de la semana de ingreso,0.03,0.01
+tiene_regct_especial,Régimen contractual especial (REGCT),0.01,0
+uso_ucint_bin,Uso de unidad intermedia (sí/no),0,0
+cambio_proc,Cambio de procedimiento (realizado ≠ solicitado),0,0
+k40_bilateral,Hernia bilateral (K40.0–K40.2),0,0
+k40_gangrena,Hernia con gangrena (K40.1/K40.4),0,0
+k40_complicada,Hernia complicada (obstrucción/gangrena),0,0
+tiene_diag_sec,Presencia de diagnóstico secundario,0,0
+es_extranjero,Paciente extranjero,0,0
+fuera_municipio,Internación fuera del municipio de residencia,0,0
+fuera_uf,Internación fuera del estado de residencia,0,0
+es_fin_semana_inter,Ingreso en fin de semana,0,0
+raca_cor_desc,Raza / color del paciente,0,0

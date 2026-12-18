@@ -1,0 +1,12 @@
+id,tipo,consulta,relevante_si
+Q01,términos literales,galletas saltin noel tradicional,Es una galleta de la marca Saltín Noel en versión tradicional (sin sabor añadido ni fibra)
+Q02,sinónimo,cacahuates con pasas,Es una mezcla o barra cuyo nombre declara maní Y uvas pasas
+Q03,errores de digitación,galetas ocreo,Es una galleta de la marca Oreo en cualquier versión o tamaño
+Q04,con presentación,ponque chocoramo x 5,Es un ponqué Chocoramo en paquete de 5 unidades
+Q05,general (subcategoría),frutos secos,Es una mezcla o bolsa de frutos secos (maní nueces almendras marañones pasas arándanos); no una barra ni una granola
+Q06,específica,granola tosh almendras 300 g,Es granola Y es Tosh Y es de almendras Y trae 300 g
+Q07,fuera de la categoría,champú anticaspa 400 ml,Ninguno: la base solo tiene alimentos. Lo correcto es no devolver resultados
+Q08,difícil para alguna estrategia,cereal de chocolate,Es un cereal para el desayuno con sabor a chocolate; una barra de cereal NO cuenta
+Q09,sinónimo con medio de cobertura,sardinas en salsa de tomate,Es sardina o conserva de pescado en salsa de tomate
+Q10,atributo negado,barra de cereal sin azucar,Es una barra de cereal Y declara ser sin azúcar
+Q11,palabras pegadas,chocokrispis 570,Es cereal Choco Krispis de 570 g

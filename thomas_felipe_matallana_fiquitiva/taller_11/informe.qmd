@@ -1,0 +1,44 @@
+---
+title: "Saber 11: escenarios e interpretación"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+source("generar_datos.R", encoding="UTF-8")
+d <- read.csv("saber11.csv",fileEncoding="UTF-8")
+escenario <- function(nombre,formula,df) {
+  m <- lm(formula,df)
+  data.frame(escenario=nombre,privado=unname(coef(m)["naturalezaPrivado"]),
+             R2=summary(m)$r.squared,n=nobs(m))
+}
+tabla <- rbind(escenario("Naturaleza",puntaje~naturaleza,d),
+  escenario("Naturaleza + estrato",puntaje~naturaleza+estrato,d),
+  escenario("+ horas",puntaje~naturaleza+estrato+horas_estudio,d),
+  escenario("Bogotá: naturaleza",puntaje~naturaleza,subset(d,departamento=="Bogotá")),
+  escenario("Bogotá: + estrato",puntaje~naturaleza+estrato,subset(d,departamento=="Bogotá")))
+knitr::kable(tabla,digits=3)
+write.csv(tabla,"escenarios_verificados.csv",row.names=FALSE)
+stopifnot(nrow(d)==1500,median(d$puntaje)==259,sum(is.na(d$horas_estudio))==60,
+          tabla$n[3]==1440, !any(d$zona=="Rural" & d$estrato>=5))
+```
+
+Gran parte de la brecha entre colegios privados y oficiales se relaciona con la composición socioeconómica: el coeficiente baja de `r round(tabla$privado[1],1)` a `r round(tabla$privado[2],1)` puntos al controlar por estrato, y en Bogotá se repite la reducción. Un modelo observacional no permite atribuir causalmente el resto de la diferencia al colegio: puede haber selección y variables omitidas.
+
+Al incluir horas quedan 1440 filas porque 60 no tienen ese dato. Para separar el efecto del predictor del cambio de muestra:
+
+```{r}
+misma_muestra <- subset(d,!is.na(horas_estudio))
+rbind(escenario("Sin horas, casos completos",puntaje~naturaleza+estrato,misma_muestra),
+      escenario("Con horas, mismos casos",puntaje~naturaleza+estrato+horas_estudio,misma_muestra))
+```
+
+## Grafo reactivo
+
+Filtros → `datos_filtrados()` → resumen, boxplot y tabla. Botón Ajustar + filtros + predictores → `eventReactive()` → modelo y coeficientes. Botón Guardar → `reactiveValues()` → historial y descarga. El historial conserva el filtro al ajustar, incluso si después cambia el filtro visible.
+
+## Ejecución y comprobaciones
+
+Ejecutar `Rscript generar_datos.R` y `shiny::runApp()` desde esta carpeta. Las validaciones contemplan naturalezas vacías, rural/estratos 5–6, predictores sin variación y muestras insuficientes. El modelo conserva su ajuste hasta pulsar Ajustar; las observaciones omitidas se notifican explícitamente.

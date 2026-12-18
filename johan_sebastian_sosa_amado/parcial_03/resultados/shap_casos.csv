@@ -1,0 +1,3 @@
+caso,val_tot,prediccion,edad,sexo,uf_hospital,dias_perm,uci_dias,uci_tipo,salida,proc_realizado_grupo,principales_aportes_R$,prediccion_promedio_R$
+Costo alto,3950.41,3733.04,80.0,Femenino,SP,9,5,UCI adulto,Alta,0303140046,Días de UCI: 2.384; Días de estancia: 512; Tipo de UCI: 101,755.68
+Costo bajo,67.97,61.26,1.0,Femenino,PR,1,0,Sin UCI,Alta,0301060010,Procedimiento realizado: -369; Días de UCI: -124; Días de estancia: -98,755.68

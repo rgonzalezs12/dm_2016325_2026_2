@@ -1,0 +1,13 @@
+,correlacion_con_VAL_TOT,otras_evidencias
+US_TOT,0.9976,
+VAL_SH,0.9953,
+VAL_SP,0.9407,
+VAL_UTI,0.8715,
+VAL_UCI,0.0829,
+VAL_SH_FED,0.1316,
+VAL_SP_FED,0.1217,
+VAL_SH_GES,0.0194,
+VAL_SP_GES,0.0087,
+filas_con_diferencia_>0.01,,6037.0
+razon_VAL_TOT/US_TOT_mediana,,5.500397983550013
+filas_VAL_UTI>0,,5877.0

@@ -1,0 +1,593 @@
+---
+title: "Predicción del costo de hospitalización por bronquiolitis aguda (J21) en el SUS, 2024-2025"
+author: "Juan Lara"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+lang: es
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    self_contained: true
+---
+
+```{r opciones, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+```{r setup}
+# El informe solo LEE las tablas y figuras generadas por scripts/01 a 06
+# Detecta la carpeta outputs/ tanto si se compila desde informe/ como desde taller_3/
+RAIZ <- if (dir.exists(file.path("..", "outputs"))) ".." else if (dir.exists("outputs")) "." else
+  stop("No encuentro outputs/. Directorio actual: ", getwd(), call. = FALSE)
+leer <- function(nombre) {
+  # Lee en UTF-8 sin depender de la configuración regional del sistema
+  x <- readLines(file.path(RAIZ, "outputs", "tables", paste0(nombre, ".csv")),
+                 encoding = "UTF-8", warn = FALSE)
+  # Los códigos se leen como texto para no perder ceros iniciales ni usar notación científica
+  cod <- c("N_AIH", "PROC_REA", "PROC_SOLIC", "CNES", "DIAG_PRINC", "MARCA_UTI",
+           "SEXO", "RACA_COR", "COBRANCA", "IDENT", "CAR_INT", "DT_INTER", "DT_SAIDA")
+  cab <- strsplit(x[1], ",")[[1]] |> gsub(pattern = '"', replacement = "")
+  cc  <- ifelse(cab %in% cod, "character", NA)
+  read.csv(text = x, check.names = FALSE, encoding = "UTF-8", colClasses = cc)
+}
+fig <- function(nombre) {
+  knitr::include_graphics(file.path(RAIZ, "outputs", "figures", paste0(nombre, ".png")))
+}
+tabla <- function(x, digitos = 2, ...) {
+  knitr::kable(x, digits = digitos, format.args = list(big.mark = ".", decimal.mark = ","), ...)
+}
+num <- function(x, d = 2) format(round(x, d), nsmall = d, decimal.mark = ",")
+
+
+faltan <- setdiff(
+  c("metricas_test","sensibilidad_valid","comparacion_modelos_valid","desc_uci","desc_valtot"),
+  sub("\\.csv$", "", list.files(file.path(RAIZ, "outputs", "tables"))))
+if (length(faltan)) stop("Faltan tablas en outputs/tables (ejecutar scripts 02-06): ",
+                         paste(faltan, collapse = ", "),
+                         ". Directorio actual: ", getwd(), call. = FALSE)
+
+test   <- leer("metricas_test")
+sens   <- leer("sensibilidad_valid")
+comp   <- leer("comparacion_modelos_valid")
+uci    <- leer("desc_uci")
+valtot <- leer("desc_valtot")
+part   <- leer("particion_resumen")
+shapi  <- leer("shap_importancia")
+shuci  <- leer("shap_efecto_uci")
+shdia  <- leer("shap_efecto_dias")
+terr   <- leer("test_error_por_uci")
+thosp  <- leer("test_hospital_agrupado")
+treg   <- leer("test_error_por_region")
+cls    <- leer("clasificacion_variables")
+dias_u <- leer("desc_dias_uci")
+
+# Accesos cortos para citar cifras dentro del texto
+vt  <- function(k) valtot$valor[valtot$estadistico == k]
+sv  <- function(m) sens$wape_valid[sens$modelo == m]
+cm  <- function(m, col = "wape_valid") comp[[col]][grepl(m, comp$modelo, fixed = TRUE)]
+pct <- function(x, d = 1) paste0(num(100 * x, d), " %")
+rs  <- function(x, d = 0) paste0("R$ ", format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = max(d, 0)))
+# Multiplicador de costo respecto del grupo de referencia (primera fila de la tabla)
+mult_rel <- function(tab, i) tab$multiplicador[i] / tab$multiplicador[1]
+```
+
+# 1. Definición del problema
+
+Se predice el valor total pagado por el SUS por cada internación (`VAL_TOT`, en reales) para el grupo
+diagnóstico **J21, bronquiolitis aguda** (CIE-10), con datos del sistema SIH-RD de DATASUS, los 27 estados
+de Brasil y los 24 meses de 2024 y 2025. La población suma 215.426 registros, por encima del mínimo de
+10.000 internaciones exigido. El enfoque es **estimar el costo al momento del egreso**, por lo que las
+variables conocidas al alta (días de estancia, uso de UCI, desenlace) son candidatas válidas.
+
+**Elección del diagnóstico.** J21 se escogió en dos pasos. Primero se investigaron las enfermedades
+comunes que requieren hospitalización (neumonía, sepsis, infarto, colelitiasis, meningitis, dengue y
+bronquiolitis, entre otras). Luego se validó cada candidata con una muestra pequeña de DATASUS,
+comprobando que tuviera volumen suficiente, cobertura en los 27 estados y variabilidad en el costo.
+La bronquiolitis aguda cumplió con holgura el mínimo de 10.000 internaciones, tiene un costo muy
+asimétrico (asimetría de 8,1) y una fracción pequeña de casos graves con UCI que concentra la mayor
+parte del gasto, lo que la hace interesante para un gerente financiero. El conteo por candidata y el
+registro de la elección en la planilla compartida del curso se documentan en `01_descarga_datos.R`.
+
+# 2. Descarga de los datos
+
+La descarga es reproducible con `scripts/01_descarga_datos.R` (paquete `microdatasus`, sistema SIH-RD):
+un archivo por estado y mes, se filtra el diagnóstico principal que empieza por J21 y se conservan **todas**
+las columnas originales. Los microdatos no se incluyen en el repositorio.
+
+```{r}
+desc <- leer("registro_descargas")
+tabla(setNames(desc[c("UF", "registros_J21", "estado")], c("UF", "Registros J21", "Estado")), 0)
+```
+
+**Lectura.** La tabla recoge los 27 estados, con un total de `r format(sum(desc$registros_J21), big.mark = ".", decimal.mark = ",")`
+internaciones J21, muy por encima del mínimo de 10.000. En `registros_descargados` aparecen valores solo
+para los estados descargados en esa ejecución; los que figuran como "Ya descargado" se reutilizaron de una
+descarga previa, y por eso no tienen ese dato.
+
+# 3. Calidad de datos y limpieza
+
+## 3.1 Cobertura temporal y geográfica
+
+```{r}
+cmes <- leer("desc_conteo_mes_ingreso")
+lag  <- leer("lag_mes_competencia")
+fig("conteo_mes")
+```
+
+**Interpretación.** La figura muestra internaciones por mes de competencia (mes de procesamiento). Hay una
+marcada **estacionalidad**: el número de casos sube de marzo a julio y alcanza su máximo en mayo-junio
+(`r format(max(leer("cobertura_mes")$n), big.mark = ".", decimal.mark = ",")` en el pico de 2025, frente a unos 14.700 en 2024),
+y baja en el segundo semestre, patrón típico de las infecciones respiratorias virales. El pico de 2025 es
+mayor que el de 2024. Ningún mes de los 24 ni ninguna combinación estado x mes quedó vacía
+(`uf_mes_vacias.csv` no tiene filas).
+
+**Efectos de borde.** Como el sistema registra la internación al procesar la cuenta, hay un retraso entre el
+ingreso y el mes de competencia: `r pct(lag$n[lag$lag_meses == 0] / sum(lag$n), 0)` de los registros se
+procesa el mismo mes del ingreso y `r pct(sum(lag$n[lag$lag_meses <= 2]) / sum(lag$n), 0)` dentro de dos
+meses. Por eso la base contiene `r format(sum(cmes$internaciones[cmes$mes < "2024-01-01"]), big.mark = ".", decimal.mark = ",")`
+ingresos de 2023 procesados en 2024 y los ingresos de diciembre de 2025 están incompletos:
+`r format(cmes$internaciones[cmes$mes == "2025-12-01"], big.mark = ".", decimal.mark = ",")` frente a
+`r format(cmes$internaciones[cmes$mes == "2024-12-01"], big.mark = ".", decimal.mark = ",")` en diciembre de 2024, mientras que
+noviembre de ambos años es casi igual. Es una limitación de cobertura, no un error de los datos; como la
+partición es aleatoria, no afecta la evaluación del modelo, pero sí cualquier conclusión sobre el volumen de
+casos en esos meses.
+
+## 3.2 Unidad de análisis e identificadores
+
+La unidad es el registro AIH. Hay `r format(215426, big.mark = ".", decimal.mark = ",")` registros y 215.425 identificadores
+`N_AIH` distintos: **un solo identificador repetido** (estado RJ).
+
+```{r}
+tabla(leer("n_aih_repetido")[c("N_AIH", "IDENT", "DT_INTER", "DT_SAIDA", "VAL_TOT", "DIAS_PERM")], 2)
+```
+
+**Decisión.** Los dos registros tienen el mismo ingreso, pero tipo de AIH distinto (`IDENT` 1 y 5: principal y
+continuación o larga permanencia), con salida, costo y días propios (R$ 663,48 y R$ 73,72). Representan tramos
+facturados por separado de una misma internación, por lo que **se conservan ambos** y no se tratan como
+duplicado.
+
+## 3.3 Columnas vacías, constantes y descontinuadas
+
+El cribado (`02_limpieza_auditoria.R`) revisó las 115 columnas originales según proporción de faltantes,
+número de valores distintos, dominancia del valor más frecuente y capacidad explicativa univariada del costo
+(`cv_r2`, validación cruzada).
+
+```{r}
+dec <- as.data.frame(sort(table(cls$decision), decreasing = TRUE))
+tabla(setNames(dec, c("Decisión del cribado", "Columnas")), 0)
+```
+
+**Lectura.** `r sum(grepl("^EXCLUIR", cls$decision))` de las 115 columnas se excluyen por regla:
+`r sum(cls$decision == "EXCLUIR: vacía o constante")` vacías o constantes (muchas descontinuadas según el
+diccionario), `r sum(cls$decision == "EXCLUIR: componente monetario")` componentes monetarios (ver sección 4)
+y `r sum(cls$decision == "EXCLUIR: identificador administrativo")` identificadores. Otras 20 son casi
+constantes y 6 de cardinalidad muy alta, que se revisaron una a una. Quedan `r sum(cls$decision == "CANDIDATA")`
+candidatas y 3 fechas de las que se derivan variables.
+
+## 3.4 Coherencia, edad, costos extremos y faltantes
+
+```{r}
+coh <- leer("coherencia_fechas")
+```
+
+- **Fechas y estancia.** `DIAS_PERM` coincide con `DT_SAIDA - DT_INTER` en el
+  `r pct(coh$coinciden, 4)` de los registros y no hay fechas de salida anteriores al ingreso. Las diferencias
+  restantes son de un día (`estancia_dif_componentes.csv`).
+- **Edad.** `COD_IDADE` indica la unidad (2 días, 3 meses, 4 años, 5 más de 100 años), por lo que se
+  estandarizó a años. Los 63 registros con código 5 traen `IDADE` entre 0 y 10, valores incompatibles con
+  "más de 100 años": se conservaron con edad faltante y la marca `edad_100mas`, y se imputaron con la mediana
+  de train. Es el único faltante de la base analítica.
+- **Costos.** `VAL_TOT` no tiene ceros, negativos ni faltantes (mínimo R$ `r num(vt("minimo"))`, máximo
+  R$ `r format(vt("maximo"), big.mark = ".", decimal.mark = ",")`). Los valores altos corresponden a estancias
+  largas en UCI y **no se eliminaron**: el WAPE pondera por valor, y recortar la cola sesgaría justo el
+  gasto que interesa predecir. Los 6.708 registros de costo bajo (menos de R$ 100) son estancias de aproximadamente
+  un día, sin UCI, y se interpretan en la sección 5.
+- **Muestra completa.** No se eliminó ningún registro: 215.426 en el análisis.
+
+# 4. Ingeniería de variables y auditoría de proxies
+
+## 4.1 Variables derivadas
+
+A partir de las fechas y códigos se crearon: edad en años y su marca `edad_100mas`, número y presencia de
+diagnósticos secundarios, región del país, internación fuera del municipio de residencia (`fuera_municipio`),
+procedimiento solicitado distinto del realizado (`proc_distinto`), mes de ingreso y día de la semana. Las
+categóricas con menos de 100 casos en train se agrupan en "otros" (el umbral se calcula solo con train).
+
+## 4.2 Componentes monetarios: se excluyen todos
+
+```{r}
+tabla(leer("evidencia_monetaria"), 4)
+```
+
+**Lectura.** La suma `VAL_SH + VAL_SP` reproduce `VAL_TOT` de forma exacta en
+`r pct(leer("evidencia_monetaria")$exacto_SH_SP, 2)` de los registros, y la correlación con `VAL_SH` es de
+`r num(leer("evidencia_monetaria")$cor_VAL_TOT_SH, 3)`. Quiere decir que cualquier variable de valor
+reconstruye el objetivo sin aportar información clínica: sería fuga (*leakage*) pura. Se excluyen las
+18 columnas monetarias, entre ellas `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, `VAL_SADT`, `VAL_RN`, `US_TOT` y los
+componentes federal/gestor. Los valores de UTI/UCI ya están contenidos en `VAL_SH`, por lo que tampoco se usan.
+Se excluyen también los identificadores administrativos (por ejemplo número de AIH y CGC) y las variables de
+alta cardinalidad que memorizarían registros (códigos de municipio y CEP).
+
+## 4.3 Variables candidatas
+
+```{r}
+cand <- cls[cls$decision == "CANDIDATA", c("variable", "n_distintos", "prop_top", "cv_r2")]
+tabla(setNames(head(cand, 12), c("Variable", "Valores distintos", "Prop. del valor más frecuente", "R² (validación cruzada)")), 3)
+```
+
+**Lectura.** Las variables con mayor poder explicativo individual son las de UCI (`UTI_MES_TO`,
+`MARCA_UTI`) y la estancia (`DIAS_PERM`). Después baja mucho: el resto no pasa de un R² de 0,06. El modelo
+final usa 29 variables (16 categóricas y 13 numéricas). Este cribado univariante solo orienta la selección y
+no ajusta ningún modelo.
+
+## 4.4 Variables de UCI: criterio, riesgo y sensibilidad
+
+`MARCA_UTI`, `UTI_MES_TO` y `UTI_INT_TO` describen **qué le pasó al paciente** (tipo y días en cuidados
+intensivos), no cuánto se pagó. Es información clínica conocida al egreso, y por eso se mantienen en el modelo
+principal. Pero son la fuente principal del costo (el 10,4 % de las internaciones con UCI genera el 67,7 % del
+gasto), así que se mide cuánto depende el modelo de ellas con modelos de sensibilidad (WAPE en validación):
+
+```{r}
+tabla(setNames(sens, c("Modelo", "WAPE train (%)", "WAPE valid (%)", "Rondas")), 2)
+```
+
+- **principal**: las 29 variables.
+- **sin_UTI**: sin `UTI_MES_TO`, `MARCA_UTI` ni `UTI_INT_TO`. El modelo sigue cumpliendo (`r num(sv("sin_UTI"))` %)
+  porque puede reconstruir los días de UCI como `DIAS_PERM - QT_DIARIAS` (días de estancia menos diarias pagadas
+  fuera de UCI).
+- **sin_UTI_ni_QT**: sin las anteriores y sin `QT_DIARIAS`. Se cierra esa vía y el WAPE se dispara a
+  `r num(sv("sin_UTI_ni_QT"))` %: **la meta del 15 % solo se cumple si el modelo conoce, directa o
+  indirectamente, el uso de UCI**.
+- **sin_admin**: sin `CNES`, `PROC_REA` ni `PROC_SOLIC`. Cumple con `r num(sv("sin_admin"))` %, es decir,
+  el resultado no depende del identificador del hospital ni del procedimiento.
+
+Esta decisión es un criterio, no una regla estadística, y se discute en las limitaciones.
+
+# 5. Análisis descriptivo
+
+## 5.1 Distribución del costo
+
+```{r}
+tabla(setNames(valtot[valtot$estadistico %in% c("n","minimo","1%","25%","mediana","75%","95%","99%","maximo","media","sd"), ], c("Estadístico", "Valor")), 2)
+fig("dist_valtot")
+```
+
+**Interpretación.** La distribución es muy asimétrica a la derecha: mediana de `r rs(vt("mediana"), 2)`, media de
+`r rs(vt("media"), 2)` y desviación estándar de `r rs(vt("sd"))`; el 5 % más caro supera `r rs(vt("95%"))` y el
+1 % más caro `r rs(vt("99%"))`. En escala logarítmica la figura muestra **dos modas** y una cola larga. La moda
+principal, entre R$ 190 y R$ 260, corresponde a la internación típica y concentra la mayoría de los registros.
+Existe una moda pequeña alrededor de R$ 50 y una cola plana hasta decenas de miles. La asimetría justifica un
+objetivo gamma con enlace logarítmico y una métrica ponderada por valor (WAPE) en lugar de errores promedio
+por registro.
+
+## 5.2 Uso de UCI y concentración del costo
+
+```{r}
+tabla(setNames(uci, c("Grupo", "Internaciones", "Proporción", "Costo medio", "Mediana", "P90", "Proporción del costo total")), 3)
+fig("valtot_uci")
+```
+
+**Interpretación.** El `r pct(uci$prop[uci$uci == "Con UCI"])` de las internaciones usa UCI y genera el
+`r pct(uci$prop_costo_total[uci$uci == "Con UCI"])` del costo total. Su costo medio
+(`r rs(uci$costo_medio[uci$uci == "Con UCI"])`) es `r num(uci$costo_medio[uci$uci == "Con UCI"] / uci$costo_medio[uci$uci == "Sin UCI"], 0)`
+veces el de las que no la usan (`r rs(uci$costo_medio[uci$uci == "Sin UCI"])`). Los diagramas de caja,
+en escala logarítmica, muestran que los dos grupos casi no se solapan en su parte central: el 75 % de los
+casos sin UCI cuesta menos de unos R$ 350, y la caja de los casos con UCI está entre R$ 2.000 y R$ 6.000. El
+grupo sin UCI tiene muchos valores atípicos hacia arriba, hasta unos R$ 20.000, que son internaciones largas
+o con otros procedimientos caros, y hacia abajo, los casos de costo bajo.
+
+## 5.3 Estancia y costo
+
+```{r}
+fig("costo_vs_dias")
+du <- dias_u
+r_uci <- du$costo_medio[du$uci == "Con UCI"] / du$costo_medio[du$uci == "Sin UCI"]
+tabla(setNames(du[c("dias_g", "uci", "n", "costo_medio", "mediana", "prop_costo_total")], c("Días de estancia", "UCI", "Internaciones", "Costo medio", "Mediana", "Prop. del costo total")), 3)
+```
+
+**Interpretación.** Cada punto es una internación (escala logarítmica en el costo). El costo crece con los
+días, pero de forma **cóncava**: los primeros días pesan más que los siguientes. Los casos con UCI (rojo)
+forman una nube separada, por encima de R$ 1.000 casi siempre; los casos sin UCI (azul) se amontonan entre
+R$ 200 y R$ 1.000. Se ven dos rasgos más: un piso horizontal cerca de R$ 190, que sería un valor mínimo
+de pago por internación, y una columna de casos entre R$ 40 y R$ 100 con estancias de uno o dos días. Un registro
+con 291 días de estancia cuesta solo unos R$ 200, un valor atípico que no se corrigió porque es el dato
+registrado. La tabla confirma que, a igual estancia, la UCI multiplica el costo entre
+`r num(min(r_uci), 1)` y `r num(max(r_uci), 1)` veces, y que las internaciones de 15 días o más con UCI
+(menos del 2 % de los casos) concentran el `r pct(du$prop_costo_total[du$dias_g == "15+" & du$uci == "Con UCI"])`
+del costo total.
+
+## 5.4 Perfil del paciente
+
+```{r}
+tabla(setNames(leer("desc_edad"), c("Grupo de edad", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+tabla(setNames(leer("desc_sexo"), c("Sexo", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+tabla(setNames(leer("desc_raza_color"), c("Raza/color", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+tabla(setNames(leer("desc_diag_principal"), c("Diagnóstico", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+```
+
+**Interpretación.**
+
+- **Edad.** Es una enfermedad de lactantes: el `r pct(leer("desc_edad")$prop[2] + leer("desc_edad")$prop[3] + leer("desc_edad")$prop[1], 0)`
+  de los casos tiene menos de 12 meses, y los de 1 a 5 meses por sí solos son el 46,5 % de los casos y el
+  56,3 % del costo. El costo medio disminuye con la edad (de R$ 1.401 en menores de un mes a R$ 315 a los 3-4 años).
+  El grupo de 5 años o más sube a R$ 553; son pocos casos y probablemente otros cuadros clasificados como J21.
+- **Sexo y raza/color.** Hay más varones (57 %), pero el costo es casi igual (R$ 791 frente a R$ 761) y la
+  mediana es idéntica. Entre categorías de raza/color hay diferencias modestas, con categorías minoritarias
+  de pocos casos; no hay evidencia de que sean determinantes. Coincide con SHAP (sección 7).
+- **Diagnóstico.** Las cuatro subcategorías (J21, J210, J218, J219) tienen costos medios entre R$ 655 y
+  R$ 887; la diferencia viene de la proporción de casos con UCI, no del subcódigo.
+
+## 5.5 Territorio, hospital y desenlace
+
+```{r}
+tabla(setNames(leer("desc_region"), c("Región", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+tabla(setNames(head(leer("desc_uf"), 10), c("UF", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+tabla(setNames(leer("desc_morte"), c("Fallecimiento", "n", "Prop.", "Costo medio", "Mediana", "P90", "Prop. del costo")), 3)
+```
+
+**Interpretación.** El Sudeste concentra el 41 % de los casos y el 48 % del costo, con un costo medio de R$ 907
+frente a R$ 452 en el Norte y R$ 636 en el Nordeste. Estas diferencias regionales en el costo medio van
+acompañadas de diferencias en la cola (percentil 90 de R$ 2.093 en el Sudeste frente a R$ 481 en el Norte),
+coherentes con distinto acceso a camas de cuidados intensivos o distinta práctica de registro; los datos no
+permiten distinguir cuál. Los fallecimientos son el 0,4 % de los casos, pero su costo medio (R$ 2.885) es
+casi 4 veces el promedio, por su asociación con la gravedad. Los 15 hospitales con más casos (`desc_cnes_top15.csv`)
+reúnen cada uno menos del 1,2 % de las internaciones, y tienen costos medios muy distintos (de R$ 282 a más de
+R$ 1.000), lo que sugiere un efecto del establecimiento (capacidad de UCI y casuística).
+
+## 5.6 Costos bajos y datos faltantes
+
+Los 6.708 registros de costo bajo tienen una estancia media de 1,08 días y ninguno con UCI. Son consistentes
+con la moda cercana a R$ 50 del histograma y con un procedimiento de costo medio de R$ 92,6
+(`PROC_REA = 0301060010`), que luego aparece en SHAP con un efecto fuertemente negativo. Los únicos faltantes
+de la base analítica son los 63 de `edad_anios` (0,03 %).
+
+# 6. Modelamiento
+
+## 6.1 Diseño de la evaluación
+
+- **Métrica.** $\text{WAPE} = 100 \cdot \sum_i |y_i - \hat y_i| / \sum_i y_i$, el error absoluto total como
+  porcentaje del gasto real. Meta: WAPE de test menor que 15 %.
+- **Partición.** Aleatoria estratificada 70/15/15 por uso de UCI y decil de costo (semilla 2026), de modo
+  que las tres partes tienen el mismo perfil de costo y de UCI.
+- **Uso del conjunto de prueba.** Los hiperparámetros y el número de rondas se eligieron solo con
+  validación; el test se evaluó una vez.
+
+```{r}
+tabla(setNames(part, c("Partición", "n", "Prop.", "Costo medio", "Mediana", "P99", "Prop. UCI", "Días medios")), 3)
+```
+
+**Lectura.** Las tres partes tienen prácticamente el mismo costo medio (R$ 777 a R$ 785), la misma mediana
+(R$ 235,13) y la misma proporción de UCI (10,4 %): la partición es comparable y la diferencia entre train,
+validación y test no se debe al reparto de los datos.
+
+## 6.2 Modelos comparados
+
+```{r}
+tabla(setNames(comp, c("Modelo", "WAPE train (%)", "WAPE valid (%)")), 2)
+```
+
+Se compararon tres modelos: una referencia **constante** (mediana de train), un **GLM Gamma** con enlace
+logarítmico y transformación `log1p` en los conteos de días (sin esa transformación, los días extremos
+disparaban la predicción exponencialmente) y **xgboost** con objetivo gamma.
+
+**Lectura.** La referencia constante tiene un WAPE de `r num(cm("Constante"))` %: sin información de las
+variables se falla en tres cuartos del gasto. El GLM lo baja a `r num(cm("GLM"))` %, pero **no cumple la
+meta**, pues no capta las interacciones entre UCI, estancia y establecimiento. xgboost llega a
+`r num(cm("xgboost"))` % en validación, menos de la mitad del límite exigido.
+
+## 6.3 Afinación del modelo
+
+```{r}
+tabla(setNames(leer("afinacion_xgb"), c("Objetivo", "Profundidad", "Peso mín. hoja", "Muestreo columnas", "eta", "Submuestreo", "Rondas", "WAPE valid (%)", "Sesgo (%)")), 3)
+```
+
+Se evaluaron 12 configuraciones aleatorias con parada temprana en validación. **Lectura.** Las mejores usan el
+objetivo `reg:gamma` y mayor profundidad (8): los árboles más superficiales (profundidad 4) rinden peor, lo
+que indica interacciones relevantes. El objetivo `reg:absoluteerror` también es competitivo en WAPE, pero
+**subestima** sistemáticamente el total (sesgo de -2,8 % a -5,2 %), mientras que gamma queda entre -0,2 % y
+-1,0 %. Para un gerente financiero, el sesgo importa tanto como el WAPE. El modelo final se reajustó con la
+mejor configuración, y su WAPE en validación (`r num(cm("xgboost"))` %) difiere ligeramente del de la
+búsqueda (6,62 %) por la variación propia del entrenamiento.
+
+## 6.4 Resultado en test
+
+```{r}
+tabla(setNames(test, c("WAPE test (%)", "IC 95 % inferior", "IC 95 % superior", "Sesgo (%)", "n test")), 3)
+```
+
+El WAPE en test es de **`r num(test$wape_test)` %** (IC 95 % por bootstrap: `r num(test$ic95_inf)` % a
+`r num(test$ic95_sup)` %), por debajo del 15 % exigido y cercano al de validación, lo que indica que no hubo
+sobreajuste a la validación. El sesgo de `r num(test$sesgo_pct)` % significa que el modelo subestima el total
+en una fracción muy pequeña.
+
+## 6.5 ¿Dónde se equivoca el modelo?
+
+```{r}
+tabla(setNames(terr, c("Grupo", "n", "WAPE (%)", "Aporte al error (%)", "Sesgo (%)")), 2)
+tabla(setNames(thosp, c("Hospital", "n", "WAPE (%)")), 2)
+tabla(setNames(treg, c("Región", "n", "WAPE (%)")), 2)
+```
+
+**Lectura.** El error relativo es **mayor en los casos sin UCI** (`r num(terr$wape[terr$grupo == "Sin UCI"])` %)
+que en los casos con UCI (`r num(terr$wape[terr$grupo == "Con UCI"])` %), porque son baratos y pequeñas
+diferencias de pago pesan más en proporción. Sin embargo, los casos con UCI aportan
+`r num(terr$aporte_error[terr$grupo == "Con UCI"], 0)` % del error total en pesos, porque concentran el gasto.
+El error baja de `r num(thosp$wape[grepl("agrupado", thosp$hospital)])` % en los hospitales agrupados en
+"otros" a `r num(thosp$wape[grepl("propio", thosp$hospital)])` % cuando el hospital tiene nivel propio: el
+establecimiento aporta información. Por región, el WAPE está entre
+`r num(min(treg$wape))` % y `r num(max(treg$wape))` %, de modo que el desempeño es parecido en todo el país.
+
+# 7. Interpretación con SHAP
+
+Los valores SHAP se calcularon con xgboost sobre una muestra de 5.000 casos de test, en **escala logarítmica**
+(objetivo gamma): un SHAP de +0,5 multiplica el costo esperado por aproximadamente 1,65. Los valores de las
+variables dummy se suman por variable original. El costo base esperado es E[f(x)] = 6,68, es decir, cerca de
+R$ 800. La suma de contribuciones reproduce la predicción con una diferencia máxima de
+`r num(leer("shap_aditividad")$diferencia_maxima_reales, 2)` reales.
+
+```{r}
+sh <- function(v) shapi$shap_medio_abs[shapi$variable == v]
+```
+
+## 7.1 Importancia global
+
+```{r}
+fig("shap_importancia")
+```
+
+**Interpretación.** El modelo se apoya casi por completo en dos variables, ambas del uso de UCI:
+`MARCA_UTI` (`r num(sh("MARCA_UTI"), 3)`) y `UTI_MES_TO` (`r num(sh("UTI_MES_TO"), 3)`), que son entre 4 y
+7 veces más importantes que la tercera, `DIAS_PERM` (`r num(sh("DIAS_PERM"), 3)`). Siguen, con influencia
+mucho menor, el hospital `CNES` (`r num(sh("CNES"), 3)`), el procedimiento `PROC_REA`
+(`r num(sh("PROC_REA"), 3)`), `QT_DIARIAS` y `DIAR_ACOM`. Variables como la región, el estado, el sexo y la
+edad quedan por debajo de 0,02. Resultado coherente con la descriptiva: el costo se decide por **si hubo
+UCI y por cuántos días**.
+
+## 7.2 Beeswarm
+
+```{r}
+fig("shap_beeswarm")
+```
+
+**Interpretación.** Cada punto es un caso; el eje horizontal es su contribución al logaritmo del costo, y el
+color es el valor de la variable (en las dummy, amarillo es 1). Se observa:
+
+- `MARCA_UTI00` (sin UCI) en amarillo queda concentrada en torno a -0,6 y los casos con UCI se desplazan a
+  valores positivos de hasta +0,8: el solo hecho de haber usado UCI separa a los dos grupos en cerca de 1,3 unidades
+  logarítmicas, un factor de casi 4 veces.
+- `UTI_MES_TO` tiene una cola larga hacia la derecha, hasta +2, que corresponde a los casos con muchos días
+  de UCI (colores cálidos): más días, mayor costo. Sin UCI el efecto es de unos -0,4.
+- `DIAS_PERM` y `QT_DIARIAS` aportan efectos positivos y moderados a las estancias largas.
+- El procedimiento `0301060010` tiene el efecto más negativo del gráfico (entre -1,3 y -0,9): son las atenciones
+  de costo bajo de la sección 5.6. En el procedimiento más frecuente (`0303140143`) ocurre lo contrario: no
+  tenerlo (morado) suma, pues los demás procedimientos son más costosos en promedio.
+- Variables como `NAT_JUR1244`, `regionNordeste` y `UF_DESCARGASC` tienen efectos pequeños en ambos sentidos.
+
+## 7.3 Dependencias de las variables principales
+
+```{r}
+fig("shap_dep_uci")
+tabla(setNames(shuci, c("Días de UCI (tramo)", "n", "SHAP medio", "Multiplicador")), 3)
+```
+
+**Interpretación (días de UCI).** La relación es creciente y **cóncava**: sube rápido durante los primeros
+10 días (de -0,4 sin UCI a +1,2) y se aplana hacia los 20-30 días (cerca de +2), es decir, cada día adicional
+añade menos costo. No hay un umbral abrupto, y los puntos casi no se dispersan según `DIAS_PERM`
+(color), por lo que los días de UCI son el factor dominante. Respecto de no usar UCI, el costo esperado se
+multiplica aproximadamente por `r num(mult_rel(shuci, 2), 1)` con 1-2 días, `r num(mult_rel(shuci, 3), 1)`
+con 3-5, `r num(mult_rel(shuci, 4), 1)` con 6-10, `r num(mult_rel(shuci, 5), 1)` con 11-20 y
+`r num(mult_rel(shuci, 6), 1)` con más de 20 (la columna "Multiplicador" de la tabla es exp(SHAP medio) respecto
+del costo base, y esas razones se obtienen dividiendo por la de "sin UCI").
+
+```{r}
+fig("shap_dep_dias")
+tabla(setNames(shdia, c("Días de estancia (tramo)", "n", "SHAP medio", "Multiplicador")), 3)
+```
+
+**Interpretación (estancia).** El efecto de la estancia total también crece de forma cóncava, pero es mucho
+más débil: de unos -0,15 con 0 días a +0,3-0,5 con 20 o más. Una estancia de más de 14 días multiplica el costo
+por `r num(mult_rel(shdia, 6), 1)` frente a una de 0-2 días, una vez conocido el uso de UCI. El color revela
+una **interacción**: a igual estancia, los casos sin UCI (amarillo) tienen un SHAP de la estancia algo
+mayor que los casos con UCI. Una estancia larga sin UCI señala complejidad, pero con UCI buena parte de esa
+información ya la lleva `UTI_MES_TO`.
+
+## 7.4 Dos casos individuales
+
+```{r}
+tabla(setNames(leer("shap_casos_perfil"), c("VAL_TOT real", "Días estancia", "Días UCI", "Tipo UCI", "Edad (años)", "Diagnóstico", "Procedimiento", "Cobranza", "UF", "Caso", "Predicción")), 2)
+fig("shap_caso_alto")
+fig("shap_caso_bajo")
+tabla(head(leer("shap_casos_contribuciones"), 8), 3)
+```
+
+**Caso de costo alto** (real R$ 10.503, predicho R$ 10.515). Lactante de 6 meses, internado 10 días, todos en
+UCI (`UTI_MES_TO = 10`), en el Distrito Federal. La predicción pasa del valor base (6,68, unos R$ 800) a
+9,26 en logaritmo (unos R$ 10.500). Los principales aportes son los días de UCI (+1,28), el hecho de tener
+una marca de UCI (+0,66) y `QT_DIARIAS = 0` (+0,29), que indica que ninguna diaria se pagó fuera de UCI; todo
+el tiempo hospitalizado fue intensivo. El hospital (+0,16) y la naturaleza jurídica (+0,12) añaden poco.
+
+**Caso de costo bajo** (real R$ 187, predicho R$ 187). Paciente de 43 años, 2 días de estancia, sin UCI, en
+Acre. La predicción baja de 6,68 a 5,23 (unos R$ 187). Los mayores aportes negativos son no tener marca de UCI
+(-0,62), cero días de UCI (-0,39) y el conjunto de las 510 variables restantes (-0,19); la estancia corta
+resta -0,11. La edad de 43 años empuja ligeramente hacia arriba, pero con efecto menor. El valor predicho coincide con el piso de
+pago por internación que se vio en 5.3.
+
+(En las cascadas, las categorías aparecen como columnas dummy, por ejemplo `MARCA_UTI00 = 1` es "sin UCI"; la
+tabla las suma por variable original, por lo que sus cifras pueden diferir levemente de las cascadas.)
+
+## 7.5 Discusión clínica y administrativa
+
+- **Coherencia clínica.** En la bronquiolitis, la gravedad se refleja en la necesidad de soporte
+  respiratorio y cuidados intensivos. El modelo asigna casi todo el costo a esa variable y el sentido de
+  los efectos es el esperado: más días de UCI, más costo, con rendimientos decrecientes. La edad no
+  aparece como determinante global pese a que los lactantes pequeños son los más graves: su efecto pasa por
+  el uso de UCI, que el modelo ya conoce.
+- **Efectos administrativos.** El establecimiento (`CNES`) y el procedimiento (`PROC_REA`) aportan poco pero no
+  cero: reflejan diferencias de capacidad, de casuística y de reglas de pago. Es una interpretación y no un
+  resultado del modelo. El procedimiento mayoritario cubre el 91 % de los casos, por lo que no discrimina por
+  sí solo entre un caso de R$ 187 y uno de R$ 10.503.
+- **Alcance.** Los multiplicadores son descriptivos, no causales: el modelo no dice que añadir días de UCI
+  **cause** más costo, sino que, entre pacientes parecidos, quienes estuvieron más días en UCI se pagaron más.
+  Los tramos de UCI de más de 10 días tienen pocos casos en la muestra de SHAP (68 y 16), por lo que los
+  multiplicadores correspondientes son menos estables.
+
+# 8. Conclusiones y mensaje ejecutivo
+
+**Precisión.** El modelo final (xgboost, objetivo gamma) predice el valor de cada AIH con un WAPE de
+`r num(test$wape_test)` % en el conjunto de prueba (IC 95 %: `r num(test$ic95_inf)` % a
+`r num(test$ic95_sup)` %), por debajo del 15 % exigido y con un sesgo sobre el total de `r num(test$sesgo_pct)` %.
+Supera con claridad al GLM Gamma (`r num(cm("GLM"))` %) y a la referencia constante (`r num(cm("Constante"))` %).
+
+**Variables determinantes.** El costo depende sobre todo del uso de cuidados intensivos: el
+`r pct(uci$prop[uci$uci == "Con UCI"])` de las internaciones usa UCI y concentra el
+`r pct(uci$prop_costo_total[uci$uci == "Con UCI"])` del costo total. El tipo y los días de UCI encabezan el SHAP,
+seguidos de la duración de la estancia, el hospital y el procedimiento. Sexo, raza/color, diagnóstico
+específico, edad y región aportan poco una vez conocidas esas variables.
+
+**Confiabilidad.** Validación (`r num(cm("xgboost"))` %) y test (`r num(test$wape_test)` %) son coherentes. El
+modelo cumple el 15 % sin las variables administrativas (`r num(sv("sin_admin"))` %) y sin las variables UTI
+si conserva las diarias pagadas (`r num(sv("sin_UTI"))` %), pero no cuando se elimina toda la información de UCI
+(`r num(sv("sin_UTI_ni_QT"))` %). Las variables de UCI se mantuvieron como información clínica del egreso, no
+monetaria, y su relación con el costo es fuerte pero no exacta, a diferencia de los componentes monetarios
+(`VAL_TOT = VAL_SH + VAL_SP`), que se excluyeron.
+
+**Limitaciones.**
+
+- `VAL_TOT` es el valor pagado por el SUS, no el costo real para el hospital.
+- El modelo usa información del egreso, así que estima el costo al cierre de la internación, no al ingreso.
+- La partición es aleatoria; no se validó hacia el futuro y la bronquiolitis es estacional.
+- Hay efecto del hospital: el WAPE es menor con hospitales de nivel propio que con los agrupados.
+- La brecha entre train y validación (unos 3 puntos) indica sobreajuste moderado.
+- La base incluye ingresos de 2023 procesados en 2024 y los ingresos de diciembre de 2025 están incompletos
+  (sección 3.1).
+- El significado de varios códigos (`MARCA_UTI`, `COBRANCA`, `CAR_INT`, `ESPEC`) no figura en el diccionario y
+  se trataron como categorías nominales.
+- Un solo diagnóstico (J21): no se generaliza a otras enfermedades.
+- Considerar las variables de UCI como no-proxy es un criterio, no una regla estadística.
+- El cribado univariante de variables usó toda la base, sin ajustar ningún modelo.
+
+**Trabajo futuro.** Validación temporal, camas de UCI del CNES o población del IBGE, un modelo en dos partes
+(probabilidad de UCI y costo condicional), intervalos de predicción y regularización adicional.
+
+**Mensaje ejecutivo para la Gerente Financiera.**
+
+> Una internación por bronquiolitis aguda en el SUS cuesta, en la mitad de los casos, menos de
+> `r rs(vt("mediana"))`, y el valor medio es de `r rs(vt("media"))`. La diferencia entre ambas cifras se explica
+> por un grupo pequeño: algo más de una de cada diez internaciones (`r pct(uci$prop[uci$uci == "Con UCI"], 0)`)
+> requiere cuidados intensivos, su costo medio ronda `r rs(uci$costo_medio[uci$uci == "Con UCI"], -2)` (frente a
+> `r rs(uci$costo_medio[uci$uci == "Sin UCI"], -1)` sin ellos) y en conjunto suman cerca de dos tercios
+> del gasto total (`r pct(uci$prop_costo_total[uci$uci == "Con UCI"], 0)`). Desarrollamos un modelo que estima el valor
+> de cada internación al momento del alta con un error total de aproximadamente `r num(test$wape_test, 0)` % del gasto real,
+> medido sobre casos que el modelo no había visto, y sin sesgo apreciable en el total. Lo que más influye en el
+> costo es si el niño pasó por cuidados intensivos y cuántos días: de forma aproximada, una estancia de 6 a 10 días
+> en cuidados intensivos multiplica el costo por cuatro frente a no pasar por ellos. La duración total de la
+> estancia influye menos, y la edad, el sexo y la región pesan muy poco. Conviene recordar que se trata del valor
+> pagado por el SUS, que el modelo necesita conocer el uso de cuidados intensivos y por eso sirve para estimar el
+> costo al cierre de la internación, no para anticiparlo al ingreso, y que sin esa información su precisión cae de
+> forma importante.
+
+# 9. Reproducibilidad
+
+Ver `README.md`: dependencias con `renv`, scripts numerados 01 a 06 y semilla de partición en
+`scripts/00_config.R`. El informe solo lee los archivos de `outputs/`; para regenerarlos se ejecutan los scripts
+en orden (los datos crudos se descargan con `01` o se colocan en `data/raw/`).

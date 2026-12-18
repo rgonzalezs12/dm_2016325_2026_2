@@ -1,0 +1,107 @@
+/*-- scss:defaults --*/
+$primary: #257de0;
+$secondary: #666666;
+$body-color: #191919;
+$link-color: #1b64be;
+$code-color: #1757ac;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$headings-font-weight: 700;
+$border-radius: 10px;
+$toc-color: #444444;
+
+/*-- scss:rules --*/
+body {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Encabezado */
+.quarto-title-banner {
+  background: linear-gradient(120deg, #0e3d7e 0%, #1b64be 60%, #257de0 100%) !important;
+  padding-bottom: 2.2rem !important;
+}
+.quarto-title-banner .title { font-weight: 800; letter-spacing: -0.01em; }
+.quarto-title-banner .subtitle { opacity: .9; }
+
+/* Títulos de sección */
+h1 {
+  margin-top: 3rem;
+  padding-bottom: .45rem;
+  border-bottom: 2px solid #e6eef9;
+  font-size: 1.75rem;
+}
+h1 .header-section-number { color: $primary; margin-right: .2rem; }
+h2 { margin-top: 2rem; font-size: 1.3rem; color: #0f4a96; }
+
+/* Tarjetas de indicadores */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px;
+  margin: 1.2rem 0 1.8rem;
+}
+.kpi {
+  background: #ffffff;
+  border: 1px solid #e6e9ef;
+  border-radius: 12px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+  border-top: 4px solid $primary;
+}
+.kpi-label {
+  font-size: .74rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #666666;
+  font-weight: 600;
+}
+.kpi-value {
+  font-size: 1.8rem;
+  font-weight: 750;
+  color: #191919;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.kpi-sub { font-size: .82rem; color: #666666; margin-top: 2px; }
+.kpi-ok { color: #006c10; font-weight: 600; }
+.kpi-no { color: #b42318; font-weight: 600; }
+
+/* Pestañas */
+.panel-tabset .nav-tabs { border-bottom: 1px solid #e6e9ef; }
+.panel-tabset .nav-tabs .nav-link { color: #444444; font-weight: 500; }
+.panel-tabset .nav-tabs .nav-link.active { color: $primary; border-top: 3px solid $primary; }
+.panel-tabset .tab-content { border: none; padding: .8rem 0 0; }
+
+/* Tablas */
+table.table { font-size: .9rem; }
+table.table thead th {
+  background: #f4f7fb;
+  color: #333333;
+  font-weight: 600;
+  border-bottom: 2px solid #d9e4f2 !important;
+}
+.dataTables_wrapper { font-size: .88rem; margin-bottom: 1rem; }
+.dataTables_wrapper .dataTables_filter input {
+  border: 1px solid #d0d7e2;
+  border-radius: 8px;
+  padding: 2px 8px;
+}
+
+/* Gráficos interactivos */
+.plotly.html-widget { margin-bottom: .6rem; }
+
+/* Citas y avisos */
+blockquote {
+  border-left: 4px solid $primary;
+  background: #f4f7fb;
+  padding: .8rem 1.1rem;
+  border-radius: 0 10px 10px 0;
+  color: #333333;
+  font-style: italic;
+}
+.callout { border-radius: 10px; }
+
+/* Los gráficos interactivos ocupan el ancho disponible, sin barra de desplazamiento */
+.cell-output-display:has(.plotly) { overflow: visible !important; }
+.cell-output-display .plotly.html-widget { max-width: 100%; }

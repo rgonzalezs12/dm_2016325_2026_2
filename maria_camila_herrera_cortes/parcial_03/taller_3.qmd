@@ -1,0 +1,282 @@
+---
+title: "¿Cuánto cuesta una hospitalización por EPOC en el SUS y qué la encarece?"
+subtitle: "Taller 3 — Minería de Datos (2016325), Universidad Nacional de Colombia"
+author: "María Camila Herrera Cortés"
+date: "today"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(dplyr)
+library(readr)
+library(knitr)
+
+# Muestra una tabla CSV si existe (el informe lee los resultados guardados por
+# los scripts R/01 a R/07; los datos crudos NO se incluyen en el repositorio).
+# Quarto ejecuta desde la carpeta del .qmd. Para no depender de dónde esté,
+# se busca hacia arriba la primera carpeta que contenga "outputs/".
+buscar_raiz <- function(inicio = getwd()) {
+  d <- normalizePath(inicio, winslash = "/")
+  repeat {
+    if (dir.exists(file.path(d, "outputs"))) return(d)
+    padre <- dirname(d)
+    if (padre == d) stop("No encuentro la carpeta 'outputs/' desde: ", inicio)
+    d <- padre
+  }
+}
+RAIZ <- buscar_raiz()
+
+tabla_csv <- function(ruta, n = 20, caption = NULL, digits = 3) {
+  ruta <- file.path(RAIZ, ruta)
+  if (!file.exists(ruta)) {
+    cat("*(Tabla no encontrada: ", ruta, ". Ejecuta los scripts de R/ para generarla.)*\n", sep = "")
+    return(invisible(NULL))
+  }
+  df <- head(read_csv(ruta, show_col_types = FALSE), n)
+  # Pandoc lee "R$ ... R$" como fórmula matemática: se escapa el signo $
+  esc <- function(x) gsub("$", "\\$", x, fixed = TRUE)
+  df[] <- lapply(df, function(x) if (is.character(x)) esc(x) else x)
+  names(df) <- esc(names(df))
+  kable(df, caption = caption, digits = digits)
+}
+
+# Muestra figuras concretas, en el orden dado
+figuras_orden <- function(nombres) {
+  f <- file.path(RAIZ, "outputs/figures", nombres)
+  f <- f[file.exists(f)]
+  if (length(f) == 0) cat("*(Figuras no encontradas)*\n") else include_graphics(f)
+}
+
+# Muestra las figuras que coinciden con un patrón dentro de outputs/figures
+figuras <- function(patron) {
+  f <- list.files(file.path(RAIZ, "outputs/figures"), pattern = patron, full.names = TRUE)
+  if (length(f) == 0) cat("*(Sin figuras para el patrón ", patron, ")*\n", sep = "")
+  else include_graphics(f)
+}
+```
+
+# Resumen ejecutivo
+
+Se construyó, a partir de microdatos públicos del SIH/DATASUS, una base de **175.732 internaciones por EPOC (CID-10 J44)** pagadas por el SUS en Brasil durante 2024 y 2025, y se entrenó un modelo para predecir el costo final de cada internación (`VAL_TOT`, en reales). El modelo final (XGBoost) alcanza un **WAPE de 10,3 %** sobre un conjunto de prueba temporal que no se usó para entrenar (octubre a diciembre de 2025), por debajo de la meta del 15 %, sin usar ninguna variable monetaria. El costo está dominado por el paso por la unidad de cuidados intensivos (UCI) y por la duración de la estancia. Una advertencia central: ese desempeño supone conocer la estancia y los días de UCI, es decir, **sirve para presupuestar y auditar, no para anticipar el costo al momento del ingreso** (en ese escenario el error sube a cerca del 66 %). Los detalles están en las secciones siguientes.
+
+# Definición del problema
+
+**Pregunta:** ¿qué tan bien se puede predecir el costo final de una internación por la enfermedad seleccionada en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+**Enfermedad seleccionada:** enfermedad pulmonar obstructiva crónica (EPOC), código **J44** de la CIE-10 (Capítulo X, enfermedades del sistema respiratorio, bloque J40-J47, enfermedades crónicas de las vías respiratorias inferiores). Se incluyen J44.0 (con infección aguda de las vías respiratorias inferiores), J44.1 (con exacerbación aguda), J44.8 y J44.9. Se excluyen el asma (J45-J46) y la neumonía (J12-J18), que corresponden a otros grupos de la planilla del curso. En el SIH-RD el código viene sin punto, por lo que el filtro es `DIAG_PRINC` que empieza por `"J44"`.
+
+**Por qué importa:** aseguradoras, hospitales y gobiernos necesitan presupuestar, fijar tarifas, negociar contratos y detectar cobros atípicos. En Colombia, por ejemplo, la UPC y la Cuenta de Alto Costo se apoyan en análisis de frecuencias y costos de servicios.
+
+# Datos y descarga
+
+Los datos provienen del archivo **SIH-RD (AIH reducida)** de DATASUS, descargado con el paquete `microdatasus` mediante un script reproducible (`R/01_descarga_sih.R`) que recorre los **27 estados × 24 meses (648 archivos)**, filtra en vuelo por `J44` y guarda un Parquet por archivo. El script incluye reintentos con espera creciente, validación de descargas vacías y una auditoría final de completitud.
+
+- **648 de 648 archivos** descargados; 117 columnas (114 oficiales y 3 de trazabilidad).
+- **175.732 internaciones** (87.313 en 2024 y 88.419 en 2025), muy por encima del mínimo de 10.000.
+- Menor volumen: Roraima (110 casos; sin casos en diciembre de 2025, pero con el esquema válido) y Amapá (208).
+
+# Calidad de datos y limpieza
+
+Se auditó cada columna con SQL en DuckDB (`R/02_auditoria_calidad.R`) y se limpió la base (`R/02b_limpieza_sih.R`). Base final: **174.918 filas × 65 columnas**.
+
+| Aspecto | Hallazgo | Decisión y justificación |
+|---|---|---|
+| Codificación | Los `.dbc` venían en WINDOWS-1252 | Se convirtió a UTF-8 para que DuckDB pudiera leer los textos |
+| Columnas | 5 vacías, 29 constantes, 24 casi constantes y varios identificadores administrativos | Se descartaron 58 de 117: no aportan varianza o identifican la AIH y no al paciente |
+| Edad | `IDADE` en horas, días, meses, años y centenarios (`COD_IDADE`) | Se unificó a `edad_anios` continua (rango 0 a 125; mediana 71) |
+| Fechas | Sin fechas inválidas ni inversiones; `DIAS_PERM` coincide con `DT_SAIDA − DT_INTER` en el 99,52 % | El 0,48 % restante son AIH de larga permanencia o continuación, con días facturados por competencia |
+| `N_AIH` repetidos | 813 filas excedentes (0,46 %), ninguna copia idéntica | Son AIH de continuación (`IDENT` 3 o 5) en competencias posteriores; se conservó el registro más reciente priorizando `IDENT = 1` |
+| `VAL_TOT` | Sin nulos ni negativos; un registro con valor 0 | Se eliminó el valor 0 (AIH administrativa sin pago); no se eliminaron los valores altos |
+| Faltantes | `DIAGSEC1` a `DIAGSEC9` con 86,8 % a 99,99 % de NA | La ausencia es estructural (sin comorbilidad registrada, MNAR): se recodificó como categoría explícita en vez de imputar |
+
+Los valores extremos superiores **no se eliminaron**: son episodios reales de UCI o de cirugía compleja. Hay 22.546 registros por encima de la valla de Tukey (R$ 2.038,88) y el 10 % más caro concentra el 57,2 % del gasto (el 1 % más caro, el 16,0 %).
+
+# Construcción de variables
+
+Se crearon 28 variables derivadas (93 columnas en total, `R/03_ingenieria_variables.R`): edad y grupos de edad, subtipo de J44, número y capítulo CIE-10 del diagnóstico secundario, región, mes, trimestre y día de la semana de ingreso, fin de semana, internación fuera del municipio de residencia (22,1 %), naturaleza jurídica del hospital, entre otras.
+
+Se integraron dos fuentes externas:
+
+1. **IBGE (SIDRA, tabla 4714):** población de 5.570 municipios (cobertura del 100 %).
+2. **CNES (junio de 2024):** camas totales y de UCI, tipo de unidad, esfera y vínculo con el SUS del hospital (cobertura del 99,8 %; los 349 faltantes se imputaron con medianas calculadas solo con el conjunto de entrenamiento).
+
+# Variables proxy del costo
+
+Una variable es proxy si contiene, reconstruye o expresa el costo en otra unidad. Evidencia (`R/04_auditoria_proxies.R`):
+
+```{r proxies}
+tabla_csv("outputs/proxies/01_identidad_contable.csv", caption = "Identidad contable: VAL_SH + VAL_SP frente a VAL_TOT")
+tabla_csv("outputs/proxies/02_correlaciones_proxies.csv", caption = "Correlación de las posibles proxies con VAL_TOT")
+tabla_csv("outputs/proxies/04_comparacion_escenarios_proxies.csv", caption = "Comparación de escenarios con y sin proxies")
+```
+
+- **Identidad contable exacta:** `VAL_SH + VAL_SP = VAL_TOT` en el 99,97 % de las filas (tolerancia menor que R$ 0,05). `US_TOT` es la conversión a dólares. Estas variables reconstruyen el costo y **se eliminan**, junto con `VAL_UTI`, `VAL_UCI`, los componentes `VAL_*_FED` y `VAL_*_GES`.
+- **Desenlaces al egreso** (`MORTE`, `COBRANCA_COD`): se eliminan por ser posteriores a la decisión de costo.
+- **Procedimiento:** `PROC_SOLIC` y `PROC_REA` coinciden en el 95,21 %, pero dentro de un mismo procedimiento el gasto varía mucho (por ejemplo, el procedimiento `0303140046` tiene un coeficiente de variación de 2,09), por lo que el código no fija un precio determinista. Se conservó `PROC_SOLIC` (orden clínica inicial) y se descartó `PROC_REA` (liquidación final).
+- **Experimento controlado** (Random Forest sobre 40.000 filas, partición 80/20):
+
+| Escenario | Variables | WAPE | R² |
+|---|---|---|---|
+| E1: con `VAL_SH`, `VAL_SP`, `VAL_UTI` | Trampa contable | 3,5 % | 0,987 |
+| E2: sin `VAL_*`, con `DIAS_PERM`, `UTI_MES_TO` y `PROC_REA` | Ex post completo | 13,7 % | 0,915 |
+| E3: igual que E2 pero con `PROC_SOLIC` | Ex post clínico | 15,1 % | 0,902 |
+| E4/E5: sin `DIAS_PERM` ni `UTI_MES_TO` | Solo al ingreso | 65,7 % a 66,6 % | ≈ 0,09 |
+
+**Decisión sobre `DIAS_PERM` y `UTI_MES_TO`.** Se conservan porque miden recursos físicos consumidos (días de estancia y de UCI), no dinero, y porque la pregunta del taller incluye las características "de la propia internación". Sin embargo, tienen una correlación alta con el costo (`UTI_MES_TO`: r = 0,938; `DIAS_PERM`: r = 0,495) y **solo se conocen al egreso**. Por eso el modelo final se interpreta como un modelo *ex post* (al alta): sirve para presupuestar, auditar cobros y negociar contratos, pero no para predecir el costo al momento de ingresar. El escenario E4/E5 (WAPE ≈ 66 %) se reporta como el límite honesto de lo que se puede anticipar al ingreso con estas variables.
+
+# Análisis descriptivo
+
+```{r desc-fig, out.width="100%"}
+figuras("^0[1-5]_.*\\.png$")
+```
+
+```{r desc-tab}
+tabla_csv("outputs/descriptivo/04_distribucion_val_tot.csv", caption = "Distribución de VAL_TOT")
+tabla_csv("outputs/descriptivo/06_costo_por_uci.csv", caption = "Costo según paso por UCI")
+tabla_csv("outputs/descriptivo/07_costo_por_desenlace.csv", caption = "Costo según desenlace")
+```
+
+- **Distribución de `VAL_TOT`** (N = 174.918): mediana R$ 575,31 (P25 495,19; P75 873,57) frente a una media de R$ 1.481,25 (desviación 3.221,26; P95 6.317,39; P99 16.601,24; máximo 150.494,91). La asimetría de Fisher es 8,63 y la curtosis 175,1: la mediana representa al caso típico y la media está inflada por pocos episodios muy caros.
+- **Geografía:** el Sudeste concentra el 40,1 % de los casos y el 44,1 % del gasto; el Sur, el 28,2 % y 27,5 %; el Nordeste, el 20,1 %; el Centro-Oeste, el 6,9 %; el Norte, el 4,7 %. Hay picos entre mayo y agosto (invierno austral).
+- **Perfil:** 53,5 % mujeres; el 82,7 % tiene 60 años o más; el 95,0 % ingresa por urgencias y el 96,8 % ocupa camas clínicas.
+- **UCI:** solo el 13,1 % de las internaciones pasa por UCI, pero concentra el **61,2 % del gasto** (mediana R$ 4.886 frente a R$ 532 sin UCI; estancia mediana de 10 frente a 4 días).
+- **Desenlace:** mortalidad intrahospitalaria del 10,6 %, con mediana de R$ 902 frente a R$ 557 en las altas vivas.
+
+# Modelamiento predictivo
+
+**Partición temporal única, sin fuga de información:** entrenamiento de enero de 2024 a junio de 2025 (129.220 filas), validación de julio a septiembre de 2025 (25.309; usada para *early stopping*, ajuste de hiperparámetros y calibración del factor multiplicativo α de la predicción) y prueba de octubre a diciembre de 2025 (20.389; evaluada una sola vez). Se predice `log(VAL_TOT)` y se transforma con ŷ = α · exp(ẑ). Los 30 predictores incluyen paciente, internación, hospital (CNES) y municipio (IBGE).
+
+```{r modelos}
+tabla_csv("outputs/modelos/02_comparativa_modelos_test.csv", caption = "Comparación de modelos en el conjunto de prueba")
+```
+
+| Modelo | WAPE | MAE (R$) | RMSE (R$) | R² | ¿Cumple < 15 %? |
+|---|---|---|---|---|---|
+| **XGBoost (ajustado, *early stopping*)** | **10,3 %** | 154 | 557 | 0,969 | Sí |
+| Random Forest (`ranger`, 250 árboles) | 11,9 % | 178 | 764 | 0,943 | Sí |
+| Regresión log-lineal con *splines* | 22,0 % | 329 | 2.153 | 0,544 | No |
+
+Los modelos de árboles capturan los saltos y las interacciones del tarifario del SUS (umbrales de estancia, activación de UCI, procedimientos quirúrgicos); el modelo lineal, no.
+
+```{r modelo-fig, out.width="80%"}
+figuras("^06_.*\\.png$")
+```
+
+# Interpretación con SHAP
+
+Los valores SHAP se calcularon con TreeSHAP exacto sobre el conjunto de prueba (`R/07_shap.R`). El modelo predice el logaritmo del costo, por lo que cada valor SHAP se lee como un **factor multiplicativo** (exp(SHAP)) sobre el costo.
+
+## Importancia global y *beeswarm*
+
+```{r shap-glob, out.width="85%"}
+figuras_orden(c("07_shap_importancia_global.png", "07_shap_beeswarm.png"))
+```
+
+```{r shap-tab}
+tabla_csv("outputs/shap/importancia_global.csv", n = 12, caption = "Variables más influyentes (|SHAP| medio)")
+```
+
+Las verificaciones numéricas fueron limpias: las predicciones reconstruidas coinciden exactamente con las guardadas (diferencia relativa de 0) y el error máximo de aditividad de SHAP es de 3,2 × 10⁻⁵ sobre las 20.389 internaciones de prueba.
+
+**Variables principales.** Cinco variables concentran cerca del 79 % de la importancia:
+
+| Variable | Importancia | Factor típico, exp(\|SHAP\|) |
+|---|---|---|
+| `UTI_MES_TO` (días en UCI) | 35,95 % | 1,41× |
+| `DIAS_PERM` (días de permanencia) | 15,35 % | 1,16× |
+| `cnes_camas_tot` (camas totales del hospital) | 10,05 % | 1,10× |
+| `ratio_uci_estancia` (proporción de la estancia en UCI) | 9,03 % | 1,09× |
+| `proc_solic_grp` (procedimiento solicitado) | 8,53 % | 1,08× |
+
+Como varias de estas variables están muy correlacionadas, SHAP reparte el crédito entre ellas, y conviene leerlas por bloques. El **bloque de cuidados intensivos** (`UTI_MES_TO`, `ratio_uci_estancia` y `uso_uci_marca`) suma el **47,1 %** y el de **duración de la estancia** (`DIAS_PERM` y `log_dias_perm`) el **18,2 %**: juntos explican el **65,3 %** de la importancia. Les siguen la capacidad del hospital (cerca del 10 %) y el procedimiento solicitado (8,5 %). Las características del paciente y de la geografía pesan poco: región 1,6 %, estado 2,3 %, edad 1,0 % y subtipo de J44 0,9 %. El modelo se apoya mucho más en los recursos consumidos que en quién es el paciente.
+
+**Sentido del efecto (beeswarm).** Los valores altos de `UTI_MES_TO` y de `DIAS_PERM` se asocian con valores SHAP positivos, es decir, con un costo mayor, y los valores bajos con un costo menor. Cada punto es una internación de la muestra de 5.000 casos del gráfico. En las variables categóricas (procedimiento, estado, región, especialidad de cama, subtipo de J44) el color corresponde a un código arbitrario de la categoría y **no** tiene lectura de "alto" o "bajo"; en ellas solo importa la posición horizontal. Destaca un grupo de procedimientos solicitados con un SHAP cercano a −2, es decir, con un costo esperado mucho menor (un factor de ~0,14) que el resto.
+
+## Dependencia
+
+```{r shap-dep, out.width="70%"}
+figuras_orden(sprintf("07_shap_dependencia_%s.png", c("UTI_MES_TO", "DIAS_PERM", "cnes_camas_tot", "ratio_uci_estancia")))
+```
+
+- **`UTI_MES_TO` (días en UCI).** Hay un salto en cuanto aparece la UCI: el SHAP pasa de cerca de −0,2 con 0 días a valores entre +0,3 y +0,9 con 1 día, y sigue creciendo con rendimientos decrecientes: alrededor de +1,9 con 16 días y se aplana cerca de +2,5 desde unos 40 días. Pasar de 0 a 16 días multiplica el costo esperado por unas 8 veces (e^2,07), con lo demás constante. Para los mismos días de UCI, una estancia total más larga eleva algo el SHAP (color del gráfico). Tiene sentido clínico (la UCI indica gravedad) y es coherente con que el SUS remunere la UCI con un valor superior al de la sala general.
+- **`DIAS_PERM` (días de permanencia).** El efecto crece de forma cóncava: sube rápido en las primeras semanas (entre +0,6 y +1,2 hacia los 30 días, según haya o no UCI) y se aplana en estancias más largas. Para una misma estancia, las internaciones **sin UCI** tienen un SHAP mayor que las que pasaron por UCI, porque en estas últimas parte del costo ya lo explican los días de UCI. Es coherente con un costo que acumula diarias hasta cierto punto; las estancias muy largas son raras y suelen corresponder a AIH de continuación con valores parciales por competencia.
+- **`cnes_camas_tot` (camas del hospital).** El efecto aumenta de forma casi continua desde los hospitales pequeños (SHAP cercano a −0,2) hasta unas 200 a 300 camas (cerca de +0,3) y luego se estabiliza. Puede reflejar centros de referencia regional con mayor complejidad instalada, pero también diferencias de tarifa o de tipo de paciente: es una asociación, no un efecto causal del tamaño del hospital.
+- **`ratio_uci_estancia`.** Pasa de un SHAP ligeramente negativo (0 % de la estancia en UCI) a valores positivos desde que existe algún día en UCI, y crece con la proporción hasta cerca de +0,5 cuando toda la estancia fue en UCI.
+
+## Explicaciones individuales
+
+```{r shap-wf, out.width="85%"}
+figuras_orden(c("07_shap_waterfall_alto.png", "07_shap_waterfall_bajo.png"))
+tabla_csv("outputs/shap/casos_individuales.csv", caption = "Internaciones explicadas")
+```
+
+Se compararon dos internaciones cercanas al percentil 99 y al percentil 10 del costo. **Tienen el mismo perfil de base**: hombres de 74 años, con EPOC no especificada (J44.9), cama clínica, el mismo procedimiento solicitado (`0303140046`) y sin diagnósticos secundarios.
+
+| | Alto (fila 16264) | Bajo (fila 10) |
+|---|---|---|
+| Estado | Paraná (PR) | Rondônia (RO) |
+| Días de permanencia | 15 | 4 |
+| Días en UCI | 16 | 0 |
+| Costo real | R\$ 17.132 | R\$ 479 |
+| Costo predicho | R\$ 13.511 | R\$ 492 |
+
+Ambas predicciones parten del mismo valor base del modelo (E[f(x)] = 6,66 en escala log, unos R\$ 780). **En la internación alta**, la predicción sube a 9,52 (cerca de R\$ 13.600 antes de calibrar) casi por completo por la UCI: los 16 días de UCI aportan +1,86 (un factor de ~6,4), la proporción de estancia en UCI igual a 1 aporta +0,43 y los 15 días de permanencia +0,18. **En la internación baja**, todos los factores empujan hacia abajo: no tener días de UCI (−0,21), un hospital pequeño de 34 camas (−0,09), la estancia corta de 4 días (−0,06) y la ausencia de UCI en la estancia (−0,05); la predicción baja a 6,21 (unos R\$ 500). Como el perfil clínico y el procedimiento son los mismos, la diferencia de más de 35 veces en el costo se explica casi por completo por la UCI y la duración de la estancia. El modelo acierta con precisión el caso bajo (error de R\$ 13) y **subestima el caso alto en cerca de un 21 %**, lo que es habitual en la cola de costos extremos. Nota: en el caso alto `UTI_MES_TO` (16) supera a `DIAS_PERM` (15) y la proporción de estancia en UCI queda truncada en 1; esto sugiere que ambas variables se registran con criterios distintos.
+
+## ¿Tienen sentido las variables influyentes?
+
+Las variables más influyentes tienen sentido en dos planos:
+
+- **Clínico:** la necesidad de UCI y una estancia larga son marcadores de gravedad (exacerbaciones, insuficiencia respiratoria, ventilación), y el procedimiento solicitado refleja el tipo de manejo.
+- **Administrativo:** el SUS paga las internaciones por procedimiento y reconoce diarias, y las de cuidados intensivos son más costosas. Por eso los días de UCI y de estancia están tan cerca de "contar" el costo.
+
+Esto lleva a tres advertencias:
+
+1. **SHAP describe cómo el modelo usa las variables, no causalidad.** Más días de UCI se asocian con mayor costo, pero la causa de fondo es la gravedad del paciente. Reducir los días de UCI no reduciría el costo "por sí mismo".
+2. **La importancia depende de que `UTI_MES_TO` y `DIAS_PERM` solo se conocen al egreso.** Que sean las variables principales confirma que el modelo es *ex post*: explica el costo con recursos ya consumidos y no anticipa el costo desde el ingreso.
+3. **La importancia de un bloque de variables correlacionadas se reparte entre ellas** (UCI, estancia), de modo que la importancia individual de cada una debe leerse con cuidado.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se logró predecir el costo?** El XGBoost alcanza un WAPE de 10,3 % (MAE R$ 154, R² = 0,969) en el conjunto de prueba, sobre una mediana de costo de unos R$ 575. Supera la meta del 15 %.
+
+**¿Qué variables explican el costo?** Los días en UCI y los días de permanencia. El bloque de cuidados intensivos (`UTI_MES_TO`, `ratio_uci_estancia`, `uso_uci_marca`) explica el 47,1 % de la importancia y la duración de la estancia el 18,2 %, para un total del 65,3 %. Les siguen el tamaño del hospital (camas totales, cerca del 10 %) y el procedimiento solicitado (8,5 %). El análisis descriptivo es consistente con esto: la UCI concentra el 61,2 % del gasto con el 13,1 % de las internaciones. Las características del paciente (edad, sexo, subtipo de EPOC) y de la geografía pesan poco una vez se conocen los recursos consumidos.
+
+**¿Qué tan confiable es con datos que no usó para entrenar?** El conjunto de prueba son los tres últimos meses (octubre a diciembre de 2025), posteriores al entrenamiento y a la validación, de modo que imita el uso real hacia el futuro. El WAPE de prueba (10,3 %) es consistente con el de validación (julio a septiembre de 2025, entre 10 % y 11 %), sin señales de sobreajuste. La confianza se limita al período, a la estructura de tarifas observada y a los casos en que se conocen la estancia y los días de UCI.
+
+**¿Qué decisiones se tomaron sobre las proxies y cómo afectaron el desempeño?** Se eliminaron todos los componentes monetarios (con ellos, el WAPE era 3,5 %, pero por fuga contable) y los desenlaces al egreso. Se conservaron `DIAS_PERM` y `UTI_MES_TO` (recursos físicos). Si se excluyen también, el WAPE sube a cerca del 66 %: el desempeño del modelo final depende de conocer la estancia y la UCI, y por eso es un modelo *ex post*.
+
+**Limitaciones de la base y de la estrategia:**
+
+- La unidad es la AIH, no el paciente: no se pueden seguir reingresos ni trayectorias.
+- Las AIH de continuación quedaron representadas por su registro más reciente, que puede reflejar un valor parcial.
+- Los datos administrativos reflejan lo facturado al SUS, no el costo real para el hospital.
+- Las características del hospital (CNES) corresponden a junio de 2024 y se asumen estables hasta 2025.
+- Los valores SHAP indican asociación, no causalidad, y dependen de las variables incluidas.
+- El período de prueba es corto (3 meses) y se limita a una sola enfermedad. Además, cubre octubre a diciembre, fuera del pico estacional de mayo a agosto, por lo que no se comprobó el desempeño en la temporada de mayor carga.
+- Las variables `UTI_MES_TO` y `DIAS_PERM` solo se conocen al egreso y pueden registrarse con criterios distintos (se observó un caso con más días de UCI que de estancia).
+- El modelo subestima algo las internaciones más caras (por ejemplo, un caso cercano al percentil 99 con una subestimación de cerca del 21 %).
+
+**Mejoras futuras:** un modelo *ex ante* con información disponible al ingreso (diagnóstico, procedimiento solicitado, hospital, edad), quizá con predicción de la estancia en dos etapas; modelos por cuantiles o intervalos de predicción para cuantificar la incertidumbre; incorporar CNES mensual; y validar en otras enfermedades.
+
+**Respuesta a la gerente financiera.**
+
+> Una hospitalización por EPOC le cuesta al SUS, en el caso típico, unos R$ 575, pero el promedio sube a R$ 1.481 porque una minoría de internaciones muy costosas arrastra el gasto: el 13 % que pasa por cuidados intensivos concentra el 61 % del costo total y cuesta en mediana R$ 4.886, frente a R$ 532 sin ellos. Lo que más encarece una internación es, con diferencia, el número de días en cuidados intensivos, seguido de la duración total de la estancia; después pesan el tamaño del hospital y el tipo de procedimiento, y la edad o el lugar del paciente influyen muy poco. Una vez que se conocen la estancia y los días de cuidados intensivos, podemos estimar el costo con un error total de alrededor del 10 %, lo que sirve para presupuestar, constituir reservas y detectar cobros atípicos. Lo que no podemos hacer todavía es anticipar el costo cuando el paciente ingresa: con la información disponible en ese momento, el error ronda el 66 %. Estos factores son asociaciones y no causas: indican dónde mirar, pero no demuestran que reducir los días de cuidados intensivos reduzca el costo por sí mismo.
+
+# Reproducibilidad
+
+Los scripts se ejecutan en el orden indicado en el `README.md`, desde la descarga de los datos. Este informe lee los resultados guardados en `outputs/`; los datos crudos no se incluyen en el repositorio.
+
+```{r sesion}
+sessionInfo()
+```

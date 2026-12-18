@@ -1,0 +1,5 @@
+"modelo","WAPE","ic_inf","ic_sup"
+"RF final (sin IBGE)",8.88,NA,NA
+"RF + IBGE",8.72,NA,NA
+"Diferencia (con IBGE − sin IBGE)",-0.16,-0.21,-0.1
+"RF + IBGE con variables IBGE permutadas",13.5,NA,NA

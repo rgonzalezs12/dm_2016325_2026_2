@@ -1,0 +1,4 @@
+modelo,WAPE_pct,MAE_BRL,MedAE_BRL,RMSE_BRL,R2,MAPE_pct,Sesgo_tot_pct
+Principal (Holdout 20%): 4. LightGBM (perdida L1 / MAE),7.2,113.66,19.02,348.24,0.9149,7.21,-0.155
+Validacion temporal estricta (Train 2024 -> Test 2025),20.976,348.69,47.21,779.01,0.6375,15.35,-10.96
+"Sensibilidad ex-ante (solo variables al ingreso, sin estancia/UCI/PROC_REA)",11.08,174.92,29.23,493.99,0.8288,12.06,-2.601

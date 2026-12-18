@@ -1,0 +1,96 @@
+---
+title: "Clase 16: XGBoost y stacking"
+author: "Thomas Felipe Matallana Fiquitiva"
+lang: es
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: true
+---
+
+## Diseño reproducible
+
+Se usa el generador **Python** incluido en el enunciado, con `default_rng(42)`. Las realizaciones de R y Python no son idénticas aunque compartan semilla. Ejecutar `python analisis.py` antes de renderizar este documento. Los datos se regeneran en `data/`, excluido de Git.
+
+La etiqueta es una conjunción artificial de turbiedad, pH, coliformes y DBO. Población y altitud no intervienen. Este ejercicio no implementa ni verifica la normativa colombiana de agua potable: predecir esta etiqueta sintética no certifica agua real.
+
+```{r}
+meta <- jsonlite::fromJSON("resultados/entorno.json")
+knitr::kable(data.frame(n=meta$n,aptas=meta$aptas,proporcion=meta$tasa_apta))
+```
+
+## Comparación con validación cruzada (a)
+
+Se usan los mismos cinco pliegues externos estratificados para los cuatro modelos, con semilla 42. Cada registro se evalúa exactamente una vez fuera de entrenamiento. Accuracy y F1 usan umbral 0,5; la clase positiva es apta=1. AUC usa probabilidades. Se reportan media y desviación estándar entre pliegues; la desviación no es un intervalo de confianza.
+
+El árbol usa sus parámetros por defecto, RF 500 árboles y XGBoost profundidad 3, tasa 0,05 y submuestreo 0,8. No se hace una búsqueda de hiperparámetros en los pliegues de prueba.
+
+```{r}
+metricas <- read.csv("resultados/metricas_pliegues.csv")
+res <- read.csv("resultados/resumen.csv")
+knitr::kable(res,digits=4)
+knitr::kable(metricas,digits=4)
+```
+
+## Early stopping sin contaminar prueba (b)
+
+Dentro de cada entrenamiento externo se separa un 20% estratificado para early stopping con paciencia de 20 rondas, máximo 2000 y pérdida logarítmica. Después se reajusta un modelo nuevo con el número elegido en todo el entrenamiento externo. El pliegue externo de prueba no participa en esta elección.
+
+```{r}
+rondas <- read.csv("resultados/early_stopping.csv")
+knitr::kable(rondas)
+```
+
+El número de árboles es `best_iteration + 1`, porque el índice empieza en cero. No hay un óptimo universal: cambia según los datos de entrenamiento. Para un ajuste posterior con los 600 registros, una separación interna adicional selecciona **`r meta$arboles_finales` árboles**. Ese cálculo no sustituye las métricas externas anteriores y no aporta una evaluación independiente adicional.
+
+## Importancias (c)
+
+Se promedian las importancias de los modelos de los cinco pliegues. RF mide disminución de impureza y XGBoost usa Gain. Ambas se normalizan dentro de cada modelo; no son magnitudes directamente equivalentes ni efectos causales.
+
+```{r}
+imp <- read.csv("resultados/importancias.csv")
+knitr::kable(imp,digits=4)
+rf_top <- imp$variable[order(-imp$RandomForest)][1:4]
+xgb_top <- imp$variable[order(-imp$XGBoost)][1:4]
+```
+
+![Importancias promedio](resultados/importancias.png)
+
+Las cuatro primeras variables de RF son **`r paste(rf_top,collapse=", ")`**; las de XGBoost son **`r paste(xgb_top,collapse=", ")`**. Coinciden en `r length(intersect(rf_top,xgb_top))` de cuatro. Las variables de la regla que casi nunca limitan la aptitud pueden tener poca importancia: coliformes se concentra alrededor de 80 y el corte es 100. Una importancia pequeña en población o altitud puede aparecer por ruido finito.
+
+## Stacking con OOF (d)
+
+En cada entrenamiento externo, `StackingClassifier` genera predicciones internas fuera de pliegue con árbol y RF mediante cinco pliegues adicionales. La logística aprende únicamente de esas predicciones OOF. Luego las bases se reajustan en todo el entrenamiento externo y predicen el pliegue externo. La logística no recibe variables originales (`passthrough=False`). Así, ningún registro externo se usa para entrenar el meta-modelo o elegir el número de árboles.
+
+```{r}
+stack <- res[res$modelo=="Stacking",]
+mejor <- res[res$modelo!="Stacking",]
+knitr::kable(data.frame(metrica=c("accuracy","F1","AUC"),
+ stacking=c(stack$accuracy_mean,stack$F1_mean,stack$AUC_mean),
+ mejor_individual=c(max(mejor$accuracy_mean),max(mejor$F1_mean),max(mejor$AUC_mean))),digits=4)
+```
+
+La tabla permite distinguir una mejora en clasificación de una mejora en ordenamiento. Un stacking no está garantizado a superar a sus bases: árbol y RF comparten estructura y sus errores pueden ser similares. Las diferencias pequeñas de cinco pliegues no demuestran superioridad estadística.
+
+En esta ejecución, stacking `r if (stack$F1_mean > max(mejor$F1_mean)) "sí supera" else "no supera"` al mejor individual en F1 medio, `r if (stack$accuracy_mean > max(mejor$accuracy_mean)) "sí lo supera" else "no lo supera"` en accuracy y `r if (stack$AUC_mean > max(mejor$AUC_mean)) "sí lo supera" else "no lo supera"` en AUC.
+
+Para este ejercicio recomendaría como candidato el modelo con mayor F1 medio (**`r res$modelo[which.max(res$F1_mean)]`**), revisando también AUC, interpretabilidad y falsos positivos (declarar apta un agua que no lo es). Para una autoridad ambiental haría falta validar con mediciones reales, definir ese costo asimétrico y calibrar un umbral antes de cualquier uso operativo. Aquí solo se aprende la regla simulada.
+
+## Preguntas de comprensión
+
+1. **Bagging y varianza.** Promediar estimadores mantiene su esperanza y por eso no elimina su sesgo. Con sesgo 2 y varianza 9, el error cuadrático esperado es 4+9=13; promediar 100 estimadores independientes deja el sesgo 2 y reduce la varianza a 0,09, dando 4,09. Con correlación 0,2 la varianza es 9(0,2+0,8/100)=1,872: la correlación limita la mejora. El bagging puede cambiar algo el sesgo en la práctica, pero su objetivo principal es reducir varianza.
+2. **Tasa de aprendizaje.** Con eta=1 cada árbol aporta toda su corrección: convergencia rápida pero mayor riesgo de sobreajuste o inestabilidad. Con 0,001 los pasos son pequeños, se necesitan muchos árboles y un presupuesto corto puede dejar subajuste. Debe ajustarse junto al número de rondas y regularización.
+3. **XGBoost y LightGBM.** Compartir pérdida no determina la estructura del árbol. El crecimiento por niveles o por hojas, las aproximaciones por histogramas, el muestreo, restricciones y regularización cambian candidatos y cortes. XGBoost también admite políticas distintas de crecimiento; no es una diferencia absoluta entre todas sus configuraciones.
+4. **Meta-modelo dentro de muestra.** Las bases producen predicciones artificialmente buenas para los registros que memorizaron. La logística aprende una relación que no se reproduce al predecir casos nuevos y sobreestima su utilidad. OOF debe generarse dentro de cada entrenamiento externo, sin incluir el pliegue final de evaluación.
+5. **50.000 clientes y 15 categóricas en menos de cinco minutos.** Probaría CatBoost con las columnas categóricas identificadas, profundidad moderada y early stopping: evita expandir manualmente categorías y su tratamiento ordenado reduce fuga del objetivo. El límite de tiempo requiere un benchmark en el equipo real; no se puede garantizar solo con el tamaño de la tabla. Compararía LightGBM si domina la velocidad, controlando codificación y validación temporal cuando corresponda.
+
+## Código completo y versiones
+
+```{r}
+knitr::kable(data.frame(componente=c("Python","numpy","pandas","scikit-learn","XGBoost"),version=c(meta$python,meta$numpy,meta$pandas,meta$sklearn,meta$xgboost)))
+```
+
+```{r, results='asis'}
+cat("```python\n",paste(readLines("analisis.py",encoding="UTF-8"),collapse="\n"),"\n```\n")
+```

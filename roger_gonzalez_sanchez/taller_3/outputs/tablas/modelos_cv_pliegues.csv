@@ -1,0 +1,21 @@
+pliegue,modelo,WAPE
+1,Línea base: mediana por procedimiento,43.370793801965966
+1,Regresión lineal (log),22.700865879023628
+1,Random Forest (log),11.048020519936578
+1,LightGBM (L1),8.633142561337761
+2,Línea base: mediana por procedimiento,42.88862128629475
+2,Regresión lineal (log),22.459327672699914
+2,Random Forest (log),10.831589720132126
+2,LightGBM (L1),8.689508591388856
+3,Línea base: mediana por procedimiento,43.06263903916275
+3,Regresión lineal (log),23.460447410016403
+3,Random Forest (log),11.373382472932871
+3,LightGBM (L1),9.019140038029951
+4,Línea base: mediana por procedimiento,42.1890268308198
+4,Regresión lineal (log),22.75507265112004
+4,Random Forest (log),10.599092385633986
+4,LightGBM (L1),8.624583984951068
+5,Línea base: mediana por procedimiento,42.896969285034025
+5,Regresión lineal (log),22.72537771512779
+5,Random Forest (log),11.171424814073152
+5,LightGBM (L1),8.682194735511663

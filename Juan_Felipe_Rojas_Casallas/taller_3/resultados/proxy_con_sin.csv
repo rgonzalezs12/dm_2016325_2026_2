@@ -1,0 +1,13 @@
+"conjunto","wape_validacion"
+"Modelo base (sin proxies)",9.4920867482537
+"+ PROC_REA (procedimiento realizado)",8.80744853345716
+"+ QT_DIARIAS (diarias cobradas)",9.45468361860845
+"+ DIAR_ACOM (diarias de acompanante)",9.45413035754156
+"+ VAL_UTI (valor de la UCI)",9.47149201206867
+"+ VAL_SP (servicios profesionales)",7.66931857118987
+"+ VAL_SH (servicios hospitalarios)",3.07622289166731
+"+ complementos federales (VAL_SH_FED, VAL_SP_FED)",8.33981401803172
+"+ US_TOT (costo en dolares)",2.21743178650336
+"+ todos los valores",0.595509940257216
+"Base sin financiacion (FINANC)",10.8022624778842
+"Base sin dias de estancia ni de UCI",10.5601440035204

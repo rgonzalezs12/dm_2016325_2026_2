@@ -1,0 +1,5 @@
+indicador,registros
+VAL_TOT nulo,0
+VAL_TOT = 0,13
+VAL_TOT < 0,0
+VAL_TOT != VAL_SH + VAL_SP (dif > R$1),672

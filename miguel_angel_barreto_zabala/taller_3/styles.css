@@ -1,0 +1,78 @@
+/* Estilos sobrios y ejecutivos para el informe Quarto (Taller 3 - Mineria de Datos) */
+body {
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color: #1c2833;
+  line-height: 1.65;
+}
+
+h1, h2, h3 {
+  color: #154360;
+  font-weight: 700;
+  margin-top: 1.6rem;
+}
+
+h1 {
+  border-bottom: 2px solid #2874a6;
+  padding-bottom: 0.35rem;
+}
+
+.callout-important, .callout-tip, .callout-note {
+  border-radius: 6px;
+}
+
+table {
+  font-size: 0.90rem;
+}
+
+thead th {
+  background-color: #1b4f72 !important;
+  color: #ffffff !important;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.9rem;
+  margin: 1.2rem 0;
+}
+
+.kpi-card {
+  background: #f4f7fa;
+  border-left: 4px solid #1b4f72;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+}
+
+.kpi-card.success {
+  border-left-color: #1e8449;
+  background: #eef8f2;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #566573;
+  margin-bottom: 0.2rem;
+}
+
+.kpi-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #154360;
+}
+
+.kpi-sub {
+  font-size: 0.80rem;
+  color: #5d6d7e;
+}
+
+.exec-box {
+  background: #fdfefe;
+  border: 1px solid #d5dbdb;
+  border-left: 5px solid #1e8449;
+  border-radius: 6px;
+  padding: 1.1rem 1.3rem;
+  margin: 1rem 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}

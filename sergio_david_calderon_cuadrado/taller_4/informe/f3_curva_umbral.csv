@@ -1,0 +1,29 @@
+"metodo","umbral","vp","fp","fn","precision","recall","f1"
+"solo texto (coseno n-gramas)",0.3,25,139,0,15.2,100,26.5
+"solo texto (coseno n-gramas)",0.35,25,94,0,21,100,34.7
+"solo texto (coseno n-gramas)",0.4,24,77,1,23.8,96,38.1
+"solo texto (coseno n-gramas)",0.45,22,75,3,22.7,88,36.1
+"solo texto (coseno n-gramas)",0.5,22,62,3,26.2,88,40.4
+"solo texto (coseno n-gramas)",0.55,22,42,3,34.4,88,49.4
+"solo texto (coseno n-gramas)",0.6,18,39,7,31.6,72,43.9
+"solo texto (coseno n-gramas)",0.65,18,36,7,33.3,72,45.6
+"solo texto (coseno n-gramas)",0.7,18,35,7,34,72,46.2
+"solo texto (coseno n-gramas)",0.75,18,26,7,40.9,72,52.2
+"solo texto (coseno n-gramas)",0.8,18,14,7,56.2,72,63.2
+"solo texto (coseno n-gramas)",0.85,15,3,10,83.3,60,69.8
+"solo texto (coseno n-gramas)",0.9,12,0,13,100,48,64.9
+"solo texto (coseno n-gramas)",0.95,9,0,16,100,36,52.9
+"texto + variante + reglas",0.3,24,0,1,100,96,98
+"texto + variante + reglas",0.35,24,0,1,100,96,98
+"texto + variante + reglas",0.4,24,0,1,100,96,98
+"texto + variante + reglas",0.45,24,0,1,100,96,98
+"texto + variante + reglas",0.5,24,0,1,100,96,98
+"texto + variante + reglas",0.55,24,0,1,100,96,98
+"texto + variante + reglas",0.6,24,0,1,100,96,98
+"texto + variante + reglas",0.65,24,0,1,100,96,98
+"texto + variante + reglas",0.7,23,0,2,100,92,95.8
+"texto + variante + reglas",0.75,22,0,3,100,88,93.6
+"texto + variante + reglas",0.8,18,0,7,100,72,83.7
+"texto + variante + reglas",0.85,18,0,7,100,72,83.7
+"texto + variante + reglas",0.9,18,0,7,100,72,83.7
+"texto + variante + reglas",0.95,12,0,13,100,48,64.9

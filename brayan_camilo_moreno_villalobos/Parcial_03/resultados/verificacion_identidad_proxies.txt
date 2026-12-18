@@ -1,0 +1,14 @@
+======================================================================
+EVIDENCIA ALGEBRAICA DE VARIABLES PROXY DEL COSTO (VAL_TOT)
+======================================================================
+Identidad verificada: VAL_TOT = VAL_SH + VAL_SP + VAL_SH_FED + VAL_SP_FED + VAL_SH_GES + VAL_SP_GES
+Registros evaluados:                        301,893
+Error absoluto máximo |Suma - VAL_TOT|:     0.000000000007 R$
+Error absoluto medio (MAE):                 0.000000000000 R$
+Porcentaje exacto (< 0.01 R$ diferencia):   100.0000%
+R^2 de regresión lineal múltiple:           1.00000000
+Correlación Pearson US_TOT vs VAL_TOT:      0.997597
+Correlación Pearson VAL_UTI vs VAL_TOT:     0.581416
+Conclusión: Todas las variables del grupo 'Valores' (distintas de VAL_TOT)
+reconstruyen o reflejan el costo facturado a posteriori y deben excluirse.
+======================================================================

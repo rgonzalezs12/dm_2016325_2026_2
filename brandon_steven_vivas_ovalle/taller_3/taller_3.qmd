@@ -1,0 +1,225 @@
+---
+title: "Taller 3 – Costo de las internaciones por várices de miembros inferiores (CID-10 I83) en el SUS"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "Brandon Steven Vivas Ovalle"
+date: "2026-12-04"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    embed-resources: true
+    number-sections: true
+jupyter: python3
+execute:
+  warning: false
+---
+
+```{python}
+#| label: setup
+import json, pandas as pd, numpy as np, matplotlib.pyplot as plt
+from IPython.display import Markdown, Image, display
+from config import *
+import sihlib as S
+pd.options.display.float_format = "{:,.2f}".format
+T = lambda n: pd.read_csv(TAB / n)
+X = pd.read_parquet(DATA_PROC / "i83_analitica.parquet")
+fin = json.load(open(TAB / "modelo_final.json"))
+```
+
+# Resumen ejecutivo
+
+```{python}
+display(Markdown(f"""
+Se analizaron **{len(X):,} internaciones** pagadas por el SUS con diagnóstico principal I83 (2024-2025, 27 estados).
+El modelo final (**{fin['modelo']}**, sin variables monetarias) obtiene en un conjunto de prueba nunca usado para entrenar
+un **WAPE de {fin['WAPE']:.1f} %** (IC 95 % bootstrap: {fin['WAPE_IC95'][0]:.1f}–{fin['WAPE_IC95'][1]:.1f} %) y R² = {fin['R2']:.3f};
+la meta del taller (< 15 %) **{'se cumple' if fin['cumple_meta'] else 'NO se cumple'}**.
+"""))
+```
+
+# Definición del problema
+
+**Pregunta de negocio.** ¿Cuánto cuesta una hospitalización por várices de miembros inferiores, qué la encarece y puede anticiparse?
+
+**Enfermedad y códigos CID-10.** Capítulo IX (enfermedades del sistema circulatorio), categoría **I83 – Várices de las extremidades inferiores**: I83.0 con úlcera, I83.1 con inflamación, I83.2 con úlcera e inflamación e I83.9 sin úlcera ni inflamación. Se tomó la categoría completa (`DIAG_PRINC` que empieza por `I83`) porque las cuatro subcategorías describen la misma condición; no se solapa con otras enfermedades del grupo del curso. Registrada en la planilla compartida.
+
+**Por qué es relevante.** La cirugía de várices es un procedimiento frecuente y mayoritariamente electivo; conocer su costo permite presupuestar, negociar tarifas con hospitales y detectar cobros atípicos (aseguradoras/EPS, hospitales, entidades públicas).
+
+# Descarga de los datos
+
+`01_download.py` descarga con **PySUS** los archivos SIH-RD de los 27 estados y los 24 meses de 2024-2025. Para que los datos quepan en memoria, cada archivo UF-mes se filtra de inmediato por `DIAG_PRINC` ~ I83, se guarda en parquet y se borra la descarga; el proceso es reanudable y deja un *manifest* para auditar completitud. Los datos no se suben al repositorio.
+
+# Calidad de datos y limpieza
+
+## Completitud (27 UF × 24 meses)
+
+```{python}
+comp = json.load(open(TAB / "completitud_resumen.json"))
+display(Markdown("; ".join(f"**{k}**: {v}" for k, v in comp.items())))
+mat = pd.read_csv(TAB / "completitud_uf_mes.csv", index_col=0)
+fig, ax = plt.subplots(figsize=(10, 6)); im = ax.imshow(mat.values, aspect="auto", cmap="Blues")
+ax.set_xticks(range(mat.shape[1]), mat.columns, rotation=90, fontsize=7); ax.set_yticks(range(mat.shape[0]), mat.index, fontsize=7)
+plt.colorbar(im, label="internaciones I83"); plt.title("Internaciones I83 por UF y mes"); plt.tight_layout(); plt.show()
+```
+
+Un 0 en una celda (UF pequeña) no es un archivo faltante: el estado puede no tener internaciones I83 ese mes; los archivos ausentes en el FTP figuran como `sin_archivo`.
+
+## Auditoría de columnas
+
+```{python}
+a = T("auditoria_columnas.csv")
+display(a.groupby("rol").size().rename("n_variables").to_frame())
+a[(a.bandera != "") | (a.rol != "candidata")].head(60)
+```
+
+Decisiones: se eliminan las columnas **vacías o constantes**, los **identificadores** (`N_AIH`, `CGC_HOSP`, `CNPJ_MANT`, `SEQUENCIA`, `REMESSA`, CPF, `CEP`, `NASC`…), los campos **descontinuados** según el diccionario y los que solo se diligencian en otros tipos de AIH (esterilización, gestación). Se conserva `CNES` (establecimiento) como categoría —con categorías raras agrupadas en `OTRO`— porque el hospital es un determinante legítimo del costo, no un identificador de personas.
+
+## Decisiones de limpieza
+
+```{python}
+T("bitacora_limpieza.csv")
+```
+
+* **Edad:** unificada en años con `COD_IDADE` (días/12 meses/años/100+); se descartan edades fuera de 0-120.
+* **Fechas:** se parsean `DT_INTER`/`DT_SAIDA`; se eliminan fechas inválidas o salida < ingreso. Se calcula `dias_calc` y se marca (`dias_inconsistente`) la discrepancia con `DIAS_PERM`.
+* **AIH repetidas:** se eliminan duplicados exactos y, para un mismo `N_AIH`, se conserva el último procesamiento (mayor año/mes de competencia), el vigente tras reprocesos; así cada internación cuenta una sola vez.
+* **Costos:** se eliminan `VAL_TOT` nulo o ≤ 0 (no hay costo que predecir). Los valores extremos **no se eliminan**: son costos reales y WAPE se calcula sobre ellos.
+
+```{python}
+display(T("cuantiles_valtot.csv").rename(columns={"Unnamed: 0":"cuantil","VAL_TOT":"R$"}))
+T("extremos_valtot.csv")
+```
+
+# Construcción de variables
+
+Edad en años y grupos; sexo y raza/color decodificados; UF y región del hospital (desde `MUNIC_MOV`); mes, día de la semana y año de ingreso; internación fuera del municipio/UF de residencia; subcategoría del diagnóstico principal (I83.0/1/2/9); número y capítulo CID del diagnóstico secundario; carácter de la internación, especialidad de la cama, complejidad, naturaleza jurídica y régimen del establecimiento; días de permanencia, días de UCI y uso de UCI; desenlace; hospital (CNES), municipio del hospital y procedimientos solicitado/realizado (SIGTAP). Las categorías con pocos casos se agrupan en `OTRO` (solo por frecuencia, sin usar el costo, para evitar fuga). Como mejora futura se propone integrar CNES (camas, UCI) e IBGE (población).
+
+# Identificación de variables proxy del costo
+
+```{python}
+display(T("proxies_evidencia.csv")); display(pd.read_csv(TAB / "proxies_identidades.csv", index_col=0))
+```
+
+```{python}
+sa = pd.read_csv(TAB / "shap_importancia_escenarioA.csv", index_col=0)
+display(Markdown("**Peso SHAP (modelo que sí incluye las variables monetarias):**")); display(sa.head(8))
+abl = T("ablacion_proxies.csv"); display(Markdown("**Ablación (mismo modelo, tres conjuntos de variables):**")); display(abl)
+```
+
+**Conclusión.** `VAL_SH` y `VAL_SP` componen `VAL_TOT` (identidad contable), `US_TOT` es el mismo valor en dólares, y `VAL_UTI/VAL_UCI`, los complementos `*_FED`/`*_GES` y los demás `VAL_*` son partes o reexpresiones del valor pagado. Todas **se eliminan** del modelo: la pregunta del taller es qué características del paciente, del hospital, del municipio y de la internación explican el costo, y un modelo que usa el costo (o sus componentes) para predecirse a sí mismo no responde esa pregunta ni sirve para anticipar el gasto. El escenario A solo se usa como evidencia.
+
+Hay además variables **administrativas de pago** que no contienen el valor pero lo condicionan casi de forma determinista: el procedimiento (`PROC_REA`/`PROC_SOLIC`, cada código SIGTAP tiene una tarifa) y el tipo de financiación del procedimiento (`FINANC`), que según el diccionario indica el rubro con el que el SUS financia el procedimiento. Ninguna **reconstruye** el costo (no hay una identidad contable como con `VAL_SH + VAL_SP`, ni una reexpresión de moneda como `US_TOT`), y ambas se conocen al ingreso o autorización de la internación, por lo que se **conservan** en el modelo final como características de la propia internación. Su efecto se documenta con el escenario C (sin procedimiento) para que el lector vea cuánto del desempeño depende de ellas, y se advierte que son un *mapa de tarifas* más que una causa clínica.
+<!-- REVISAR: si su profesora considera PROC_REA o FINANC un proxy, use un escenario sin ellas como modelo final (en sihlib.feature_sets y 03_model.py) y reporte ese resultado como el oficial. -->
+
+# Análisis descriptivo
+
+```{python}
+X["mes_anio"] = pd.to_datetime(X["fecha_ingreso"]).dt.to_period("M").astype(str)
+fig, ax = plt.subplots(2, 2, figsize=(12, 8))
+X.groupby("mes_anio").size().plot(ax=ax[0,0], marker="o", title="Internaciones por mes de ingreso")
+X.groupby("uf_hospital").size().sort_values().plot.barh(ax=ax[0,1], title="Por estado")
+X.groupby("region_hospital").size().plot.bar(ax=ax[1,0], title="Por región"); X.groupby("anio_ingreso").size().plot.bar(ax=ax[1,1], title="Por año")
+plt.tight_layout(); plt.show()
+```
+
+```{python}
+v = X["y"]
+display(pd.DataFrame({"estadístico": ["n","media","mediana","desv. est.","CV","asimetría","curtosis","mín","máx"],
+  "VAL_TOT (R$)": [len(v), v.mean(), v.median(), v.std(), v.std()/v.mean(), v.skew(), v.kurt(), v.min(), v.max()]}))
+fig, ax = plt.subplots(1, 2, figsize=(11, 3.5)); v.clip(upper=v.quantile(.99)).hist(bins=60, ax=ax[0]); ax[0].set_title("VAL_TOT (recortado en p99)")
+np.log1p(v).hist(bins=60, ax=ax[1]); ax[1].set_title("log(1 + VAL_TOT)"); plt.tight_layout(); plt.show()
+```
+
+```{python}
+for c in ["sexo", "grupo_edad", "raza_color", "car_int", "especialidad_cama", "desenlace", "uso_uci"]:
+    g = X.groupby(c)["y"].agg(n="size", media="mean", mediana="median", total="sum"); g["% internaciones"] = 100*g.n/g.n.sum()
+    display(Markdown(f"**{c}**")); display(g.round(1))
+```
+
+```{python}
+top_uf = X.groupby("uf_hospital")["y"].agg(n="size", media="mean", mediana="median").sort_values("media", ascending=False)
+display(Markdown("**Costo por estado**")); display(top_uf.round(1))
+h = X.groupby("hospital_cnes")["y"].agg(n="size", media="mean", mediana="median").query("n >= 100").sort_values("media", ascending=False)
+display(Markdown("**Hospitales con ≥ 100 internaciones (mayor costo medio)**")); display(h.head(10).round(1))
+fig, ax = plt.subplots(1, 2, figsize=(11, 3.5)); X.groupby("dias_perm")["y"].mean().loc[:15].plot(ax=ax[0], marker="o", title="Costo medio vs días de permanencia")
+X.boxplot(column="y", by="desenlace", ax=ax[1]); ax[1].set_title("Costo por desenlace"); plt.suptitle(""); plt.tight_layout(); plt.show()
+```
+
+```{python}
+display(Markdown("**Valores faltantes de la base analítica (%)**")); T("faltantes_base_analitica.csv").query("pct_faltante > 0")
+```
+
+# Modelamiento predictivo
+
+Partición aleatoria 70 % entrenamiento / 10 % validación (parada temprana y selección del modelo) / 20 % prueba (solo para reportar). Se comparan una línea base (mediana), Ridge sobre log(VAL_TOT), Random Forest y dos variantes de LightGBM (log-costo y pérdida L1 en la escala original, afín a WAPE).
+
+```{python}
+R = T("comparacion_modelos.csv"); display(R.sort_values("WAPE_test"))
+display(Markdown(f"**Modelo final** (elegido por WAPE de *validación*): {fin['modelo']} → WAPE prueba = **{fin['WAPE']:.2f} %**, MAE = R$ {fin['MAE']:.1f}, RMSE = R$ {fin['RMSE']:.1f}, R² = {fin['R2']:.3f}."))
+P = pd.read_parquet(DATA_PROC / "pred_test.parquet")
+fig, ax = plt.subplots(1, 2, figsize=(11, 4)); ax[0].scatter(P.y, P.pred, s=4, alpha=.3); lim = [0, P.y.quantile(.995)]; ax[0].plot(lim, lim, "r--"); ax[0].set(xlim=lim, ylim=lim, xlabel="real (R$)", ylabel="predicho (R$)")
+(P.pred - P.y).clip(-500, 500).hist(bins=80, ax=ax[1]); ax[1].set_title("Error (R$), recortado ±500"); plt.tight_layout(); plt.show()
+```
+
+## ¿Qué tan confiable es con datos nuevos?
+
+```{python}
+display(Markdown("**Robustez temporal** (entrenado con 2024, evaluado en 2025):")); display(T("robustez_temporal.csv"))
+```
+
+# Interpretación con SHAP
+
+```{python}
+info = json.load(open(TAB / "shap_individuales.json"))
+display(Markdown(f"Los valores SHAP están en la escala **{info['espacio']}**. Con el objetivo en log, un SHAP positivo multiplica el costo esperado por e^SHAP."))
+for f in ["shap_importancia.png", "shap_beeswarm.png"]: display(Image(str(FIG / f)))
+```
+
+```{python}
+for f in sorted(FIG.glob("shap_dependencia_*.png")): display(Image(str(f)))
+```
+
+```{python}
+display(Markdown(f"**Costo alto** (real R$ {info['y_alto']:,.0f}, predicho R$ {info['p_alto']:,.0f}) y **costo bajo** (real R$ {info['y_bajo']:,.0f}, predicho R$ {info['p_bajo']:,.0f})"))
+for f in ["shap_individual_costo_alto.png", "shap_individual_costo_bajo.png"]: display(Image(str(FIG / f)))
+```
+
+```{python}
+imp = pd.read_csv(TAB / "shap_importancia.csv", index_col=0); display(imp.head(10))
+```
+
+## Discusión
+
+Las variables con mayor peso SHAP medio fueron, en orden: tipo de financiación (`financiacion`), procedimiento realizado, hospital (CNES), municipio del hospital, año de ingreso, estado del hospital, días de permanencia, mes de ingreso, procedimiento solicitado y días de acompañante (ver tabla y gráficos anteriores). ¿Tienen sentido clínico y administrativo?
+
+* **Financiación y procedimiento.** Son variables *administrativas*: el SUS paga cada procedimiento con una tarifa de la tabla SIGTAP y bajo un rubro de financiación, de modo que explican gran parte del costo, pero describen *cómo se paga* más que *por qué cuesta*. Es coherente que dominen, y es la razón por la que se reporta también el escenario sin procedimiento.
+* **Hospital, municipio y estado.** Reflejan complementos de pago de gestores estatales y municipales y diferencias entre establecimientos (naturaleza, complejidad, volumen). Un hospital «caro» puede concentrar casos más complejos.
+* **Año y mes de ingreso.** El año captura la actualización de tarifas entre 2024 y 2025: es un efecto de precios, no de la enfermedad.
+* **Días de permanencia y acompañante.** Tienen sentido clínico (cuadros con úlcera o inflamación, I83.0 e I83.2, o complicaciones), pero su peso es menor porque la tarifa por procedimiento es casi fija.
+
+Todo esto es **asociación, no causalidad**: por ejemplo, los días de permanencia pueden ser consecuencia, y no causa, de un procedimiento más costoso.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+```{python}
+A = T("ablacion_proxies.csv").set_index("escenario")
+display(Markdown(f"""
+* **¿Qué tan bien se predijo?** WAPE de prueba = {fin['WAPE']:.1f} % (IC 95 %: {fin['WAPE_IC95'][0]:.1f}–{fin['WAPE_IC95'][1]:.1f} %), meta < {WAPE_GOAL:.0f} % {'cumplida' if fin['cumple_meta'] else 'no cumplida'}.
+* **¿Qué decisiones sobre proxies y su efecto?** Con las variables monetarias el WAPE sería {A.loc['A_con_proxies_monetarios','WAPE']:.2f} % (no válido: reconstruyen el costo); sin ellas, {A.loc['B_sin_monetarias','WAPE']:.2f} %; y sin procedimiento, {A.loc['C_sin_monetarias_ni_procedimiento','WAPE']:.2f} %.
+* **¿Qué variables explican más el costo?** Ver importancia SHAP (sección anterior).
+* **Confiabilidad fuera de muestra:** ver prueba de robustez temporal (2024 → 2025).
+"""))
+```
+
+**Limitaciones.** El costo es una tarifa administrativa (SIGTAP + complementos), no el costo real de producción; la base no tiene identificador del paciente (no se puede seguir reingresos); no incluye gravedad clínica, comorbilidades detalladas ni lateralidad; la elección entre `PROC_REA` como variable legítima o casi-proxy es discutible; hay posible heterogeneidad de calidad de registro entre estados.
+
+**Trabajos futuros.** Integrar CNES (camas, UCI, tipo) e IBGE (población, ingreso), modelar el procedimiento por separado, calibración por intervalos (regresión cuantílica/conformal) y validación fuera de tiempo con 2026.
+
+**Respuesta en un párrafo a la gerente financiera.**
+
+```{python}
+display(Markdown(f"""
+> Una hospitalización por várices de miembros inferiores en el SUS cuesta en promedio **R$ {X.y.mean():,.0f}** (mediana R$ {X.y.median():,.0f}); la mayoría son cirugías electivas de tarifa casi fija y el costo sube sobre todo cuando cambia el procedimiento, cuando hay úlcera o inflamación, hay más días de hospitalización o uso de UCI, y según el hospital y el estado. Un modelo que solo usa información conocida en la internación (sin los valores facturados) anticipa el costo con un error ponderado de **{fin['WAPE']:.1f} %** en datos que no vio, por lo que sirve para presupuestar y para detectar cobros atípicos, no para atribuir causas.
+"""))
+```

@@ -1,0 +1,80 @@
+{
+  "unidad": "R$",
+  "base": 4601.015206994934,
+  "casos": [
+    {
+      "caso": "alto",
+      "costo_real": 9403.68,
+      "prediccion": 4881.049559357365,
+      "variables": {
+        "complejidad": {
+          "valor": "Alta complejidad",
+          "shap": 191.13358212392288
+        },
+        "mes_inter": {
+          "valor": "10.0",
+          "shap": 77.23629481319064
+        },
+        "hospital": {
+          "valor": "0026042",
+          "shap": 70.8225725745412
+        },
+        "proc_subgrupo": {
+          "valor": "0405",
+          "shap": -40.13825564185358
+        },
+        "uf": {
+          "valor": "AL",
+          "shap": -22.826641857980164
+        },
+        "volumen_hospital": {
+          "valor": "61.0",
+          "shap": 9.092630524260043
+        }
+      }
+    },
+    {
+      "caso": "bajo",
+      "costo_real": 2751.29,
+      "prediccion": 3276.4365851684147,
+      "variables": {
+        "complejidad": {
+          "valor": "Mediana complejidad",
+          "shap": -1238.9563544928756
+        },
+        "proc_subgrupo": {
+          "valor": "0405",
+          "shap": -50.86765909148298
+        },
+        "hospital": {
+          "valor": "2078813",
+          "shap": -50.5150516481474
+        },
+        "mes_inter": {
+          "valor": "12.0",
+          "shap": 38.240869359987464
+        },
+        "dx_princ_4": {
+          "valor": "H332",
+          "shap": -20.32523707945791
+        },
+        "uf": {
+          "valor": "SP",
+          "shap": -18.11242163554278
+        }
+      }
+    }
+  ],
+  "top_variables": [
+    "complejidad",
+    "hospital",
+    "mes_inter",
+    "proc_subgrupo",
+    "uf",
+    "volumen_hospital",
+    "dx_princ_4",
+    "especialidad_cama",
+    "dia_semana_inter",
+    "proc_grupo"
+  ]
+}

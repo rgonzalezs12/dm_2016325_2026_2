@@ -1,0 +1,242 @@
+---
+title: "Taller 4 - Minería de texto aplicada al comparador de precios"
+author: "Luna Katerin Diaz"
+date: "2026-12-14"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+    theme: cosmo
+---
+
+```{r setup_opts, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+
+```{r setup}
+source("texto.R")
+corpus <- crear_documentos(leer_corpus("comparador_precios.sqlite"))
+modelo <- readRDS("objetos_texto/modelo_tfidf.rds")
+emparejamientos <- readRDS("objetos_texto/emparejamientos.rds")
+metricas_umbral <- readRDS("objetos_texto/metricas_umbral.rds")
+metricas_final <- readRDS("objetos_texto/metricas_final.rds")
+temas_obj <- readRDS("objetos_texto/temas.rds")
+evaluacion <- read.csv("evaluacion_consultas.csv", stringsAsFactors = FALSE)
+pares_rev <- read.csv("pares_revisados.csv", stringsAsFactors = FALSE)
+atributos <- do.call(rbind, lapply(corpus$atributos, identity))
+```
+
+# 1. Problema
+
+Se responde: **¿cómo usar solo el texto de los anuncios para buscar productos, emparejar la misma presentación entre comercios y organizar la categoría por temas, sin depender de EAN, SKU ni de la correspondencia manual?**
+
+La aplicación del Taller 2 se conserva y se amplía con un buscador (TF-IDF y BM25), un emparejamiento híbrido y una agrupación por temas. Los métodos documentados aquí son los mismos que carga `app.R` desde `objetos_texto/`.
+
+# 2. Corpus
+
+La unidad de análisis es el **anuncio**, no la observación histórica de precio. Se excluyen los anuncios con `motivo_descarte`. No hay descripciones recolectadas: el documento es el nombre del anuncio. No se inventa texto ni se modifica el original en la base.
+
+```{r corpus-resumen}
+descartados <- DBI::dbGetQuery(
+  DBI::dbConnect(RSQLite::SQLite(), "comparador_precios.sqlite"),
+  "SELECT COUNT(*) AS n FROM anuncios WHERE motivo_descarte IS NOT NULL"
+)$n
+data.frame(
+  anuncios_activos = nrow(corpus),
+  descartados = descartados,
+  vocabulario = length(modelo$vocab),
+  longitud_media_tokens = round(mean(atributos$longitud_tokens), 2),
+  longitud_min = min(atributos$longitud_tokens),
+  longitud_max = max(atributos$longitud_tokens),
+  sin_contenido_extraido = sum(is.na(atributos$contenido_texto)),
+  con_variante = sum(!is.na(atributos$variante_texto))
+)
+```
+
+```{r corpus-comercios}
+knitr::kable(
+  as.data.frame(table(comercio = corpus$comercio), responseName = "anuncios"),
+  caption = "Anuncios activos por comercio"
+)
+```
+
+Los textos son cortos (alrededor de 7 tokens). Eso eleva el peso de palabras compartidas y obliga a conservar números y unidades, a comparar dos estrategias de ranking y a evaluar con revisión manual.
+
+# 3. Normalización y atributos
+
+Se eliminan etiquetas HTML, se transliteran tildes, se pasa a minúsculas y se conservan letras y números. Se quitan solo stopwords seguras (`de`, `la`, `caja`, …); no se eliminan partículas que cambian el producto (`sin`, sabores, `women`). No se aplica stemming: en nombres comerciales recorta marcas.
+
+La marca se obtiene con un gazetteer comercial sobre el nombre; si el sitio reporta un laboratorio (`LABS ECAR`, `GLAXO…`), se rescata la marca del producto. El contenido y la unidad se extraen con expresiones regulares sobre el nombre. **Fallback documentado:** si el nombre no trae presentación (frecuente en La Rebaja), se reutiliza `anuncios.cantidad` / `anuncios.unidad`, campos derivados del texto en el Taller 2 (`extraer_contenido` sobre nombre o ficha). **No** se usa `id_producto` como entrada. La variante se limita a sabor/línea (`fresa`, `women`, …), no a la forma farmacéutica.
+
+```{r atributos-ejemplo}
+ej <- extraer_atributos_texto("Pack x 3 de 200 g", marca_base = "Pantene")
+knitr::kable(ej[, c("marca_texto", "contenido_texto", "unidad_texto",
+                    "unidades_paquete", "texto_normalizado")])
+```
+
+```{r atributos-cobertura}
+knitr::kable(data.frame(
+  atributo = c("marca", "contenido", "unidad", "variante"),
+  cobertura = c(
+    mean(!is.na(atributos$marca_texto) & nzchar(atributos$marca_texto)),
+    mean(!is.na(atributos$contenido_texto)),
+    mean(!is.na(atributos$unidad_texto)),
+    mean(!is.na(atributos$variante_texto))
+  )
+), digits = 3, caption = "Cobertura de atributos sobre el corpus (con fallback de anuncios)")
+```
+
+## Evaluación de atributos contra referencia
+
+Se revisó la referencia de los productos comparables y una muestra de **30 anuncios no comparables**. La referencia de marca/contenido/unidad/variante se fijó con reglas humanas independientes del predictor (no se llama a `extraer_atributos_texto` para construir el oro). El contenido y la unidad se evalúan solo cuando el nombre trae una presentación visible.
+
+```{r atributos-exactitud}
+acc <- read.csv("exactitud_atributos.csv", stringsAsFactors = FALSE)
+knitr::kable(acc, digits = 3,
+             caption = "Exactitud de atributos (referencia independiente)")
+```
+
+Errores frecuentes de marca: el sitio publica el laboratorio o un token genérico y el gazetteer no encuentra marca comercial en el nombre.
+
+# 4. Representación y buscador
+
+La representación principal es **TF-IDF de palabras** en matriz dispersa (`Matrix`), con `min_df = 2` y stopwords seguras. La segunda estrategia es **BM25**. Ambas expanden sinónimos ligeros (`vit`↔`vitamina`, `tab`↔`tabletas`) y bonifican la cobertura de términos de la consulta para que una sola palabra frecuente no domine el ranking.
+
+```{r representacion}
+nnz <- length(modelo$matriz@x)
+densidad <- nnz / (nrow(modelo$matriz) * max(1, ncol(modelo$matriz)))
+knitr::kable(data.frame(
+  documentos = nrow(modelo$matriz),
+  vocabulario = length(modelo$vocab),
+  entradas_no_cero = nnz,
+  densidad = round(densidad, 5),
+  esparcidad = round(1 - densidad, 5)
+))
+```
+
+La corrección de consultas usa distancia de edición ≤ 1 solo sobre tokens fuera del vocabulario; no corrige números ni marcas del gazetteer. La aplicación muestra “Se buscó: …”.
+
+# 5. Emparejamiento automático
+
+`emparejar_anuncios()` combina similitud coseno TF-IDF con filtros de marca canónica, contenido, unidad, variante y un piso de solapamiento Jaccard. **No usa** EAN, SKU, INVIMA ni `id_producto` como entrada. Esos identificadores solo construyen la referencia de evaluación.
+
+El umbral se elige por el mayor F1 en modo **referencia** (solo pares cuyos dos anuncios están en los comparables). Ante empates se prefiere 0,35. Ese modo responde al enunciado (“sobre esa referencia”); **no** debe leerse como precisión sobre todas las propuestas de la categoría.
+
+```{r emparejamiento-umbral}
+knitr::kable(metricas_umbral, digits = 3,
+             caption = "P/R/F1 en modo referencia (universo = anuncios comparables)")
+```
+
+```{r emparejamiento-final}
+m_abierto <- evaluar_emparejamiento(emparejamientos, corpus, metricas_final$umbral, "abierto")
+knitr::kable(rbind(
+  cbind(metricas_final[, c("umbral", "modo", "precision", "recall", "f1", "tp", "fp", "fn")]),
+  m_abierto[, c("umbral", "modo", "precision", "recall", "f1", "tp", "fp", "fn")]
+), digits = 3, caption = "Umbral elegido: referencia vs abierto (toda la categoría)")
+```
+
+```{r emparejamiento-cobertura}
+prop <- sum(emparejamientos$estado %in% c("propuesta", "validada"))
+val <- sum(emparejamientos$estado == "validada")
+knitr::kable(data.frame(
+  propuestas_o_validadas = prop,
+  validadas_referencia = val,
+  precision_abierta = round(m_abierto$precision, 3),
+  recall_abierto = round(m_abierto$recall, 3)
+))
+```
+
+Sensibilidad del fallback: si se anula `anuncios.cantidad` y solo se usa el nombre, el F1 en modo referencia baja (La Rebaja suele omitir el tamaño en el título). El fallback se mantiene porque proviene de extracción textual previa, no de `id_producto`, y queda declarado aquí.
+
+## Revisión manual de pares nuevos
+
+```{r pares-manual}
+muestra <- subset(pares_rev, referencia == 0)
+prec_muestra <- mean(muestra$revision_manual == "correcto")
+knitr::kable(data.frame(
+  pares_referencia = sum(pares_rev$referencia == 1),
+  pares_muestra_nueva = nrow(muestra),
+  precision_muestra = round(prec_muestra, 3)
+))
+```
+
+Los errores frecuentes en la muestra son presentaciones de la misma marca y tamaño con variante distinta (sabor) o nombres demasiado cortos en un comercio. La precisión abierta (~`r round(m_abierto$precision, 2)`) y la de la muestra (~`r round(prec_muestra, 2)`) son las cifras honestas fuera del universo de comparables.
+
+# 6. Temas
+
+Se aplica *k-means* sobre las 80 columnas TF-IDF de mayor varianza. El número de grupos se elige por silueta aproximada en una muestra. Cada tema se nombra a partir de sus términos dominantes.
+
+```{r temas}
+info <- temas_obj$info
+nombres <- temas_obj$nombres
+resumen_temas <- data.frame(
+  tema = seq_along(nombres),
+  nombre = nombres,
+  n = as.integer(table(factor(temas_obj$tabla$tema))),
+  terminos = vapply(info$terminos, function(x) paste(utils::head(x, 6), collapse = ", "), character(1)),
+  stringsAsFactors = FALSE
+)
+knitr::kable(resumen_temas, caption = sprintf(
+  "Temas (k = %d, silueta ≈ %.3f)", info$k, info$silueta
+))
+```
+
+```{r temas-cruzada}
+cruz <- merge(
+  temas_obj$tabla[, c("comercio", "enlace", "nombre_tema")],
+  corpus[, c("comercio", "enlace", "subcategoria")],
+  by = c("comercio", "enlace")
+)
+tab <- as.data.frame.matrix(table(cruz$nombre_tema, cruz$subcategoria))
+knitr::kable(tab[, utils::head(order(colSums(tab), decreasing = TRUE), 6)],
+             caption = "Tabla cruzada tema × subcategoría (6 subcategorías más frecuentes)")
+```
+
+La agrupación no copia las subcategorías del sitio: un mismo tema mezcla varias subcategorías y productos de una subcategoría aparecen en más de un tema. Eso es esperable con textos cortos y sirve como filtro exploratorio en la aplicación.
+
+# 7. Evaluación del buscador
+
+**Criterio de relevancia (definido antes de marcar):** un resultado es relevante si el anuncio corresponde al producto o familia pedida; con presentación, se exige compatibilidad de tamaño cuando el nombre la trae. Las consultas fuera de categoría solo son relevantes si el anuncio es realmente de ese producto.
+
+Las ocho consultas cubren: literal, abreviatura, error tipográfico, presentación, subcategoría, consulta específica, fuera de categoría y un caso difícil.
+
+```{r buscador-metricas}
+knitr::kable(metricas_busqueda(evaluacion), digits = 3,
+             caption = "Precision@5 y MRR@5 por estrategia")
+```
+
+```{r buscador-por-consulta}
+por_consulta <- do.call(rbind, lapply(split(evaluacion, evaluacion$consulta), function(d) {
+  do.call(rbind, lapply(split(d, d$estrategia), function(x) {
+    data.frame(
+      consulta = x$consulta[[1]],
+      estrategia = x$estrategia[[1]],
+      precision_at_5 = mean(as.integer(x$relevante)),
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+knitr::kable(por_consulta, digits = 2)
+```
+
+BM25 tiende a recuperar mejor abreviaturas y variantes de escritura de vitamina C. TF-IDF responde bien en consultas específicas de marca. La consulta `champu anticaspa 400` no tiene anuncios relevantes en la categoría de vitaminas: el ranking igual ordena el corpus y trae productos con `400`, lo que deja Precision@5 = 0 y explica parte del promedio. Ese comportamiento se discute en la aplicación como límite del buscador léxico fuera de dominio.
+
+# 8. Reproducibilidad
+
+```{r reproducibilidad, eval=FALSE}
+# Desde la carpeta del taller:
+# Rscript reconstruir_texto.R
+# Rscript ejecutar_taller4.R
+# Rscript -e "testthat::test_dir('tests')"
+# quarto::quarto_render('taller_4.qmd')
+```
+
+Los objetos precalculados viven en `objetos_texto/` (`.rds`) y en las tablas `atributos_texto`, `emparejamientos_auto` y `temas_texto`. Ningún archivo supera 100 MB y no hay dependencias de API de pago.
+
+# 9. Conclusiones
+
+1. En modo **referencia** (comparables), con umbral 0,35 el emparejamiento alcanza P=1, R=1 y F1=1 sin usar EAN/SKU/INVIMA/`id_producto`. En modo **abierto** la precisión cae porque hay muchas propuestas fuera de esa referencia; la muestra manual de 35 pares estima la calidad de esas propuestas nuevas.
+2. El buscador (BM25 Precision@5 = 0,80; MRR@5 = 0,875) funciona en consultas de la categoría y falla de forma previsible fuera de ella (`champu anticaspa 400`).
+3. Los temas reorganizan la categoría distinto a las subcategorías del sitio y se usan como filtro/gráfico en la aplicación. Los emparejamientos `validada` corresponden a los comparables, que ya alimentan la canasta del Taller 2 por `id_producto`.

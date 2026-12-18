@@ -1,0 +1,13 @@
+variable,pct_no_cero,pearson,spearman
+VAL_SH,100,0.989,0.99
+VAL_SP,100,0.853,0.841
+VAL_SH_FED,0.5,0.092,0.035
+VAL_SP_FED,0.5,0.088,0.035
+VAL_SH_GES,0,0.008,-0.003
+VAL_SP_GES,0,0.014,-0.003
+VAL_UTI,1.8,0.649,0.193
+US_TOT,100,0.997,0.997
+dias_perm,96.1,0.275,0.275
+diarias_pagadas,99.7,0.18,0.245
+uci_dias,1.8,0.631,0.193
+diarias_acomp,39.2,0.146,0.116

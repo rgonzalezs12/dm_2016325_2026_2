@@ -1,0 +1,784 @@
+---
+title: "Taller 4 — Buscador, emparejamiento y temas en el comparador de antiinfecciosos"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia · 2026-2"
+author: "Marlon Jiménez Valencia"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+    fig-width: 8
+    fig-height: 4.2
+    include-in-header:
+      text: "<style>img.figure-img { max-width: 100%; height: auto; }</style>"
+jupyter: python3
+execute:
+  warning: false
+---
+
+```{python}
+#| label: setup
+# El informe usa EXACTAMENTE los mismos métodos que la app: todo sale de texto.py, de los
+# objetos que deja reconstruir_texto.py (objetos/) y de las tablas nuevas de la base.
+# No cambia nada de la base: la abre en modo de solo lectura.
+import json
+import re
+import sqlite3
+import time
+from collections import Counter
+from pathlib import Path
+
+import joblib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown
+from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+
+import texto
+
+pd.set_option("display.max_colwidth", 90)
+plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False})
+AZUL, NARANJA, VERDE, GRIS = "#1f77b4", "#ff7f0e", "#2ca02c", "#7f7f7f"
+
+con = sqlite3.connect("file:comparador_precios.sqlite?mode=ro", uri=True)
+corpus = texto.leer_corpus(con)
+documentos = pd.read_sql("SELECT * FROM documentos_texto", con)
+atributos = pd.read_sql("SELECT * FROM atributos_texto", con)
+manifiesto = json.loads(Path("objetos/manifiesto.json").read_text(encoding="utf-8"))
+buscador = texto.Buscador()            # el mismo objeto que carga la página Buscador
+
+
+def tabla(df, decimales=3):
+    """Muestra un DataFrame como tabla de Markdown (se ve bien en el HTML)."""
+    return Markdown(df.round(decimales).to_markdown(index=False))
+
+
+def pct(x):
+    return f"{100 * x:.1f} %".replace(".", ",")
+
+
+def dec(x, n=3):
+    """Número con coma decimal, para el texto."""
+    return f"{x:.{n}f}".replace(".", ",")
+
+
+n_anuncios = len(corpus)
+```
+
+# Resumen
+
+El Taller 4 amplía la aplicación del Taller 2 (comparador de precios de antiinfecciosos de uso
+sistémico en La Rebaja, Locatel y Cafam) con tres funciones sobre el **texto** de los
+`{python} n_anuncios` anuncios: un **buscador** con corrección de la consulta y tres
+estrategias de ranking, el **emparejamiento automático** de un mismo producto entre comercios y
+la agrupación de los anuncios en **temas**. Toda la lógica está en `texto.py`; el script
+`reconstruir_texto.py` precalcula los objetos y las tablas nuevas en un solo comando, y la app
+(páginas *Buscador*, *Equivalentes* y *Temas*) y este informe usan esos mismos objetos.
+
+Para medicamentos, la "variante" de un producto es la **concentración** y la **forma
+farmacéutica**, y la "marca" es la marca comercial (Dalacin C, Bactrim) o, en los genéricos, el
+**laboratorio** (MK, Genfar, La Santé). El EAN, el SKU, el `id_producto` y la correspondencia
+manual del Taller 1 **no entran a ningún método**: solo se usan para evaluar.
+
+# El corpus
+
+```{python}
+#| label: corpus
+campos_texto = ["nombre_original", "presentacion_original", "marca_original",
+                "laboratorio_original", "principio_activo_original"]
+largo_desc = corpus["descripcion_original"].str.len()
+largo_limpia = corpus["descripcion_limpia"].str.len()
+resumen_corpus = (corpus.assign(con_descripcion=largo_desc > 0,
+                                largo_descripcion=largo_desc, largo_limpia=largo_limpia,
+                                con_ean=corpus["ean_valido"] == 1,
+                                comparable=corpus["id_producto"].notna())
+                  .groupby("comercio")
+                  .agg(anuncios=("id_anuncio", "size"), con_ean_valido=("con_ean", "sum"),
+                       de_los_comparables=("comparable", "sum"),
+                       con_descripcion=("con_descripcion", "sum"),
+                       mediana_caracteres_descripcion=("largo_descripcion", "median"),
+                       mediana_caracteres_tras_limpiar=("largo_limpia", "median"))
+                  .reset_index())
+tabla(resumen_corpus, 0)
+```
+
+**Unidad de análisis.** Un documento es un **anuncio** (comercio + SKU), no una observación de
+precio: el texto de un anuncio no cambia entre ejecuciones. Los campos que se usan son el
+nombre, la presentación, la marca, el laboratorio y el principio activo que publica cada
+comercio (la "ficha"). El documento del buscador une esos cinco campos con `|`; el texto para
+emparejar usa solo el nombre y la presentación, que es lo que ve el cliente.
+
+```{python}
+#| label: rasgos
+patron_html = re.compile(r"<[a-zA-Z/][^>]*>|&[a-zA-Z]+;|&#\d+;")
+patron_emoji = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
+patron_ingles = re.compile(r"\b(?:tablets?|capsules?|for|with|the|and|kids|film|coated|powder)\b", re.I)
+texto_ficha = corpus[campos_texto].fillna("").astype(str).agg(" ".join, axis=1)
+html_ficha = int(texto_ficha.str.contains(patron_html).sum())
+html_desc = int(corpus["descripcion_original"].str.contains(patron_html).sum())
+emojis = int((texto_ficha + corpus["descripcion_original"]).str.contains(patron_emoji).sum())
+ingles = corpus.loc[texto_ficha.str.contains(patron_ingles), "nombre_original"].tolist()
+
+# Repetidos: anuncios distintos con el mismo texto normalizado
+norm = documentos.set_index("id_anuncio")["texto_emparejamiento"].map(texto.normalizar)
+rep = corpus.assign(norm=corpus["id_anuncio"].map(norm))
+repetidos_mismo_comercio = int(rep.duplicated(["id_comercio", "norm"], keep=False).sum())
+textos_en_varios = rep.groupby("norm")["id_comercio"].nunique()
+repetidos_entre_comercios = int((textos_en_varios > 1).sum())
+
+n_tokens = documentos["n_tokens"]
+cortos = int((n_tokens < 8).sum())
+```
+
+Rasgos del texto que importan para el procesamiento:
+
+- **Descripción.** Casi todos los anuncios traen una descripción, pero es plantilla: el texto
+  legal ("venta bajo fórmula médica"), el registro INVIMA y la repetición del nombre. Después
+  de quitar esas líneas (`texto.limpiar_descripcion`) lo que queda casi nunca agrega algo que
+  no esté en el nombre o en la ficha, y en Locatel es mucho más largo que en los otros dos. Por
+  eso **la descripción no entra al documento**: inflaría los documentos de un solo comercio y
+  BM25 los castigaría por largo sin ganar información.
+- **HTML.** `{python} html_desc` descripciones traen etiquetas o entidades HTML
+  (`<p>`, `&nbsp;`) y `{python} html_ficha` campos de la ficha; la normalización las quita.
+- **Emojis y otros idiomas.** `{python} emojis` anuncios con emojis. Casi todo está en
+  español; la única palabra en inglés encontrada es "Kids" en `{python} len(ingles)` anuncio(s)
+  (`{python} "; ".join(ingles)`).
+- **Repetidos.** `{python} repetidos_mismo_comercio` anuncios comparten el texto normalizado con
+  otro anuncio **del mismo comercio** (por ejemplo, la misma caja con dos SKU), pero entre comercios
+  `{python} "ningún texto" if repetidos_entre_comercios == 0 else f"solo {repetidos_entre_comercios} textos"`
+  es idéntico: cada comercio escribe el nombre a su manera, y por eso el emparejamiento no
+  puede hacerse comparando textos iguales.
+- **Textos cortos.** El documento tiene en mediana `{python} int(n_tokens.median())` términos
+  (mínimo `{python} int(n_tokens.min())`, máximo `{python} int(n_tokens.max())`);
+  `{python} cortos` documentos tienen menos de 8. En La Rebaja muchos nombres son solo la marca
+  ("SIMPIOX", "QUANOX GOTAS") y la ficha es lo único que dice el principio activo. Los
+  documentos de Cafam son casi el doble de largos (figura 1) porque el nombre repite el empaque
+  ("Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad"); BM25 los castiga un poco por el
+  largo, y TF-IDF con norma L2 reparte su peso entre más términos.
+- **Escrituras distintas del mismo dato.** "1 g" y "1000 mg", "1.200.000 UI", "x30", "caja con
+  30", "Tab", "Comp", "Caps", "Susp", "MK" por Tecnoquímicas, y errores de los comercios
+  ("Amoxicilina Mk 750 Ml / 5 Ml" por 750 mg/5 mL, "Clavulin Junior 4 Mg / 5 Ml" por 400 mg).
+
+```{python}
+#| label: fig-largos
+#| fig-cap: "Términos por documento (después de normalizar), por comercio."
+fig, ax = plt.subplots(figsize=(8, 3.4))
+datos_largo = documentos.merge(corpus[["id_anuncio", "comercio"]], on="id_anuncio")
+for comercio, color in zip(["Cafam", "La Rebaja", "Locatel"], [AZUL, NARANJA, VERDE]):
+    ax.hist(datos_largo.loc[datos_largo["comercio"] == comercio, "n_tokens"], bins=range(0, 45, 2),
+            alpha=0.55, label=comercio, color=color)
+ax.set_xlabel("términos del documento")
+ax.set_ylabel("anuncios")
+ax.legend(frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+# Normalización y vocabulario
+
+La normalización (`texto.tokenizar`) aplica en orden: quitar el HTML, Unicode NFKC y
+minúsculas, quitar tildes, arreglar números y unidades ("1.000 ml" → "1000 ml", "1,5" → "1.5",
+"500mg" → "500 mg", "mililitros" y "cc" → "ml"), separar en tokens sin perder la barra ni el
+signo % ("875/125", "0.6 %"), expandir las abreviaturas del dominio ("tab" → "tableta",
+"susp" → "suspension", "sulfa" → "sulfametoxazol"), pasar a singular y quitar las palabras
+vacías. **"sin", "con" y "para" no se quitan**: en un buscador de medicamentos "sin azúcar" o
+"para niños" cambian el producto. La tabla mide el efecto de cada paso con la misma función,
+activando los pasos uno por uno:
+
+```{python}
+#| label: pasos
+filas = []
+for i in range(len(texto.PASOS) + 1):
+    pasos = texto.PASOS[:i]
+    vocab = Counter(t for d in corpus["documento"] for t in texto.tokenizar(d, pasos=pasos))
+    filas.append({"paso agregado": "texto crudo (separado por espacios)" if i == 0 else pasos[-1],
+                  "términos distintos": len(vocab), "tokens": sum(vocab.values()),
+                  "términos que aparecen una vez": sum(1 for v in vocab.values() if v == 1)})
+efecto = pd.DataFrame(filas)
+efecto["cambio frente al paso anterior"] = efecto["términos distintos"].diff().fillna(0).astype(int)
+tabla(efecto)
+```
+
+```{python}
+#| label: vocab
+vocab_final = Counter(t for d in corpus["documento"] for t in texto.tokenizar(d))
+reduccion = 1 - efecto["términos distintos"].iloc[-1] / efecto["términos distintos"].iloc[0]
+frecuentes = ", ".join(f"{w} ({n})" for w, n in vocab_final.most_common(15))
+```
+
+La normalización reduce el vocabulario un `{python} pct(reduccion)`. Los pasos que más
+reducen son las minúsculas ("AMOXICILINA" y "Amoxicilina"), el arreglo de números y unidades
+("500mg" pasa a "500 mg", "1 g" y "1000 mg" se escriben igual) y la separación de la
+puntuación ("500," y "500" dejan de ser términos distintos). Quitar tildes, las abreviaturas,
+el singular y las palabras vacías reducen poco, pero las abreviaturas y el singular importan
+más de lo que dice el número: hacen que "tab", "tabletas" y "tableta" sean el mismo término,
+que es lo que escribe el usuario en la consulta. Los términos más frecuentes al final son: `{python} frecuentes`. Son
+números, unidades y palabras del empaque: dicen poco del producto por sí solos, y por eso
+TF-IDF y BM25 les dan poco peso (su idf es bajo).
+
+# Representaciones
+
+```{python}
+#| label: representaciones
+def describir(nombre, matriz, n_terminos, filtro, uso):
+    return {"representación": nombre, "dimensión": f"{matriz.shape[0]} × {matriz.shape[1]}",
+            "no ceros": matriz.nnz, "proporción de no ceros": matriz.nnz / np.prod(matriz.shape),
+            "filtro por frecuencia": filtro, "se usa en": uso}
+
+temas_obj = joblib.load("objetos/temas.joblib")
+x_temas = temas_obj["vectorizador"].transform(corpus["documento"])
+_, matriz_car = texto.construir_caracteres(corpus["texto_emparejamiento"])
+reps = pd.DataFrame([
+    describir("TF-IDF de palabras (uni y bigramas, tf sublineal, L2)", buscador.matriz_tfidf,
+              buscador.matriz_tfidf.shape[1], "ninguno (min_df = 1)", "buscador"),
+    describir("BM25 (k1 = 1,5; b = 0,75) sobre conteos", buscador.pesos_bm25,
+              buscador.pesos_bm25.shape[1], "ninguno (min_df = 1)", "buscador"),
+    describir("TF-IDF de n-gramas de caracteres (3 a 5)", matriz_car, matriz_car.shape[1],
+              "ninguno", "emparejamiento"),
+    describir("TF-IDF de palabras para temas (sin números, empaque, forma ni marcas)", x_temas,
+              x_temas.shape[1], "min_df = 2", "temas (LSA + K-means)"),
+])
+tabla(reps, 4)
+```
+
+```{python}
+#| label: min-df
+df_terminos = np.bincount(buscador.pesos_bm25.indices, minlength=buscador.pesos_bm25.shape[1])
+min_df = pd.DataFrame({"min_df": [1, 2, 3, 5],
+                       "términos que quedan": [int((df_terminos >= k).sum()) for k in [1, 2, 3, 5]]})
+tabla(min_df)
+```
+
+**Por qué no se filtra por frecuencia en el buscador.** Con `min_df = 2` se perdería casi la
+mitad del vocabulario, y entre los términos que aparecen una sola vez están justamente las marcas y
+los principios raros (un usuario que busca "cancidas" o "ertapenem" espera encontrar ese único
+anuncio). Con 972 documentos la matriz completa ocupa menos de 1 MB, así que no hay razón de
+memoria para recortar. En los temas sí se usa `min_df = 2`: un término de un solo documento no
+ayuda a formar grupos.
+
+**Pros y contras en textos cortos.** Las matrices son muy dispersas (menos del 1 % de no ceros),
+lo que hace la búsqueda rápida y barata. Pero con 10 a 20 términos por documento casi todos los
+términos tienen frecuencia 1 dentro del documento, así que el `tf` aporta poco y el ranking lo
+decide el idf: una palabra rara de la consulta pesa mucho aunque no sea la importante. Los
+bigramas ayudan a distinguir "amoxicilina clavulanico" de "amoxicilina", y los n-gramas de
+caracteres toleran escrituras distintas ("Klaricid U.D." frente a "Klaricid Ud"), pero ninguna
+de las representaciones de palabras sabe que "cotrimoxazol" es "sulfametoxazol + trimetoprima"
+ni que un "antimicótico" es el fluconazol: eso lo resuelven los atributos.
+
+# Atributos: reglas y gazetteer
+
+`texto.extraer_atributos` saca de cada anuncio, con expresiones regulares y diccionarios:
+principio activo (el de la ficha, o el del nombre si este trae más componentes), marca
+(gazetteer), concentración ("875/125 mg", "250 mg/5 ml", "0.6 %"), forma farmacéutica, grupo de
+forma (sólido oral, líquido oral, inyectable…), unidades del empaque, contenido total y su
+unidad (mL, g o unidad).
+
+```{python}
+#| label: gazetteer
+gaz = buscador.gazetteer
+cerca = texto.pares_cerca_del_umbral(gaz, desde=0.75)
+n_marcas, n_variantes = gaz["marca"].nunique(), len(gaz)
+```
+
+**Gazetteer de marcas y laboratorios.** Se arma con los campos marca y laboratorio del propio
+corpus (`texto.construir_gazetteer`): se quitan las formas societarias ("S.A.S.", "Ltda.",
+"de Colombia") y los valores que no son marcas (el nombre del comercio, "genérico" o el mismo
+principio activo), y las escrituras parecidas se unen con la **similitud de Levenshtein
+normalizada ≥ `{python} dec(texto.UMBRAL_MARCAS, 2)`**, solo para nombres de 6 letras o más (en nombres
+cortos como "MK" o "AG" una letra cambia la marca). Además hay alias manuales que ninguna
+distancia encuentra (MK = Tecnoquímicas, Colmed = Procaps). Quedan `{python} n_marcas` marcas
+con `{python} n_variantes` variantes. La tabla muestra los pares más cercanos al umbral, que es
+como se eligió:
+
+```{python}
+#| label: umbral-marcas
+tabla(cerca.head(14))
+```
+
+Por encima de 0,85 los pares son la misma marca escrita distinto (tildes, guiones, una letra);
+por debajo empiezan a aparecer marcas distintas que se parecen.
+
+## Evaluación de los atributos
+
+```{python}
+#| label: atributos
+referencia_attr = pd.read_csv("evaluacion/referencia_atributos.csv")
+resumen_attr, detalle_attr = texto.evaluar_atributos(referencia_attr, atributos)
+errores = (detalle_attr[~detalle_attr["acierto"]]
+           .merge(referencia_attr[["id_anuncio", "nombre_original", "presentacion_original"]], on="id_anuncio"))
+tabla(resumen_attr.reset_index().rename(columns={"campo": "atributo"}))
+```
+
+La referencia (`evaluacion/referencia_atributos.csv`) tiene los **30 anuncios de los 10
+productos comparables** (sus atributos salen de la tabla `productos`, verificada a mano en los
+talleres 1 y 2) y una **muestra aleatoria de 30 anuncios no comparables** con semilla
+`{python} texto.SEMILLA`, cuyos atributos se leyeron en el texto completo de cada anuncio.
+Errores:
+
+```{python}
+#| label: errores-atributos
+tabla(errores[["id_anuncio", "campo", "extraido", "referencia", "nombre_original", "presentacion_original"]])
+```
+
+Los errores son de tres tipos: (1) **datos que el anuncio no trae** — Cafam no escribe la
+concentración de la ciprofloxacina MK en el nombre ni en la presentación; (2) **contradicciones
+del comercio** — "Fluconazol 150 mg (MK)" dice "caja x 1 TAB" pero el producto es una cápsula;
+y (3) la **marca frente al laboratorio** — en Invanz el comercio llena el campo marca con el
+laboratorio (MSD) y el método se queda con él. La exactitud es alta, pero hay que leerla con
+cuidado: **las reglas se ajustaron mirando este mismo corpus**, así que es una estimación
+optimista. Los errores que sí se corrigieron durante el desarrollo (y que bajaban el
+emparejamiento) fueron la concentración leída de la ficha de Cafam ("2000 mg" en un albendazol
+de 400 mg), los miles con punto ("1.200.000 UI" leído como 1,2) y las concentraciones escritas
+de dos formas ("160/800 mg" frente a "160 mg").
+
+# Buscador
+
+## Cómo funciona
+
+1. **Corrección de la consulta** (`texto.corregir_consulta`): cada palabra que no está en el
+   vocabulario se cambia por la más cercana (Levenshtein ≤ 1 hasta 5 letras, ≤ 2 desde 6; si
+   hay empate gana la más frecuente). **No se corrigen** los números, las palabras con dígitos,
+   las palabras de 3 letras o menos, ni las marcas y laboratorios del gazetteer. La app
+   muestra "Se buscó: …" con un botón para buscar el texto original.
+2. **Fuera del catálogo**: si ninguna palabra de la consulta está en el vocabulario y no se
+   reconoce un principio activo, una subcategoría o una marca, no se devuelve nada.
+3. **Ranking**, con tres estrategias:
+   - **TF-IDF**: coseno entre la consulta y cada documento (unigramas y bigramas).
+   - **BM25**: suma de los pesos BM25 de los términos de la consulta.
+   - **Híbrida**: 0,5 × BM25 normalizado (dividido por el máximo) + 0,5 × la fracción de los
+     atributos pedidos en la consulta que tiene el anuncio (principio, subcategoría, marca,
+     concentración, forma y contenido, extraídos de la consulta con las mismas reglas).
+4. **Precio por unidad**: la página marca el anuncio disponible más barato **por cada unidad**
+   (por tableta, por mL o por g), sin comparar nunca un precio por mL con uno por tableta.
+
+```{python}
+#| label: correccion
+ejemplos = ["claritromisina 500", "amoxisilina klaricid 875/125", "azitromicna susp 200 mg",
+            "fluconasol 150", "acetaminofen 500 mg"]
+filas = []
+for q in ejemplos:
+    corregida, cambios = buscador.corregir(q)
+    res, info = buscador.buscar(q, "hibrida", k=5)
+    filas.append({"consulta": q, "se buscó": corregida,
+                  "cambios": "; ".join(f"{a} → {b}" for a, b in cambios) or "—",
+                  "resultados": "ninguno (fuera del catálogo)" if info.get("fuera_del_catalogo") else len(res)})
+tabla(pd.DataFrame(filas))
+```
+
+"klaricid" no se corrige porque es una marca del gazetteer, y "500", "875/125" y "200" no se
+tocan porque son números.
+
+## Consultas y criterio de relevancia
+
+Las consultas y el criterio de relevancia se escribieron **antes** de mirar los resultados
+(`evaluacion/consultas.csv`). Un anuncio es relevante si responde a la necesidad de
+información de la consulta: mismo principio activo y, cuando la consulta lo dice, la misma
+concentración, forma o presentación; la marca y el tamaño de la caja solo cuentan si la
+consulta los pide.
+
+```{python}
+#| label: consultas
+consultas = pd.read_csv("evaluacion/consultas.csv")
+tabla(consultas[["id_consulta", "tipo", "consulta", "criterio_de_relevancia"]])
+```
+
+## Resultados
+
+Para cada consulta y estrategia se tomaron los 5 primeros resultados
+(`evaluacion/resultados_consultas.csv`) y cada par consulta–anuncio se marcó como relevante o
+no en `evaluacion/revision_relevancia.csv` (un anuncio que sale con varias estrategias se marca
+una sola vez). La tabla pedida está en `evaluacion/evaluacion_consultas.csv`. **P@5** es la
+fracción de relevantes entre los 5 primeros, **MRR@5** el inverso de la posición del primer
+relevante y **nDCG@5** pondera las posiciones (el ideal se calcula con los relevantes conocidos
+de la consulta).
+
+```{python}
+#| label: metricas-buscador
+resultados_q = pd.read_csv("evaluacion/resultados_consultas.csv")
+relevancia = pd.read_csv("evaluacion/revision_relevancia.csv")
+metricas = texto.metricas_consultas(resultados_q, relevancia)
+sin_c07 = metricas[metricas["id_consulta"] != "C07"]
+promedio = (sin_c07.groupby("estrategia")[["p_at_5", "mrr_at_5", "ndcg_at_5"]].mean()
+            .reindex(list(texto.ESTRATEGIAS)).reset_index())
+promedio["estrategia"] = promedio["estrategia"].map(texto.ESTRATEGIAS)
+tabla(promedio.rename(columns={"p_at_5": "P@5", "mrr_at_5": "MRR@5", "ndcg_at_5": "nDCG@5"}))
+```
+
+```{python}
+#| label: por-consulta
+por_consulta = (metricas.pivot(index="id_consulta", columns="estrategia", values="p_at_5")
+                [list(texto.ESTRATEGIAS)].reset_index()
+                .merge(consultas[["id_consulta", "consulta"]], on="id_consulta"))
+devueltos_c07 = metricas.loc[metricas["id_consulta"] == "C07", ["estrategia", "devueltos"]]
+tabla(por_consulta[["id_consulta", "consulta", "tfidf", "bm25", "hibrida"]].rename(
+    columns={"tfidf": "P@5 TF-IDF", "bm25": "P@5 BM25", "hibrida": "P@5 híbrida"}))
+```
+
+Los promedios excluyen la C07 ("acetaminofen 500 mg"), que no tiene ningún anuncio relevante en
+la base: ahí lo correcto es no devolver nada, y las tres estrategias devuelven
+`{python} int(devueltos_c07["devueltos"].max())` resultados. **Esta regla se agregó después de
+ver la C07**: antes, las tres devolvían anuncios de "500 mg" solo por el número. Es un ajuste
+hecho con una consulta de la evaluación y por eso se declara.
+
+**Qué muestran los resultados.**
+
+- En las consultas literales, con abreviatura, con error de escritura y con presentación
+  (C01–C04, C09) las tres estrategias aciertan los 5 resultados: la corrección arregla
+  "claritromisina" y la normalización arregla "susp" y "gotas".
+- **TF-IDF y BM25 dan lo mismo** en estas consultas cortas: con documentos de 10 a 20
+  términos, la saturación del `tf` y la normalización por largo de BM25 casi no cambian el
+  orden.
+- **La híbrida gana en las consultas por necesidad** (C05 "antimicotico", C08 "remedio para
+  lombrices niños"): ninguna palabra de esas consultas aparece en los anuncios de fluconazol o
+  albendazol, pero la consulta pide una subcategoría y la híbrida la usa.
+- **C06** ("bactrim f 800/160 tabletas x 10") tiene como máximo P@5 = 0,6 porque en la base
+  solo hay 3 anuncios de esa presentación; por eso su nDCG es más informativo.
+- **C10 ("cotrimoxazol") falla en las tres**: es el nombre genérico de sulfametoxazol +
+  trimetoprima y no aparece en ningún anuncio. Haría falta un diccionario de sinónimos.
+
+## Un resultado irrelevante
+
+```{python}
+#| label: irrelevante
+c08 = (resultados_q[resultados_q["id_consulta"] == "C08"]
+       .merge(relevancia[["id_consulta", "id_anuncio", "relevante"]], on=["id_consulta", "id_anuncio"], how="left"))
+tabla(c08[["estrategia", "posicion", "anuncio", "puntaje", "relevante"]])
+```
+
+En la C08, TF-IDF y BM25 devuelven antibióticos en presentación pediátrica (Amoxiclin Duo
+Niños, Dicloxacilina MK polvo niños, Alenat). De las cuatro palabras de la consulta, "remedio"
+y "lombrices" no aparecen en ningún anuncio y la corrección no las cambia (no hay ninguna
+palabra cercana en el vocabulario), así que el puntaje lo deciden "para" y "niños", que están
+en todos los "polvo para suspensión" y en los nombres pediátricos. El resultado es coherente
+con lo que miden esas estrategias, pero no con la necesidad: el texto solo no sabe qué es un
+remedio para lombrices. La híbrida acierta 3 de 5 porque "lombri" activa la subcategoría
+*Antiparasitario* (sus dos errores son Nytax en cápsulas y albendazol en tabletas, que son
+antiparasitarios pero no presentaciones para niños).
+
+## Tiempo de respuesta
+
+```{python}
+#| label: tiempos
+filas = []
+for estrategia in texto.ESTRATEGIAS:
+    t0 = time.perf_counter()
+    for q in consultas["consulta"]:
+        buscador.buscar(q, estrategia, k=10)
+    filas.append({"estrategia": texto.ESTRATEGIAS[estrategia],
+                  "milisegundos por consulta": 1000 * (time.perf_counter() - t0) / len(consultas)})
+tabla(pd.DataFrame(filas), 1)
+```
+
+Cada búsqueda es la multiplicación de una matriz dispersa por el vector de la consulta, más
+la corrección. Los objetos se cargan una sola vez (`st.cache_resource`), así que la app
+responde en milisegundos.
+
+# Emparejamiento entre comercios
+
+## Método
+
+`texto.candidatos_emparejamiento` y `texto.elegir_pares`:
+
+1. **Bloqueo**: solo se comparan anuncios de comercios distintos con el mismo principio
+   activo extraído del texto.
+2. **Similitud**: coseno entre las representaciones TF-IDF de n-gramas de caracteres del nombre
+   y la presentación (toleran "Klaricid U.D." frente a "Klaricid Ud").
+3. **Reglas** (`texto.misma_presentacion`), que deben cumplirse: concentración compatible
+   (igual, o una contenida en la otra: "160/800 mg" y "160 mg"), mismo grupo de forma (sólido
+   oral, líquido oral, inyectable…; los comercios llaman "tableta" o "cápsula" al mismo
+   producto), mismo contenido total cuando los dos lo dicen en la misma unidad (así se rechaza
+   400 mL frente a 700 mL) y la misma marca o laboratorio cuando los dos la tienen.
+4. **Mejor par mutuo**: de cada par de comercios se queda el par que es el mejor del uno para
+   el otro, si su similitud pasa el umbral.
+5. Los pares se unen en **grupos** (componentes conexas): un grupo es un producto vendido en
+   2 o 3 comercios.
+
+**Estado de cada par** (`emparejamientos_auto.estado`): *validada* si la revisión manual dice
+que es el mismo producto o, si no se revisó, si los dos anuncios tienen el mismo EAN válido;
+*rechazada* si la revisión dice que no; *propuesta* en los demás casos. El EAN solo confirma
+pares que el método ya propuso: nunca propone uno.
+
+## Referencia y curva del umbral
+
+```{python}
+#| label: emparejamiento
+gazetteer = texto.construir_gazetteer(corpus)
+attr_emp = texto.extraer_atributos_corpus(corpus, gazetteer)
+_, matriz_emp = texto.construir_caracteres(corpus["texto_emparejamiento"])
+candidatos = texto.candidatos_emparejamiento(attr_emp, matriz_emp)
+referencia = texto.pares_referencia(corpus)
+revisados = pd.read_csv("evaluacion/pares_revisados.csv", dtype=str)
+ref_corregida = texto.referencia_corregida(referencia, revisados)
+curva = texto.curva_umbral(candidatos, referencia, corpus)
+curva_rev = pd.DataFrame([{"umbral": u, **texto.evaluar_con_revision(texto.elegir_pares(candidatos, u),
+                                                                      referencia, revisados, corpus)}
+                          for u in curva["umbral"]])
+pares_final = texto.elegir_pares(candidatos, texto.UMBRAL_EMPAREJAMIENTO)
+m_ean = texto.evaluar_emparejamiento(pares_final, referencia, corpus)
+m_rev = texto.evaluar_con_revision(pares_final, referencia, revisados, corpus)
+fuentes = referencia["fuente"].value_counts()
+```
+
+Los **pares positivos de referencia** son los pares de anuncios de comercios distintos que
+comparten un EAN válido o que son el mismo producto comparable del Taller 1
+(`texto.pares_referencia`): `{python} len(referencia)` pares. La precisión se mide solo sobre
+los pares propuestos cuyos dos anuncios tienen EAN o son comparables (de los otros no se
+conoce la verdad).
+
+**EAN mal registrados.** El EAN no es una verdad perfecta: La Rebaja vende blísteres de 10
+tabletas con el EAN de la caja de 50 o 60, y además usa códigos propios (7707355…) para
+productos que en los otros comercios tienen el EAN del fabricante. Por eso se revisaron a mano
+40 pares (abajo) y se calculó también una **referencia corregida**: sin los pares con el mismo
+EAN que la revisión dice que son presentaciones distintas, y con los pares que la revisión
+confirma aunque el EAN no coincida (`{python} len(ref_corregida)` pares).
+
+```{python}
+#| label: fig-curva
+#| fig-cap: "Precisión, recall y F1 del emparejamiento según el umbral de similitud. Línea continua: referencia corregida con la revisión manual; punteada: referencia EAN sin corregir."
+fig, ax = plt.subplots(figsize=(8, 4))
+for col, color, nombre in [("precision", AZUL, "precisión"), ("recall", NARANJA, "recall"), ("f1", VERDE, "F1")]:
+    ax.plot(curva_rev["umbral"], curva_rev[col], color=color, lw=2, label=f"{nombre} (corregida)")
+    ax.plot(curva["umbral"], curva[col], color=color, lw=1.2, ls=":", label=f"{nombre} (EAN)")
+ax.axvline(texto.UMBRAL_EMPAREJAMIENTO, color=GRIS, lw=1, ls="--")
+ax.text(texto.UMBRAL_EMPAREJAMIENTO + 0.01, 0.5, f"umbral = {dec(texto.UMBRAL_EMPAREJAMIENTO, 2)}", color=GRIS)
+ax.set_xlabel("umbral de similitud (coseno de n-gramas de caracteres)")
+ax.set_ylim(0, 1.02)
+ax.legend(frameon=False, ncol=2, fontsize=8, loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: tabla-umbral
+tabla(curva_rev[curva_rev["umbral"].isin([0.0, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8])]
+      [["umbral", "propuestos", "evaluables", "verdaderos_positivos", "precision", "recall", "f1"]])
+```
+
+**Elección del umbral.** El F1 es casi plano entre 0 y 0,45: las reglas de atributos y el
+mejor par mutuo ya descartan casi todos los pares equivocados, y la similitud de texto solo
+decide entre candidatos que cumplen las reglas. Desde 0,50 el recall cae rápido y la precisión
+casi no sube (de 0,90 a 0,93), porque los pares que se pierden son correctos: los comercios
+escriben el mismo producto de formas muy distintas ("MOXICLAN 400 MG / 57 MG
+PEDRIATRICO" frente a "Amoxicilina Clavulánico Moxiclan 400/57mg /5ml"). Se eligió
+**`{python} dec(texto.UMBRAL_EMPAREJAMIENTO, 2)`**, donde está el máximo del F1, y no 0 porque un umbral
+mínimo protege cuando dos anuncios cumplen las reglas por falta de datos (sin concentración ni
+contenido) pero sus textos no se parecen. Con ese umbral:
+
+| Referencia | Propuestos | Evaluables | Precisión | Recall | F1 |
+|---|---|---|---|---|---|
+| EAN sin corregir | `{python} m_ean["propuestos"]` | `{python} m_ean["evaluables"]` | `{python} dec(m_ean["precision"])` | `{python} dec(m_ean["recall"])` | `{python} dec(m_ean["f1"])` |
+| Corregida con la revisión | `{python} m_rev["propuestos"]` | `{python} m_rev["evaluables"]` | `{python} dec(m_rev["precision"])` | `{python} dec(m_rev["recall"])` | `{python} dec(m_rev["f1"])` |
+
+## Revisión manual de pares
+
+```{python}
+#| label: revision-pares
+resumen_rev = (revisados.groupby(["tipo", "mismo_producto"]).size().unstack(fill_value=0)
+               .reset_index().rename(columns={"si": "mismo producto", "no": "distinto"}))
+tabla(resumen_rev)
+```
+
+Se revisaron 40 pares que **no** están en la referencia o que la contradicen
+(`evaluacion/pares_revisados.csv`, elegidos con `evaluacion/generar_planilla_pares.py`, semilla
+fija): 10 con puntaje alto y sin EAN para comparar, los 10 más cercanos al umbral, 10 propuestos
+con EAN distinto y 10 con el mismo EAN que el método no propuso. Lo que muestra la revisión:
+
+- **Puntaje alto sin EAN**: los 10 son el mismo producto. Son sobre todo genéricos de La Rebaja,
+  que no publica el EAN.
+- **Cerca del umbral**: 9 de 10 son el mismo producto (Moxiclan, Bactrim jarabe y suspensión,
+  Novadrox OD). El que no, Simpiox de La Rebaja frente a "Simpiox sabor fresa" de Locatel, tiene
+  otro EAN y puede ser otra versión: es el tipo de error que el umbral no puede separar, porque
+  el texto de La Rebaja es solo "SIMPIOX | FRASCO X 5 ML".
+- **Propuestos con EAN distinto**: los 10 son el mismo producto. Son "falsos positivos" de la
+  referencia EAN, no del método.
+- **Mismo EAN, no propuestos**: en 6 de 10 el método tenía razón (blíster de 10 frente a caja de
+  40, 50 o 100; caja de 10 ampollas frente a 1 ampolla): el EAN está mal registrado. Los otros
+  4 son errores reales del método: Klaricid UD (no fue el mejor par mutuo), Clavulin Junior
+  (Cafam escribe "4 mg/5 ml" por 400) y Tetralysal (la ficha de un comercio dice tetraciclina y
+  la del otro limeciclina, así que el bloqueo por principio activo no los compara).
+
+## Productos nuevos para comparar
+
+```{python}
+#| label: grupos
+grupos = pd.read_sql("""SELECT id_grupo, MAX(n_comercios) AS n_comercios, MAX(es_comparable) AS comparable,
+                               MAX(validado) AS validado, MAX(descripcion) AS descripcion
+                        FROM grupos_auto GROUP BY id_grupo""", con)
+nuevos = grupos[grupos["comparable"] == 0]
+conteo_grupos = pd.DataFrame({
+    "": ["grupos (productos) encontrados", "sin contar los 10 comparables del Taller 1",
+         "nuevos en los 3 comercios", "nuevos en al menos 2 comercios",
+         "nuevos y validados (entran a la canasta)"],
+    "cantidad": [len(grupos), len(nuevos), int((nuevos["n_comercios"] == 3).sum()),
+                 int((nuevos["n_comercios"] >= 2).sum()), int((nuevos["validado"] == 1).sum())]})
+tabla(conteo_grupos)
+```
+
+En el Taller 1 se compararon 10 productos elegidos a mano. El emparejamiento automático
+encuentra **`{python} int((nuevos["n_comercios"] == 3).sum())` productos nuevos que se venden en
+los 3 comercios** y `{python} int((nuevos["n_comercios"] >= 2).sum())` en al menos 2. Los
+validados (todos sus pares confirmados por el EAN o por la revisión, y consistentes) se pueden
+agregar a la canasta de la app con el código `G…`.
+
+# Temas
+
+## Método y número de grupos
+
+Los temas se buscan sobre una representación TF-IDF de palabras **sin números, unidades,
+palabras del empaque, formas farmacéuticas, sabores ni marcas o laboratorios**: con esas
+palabras los primeros intentos agrupaban por laboratorio ("mk, tecnoquimicas") o por forma
+("tableta, recubierta"), que no es de lo que trata el producto. Esa matriz se reduce con LSA
+(`TruncatedSVD`, 100 dimensiones, que trabaja sobre la matriz dispersa), se normaliza y se
+agrupa con K-means. Los anuncios cuyo texto es solo la marca (sin ningún término de tema) quedan
+en un grupo aparte, "sin términos de tema".
+
+```{python}
+#| label: fig-silueta
+#| fig-cap: "Silueta promedio de K-means según el número de grupos."
+siluetas = temas_obj["siluetas"]
+k_elegido = manifiesto["k_temas"]
+fig, ax = plt.subplots(figsize=(8, 3.3))
+ax.plot(siluetas["k"], siluetas["silueta"], marker="o", color=AZUL)
+ax.axvline(k_elegido, color=GRIS, ls="--", lw=1)
+ax.set_xlabel("número de grupos (k)")
+ax.set_ylabel("silueta")
+ax.set_xticks(siluetas["k"])
+plt.tight_layout()
+plt.show()
+```
+
+La silueta crece con k en todo el rango probado (4 a 20) y se eligió **k =
+`{python} k_elegido`**, el máximo. Que la silueta siga subiendo dice que los anuncios forman
+muchos grupos pequeños y compactos: casi cada principio activo frecuente es un grupo. No se
+probaron más de 20 grupos porque la app los muestra como un filtro y un gráfico, y con más de 20
+deja de ser legible; esta es una decisión de interpretabilidad.
+
+## Los grupos
+
+```{python}
+#| label: temas
+temas_db = pd.read_sql("SELECT * FROM temas ORDER BY id_tema", con)
+temas_anuncios = pd.read_sql("SELECT * FROM temas_anuncios", con)
+ejemplos_tema = (temas_anuncios.merge(corpus[["id_anuncio", "nombre_original"]], on="id_anuncio")
+                 .groupby("id_tema")["nombre_original"].apply(lambda s: " · ".join(s.head(3))))
+temas_db["ejemplos"] = temas_db["id_tema"].map(ejemplos_tema)
+tabla(temas_db[["id_tema", "nombre", "n_anuncios", "terminos", "ejemplos"]])
+```
+
+El **nombre** de cada grupo se arma con la subcategoría (según el principio activo extraído del
+texto) que tiene al menos el 60 % de sus anuncios, o "Mixto" si ninguna llega, más sus tres
+términos con mayor TF-IDF promedio. La mayoría de los grupos son un principio activo o una
+familia (amoxicilina; amoxicilina + clavulánico; ampicilina + sulbactam y sultamicilina;
+trimetoprima + sulfametoxazol; aciclovir). Hay un **grupo residual grande** ("Mixto") con los
+principios menos frecuentes, cuyos anuncios no se parecen lo suficiente a ningún otro grupo, y
+algunos grupos juntan principios distintos que comparten palabras (secnidazol y fluconazol se
+venden juntos en "kits" y comparten el término "secnidazol").
+
+## Comparación con las categorías de los comercios
+
+```{python}
+#| label: cruce
+cruce = temas_anuncios.merge(corpus[["id_anuncio", "subcategoria", "categoria_comercio", "comercio"]], on="id_anuncio")
+cruce = cruce.merge(temas_db[["id_tema", "nombre"]], on="id_tema")
+tabla_sub = pd.crosstab(cruce["nombre"], cruce["subcategoria"].fillna("(sin subcategoría)"))
+con_tema = cruce[cruce["id_tema"] != texto.SIN_TEMA]
+ari = adjusted_rand_score(con_tema["subcategoria"].fillna("-"), con_tema["id_tema"])
+nmi = normalized_mutual_info_score(con_tema["subcategoria"].fillna("-"), con_tema["id_tema"])
+pureza = tabla_sub.max(axis=1).sum() / tabla_sub.values.sum()
+Markdown(tabla_sub.reset_index().rename(columns={"nombre": "tema"}).to_markdown(index=False))
+```
+
+```{python}
+#| label: cruce-categoria
+cat_corta = cruce["categoria_comercio"].fillna("").str.strip("/").str.split("/").str[-1].str.lower()
+cruce["categoría del comercio (último nivel)"] = cruce["comercio"] + ": " + cat_corta
+tabla_cat = pd.crosstab(cruce["nombre"], cruce["categoría del comercio (último nivel)"])
+tabla_cat = tabla_cat.loc[:, tabla_cat.sum() >= 5]
+Markdown(tabla_cat.reset_index().rename(columns={"nombre": "tema"}).to_markdown(index=False))
+```
+
+Frente a la **subcategoría** del Taller 2 (antibiótico, antimicótico, antiparasitario,
+antiviral), cada tema es casi siempre de una sola subcategoría: la pureza es
+`{python} pct(pureza)` (proporción de anuncios que caen en la subcategoría mayoritaria de su
+tema). El índice de Rand ajustado es bajo (`{python} dec(ari)`, NMI
+`{python} dec(nmi)`) porque los temas son **más finos** que las subcategorías: dividen
+"antibiótico" en una docena de grupos, y el índice penaliza esa división aunque no mezcle
+subcategorías. Frente a la **categoría del comercio**, los temas no se parecen: Cafam pone todo
+en "medicamentos con fórmula médica" y La Rebaja en "medicamentos RX", así que la categoría del
+comercio no sirve para encontrar productos parecidos; los temas sí. En la app (página *Temas*)
+se ven la composición de cada tema por comercio y su precio típico por unidad.
+
+# Consideraciones computacionales
+
+```{python}
+#| label: computo
+archivos = pd.DataFrame([{"archivo": p.name, "kB": p.stat().st_size / 1024}
+                         for p in sorted(Path("objetos").iterdir())])
+def bytes_dispersa(m):
+    return m.data.nbytes + m.indices.nbytes + m.indptr.nbytes
+mem = pd.DataFrame([
+    {"matriz": "TF-IDF de palabras", "dispersa (kB)": bytes_dispersa(buscador.matriz_tfidf) / 1024,
+     "si fuera densa (kB)": np.prod(buscador.matriz_tfidf.shape) * 4 / 1024},
+    {"matriz": "BM25", "dispersa (kB)": bytes_dispersa(buscador.pesos_bm25) / 1024,
+     "si fuera densa (kB)": np.prod(buscador.pesos_bm25.shape) * 4 / 1024},
+    {"matriz": "n-gramas de caracteres", "dispersa (kB)": bytes_dispersa(matriz_car) / 1024,
+     "si fuera densa (kB)": np.prod(matriz_car.shape) * 4 / 1024},
+])
+tiempos = pd.DataFrame(list(manifiesto["tiempos_construccion_s"].items()), columns=["paso", "segundos"])
+tabla(tiempos, 2)
+```
+
+```{python}
+#| label: memoria
+tabla(mem, 0)
+```
+
+```{python}
+#| label: archivos
+tabla(archivos, 1)
+```
+
+- `python reconstruir_texto.py` reconstruye todo en unos `{python} round(sum(manifiesto["tiempos_construccion_s"].values()))`
+  segundos. La página *Actualizar* de la app lo llama al terminar una recolección, así el
+  buscador, los equivalentes y los temas quedan al día con los anuncios nuevos.
+- Todas las matrices son dispersas (`scipy.sparse`, formato CSR, `float32`) y se guardan en
+  `.npz`. La única matriz densa es la de LSA de los temas (972 × 100), que es pequeña. Todos
+  los objetos juntos pesan menos de 1 MB, muy lejos del límite de 100 MB por archivo de GitHub y
+  de la memoria de Streamlit Community Cloud.
+- La comparación de pares del emparejamiento no es "todos contra todos": el bloqueo por
+  principio activo la reduce a los anuncios del mismo principio en comercios distintos.
+- La app carga los objetos una vez (`st.cache_resource`) y nunca reconstruye nada al buscar.
+
+# Limitaciones
+
+- **Sinónimos**: sin un diccionario, "cotrimoxazol" no encuentra nada (C10). Lo mismo pasaría
+  con nombres populares ("antibiótico para la garganta").
+- **La ficha manda en el principio activo**: si un comercio la llena mal (Tetralysal), el
+  bloqueo impide emparejar ese producto.
+- **Variantes que el texto no distingue**: Klaricid UD (liberación modificada) y Klaricid normal
+  tienen la misma concentración; Simpiox con y sin sabor.
+- **Referencia imperfecta**: el EAN tiene errores, y la revisión manual de 40 pares y de las 58
+  marcas de relevancia la hizo una sola persona. Las reglas de atributos se ajustaron sobre el
+  mismo corpus que se evalúa.
+- El corpus es pequeño (972 anuncios): las métricas del buscador salen de 10 consultas y tienen
+  mucha variación.
+
+# Uso de inteligencia artificial
+
+Claude Code (Anthropic) escribió el código de este taller (`texto.py`, `reconstruir_texto.py`,
+las páginas nuevas de la app, las pruebas y este documento) y apoyó el análisis. También hizo la
+primera revisión de las planillas de evaluación (atributos, pares y relevancia) leyendo el
+texto de cada anuncio; esas marcas están identificadas en la columna `revisor` de cada planilla
+y las revisó el autor.
+
+```{python}
+#| label: cierre
+con.close()
+```

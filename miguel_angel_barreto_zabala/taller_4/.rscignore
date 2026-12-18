@@ -1,0 +1,17 @@
+# Archivos excluidos del despliegue en shinyapps.io
+# Nota: se CONSERVAN evaluacion_consultas.csv, referencia_atributos_manual.csv,
+# pares_revisados_manual.csv y output/tablas/ para las pestanas de evaluacion en Shiny.
+.Renviron
+.RData
+.Rhistory
+.git
+.gitignore
+rsconnect/
+renv/
+tests/
+output/figuras/
+taller_4.qmd
+taller_4.html
+styles.css
+README.md
+diccionario_datos.md

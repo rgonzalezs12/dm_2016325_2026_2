@@ -1,0 +1,20 @@
+---
+title: "Clase 13: regresión simple, múltiple y logística"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+---
+
+```{r}
+# Se recupera la solución local existente sin alterar el archivo original.
+invisible(capture.output(source("R/ejercicios.R",encoding="UTF-8")))
+```
+
+```{r, results='asis'}
+texto <- readLines("resultados/solucion.md",encoding="UTF-8")
+texto <- gsub("\\((0[15]_[^)]+\\.png)\\)","(resultados/\\1)",texto)
+cat(paste(texto,collapse="\n"))
+```

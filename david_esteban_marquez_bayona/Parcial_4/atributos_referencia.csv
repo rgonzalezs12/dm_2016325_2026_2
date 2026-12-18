@@ -1,0 +1,55 @@
+anuncio_id,comercio_id,nombre_original,marca_extraido,contenido_total_extraido,unidad_extraido,n_unidades_extraido,variante_extraido,grupo,marca_ref,contenido_total_ref,unidad_ref,n_unidades_ref,variante_ref
+352,exito,Crema dental COLGATE original mint prevención activa (150  ml),Colgate,150,ml,1,menta,comparable de referencia,Colgate,150,ml,1,"menta, total"
+393,exito,Crema dental ORALB encías detox (75  ml),Oral-B,75,ml,1,encias,comparable de referencia,Oral-B,75,ml,1,encias
+394,exito,Crema dental ORALB extra blancura  bicarbonato (150  ml),Oral-B,150,ml,1,blanqueador,comparable de referencia,Oral-B,150,ml,1,blanqueador
+444,exito,Enjuague bucal COLGATE plax odor control (500  ml),Colgate,500,ml,1,,comparable de referencia,Colgate,500,ml,1,aliento
+448,exito,Enjuague bucal COLGATE total prevención activa encías (500  ml),Colgate,500,ml,1,encias,comparable de referencia,Colgate,500,ml,1,encias
+474,exito,Enjuague bucal niños LISTERINE total care  kids bubble blast (500  ml),Listerine,500,ml,1,"nino, total",comparable de referencia,Listerine,500,ml,1,"nino, total"
+597,exito,Seda dental COLGATE naturals carbón (25  mts),Colgate,25,m,1,carbon,comparable de referencia,Colgate,25,m,1,carbon
+618,exito,Seda dental REACH menta (50  mts),Reach,50,m,1,menta,comparable de referencia,Reach,50,m,1,menta
+2182,locatel,Crema Dental Oral-B Encias Detox Tubo X 75Ml,Oral-B,75,ml,1,encias,comparable de referencia,Oral-B,75,ml,1,encias
+2183,locatel,Crema Dental Oral-B Extrablancura+Bicarbonato X 150Ml,Oral-B,150,ml,1,,comparable de referencia,Oral-B,150,ml,1,blanqueador
+2197,locatel,Crema Dental Total Original Mint Colgate X 150ml,Colgate,150,ml,1,"menta, total",comparable de referencia,Colgate,150,ml,1,"menta, total"
+2217,locatel,Enjuague Bucal Colgate Plax Odor Control X 500ml,Colgate,500,ml,1,,comparable de referencia,Colgate,500,ml,1,aliento
+2222,locatel,Enjuague Bucal Colgate Total Encías Prevención Activa 500ml,Colgate,500,ml,1,encias,comparable de referencia,Colgate,500,ml,1,encias
+2236,locatel,Enjuague Bucal Listerine Kids Bubble X 500ML,Listerine,500,ml,1,nino,comparable de referencia,Listerine,500,ml,1,nino
+2271,locatel,Hilo Dental Colgate Natural Extracts X 25m,Colgate,25,m,1,,comparable de referencia,Colgate,25,m,1,carbon
+2346,locatel,Seda Dental Reach Menta X 50mt,Reach,50,m,1,menta,comparable de referencia,Reach,50,m,1,menta
+1868,olimpica,Crema Dental Colgate Total Original Mint Prevención Activa 150ml,Colgate,150,ml,1,"menta, total",comparable de referencia,Colgate,150,ml,1,"menta, total"
+1898,olimpica,Crema Dental Oral B Extra Blancura con Bicarbonato 150 ml,Oral-B,150,ml,1,blanqueador,comparable de referencia,Oral-B,150,ml,1,blanqueador
+1915,olimpica,Crema de Dientes Oral-B Protección Completa 75ml,Oral-B,75,ml,1,,comparable de referencia,Oral-B,75,ml,1,NA
+1917,olimpica,ENJUAG BUC LISTERINE KIDS 500 ML,Listerine,500,ml,1,nino,comparable de referencia,Listerine,500,ml,1,nino
+1931,olimpica,Enjuague Bucal Colgate Plax Odor Control 500 Ml,Colgate,500,ml,1,,comparable de referencia,Colgate,500,ml,1,aliento
+1936,olimpica,Enjuague Bucal Colgate Total Encías Prevención Activa 500 Ml,Colgate,500,ml,1,encias,comparable de referencia,Colgate,500,ml,1,encias
+1981,olimpica,Seda Dental Colgate Carbón 25 Mts,Colgate,25,m,1,carbon,comparable de referencia,Colgate,25,m,1,carbon
+1994,olimpica,Seda Dental Reach Menta 50 Mts 02954,Reach,50,m,1,menta,comparable de referencia,Reach,50,m,1,menta
+44,exito,Cepillo De Dientes Silicona En Forma De U Niños 2 A 6 Años Azul,,1,und,1,nino,muestra aleatoria no comparable,NA,1,und,1,nino
+103,exito,Cepillo Dental Eléctrico Oral B Io3 Limited Deep Clean Blanco Con 2 Cabezales Y,Oral-B,2,und,2,,muestra aleatoria no comparable,Oral-B,1,und,1,NA
+271,exito,Cepillo de dientes ORALB mickey (2  und),Oral-B,2,und,2,,muestra aleatoria no comparable,Oral-B,2,und,2,nino
+284,exito,Cepillo de dientes eléctrico ORALB io series sensor presión (1  und),Oral-B,1,und,1,,muestra aleatoria no comparable,Oral-B,1,und,1,NA
+506,exito,Irrigador Oral Dental Lavado Boca Dientes Recargable Usb Agua Blanco,,,,1,,muestra aleatoria no comparable,NA,1,und,1,NA
+516,exito,Irrigador Oral Recargable,,,,1,,muestra aleatoria no comparable,NA,1,und,1,NA
+552,exito,Pack X2 Cepillos Eléctricos Oral B Pro 1000 Crossaction Negro + Blanco | Limpieza Profunda Y Encías Saludables,Oral-B,2,und,2,encias,muestra aleatoria no comparable,Oral-B,2,und,2,NA
+556,exito,Palillos interdentales GUM con punta (40  und),GUM,40,und,40,,muestra aleatoria no comparable,GUM,40,und,40,NA
+571,exito,Placa Bruxismo Blanda Protector Bucal Moldeable Antironquido,Placa Bruxismo Blanda Protector Bucal Moldeable Antironquido,,,1,,muestra aleatoria no comparable,NA,1,und,1,NA
+591,exito,Seda Dental 400 Metros Estuche Blue Emblistado,Zendent,400,m,1,,muestra aleatoria no comparable,Zendent,400,m,1,NA
+720,exito,Cepillo + Crema Dental ORALB Pro Salud Indicator (1  und),Oral-B,1,und,1,,muestra aleatoria no comparable,Oral-B,NA,NA,1,NA
+895,exito,Cepillo De Dientes Mas Crema Dental En Gel Para Niños,Mundo Bebe,,,1,nino,muestra aleatoria no comparable,NA,NA,NA,1,nino
+952,exito,Cepillo Dental Electrico Oral B Vitality,Oral-B,1,und,1,,muestra aleatoria no comparable,Oral-B,1,und,1,NA
+1083,exito,Cepillo ORALPLUS DENTAL TEXTURA SUAVE (1  und),Oral Plus,1,und,1,suave,muestra aleatoria no comparable,Oral Plus,1,und,1,suave
+1104,exito,Cepillo Rasca Encías R 2 Niños Azul Cuidado Bucal Diseño U,,1,und,1,"nino, encias",muestra aleatoria no comparable,NA,1,und,1,nino
+1129,exito,Cepillo Secador 2 En 1 Anti Frizz Celeste,,1,und,1,,muestra aleatoria no comparable,NA,1,und,1,NA
+1295,exito,Crema Dental ORALB 3D White Brilliant Fresh  (75  ml),Oral-B,75,ml,1,blanqueador,muestra aleatoria no comparable,Oral-B,75,ml,1,blanqueador
+1418,exito,Enjuague Bucal Mistermint Classic Eucalipto 60Ml,,60,ml,1,,muestra aleatoria no comparable,Mistermint,60,ml,1,NA
+1504,exito,Irrigador Limpiador De Dientes Litro 7 Puntas Heyaxa Blanco,Heyaxa,,,1,,muestra aleatoria no comparable,Heyaxa,1,und,1,NA
+1557,exito,Limpiador De Dientes Waterpik 3 Modos Y 5 Tipos De Chorro,Waterpik,,,1,,muestra aleatoria no comparable,Waterpik,1,und,1,NA
+1579,exito,Lupas Quirúrgicas Orales Binoculares Con Clip De Metal Gafas #567,,1,und,1,,muestra aleatoria no comparable,NA,1,und,1,NA
+1593,exito,Oferta Cepillos  GUM Fino Mediano (1  und),GUM,1,und,1,,muestra aleatoria no comparable,GUM,1,und,1,medio
+1727,exito,cepillo dental FORTIDENT CEPILLO DENTAL (1  und),Fortident,1,und,1,,muestra aleatoria no comparable,Fortident,1,und,1,NA
+21610,exito,Cepillo Dental Eléctrico Philips Sonicare 1100 Hx3901/01 Recargable Con Temporizador,Philips,1,und,1,,muestra aleatoria no comparable,Philips,1,und,1,NA
+2221,locatel,Enjuague Bucal Colgate Total Encías Prevención Activa 250ml,Colgate,250,ml,1,encias,muestra aleatoria no comparable,Colgate,250,ml,1,encias
+2283,locatel,Kit Cepillo Pocket X 1Und,Curaprox,1,und,1,,muestra aleatoria no comparable,Curaprox,1,und,1,NA
+2306,locatel,Oferta Crema Dental Sensodyne Sensibilidad Encias X 2 X 100g,Sensodyne,200,g,2,sensible,muestra aleatoria no comparable,Sensodyne,200,g,2,sensible
+1789,olimpica,Cepillo de Dientes Gum Multi Clean X2 Unds,GUM,2,und,2,,muestra aleatoria no comparable,GUM,2,und,2,NA
+1821,olimpica,"Cepillo de Dientes Oral-B CrissCross Cerdas Medias, 7 Uds",Oral-B,7,und,7,,muestra aleatoria no comparable,Oral-B,7,und,7,medio
+23763,olimpica,ENJUAG BUC COLGATE PLAX INFINITY 1L,Colgate,1000,ml,1,,muestra aleatoria no comparable,Colgate,1000,ml,1,NA

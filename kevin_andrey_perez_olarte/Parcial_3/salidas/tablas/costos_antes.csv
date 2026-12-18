@@ -1,0 +1,17 @@
+medida,valor
+VAL_TOT nulo,0.0
+VAL_TOT igual a cero,0.0
+VAL_TOT negativo,0.0
+VAL_TOT > 0,87966.0
+Media (R$),5082.40445456199
+Mediana (R$),4701.84
+Desv. estándar,2694.6176166201576
+Coef. de variación,0.5301855924121616
+Asimetría,4.162963397244513
+Mínimo (>0),40.38
+Percentil 99 (R$),20999.6
+"Percentil 99,9 (R$)",25084.56
+Máximo (R$),56319.38
+Cota Q3+3·IQR (R$),6374.559999999999
+Extremos sobre la cota,10161.0
+% del costo total en el 1 % más caro,4.642655322206936

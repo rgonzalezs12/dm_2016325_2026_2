@@ -1,0 +1,37 @@
+# ── Datos descargados y derivados ──
+datos/
+*.rds
+*.RDS
+*.rda
+*.RData
+*.rdata
+*.csv
+*.parquet
+*.feather
+*.dbc
+*.dbf
+*.zip
+*.ZIP
+*.gz
+*.7z
+*.xlsx
+
+# Excepciones: archivos pequeños que sí van al repo
+!diccionario_sih_rd.csv
+
+# ── Entornos locales de R ──
+.Rproj.user/
+.Rhistory
+.Ruserdata
+.Renviron
+.quarto/
+renv/library/
+renv/staging/
+renv/python/
+
+# ── Cachés de knitr ──
+*_cache/
+
+# ── Sistema ──
+.DS_Store
+Thumbs.db

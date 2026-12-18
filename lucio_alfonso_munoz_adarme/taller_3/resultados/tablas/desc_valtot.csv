@@ -1,0 +1,21 @@
+medida,valor
+Internaciones,34303.0
+Media (R$),7060.127910095327
+Mediana (R$),6170.34
+Desviación estándar (R$),5500.7967274438515
+Coeficiente de variación (%),77.91355620594669
+Mínimo (R$),40.38
+Percentil 1 (R$),49.72
+Percentil 5 (R$),621.84
+Percentil 25 (R$),5891.0
+Percentil 75 (R$),7015.835
+Percentil 95 (R$),16457.0
+Percentil 99 (R$),30736.02
+Máximo (R$),52903.14
+Rango intercuartílico (R$),1124.835
+Asimetría,2.0342885783784563
+Curtosis (exceso),5.8465415823820095
+Asimetría del logaritmo,-1.5943120695043704
+"Atípicos altos en toda la base (Q3 + 1,5 RIC)",7042.0
+Extremos altos dentro de su procedimiento (ver calidad),1548.0
+Costo total (millones de R$),242.18356770000003

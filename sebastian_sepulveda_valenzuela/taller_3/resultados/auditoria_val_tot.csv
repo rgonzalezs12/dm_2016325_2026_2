@@ -1,0 +1,6 @@
+segmento,n,pct_casos,pct_gasto_total,mediana_val_tot,pct_con_uci,mediana_dias_perm,tasa_obito_pct
+Total población K40,418056,100,100,747.97,1.67,1,0.17
+VAL_TOT < R$ 100 (atención clínica / observación sin cirugía),5310,1.27,0.058,44.22,0,1,0.21
+"R$ 100 a R$ 3,449.85 (cuerpo principal <= P99)",408573,97.732,94.29,747.97,1.27,1,0.09
+"VAL_TOT > P99 (R$ 3,449.85)",4173,0.998,5.652,4352.3,42.92,3,7.52
+"VAL_TOT > R$ 20,000 (extremos de muy alto costo)",104,0.025,0.686,26368.86,100,38.5,10.58

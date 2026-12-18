@@ -1,0 +1,8 @@
+"modelo","WAPE_test"
+"0. Mediana por procedimiento",34.76
+"1. Árbol de decisión (rpart)",26.34
+"2. Regresión lineal (log)",29.42
+"3. Random Forest (mediana, ranger)",8.88
+"4. LightGBM (L1)",12.34
+"5. XGBoost (MAE)",12.86
+"5b. XGBoost + FINANC/FAEC_TP (proxy, no válido)",6.99

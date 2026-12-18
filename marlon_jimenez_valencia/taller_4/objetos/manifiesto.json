@@ -1,0 +1,54 @@
+{
+  "fecha": "2026-12-16T12:37:54-05:00",
+  "anuncios": 972,
+  "vocabulario_terminos": 2932,
+  "matriz_tfidf": {
+    "forma": [
+      972,
+      2932
+    ],
+    "no_ceros": 22133,
+    "densidad": 0.00777
+  },
+  "matriz_caracteres": {
+    "forma": [
+      972,
+      4369
+    ],
+    "no_ceros": 83945
+  },
+  "marcas_gazetteer": 214,
+  "pares_propuestos": 531,
+  "pares_por_estado": {
+    "validada": 465,
+    "propuesta": 65,
+    "rechazada": 1
+  },
+  "grupos": 258,
+  "grupos_3_comercios": 136,
+  "grupos_validados_canasta": 97,
+  "k_temas": 20,
+  "tiempos_construccion_s": {
+    "leer corpus": 0.63,
+    "gazetteer y atributos": 2.035,
+    "TF-IDF, BM25 y vocabulario": 0.291,
+    "emparejamiento y grupos": 0.487,
+    "temas (LSA + K-means)": 1.409,
+    "tablas nuevas en la base": 0.373
+  },
+  "tiempo_consulta_ms": {
+    "tfidf": 5.0,
+    "bm25": 3.8,
+    "hibrida": 6.6
+  },
+  "archivos_kb": {
+    "datos_buscador.joblib": 234.0,
+    "matriz_caracteres.npz": 185.6,
+    "matriz_tfidf.npz": 92.7,
+    "pesos_bm25.npz": 55.3,
+    "temas.joblib": 43.6,
+    "vectorizador_bm25.joblib": 52.3,
+    "vectorizador_caracteres.joblib": 60.7,
+    "vectorizador_tfidf.joblib": 64.1
+  }
+}

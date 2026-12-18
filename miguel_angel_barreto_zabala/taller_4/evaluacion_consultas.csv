@@ -1,0 +1,136 @@
+tipo,consulta,estrategia,posicion,anuncio_id,relevante,puntaje,comercio,nombre_original,presentacion
+1. Terminos literales,systane ultra gotas 10 ml,tfidf_coseno,1,261,1,0.8335,Farmacias Pasteur,Systane Ultra Gotas Oftalmicas Frasco 10 Ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,tfidf_coseno,2,87,1,0.5349,Colsubsidio,Systane Ultra Solución Oftálmica,FRASCO X 10 ML
+1. Terminos literales,systane ultra gotas 10 ml,tfidf_coseno,3,4,1,0.3967,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol Alcon Gotas Frasco x 10 ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,tfidf_coseno,4,215,0,0.3944,Farmacias Pasteur,Glicolub Ultra Gotas 0.4% / 0.3% Frasco 10 Ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,tfidf_coseno,5,262,0,0.2805,Farmacias Pasteur,Systane Ultra Vial Oftalmico Caja X 30 Unds,NA
+1. Terminos literales,systane ultra gotas 10 ml,bm25,1,261,1,0.4844,Farmacias Pasteur,Systane Ultra Gotas Oftalmicas Frasco 10 Ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,bm25,2,4,1,0.4237,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol Alcon Gotas Frasco x 10 ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,bm25,3,87,1,0.404,Colsubsidio,Systane Ultra Solución Oftálmica,FRASCO X 10 ML
+1. Terminos literales,systane ultra gotas 10 ml,bm25,4,262,0,0.3431,Farmacias Pasteur,Systane Ultra Vial Oftalmico Caja X 30 Unds,NA
+1. Terminos literales,systane ultra gotas 10 ml,bm25,5,288,0,0.3431,Farmacias Pasteur,Systane Ultra Vial Oftalmico Caja X 30 Unds,NA
+1. Terminos literales,systane ultra gotas 10 ml,hibrida,1,261,1,1.1634,Farmacias Pasteur,Systane Ultra Gotas Oftalmicas Frasco 10 Ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,hibrida,2,87,1,1.1123,Colsubsidio,Systane Ultra Solución Oftálmica,FRASCO X 10 ML
+1. Terminos literales,systane ultra gotas 10 ml,hibrida,3,4,1,1.0119,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol Alcon Gotas Frasco x 10 ml,NA
+1. Terminos literales,systane ultra gotas 10 ml,hibrida,4,131,0,0.8355,Colsubsidio,Systane Ultra Unidosis Solución Oftálmica,VIAL X 0.7 ML
+1. Terminos literales,systane ultra gotas 10 ml,hibrida,5,262,0,0.8031,Farmacias Pasteur,Systane Ultra Vial Oftalmico Caja X 30 Unds,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,tfidf_coseno,1,183,0,0.1666,Colsubsidio,Lagrimas Artificiales La Sante,FRASCO X 15 ML
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,tfidf_coseno,2,20,0,0.1324,Farmatodo,Lágrimas Artificiales Splash Tears Sophia Frasco x 15 ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,tfidf_coseno,3,268,0,0.1227,Farmacias Pasteur,Vitalvision Lagrimas Vitalis Gotas Oftalmicas 5 Mg Frasco 15 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,tfidf_coseno,4,280,0,0.1227,Farmacias Pasteur,Vitalvision Lagrimas Vitalis Gotas Oftalmicas 5 Mg Frasco 15 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,tfidf_coseno,5,49,0,0.121,Farmatodo,Lágrimas Artificiales Hidroxipropilmetilcelulosa 3mg La Santé Frasco x 15ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,bm25,1,183,0,0.1707,Colsubsidio,Lagrimas Artificiales La Sante,FRASCO X 15 ML
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,bm25,2,7,0,0.1559,Farmatodo,"Lagrigen Carboximetilcelulosa 0,5% Lágrimas Artificiales Procaps x 10 ml",NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,bm25,3,20,0,0.1559,Farmatodo,Lágrimas Artificiales Splash Tears Sophia Frasco x 15 ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,bm25,4,49,0,0.1493,Farmatodo,Lágrimas Artificiales Hidroxipropilmetilcelulosa 3mg La Santé Frasco x 15ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,bm25,5,268,0,0.1493,Farmacias Pasteur,Vitalvision Lagrimas Vitalis Gotas Oftalmicas 5 Mg Frasco 15 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,hibrida,1,84,1,0.3813,Colsubsidio,HIALSOFT GOTAS HUMECTANTES SIN CONSERVANTES,FRASCO X 10 ML
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,hibrida,2,232,1,0.2978,Farmacias Pasteur,Lagricel Ofteno Pf Solucion Oftalmica 0.4 % Frasco 10 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,hibrida,3,227,1,0.2944,Farmacias Pasteur,Humylub Ofteno Pf Gotas Oftalmicas Caja 10 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,hibrida,4,211,1,0.2881,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 10 Ml,NA
+2. Sinonimos / abreviaturas,lagrimas sin preservantes,hibrida,5,286,1,0.2881,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,tfidf_coseno,1,255,1,0.6134,Farmacias Pasteur,Systane Balance Lubricantes Gotas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,tfidf_coseno,2,123,1,0.5862,Colsubsidio,Systane Balance 0.6 % Solución Oftálmica,FRASCO X 10 ML
+3. Errores de digitacion,sistan balanse 10 ml,tfidf_coseno,3,35,1,0.5243,Farmatodo,Systane Balance Propilenglicol 0.6% Alcon Frasco x 10 ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,tfidf_coseno,4,257,0,0.2339,Farmacias Pasteur,Systane Ha Gotas Oftalmicas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,tfidf_coseno,5,87,0,0.2059,Colsubsidio,Systane Ultra Solución Oftálmica,FRASCO X 10 ML
+3. Errores de digitacion,sistan balanse 10 ml,bm25,1,255,1,0.4844,Farmacias Pasteur,Systane Balance Lubricantes Gotas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,bm25,2,35,1,0.4422,Farmatodo,Systane Balance Propilenglicol 0.6% Alcon Frasco x 10 ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,bm25,3,123,1,0.4237,Colsubsidio,Systane Balance 0.6 % Solución Oftálmica,FRASCO X 10 ML
+3. Errores de digitacion,sistan balanse 10 ml,bm25,4,257,0,0.2172,Farmacias Pasteur,Systane Ha Gotas Oftalmicas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,bm25,5,258,0,0.2069,Farmacias Pasteur,Systane Ha Sp Gotas Oftalmicas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,hibrida,1,255,1,1.1257,Farmacias Pasteur,Systane Balance Lubricantes Gotas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,hibrida,2,123,1,1.1144,Colsubsidio,Systane Balance 0.6 % Solución Oftálmica,FRASCO X 10 ML
+3. Errores de digitacion,sistan balanse 10 ml,hibrida,3,35,1,1.0721,Farmatodo,Systane Balance Propilenglicol 0.6% Alcon Frasco x 10 ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,hibrida,4,257,0,0.6754,Farmacias Pasteur,Systane Ha Gotas Oftalmicas Frasco 10 Ml,NA
+3. Errores de digitacion,sistan balanse 10 ml,hibrida,5,258,0,0.6607,Farmacias Pasteur,Systane Ha Sp Gotas Oftalmicas Frasco 10 Ml,NA
+4. Presentacion,pague 1 lleve 2 15 ml,tfidf_coseno,1,17,1,0.6251,Farmatodo,**Lagrifresh Solución Oftálmica x15ml Procaps Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,tfidf_coseno,2,243,0,0.6105,Farmacias Pasteur,Opticel Solucion Oftalmica 0.4 % Frasco Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,tfidf_coseno,3,120,1,0.5895,Colsubsidio,Oferta Tearsoft Solución Oftálmica Pague: 1un Lleve: 2und,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,tfidf_coseno,4,93,1,0.5882,Colsubsidio,Oferta Carmelub Tears Pague: 1un Lleve: 2und,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,tfidf_coseno,5,264,0,0.5764,Farmacias Pasteur,Tearsoft Pe. Gotas Oftalmicas Caja Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,bm25,1,17,1,0.4067,Farmatodo,**Lagrifresh Solución Oftálmica x15ml Procaps Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,bm25,2,264,0,0.4065,Farmacias Pasteur,Tearsoft Pe. Gotas Oftalmicas Caja Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,bm25,3,93,1,0.3911,Colsubsidio,Oferta Carmelub Tears Pague: 1un Lleve: 2und,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,bm25,4,216,0,0.3896,Farmacias Pasteur,Gotas Oftalmicas Carmelub Tears Mk Caja Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,bm25,5,243,0,0.3896,Farmacias Pasteur,Opticel Solucion Oftalmica 0.4 % Frasco Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,hibrida,1,17,1,0.7879,Farmatodo,**Lagrifresh Solución Oftálmica x15ml Procaps Pague 1 Lleve 2,NA
+4. Presentacion,pague 1 lleve 2 15 ml,hibrida,2,93,1,0.7851,Colsubsidio,Oferta Carmelub Tears Pague: 1un Lleve: 2und,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,hibrida,3,120,1,0.7805,Colsubsidio,Oferta Tearsoft Solución Oftálmica Pague: 1un Lleve: 2und,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,hibrida,4,178,1,0.7611,Colsubsidio,Oferta Lagrifresh Solucion Gotas Oftalmicas Pague 1 Lleve 2 Pop,FRASCO X 15 ML
+4. Presentacion,pague 1 lleve 2 15 ml,hibrida,5,96,1,0.7568,Colsubsidio,Oferta Vital Vision Lágrimas Solución Oftálmica Pague 1 Lleve 2,FRASCO X 15 ML
+5. Subcategoria general,gotas para oido,tfidf_coseno,1,257,0,0.2005,Farmacias Pasteur,Systane Ha Gotas Oftalmicas Frasco 10 Ml,NA
+5. Subcategoria general,gotas para oido,tfidf_coseno,2,249,0,0.1874,Farmacias Pasteur,Optive Gotas Oftalmicas Caja 15 Ml,NA
+5. Subcategoria general,gotas para oido,tfidf_coseno,3,248,0,0.1855,Farmacias Pasteur,Optive Gotas Oftalmicas Caja 10 Ml,NA
+5. Subcategoria general,gotas para oido,tfidf_coseno,4,150,0,0.1835,Colsubsidio,Comfortvision Gotas,FRASCO X 15 ML
+5. Subcategoria general,gotas para oido,tfidf_coseno,5,235,0,0.178,Farmacias Pasteur,Lagrifresh Gotas Oftalmicas Caja 15 Ml,NA
+5. Subcategoria general,gotas para oido,bm25,1,150,0,0.5086,Colsubsidio,Comfortvision Gotas,FRASCO X 15 ML
+5. Subcategoria general,gotas para oido,bm25,2,207,0,0.5086,Farmacias Pasteur,Cristaltears Plus Gotas Frasco 10 Ml,NA
+5. Subcategoria general,gotas para oido,bm25,3,229,0,0.5086,Farmacias Pasteur,ILAB LABSOFT GOTAS OFTALMICAS 15 ML,Única
+5. Subcategoria general,gotas para oido,bm25,4,230,0,0.5086,Farmacias Pasteur,Lacril Gotas Oftalmicas Caja 15 Ml,NA
+5. Subcategoria general,gotas para oido,bm25,5,235,0,0.5086,Farmacias Pasteur,Lagrifresh Gotas Oftalmicas Caja 15 Ml,NA
+5. Subcategoria general,gotas para oido,hibrida,1,75,1,0.8177,Farmatodo,Otirilin Fenazona + Lidocaína 4g/1g Axon Pharma Gotas Óticas Frasco x 13 ml,NA
+5. Subcategoria general,gotas para oido,hibrida,2,72,1,0.8098,Farmatodo,Panotil B Polimixina + Neomicina + Lidocaína 10000U/3.75mg/40mg Gotas Óticas Zambon Frasco x 8 ml,NA
+5. Subcategoria general,gotas para oido,hibrida,3,195,1,0.8089,Colsubsidio,Glicerina Carbonatada Gotas Óticas,FRASCO X 10 ML
+5. Subcategoria general,gotas para oido,hibrida,4,74,1,0.8032,Farmatodo,Oticaina Benzocaína 2% Bussie Gotas Óticas Frasco x 10 ml,NA
+5. Subcategoria general,gotas para oido,hibrida,5,73,1,0.7979,Farmatodo,Fixamicin Dexacipro 3ml/1mg Tecnoquímicas Gotas Óticas Frasco x 7.5 ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,tfidf_coseno,1,102,1,0.7136,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 15 ML
+6. Marca + variante + presentacion,optive fusion 15 ml,tfidf_coseno,2,135,0,0.6251,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 10 ML
+6. Marca + variante + presentacion,optive fusion 15 ml,tfidf_coseno,3,246,0,0.5677,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas Caja 10 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,tfidf_coseno,4,245,1,0.5416,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas 0.5 % Caja 15 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,tfidf_coseno,5,2,1,0.4145,Farmatodo,Optive Fusion Carboximetilcelulosa + Glicerina 0.9% Lágrimas Artificiales Abbvie Frasco x 15 ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,bm25,1,102,1,0.4623,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 15 ML
+6. Marca + variante + presentacion,optive fusion 15 ml,bm25,2,245,1,0.4422,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas 0.5 % Caja 15 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,bm25,3,246,0,0.4227,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas Caja 10 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,bm25,4,135,0,0.4034,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 10 ML
+6. Marca + variante + presentacion,optive fusion 15 ml,bm25,5,247,0,0.3988,Farmacias Pasteur,Optive Fusion Ud Viales Caja X 30 Unds,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,hibrida,1,102,1,1.1427,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 15 ML
+6. Marca + variante + presentacion,optive fusion 15 ml,hibrida,2,245,1,1.1112,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas 0.5 % Caja 15 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,hibrida,3,2,1,0.9839,Farmatodo,Optive Fusion Carboximetilcelulosa + Glicerina 0.9% Lágrimas Artificiales Abbvie Frasco x 15 ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,hibrida,4,246,0,0.9062,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas Caja 10 Ml,NA
+6. Marca + variante + presentacion,optive fusion 15 ml,hibrida,5,135,0,0.9047,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 10 ML
+7. Fuera de la categoria,shampoo anticaspa 400 ml,tfidf_coseno,1,15,0,0.2682,Farmatodo,"Polietilenglicol 400 + Propilenglicol 0,4%/0,3% Systane HA SP Alcon Solución Oftálmica Frasco x 10ml",NA
+7. Fuera de la categoria,shampoo anticaspa 400 ml,tfidf_coseno,2,42,0,0.2638,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol 400 Alcon Caja x 30 Viales,NA
+7. Fuera de la categoria,shampoo anticaspa 400 ml,bm25,1,42,0,0.4173,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol 400 Alcon Caja x 30 Viales,NA
+7. Fuera de la categoria,shampoo anticaspa 400 ml,bm25,2,15,0,0.3631,Farmatodo,"Polietilenglicol 400 + Propilenglicol 0,4%/0,3% Systane HA SP Alcon Solución Oftálmica Frasco x 10ml",NA
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,tfidf_coseno,1,10,0,0.0917,Farmatodo,"Systane HA Polietilenglicol + Propilenglicol 0,4%/0,4% Alcon Gotas Frasco x 10 ml",NA
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,tfidf_coseno,2,234,0,0.0843,Farmacias Pasteur,LAGRIFRESH 15 ML SOLUCION OFTALMICA FRASCO PAGUE 1 LLEVE 2,Frasco
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,tfidf_coseno,3,112,0,0.0665,Colsubsidio,Hylo-Comod 1mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,tfidf_coseno,4,130,0,0.0525,Colsubsidio,Hylo-Fresh 0.3mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,bm25,1,10,0,0.1024,Farmatodo,"Systane HA Polietilenglicol + Propilenglicol 0,4%/0,4% Alcon Gotas Frasco x 10 ml",NA
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,bm25,2,234,0,0.0921,Farmacias Pasteur,LAGRIFRESH 15 ML SOLUCION OFTALMICA FRASCO PAGUE 1 LLEVE 2,Frasco
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,bm25,3,112,0,0.053900000000000003,Colsubsidio,Hylo-Comod 1mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,bm25,4,130,0,0.0475,Colsubsidio,Hylo-Fresh 0.3mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,hibrida,1,10,0,0.119,Farmatodo,"Systane HA Polietilenglicol + Propilenglicol 0,4%/0,4% Alcon Gotas Frasco x 10 ml",NA
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,hibrida,2,234,0,0.1159,Farmacias Pasteur,LAGRIFRESH 15 ML SOLUCION OFTALMICA FRASCO PAGUE 1 LLEVE 2,Frasco
+8. Caso dificil / fallo de estrategia,ojo rojo irritacion alergia,hibrida,3,209,1,0.1108,Farmacias Pasteur,EYE ZUL DUOPACK SOLUCION OFTALMICA 0.1% FRASCO 7 ML,FRASCO
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,tfidf_coseno,1,34,1,0.4469,Farmatodo,Carmelub Tears Carboximetilcelulosa 0.5% Tecnoquimicas Frasco x 15 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,tfidf_coseno,2,3,1,0.4167,Farmatodo,Refresh Tears Carboximetilcelulosa 0.5% Lágrimas Artificiales Abbvie Frasco x 10 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,tfidf_coseno,3,7,1,0.4158,Farmatodo,"Lagrigen Carboximetilcelulosa 0,5% Lágrimas Artificiales Procaps x 10 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,tfidf_coseno,4,50,1,0.3983,Farmatodo,"Labsoft Carboximetilcelulosa 0,5% Ilab Lubricante Ocular x 15 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,tfidf_coseno,5,33,1,0.2283,Farmatodo,Freegen Pf Carboximetilcelulosa Sódica 0.5% Ophtha Frasco x 10 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,bm25,1,7,1,0.4422,Farmatodo,"Lagrigen Carboximetilcelulosa 0,5% Lágrimas Artificiales Procaps x 10 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,bm25,2,34,1,0.4422,Farmatodo,Carmelub Tears Carboximetilcelulosa 0.5% Tecnoquimicas Frasco x 15 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,bm25,3,50,1,0.4422,Farmatodo,"Labsoft Carboximetilcelulosa 0,5% Ilab Lubricante Ocular x 15 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,bm25,4,6,1,0.4237,Farmatodo,Solución Oftálmica Freegen Carboximetilcelulosa Sódica 0.5% Ophtha x 25 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,bm25,5,33,1,0.4237,Farmatodo,Freegen Pf Carboximetilcelulosa Sódica 0.5% Ophtha Frasco x 10 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,hibrida,1,6,1,0.6178,Farmatodo,Solución Oftálmica Freegen Carboximetilcelulosa Sódica 0.5% Ophtha x 25 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,hibrida,2,34,1,0.6168,Farmatodo,Carmelub Tears Carboximetilcelulosa 0.5% Tecnoquimicas Frasco x 15 ml,NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,hibrida,3,50,1,0.6116,Farmatodo,"Labsoft Carboximetilcelulosa 0,5% Ilab Lubricante Ocular x 15 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,hibrida,4,7,1,0.604,Farmatodo,"Lagrigen Carboximetilcelulosa 0,5% Lágrimas Artificiales Procaps x 10 ml",NA
+9. Principio activo y concentracion,carboximetilcelulosa 0.5%,hibrida,5,3,1,0.586,Farmatodo,Refresh Tears Carboximetilcelulosa 0.5% Lágrimas Artificiales Abbvie Frasco x 10 ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,tfidf_coseno,1,11,1,0.5885,Farmatodo,Gotas Oftálmicas Hylo Gel Ursapharm x 10 ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,tfidf_coseno,2,272,1,0.5476,Farmacias Pasteur,HYLO GEL GOTAS OFTALMICAS 0.2 % FRASCO 10 ML,Frasco
+10. Linea multidosis sin conservantes,hylo gel 10 ml,tfidf_coseno,3,88,1,0.3368,Colsubsidio,Hylo-Gel 2mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+10. Linea multidosis sin conservantes,hylo gel 10 ml,tfidf_coseno,4,109,0,0.2746,Colsubsidio,Systane Gel Gotas Oftálmicas,FRASCO X 10 ML
+10. Linea multidosis sin conservantes,hylo gel 10 ml,tfidf_coseno,5,260,0,0.2454,Farmacias Pasteur,Systane Solucion Oftalmica Gel Frasco 10 Ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,bm25,1,11,1,0.4623,Farmatodo,Gotas Oftálmicas Hylo Gel Ursapharm x 10 ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,bm25,2,272,1,0.4422,Farmacias Pasteur,HYLO GEL GOTAS OFTALMICAS 0.2 % FRASCO 10 ML,Frasco
+10. Linea multidosis sin conservantes,hylo gel 10 ml,bm25,3,88,1,0.375,Colsubsidio,Hylo-Gel 2mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+10. Linea multidosis sin conservantes,hylo gel 10 ml,bm25,4,260,0,0.2799,Farmacias Pasteur,Systane Solucion Oftalmica Gel Frasco 10 Ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,bm25,5,109,0,0.2671,Colsubsidio,Systane Gel Gotas Oftálmicas,FRASCO X 10 ML
+10. Linea multidosis sin conservantes,hylo gel 10 ml,hibrida,1,272,1,1.0851,Farmacias Pasteur,HYLO GEL GOTAS OFTALMICAS 0.2 % FRASCO 10 ML,Frasco
+10. Linea multidosis sin conservantes,hylo gel 10 ml,hibrida,2,11,1,1.0545,Farmatodo,Gotas Oftálmicas Hylo Gel Ursapharm x 10 ml,NA
+10. Linea multidosis sin conservantes,hylo gel 10 ml,hibrida,3,88,1,0.9417,Colsubsidio,Hylo-Gel 2mg/Ml Gotas Oftálmicas,FRASCO X 10 ML
+10. Linea multidosis sin conservantes,hylo gel 10 ml,hibrida,4,271,0,0.7073,Farmacias Pasteur,HYLO DUAL GOTAS OFTALMICAS FRASCO 10 ML,FRASCO
+10. Linea multidosis sin conservantes,hylo gel 10 ml,hibrida,5,270,0,0.682,Farmacias Pasteur,HYLO COMOD GOTAS OFTALMICAS 0.1% FRASCO 10 ML,Frasco

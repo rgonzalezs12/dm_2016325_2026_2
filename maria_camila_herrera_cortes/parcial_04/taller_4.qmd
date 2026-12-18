@@ -1,0 +1,126 @@
+---
+title: "Taller 4: Comparador de Precios y Buscador — Cuidado y Decoración de Uñas"
+author: "María Camila Herrera Cortés"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+## Introducción y objetivos
+
+Este informe documenta la implementación y los resultados del **Taller 4** sobre el catálogo de cuidado y decoración de uñas en tres comercios colombianos (**Éxito**, **Jumbo** y **Olímpica**). El objetivo es ampliar el comparador de precios del Taller 2 con:
+
+- Un **buscador de texto** basado en representaciones numéricas precalculadas (**BM25**, **TF-IDF por palabras + coseno** y **TF-IDF con n-gramas de 3–4 caracteres**).
+- **Emparejamiento automático** de productos equivalentes entre comercios sin utilizar identificadores exactos (EAN, SKU ni `producto_id`) como entrada.
+- **Agrupación temática** del catálogo mediante **LSA + k-means**.
+- Integración interactiva en una nueva pestaña (**Buscador**) dentro de la aplicación Shiny, desacoplada de la capa SQL y respaldada por pruebas automatizadas.
+
+## Arquitectura y decisiones del módulo Buscador (`mod_buscador.R`)
+
+El módulo `mod_buscador.R` opera sobre los objetos precalculados (`objetos_t4/indice.rds`, `objetos_t4/temas.rds`), tablas de atributos y precios, y funciones auxiliares de formato y gráficos:
+
+- **Degradación segura:** si no existen los objetos precalculados o las tablas del Taller 4, la pestaña muestra una alerta informativa sin afectar el resto de la aplicación.
+- **Tres estrategias de ranking:** permite elegir entre `bm25` (por defecto), `tfidf` (palabras + coseno) y `chars` (n-gramas de 3–4 caracteres), además de un selector de cantidad de resultados (`5`, `10`, `20`) y filtro por tema.
+- **Respaldo léxico/parcial (`buscar_respaldo_indice()`):** cuando el usuario escribe consultas parciales o `buscar_anuncios()` devuelve vacío por umbral interno, el módulo aplica una puntuación directa sobre los textos/atributos en memoria sin ejecutar SQL.
+- **Extracción segura y escalar:** funciones auxiliares como `extraer_col_precio()`, `extraer_col_fecha()` y `calc_precio_unitario_escalar()` protegen el renderizado frente a valores `NA`, nombres de columna alternativos (`precio_cop`/`precio`, `fecha_hora_consulta`/`fecha`) o salidas no escalares.
+- **Comparación por precio unitario:** el indicador de mejor precio unitario (`★ mejor`) se calcula de manera independiente dentro de cada unidad (`mL`, `g`, `und`), evitando mezclar magnitudes incompatibles.
+- **Equivalentes y canasta:** al seleccionar un anuncio de la tabla se muestran sus pares en otros comercios (`emparejamientos_auto`), y los grupos con estado `"validada"` presentes en los tres comercios pueden agregarse directamente a la canasta.
+- **Composición de temas:** gráfico interactivo en `highcharter` de barras apiladas con el número de anuncios por tema y comercio, incluyendo el precio mediano en el *tooltip*.
+
+## Evaluación de estrategias de ranking
+
+En las pruebas realizadas sobre el índice precalculado (`objetos_t4/indice.rds`), tanto **BM25** como **TF-IDF (palabras + coseno)** alcanzaron `Precision@5 = 1.00` y `MRR@5 = 1.00` en las consultas evaluadas que devolvieron resultados, incluyendo errores de digitación (*"esmlate vouge efecto gel"*), sinónimos (*"quitaesmalte"*, *"pintauñas vogue"*) y consultas con presentación (*"removedor 55 ml"*). La estrategia de **n-gramas de caracteres (3–4)** obtuvo `Precision@5 = 0.94` y `MRR@5 = 1.00`, al devolver coincidencias parciales irrelevantes en la consulta fuera de categoría (*"shampoo anticaspa"*).
+
+### Comparación directa para `"esmalte masglo gel evolution"`
+
+```{r eval=FALSE}
+source("texto.R", encoding = "UTF-8")
+idx <- readRDS("objetos_t4/indice.rds")
+
+res_bm25  <- buscar_anuncios("esmalte masglo gel evolution", idx, "bm25",  k = 10)$resultados
+res_tfidf <- buscar_anuncios("esmalte masglo gel evolution", idx, "tfidf", k = 10)$resultados
+
+knitr::kable(head(res_bm25, 5), caption = "Top 5 resultados con BM25")
+knitr::kable(head(res_tfidf, 5), caption = "Top 5 resultados con TF-IDF")
+```
+
+Resultados observados en consola para `k = 5`:
+
+| posicion | anuncio_id (BM25) | puntaje (BM25) | anuncio_id (TF-IDF) | puntaje (TF-IDF) |
+|---:|---:|---:|---:|---:|
+| 1 | 4156 | 7.5887 | 4404 | 0.8905 |
+| 2 | 4404 | 7.5887 | 2512 | 0.8343 |
+| 3 | 5913 | 7.3499 | 3314 | 0.8343 |
+| 4 | 2334 | 7.0394 | 3437 | 0.8343 |
+| 5 | 2512 | 7.0394 | 3438 | 0.8343 |
+
+## Emparejamiento automático y estructura temática
+
+### Emparejamiento entre comercios
+
+Sin utilizar EAN, SKU ni `producto_id` como entrada, el umbral `0.35` alcanzó:
+
+- **Precisión `1.000`** frente a los comparables de referencia (15/30).
+- **Precisión `0.788`** frente a pares con el mismo EAN (**F1 = `0.468`**).
+- **21 productos** identificados en los 3 comercios (16 nuevos respecto a los comparables manuales).
+- **286 productos** identificados en al menos 2 comercios.
+
+### Agrupación temática (LSA + k-means)
+
+El modelo **LSA + k-means** alcanzó su mayor silueta en **$K = 12$** (`0.2911`), separando con claridad familias funcionales y marcas líderes del catálogo (p. ej., Masglo Gel Evolution, Vogue efecto gel, esmaltes de secado rápido, kits y accesorios de manicure, semipermanentes/removedores y decoración/nail art), verificables en el gráfico interactivo de la pestaña **Buscador**.
+
+```{r eval=FALSE}
+temas <- readRDS("objetos_t4/temas.rds")
+str(temas)
+```
+
+## Pruebas automatizadas (`testthat`)
+
+La suite de pruebas verifica tanto los módulos nuevos del Taller 4 (`test_t4_buscador.R`, `busqueda_t4`, `texto_fase1`) como los componentes existentes (`actualizacion_analisis`, `db_validacion`, `indicadores_graficos`):
+
+```{r eval=FALSE}
+testthat::test_dir("tests")
+```
+
+Resultado de la última corrida completa:
+
+```text
+✔ |         33 | actualizacion_analisis
+✔ |         12 | busqueda_t4
+✔ |         21 | db_validacion
+✔ |         54 | indicadores_graficos
+✔ |         30 | t4_buscador
+✔ |         16 | texto_fase1
+
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 166 ]
+```
+
+## Reproducibilidad y despliegue
+
+1. Reconstruir los objetos precalculados y tablas derivadas desde la carpeta `taller_4/`:
+
+```bash
+Rscript precalcular_taller4.R
+```
+
+2. Verificar el peso del bundle antes de publicar (`objetos_t4/`: ~1.23 MB; `comparador_precios.sqlite`: ~23.92 MB, ambos muy por debajo de 100 MB).
+3. Ejecutar la suite completa de pruebas con `testthat::test_dir("tests")`.
+4. Renderizar este informe a HTML autocontenido con:
+
+```bash
+quarto render taller_4.qmd
+```
+
+5. Ejecutar localmente con `shiny::runApp()` o publicar en `shinyapps.io` usando `rsconnect::deployApp(..., dependencyResolution = "library")`.
+
+- **Aplicación publicada:** `https://u05knv-maria0camila-herrera0cortes.shinyapps.io/parcial_02/`

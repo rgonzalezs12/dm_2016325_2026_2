@@ -1,0 +1,4 @@
+representacion,n_documentos,vocabulario,min_df,max_df_prop,entradas_no_cero,densidad_pct
+TF-IDF palabras + bigramas (coseno),217,1169,1,0.95,4519,1.781
+"Unigramas BM25 (Okapi k1=1.5, b=0.75)",217,364,1,0.99,2318,2.935
+TF-IDF n-gramas de caracteres (3-5),217,2415,2,0.95,27418,5.232

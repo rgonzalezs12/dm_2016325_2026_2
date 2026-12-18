@@ -1,0 +1,35 @@
+﻿variable,escenario,decision,motivo
+IDADE_ANOS_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+FLAG_EDAD_EXTREMA_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+UF_ARCHIVO_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+REGION_BR_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+MES_INTER_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+DIA_SEMANA_INTER_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+FLAG_FIN_SEMANA_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+FLAG_FUERA_MUNICIPIO_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+ESPEC_COD_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+CAR_INT_COD_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+NAT_JUR_COD_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+GESTAO_COD_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+GESTOR_TP_COD_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+SUBTIPO_N18_MODEL,BASE,INCLUIR,Informacion clinica o administrativa de ingreso
+SEXO_DESC_MODEL,DEMOGRAFICO,INCLUIR,Variables demograficas; evaluar equidad
+RACA_COR_DESC_MODEL,DEMOGRAFICO,INCLUIR,Variables demograficas; evaluar equidad
+NACIONAL_COD_MODEL,DEMOGRAFICO,INCLUIR,Variables demograficas; evaluar equidad
+ETNIA_COD_MODEL,DEMOGRAFICO,INCLUIR,Variables demograficas; evaluar equidad
+PROC_SOLIC_PREF4_MODEL,SOLICITADO,INCLUIR CONDICIONAL,Solo si se conoce en el momento de prediccion
+MORTE_DESC_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+DIAS_PERM_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+QT_DIARIAS_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+DIAR_ACOM_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+UTI_MES_TO_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+UTI_INT_TO_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+MARCA_UTI_COD_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+MARCA_UCI_COD_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+PROC_REA_PREF4_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+IDENT_DESC_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+COBRANCA_COD_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+FLAG_DIAG_SECUNDARIO_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+N_DIAG_SECUNDARIOS_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+CAPITULO_DIAG_SEC_PRIMERO_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga
+N_CAPITULOS_SECUNDARIOS_MODEL,EXCLUIDO,EXCLUIR,Informacion posterior al ingreso o potencial fuga

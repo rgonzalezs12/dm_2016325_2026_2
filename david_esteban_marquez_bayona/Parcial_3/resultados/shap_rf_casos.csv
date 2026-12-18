@@ -1,0 +1,3 @@
+"caso","VAL_TOT","pred","PROC_REA","caracter","DIAS_PERM","UTI_MES_TO","edad_anios","uf_hosp","principales_aportes"
+"Costo alto",37875.25,23906.98,"0415010012","Electiva",73,58,77,"MA","Días de UCI: + R$ 13.358; Días de estancia: + R$  3.592; Tipo de UCI: + R$  2.490; Uso de UCI: + R$  2.115"
+"Costo bajo",40.38,40.38,"0301060070","Electiva",0,0,58,"AL","Procedimiento realizado: − R$ 974; Efecto del hospital: − R$ 191; Especialidad de la cama: − R$ 136; Días de estancia: − R$  62"

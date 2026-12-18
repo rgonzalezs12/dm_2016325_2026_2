@@ -1,0 +1,5 @@
+conjunto,variables,wape_medio,wape_desv,wape_prueba
+"Al ingreso (sin estancia, UCI, desenlace ni procedimiento realizado)",27,7.715603525805667,0.20295396857783232,7.2370208891244125
+Al alta sin días de permanencia ni UCI,42,4.102377322452858,0.0930452909288226,
+Al alta (modelo final),46,2.483429945526367,0.0618429437451772,2.274508311901738
+Al alta + proxies (no válido para la meta),57,0.2349320006063434,0.024430876747880963,

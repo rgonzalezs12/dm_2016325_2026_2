@@ -1,0 +1,39 @@
+variable,nombre,media_abs_shap
+financiacion,Financiación (FAEC/MAC),265.28596009618434
+proc_rea,Procedimiento realizado,98.53760261385763
+cnes,Hospital (CNES),64.51867403464404
+uf,Estado (UF),32.815660466872906
+periodo,Mes de competencia,30.208406667435955
+grupo_proc,Grupo del procedimiento,26.158195704032853
+mes_inter,Mes de internación,22.176453586993812
+dias_uci,Días en UCI,18.996920287777073
+edad,Edad,13.823229473483304
+dias_perm,Días de estancia,13.427500499876277
+gestion,Gestión (estatal/municipal),11.038656663263192
+tipo_uci,Tipo de UCI,9.985168795257437
+volumen_hospital,Volumen K42 del hospital,8.3844499347621
+proc_solic,Procedimiento solicitado,7.705295405450118
+nat_juridica_codigo,Naturaleza jurídica,6.400766587804619
+poblacion_mun_hosp,Población mun. hospital,5.770444549489842
+camas_cirugia,Camas quirúrgicas,5.221056994652474
+camas_total,Camas del hospital,4.938156665842863
+camas_sus,Camas SUS,4.274081033374132
+sexo,Sexo,3.378017557755256
+capitulo_diag_sec,Capítulo diag. secundario,3.173312208526827
+poblacion_mun_res,Población mun. residencia,3.152537329110143
+regimen_contractual,Régimen contractual,2.5348174740214064
+camas_uci,Camas UCI,2.4459377947560386
+caracter,Carácter,2.040648877943999
+n_diag_sec,N.º diag. secundarios,1.8835533431195415
+diag_princ,CID principal,1.669078335308991
+desenlace,Desenlace,1.6239392751867077
+dia_semana,Día de la semana,1.1463706617881555
+tipo_unidad,Tipo de establecimiento,0.8189903227944856
+raza,Raza o color,0.7376465702383859
+especialidad,Especialidad de la cama,0.6564537834186508
+fuera_municipio,Fuera de su municipio,0.30055128801991293
+proc_cambio,Cambió el procedimiento,0.2697166631050281
+tiene_diag_sec,Tiene diag. secundario,0.06557203106159228
+fuera_estado,Fuera de su estado,0.0021561663143752257
+complejidad,Complejidad,0.0
+dias_uci_intermedia,Días en unidad intermedia,0.0

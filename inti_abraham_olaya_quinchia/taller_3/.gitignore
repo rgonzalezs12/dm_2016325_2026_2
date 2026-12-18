@@ -1,0 +1,11 @@
+# Datos descargados y derivados: NO se suben al repositorio (ver README)
+data/
+*.parquet
+*.dbc
+*.duckdb
+# Entornos y cachés
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+taller_3_files/
+.quarto/

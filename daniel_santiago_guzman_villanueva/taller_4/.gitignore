@@ -1,0 +1,9 @@
+# Archivos de la sesión de R y de RStudio
+.Rhistory
+.RData
+.Rproj.user/
+# Metadatos locales del despliegue en shinyapps.io
+rsconnect/
+# Archivos de trabajo de las revisiones (los entregables son los .csv finales)
+*.xlsx
+revision_atributos_con_url.csv

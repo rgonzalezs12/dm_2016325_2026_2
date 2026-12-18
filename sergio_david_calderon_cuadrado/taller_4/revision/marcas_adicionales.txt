@@ -1,0 +1,4 @@
+# Marcas verificadas a mano que no traen el campo de marca (se declaran en el informe)
+Babaria
+Coral
+Sandia

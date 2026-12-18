@@ -1,0 +1,6 @@
+Kevin Andrey Perez Olarte - Talleres de Minería de Datos (Python)
+taller_20/ (raíz): taller_20_reduccion_dimensionalidad.py  -> Clase 20: filtro, PCA, análisis factorial
+taller_10/: generar_datos.py, informe_taller_10.py, app.py -> Clase 10 (streamlit run app.py)
+taller_15/: taller_15_random_forest.py                      -> Clase 15
+taller_18b/: taller_18b_kmeans.py <csv>                    -> Clase 18b (requiere heart/adult/mobile_data/titanic.csv)
+Requisitos: pip install numpy pandas scikit-learn scipy matplotlib seaborn plotly streamlit factor_analyzer

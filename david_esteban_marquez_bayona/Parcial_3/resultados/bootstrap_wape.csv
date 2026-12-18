@@ -1,0 +1,4 @@
+"medida","estimado","ic_inf","ic_sup"
+"WAPE Random Forest",8.88,8.72,9.03
+"WAPE XGBoost",12.86,12.71,13.01
+"Diferencia (XGBoost − RF)",3.99,3.87,4.1

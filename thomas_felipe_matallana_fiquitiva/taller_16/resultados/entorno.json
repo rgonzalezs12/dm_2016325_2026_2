@@ -1,0 +1,14 @@
+{
+  "n": 600,
+  "aptas": 106,
+  "tasa_apta": 0.17666666666666667,
+  "semilla": 42,
+  "arboles_finales": 169,
+  "rondas_finales_ejecutadas": 189,
+  "validacion": "5 pliegues externos; early stopping interno y stacking OOF interno",
+  "python": "3.12.7",
+  "numpy": "1.26.4",
+  "pandas": "2.2.2",
+  "sklearn": "1.5.1",
+  "xgboost": "3.4.1"
+}

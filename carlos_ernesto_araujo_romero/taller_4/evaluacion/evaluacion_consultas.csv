@@ -1,0 +1,111 @@
+"consulta","estrategia","posicion","id_documento","nombre","comercio","relevante"
+"chocolate corona 200","tfidf",1,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",1
+"chocolate corona 200","tfidf",2,"carulla:407840","Chocolate CORONA (200 gr)","Carulla",1
+"chocolate corona 200","tfidf",3,"carulla:3622565","Chocolate CORONA tradicional (200 gr)","Carulla",1
+"chocolate corona 200","tfidf",4,"carulla:3578932","Chocolate CORONA clavos y canela (200 gr)","Carulla",1
+"chocolate corona 200","tfidf",5,"carulla:3622556","Chocolate CORONA vainilla pastillado (200 gr)","Carulla",1
+"chocolate corona 200","bm25",1,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",1
+"chocolate corona 200","bm25",2,"carulla:3622565","Chocolate CORONA tradicional (200 gr)","Carulla",1
+"chocolate corona 200","bm25",3,"carulla:3578932","Chocolate CORONA clavos y canela (200 gr)","Carulla",1
+"chocolate corona 200","bm25",4,"carulla:3622556","Chocolate CORONA vainilla pastillado (200 gr)","Carulla",1
+"chocolate corona 200","bm25",5,"olimpica:2322804","CHOCOLATE CORONA INSTANTANIO TRADICIONAL 200G","Olímpica",1
+"chocolate corona 200","caracteres",1,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",1
+"chocolate corona 200","caracteres",2,"carulla:3578932","Chocolate CORONA clavos y canela (200 gr)","Carulla",1
+"chocolate corona 200","caracteres",3,"carulla:1784160","chocolate CORONA (1000 gr)","Carulla",0
+"chocolate corona 200","caracteres",4,"carulla:3622565","Chocolate CORONA tradicional (200 gr)","Carulla",1
+"chocolate corona 200","caracteres",5,"olimpica:2326439","CHOCOLATE CORONA 450G","Olímpica",0
+"gomitas grissly","tfidf",1,"carulla:1653371","Gomitas GRISSLY Splash (90 gr)","Carulla",1
+"gomitas grissly","tfidf",2,"carulla:3530095","Gomitas GRISSLY sabor sandía (70 gr)","Carulla",1
+"gomitas grissly","tfidf",3,"carulla:1784151","Gomitas GRISSLY Halloween (300 gr)","Carulla",1
+"gomitas grissly","tfidf",4,"carulla:3103877","Gomitas GRISSLY Rellenas (80 gr)","Carulla",1
+"gomitas grissly","tfidf",5,"carulla:3528130","Gomitas GRISSLY tiburón (40 gr)","Carulla",1
+"gomitas grissly","bm25",1,"carulla:1653360","Gomitas GRISSLY Repuesto (350 gr)","Carulla",1
+"gomitas grissly","bm25",2,"carulla:1653371","Gomitas GRISSLY Splash (90 gr)","Carulla",1
+"gomitas grissly","bm25",3,"carulla:1784151","Gomitas GRISSLY Halloween (300 gr)","Carulla",1
+"gomitas grissly","bm25",4,"carulla:3103877","Gomitas GRISSLY Rellenas (80 gr)","Carulla",1
+"gomitas grissly","bm25",5,"carulla:3528128","Gomitas GRISSLY de osos (72 gr)","Carulla",1
+"gomitas grissly","caracteres",1,"carulla:1769087","Gomas GRISSLY (80 gr)","Carulla",1
+"gomitas grissly","caracteres",2,"carulla:906255","Gomas GRISSLY (80 gr)","Carulla",1
+"gomitas grissly","caracteres",3,"carulla:1784152","Gomas GRISSLY (600 gr)","Carulla",1
+"gomitas grissly","caracteres",4,"carulla:3431829","Gomas GRISSLY (600 gr)","Carulla",1
+"gomitas grissly","caracteres",5,"carulla:3256591","Gomas GRISSLY (320 gr)","Carulla",1
+"choclate corona","tfidf",1,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",1
+"choclate corona","tfidf",2,"olimpica:2326439","CHOCOLATE CORONA 450G","Olímpica",1
+"choclate corona","tfidf",3,"carulla:3622565","Chocolate CORONA tradicional (200 gr)","Carulla",1
+"choclate corona","tfidf",4,"carulla:3578861","Chocolate CORONA tradicional (500 gr)","Carulla",1
+"choclate corona","tfidf",5,"carulla:1784160","chocolate CORONA (1000 gr)","Carulla",1
+"choclate corona","bm25",1,"carulla:3263901","Chocolate CORONA OFT CORONA Y BURBUJET (1000 gr)","Carulla",1
+"choclate corona","bm25",2,"carulla:1232301","CHOCOLATE CORONA (1420 gr)","Carulla",1
+"choclate corona","bm25",3,"carulla:1784160","chocolate CORONA (1000 gr)","Carulla",1
+"choclate corona","bm25",4,"carulla:3035946","Chocolate CORONA 1100 gr","Carulla",1
+"choclate corona","bm25",5,"olimpica:2326439","CHOCOLATE CORONA 450G","Olímpica",1
+"choclate corona","caracteres",1,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",1
+"choclate corona","caracteres",2,"carulla:1784160","chocolate CORONA (1000 gr)","Carulla",1
+"choclate corona","caracteres",3,"olimpica:2326439","CHOCOLATE CORONA 450G","Olímpica",1
+"choclate corona","caracteres",4,"carulla:9870","Chocolate CORONA Chocolate (1000 gr)","Carulla",1
+"choclate corona","caracteres",5,"carulla:3035946","Chocolate CORONA 1100 gr","Carulla",1
+"chocolate corona 500 g","tfidf",1,"carulla:3578861","Chocolate CORONA tradicional (500 gr)","Carulla",1
+"chocolate corona 500 g","tfidf",2,"carulla:3537587","Chocolate CORONA Vainilla (500 gr)","Carulla",1
+"chocolate corona 500 g","tfidf",3,"carulla:661734","Chocolate CORONA Clavos Y Canela (500 gr)","Carulla",1
+"chocolate corona 500 g","tfidf",4,"carulla:571024","Chocolate CORONA Vainilla pastillas (500 gr)","Carulla",1
+"chocolate corona 500 g","tfidf",5,"carulla:483614","Chocolate CORONA con azúcar x pastillas (500 gr)","Carulla",1
+"chocolate corona 500 g","bm25",1,"carulla:3537587","Chocolate CORONA Vainilla (500 gr)","Carulla",1
+"chocolate corona 500 g","bm25",2,"carulla:3578861","Chocolate CORONA tradicional (500 gr)","Carulla",1
+"chocolate corona 500 g","bm25",3,"carulla:571024","Chocolate CORONA Vainilla pastillas (500 gr)","Carulla",1
+"chocolate corona 500 g","bm25",4,"carulla:661734","Chocolate CORONA Clavos Y Canela (500 gr)","Carulla",1
+"chocolate corona 500 g","bm25",5,"carulla:483614","Chocolate CORONA con azúcar x pastillas (500 gr)","Carulla",1
+"chocolate corona 500 g","caracteres",1,"carulla:3537587","Chocolate CORONA Vainilla (500 gr)","Carulla",1
+"chocolate corona 500 g","caracteres",2,"carulla:661734","Chocolate CORONA Clavos Y Canela (500 gr)","Carulla",1
+"chocolate corona 500 g","caracteres",3,"carulla:3578861","Chocolate CORONA tradicional (500 gr)","Carulla",1
+"chocolate corona 500 g","caracteres",4,"carulla:1784160","chocolate CORONA (1000 gr)","Carulla",0
+"chocolate corona 500 g","caracteres",5,"olimpica:2326442","CHOCOLATE CORONA 200G","Olímpica",0
+"chicles","tfidf",1,"olimpica:2300233","Chicles Trident X Botella para Gamers 18 chicles","Olímpica",1
+"chicles","tfidf",2,"carulla:900547","Chicles TRIDENT sabor a menta (30.6 gr)","Carulla",1
+"chicles","tfidf",3,"carulla:3014685","Chicles TRIDENT yerbabuena (367.2 gr)","Carulla",1
+"chicles","tfidf",4,"carulla:3382546","Chicles TRIDENT sabor a fresa (45.5 gr)","Carulla",1
+"chicles","tfidf",5,"carulla:3032703","Chicles TRIDENT sabor a menta (8.5 gr)","Carulla",1
+"chicles","bm25",1,"olimpica:2300233","Chicles Trident X Botella para Gamers 18 chicles","Olímpica",1
+"chicles","bm25",2,"carulla:3014685","Chicles TRIDENT yerbabuena (367.2 gr)","Carulla",1
+"chicles","bm25",3,"carulla:1438042","Chicles EXTRA sabor sandía (37.5 gr)","Carulla",1
+"chicles","bm25",4,"carulla:1438044","Chicles FIVE sabor a menta (41 gr)","Carulla",1
+"chicles","bm25",5,"carulla:1438045","Chicles FIVE menta verde (41 gr)","Carulla",1
+"chicles","caracteres",1,"carulla:1150182","CHICLE TRIDENT (10 gr)","Carulla",1
+"chicles","caracteres",2,"jumbo:20352","Chicle Trident Menta sin azúcar x18 chicles","Jumbo",1
+"chicles","caracteres",3,"jumbo:162507","Chicle Trident Menta sin azúcar x5 chicles","Jumbo",1
+"chicles","caracteres",4,"jumbo:20350","Chicle Trident Sandia sin azúcar x18 chicles","Jumbo",1
+"chicles","caracteres",5,"jumbo:162506","Chicle Trident Sandia sin azúcar x5 chicles","Jumbo",1
+"chocolate lindt 70% 100 g","tfidf",1,"carulla:3511835","Bombones de chocolate EVOK porcentaje de cacao surtido 40%70% (100 gr)","Carulla",0
+"chocolate lindt 70% 100 g","tfidf",2,"carulla:137844","Chocolate LINDT (300 gr)","Carulla",0
+"chocolate lindt 70% 100 g","tfidf",3,"carulla:71483","Chocolate LINDT (300 gr)","Carulla",0
+"chocolate lindt 70% 100 g","tfidf",4,"jumbo:391078","Chocolate Lindt Excelencia Naranja 100g","Jumbo",0
+"chocolate lindt 70% 100 g","tfidf",5,"carulla:931281","Chocolate LINDT (145 gr)","Carulla",0
+"chocolate lindt 70% 100 g","bm25",1,"carulla:192024","Chocolates LINDT amargo 70% cocoa (100 gr)","Carulla",1
+"chocolate lindt 70% 100 g","bm25",2,"jumbo:20242","tableta Chocolate lindt excellence 70% cocoa x 100 g","Jumbo",1
+"chocolate lindt 70% 100 g","bm25",3,"carulla:1712236","Chocolates LINDT conejos de chocolate (100 gr)","Carulla",0
+"chocolate lindt 70% 100 g","bm25",4,"carulla:3006765","Chocolate LINDT CARAMEL SALT (100 gr)","Carulla",0
+"chocolate lindt 70% 100 g","bm25",5,"carulla:3067219","Chocolate LINDT AMARGO 78 (100 gr)","Carulla",0
+"chocolate lindt 70% 100 g","caracteres",1,"carulla:137844","Chocolate LINDT (300 gr)","Carulla",0
+"chocolate lindt 70% 100 g","caracteres",2,"carulla:71483","Chocolate LINDT (300 gr)","Carulla",0
+"chocolate lindt 70% 100 g","caracteres",3,"carulla:3121129","Chocolate LINDT (287 gr)","Carulla",0
+"chocolate lindt 70% 100 g","caracteres",4,"carulla:931281","Chocolate LINDT (145 gr)","Carulla",0
+"chocolate lindt 70% 100 g","caracteres",5,"carulla:633284","CHOCOLATE LINDT Caja (200 gr)","Carulla",0
+"shampoo anticaspa","caracteres",1,"carulla:3424753","Caramelos duros surtido FRUTICAS Fruticas (550 gr)","Carulla",0
+"shampoo anticaspa","caracteres",2,"carulla:100849490","Combo Antojo","Carulla",0
+"shampoo anticaspa","caracteres",3,"carulla:1509574","MASMELO FRESCAMPO 80 gr","Carulla",0
+"shampoo anticaspa","caracteres",4,"olimpica:2287168","CARAMELO FRUTICAS BLANDO 80g","Olímpica",0
+"shampoo anticaspa","caracteres",5,"carulla:3637063","Turrones ANTIUXIXONA sabor frutal (150 gr)","Carulla",0
+"caramelos de menta","tfidf",1,"carulla:133224","Menta AMERYCANDY menta (400 gr)","Carulla",1
+"caramelos de menta","tfidf",2,"carulla:3322686","Caramelos XTIME sabor eucalipto y menta (310 gr)","Carulla",1
+"caramelos de menta","tfidf",3,"carulla:1486046","Caramelos TIC TAC fruit adventure (16 gr)","Carulla",0
+"caramelos de menta","tfidf",4,"jumbo:164198","Caramelos Ricola hierbas suizas limón menta x27 5g","Jumbo",1
+"caramelos de menta","tfidf",5,"carulla:767411","Caramelos TIC TAC sabor a menta (16 gr)","Carulla",1
+"caramelos de menta","bm25",1,"carulla:3322686","Caramelos XTIME sabor eucalipto y menta (310 gr)","Carulla",1
+"caramelos de menta","bm25",2,"carulla:1486046","Caramelos TIC TAC fruit adventure (16 gr)","Carulla",0
+"caramelos de menta","bm25",3,"jumbo:164198","Caramelos Ricola hierbas suizas limón menta x27 5g","Jumbo",1
+"caramelos de menta","bm25",4,"carulla:767411","Caramelos TIC TAC sabor a menta (16 gr)","Carulla",1
+"caramelos de menta","bm25",5,"carulla:133224","Menta AMERYCANDY menta (400 gr)","Carulla",1
+"caramelos de menta","caracteres",1,"carulla:3398864","Masmelos De Caramelo MILLOWS 255 gr","Carulla",0
+"caramelos de menta","caracteres",2,"carulla:3283580","CARAMELOS COLOMBINA Caramelos duros (310 gr)","Carulla",0
+"caramelos de menta","caracteres",3,"carulla:1486046","Caramelos TIC TAC fruit adventure (16 gr)","Carulla",0
+"caramelos de menta","caracteres",4,"carulla:166376","Caramelos COLOMBINA mentas navideñas (260 gr)","Carulla",1
+"caramelos de menta","caracteres",5,"carulla:3322686","Caramelos XTIME sabor eucalipto y menta (310 gr)","Carulla",1

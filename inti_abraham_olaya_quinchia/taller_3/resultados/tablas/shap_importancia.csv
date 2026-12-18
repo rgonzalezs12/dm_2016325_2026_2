@@ -1,0 +1,56 @@
+variable,nombre,media_abs_shap_R$,pct
+UTI_MES_TO,Días en UCI,627.395,37.02
+DIAS_PERM,Días de permanencia,298.064,17.588
+hosp_costo_hist,Costo histórico del hospital,272.663,16.089
+prop_dias_uti,Proporción de días en UCI,170.918,10.085
+tipo_uti,Tipo de UCI,51.941,3.065
+hosp_pct_uci_hist,% UCI histórico del hospital,37.538,2.215
+exceso_dias_sigtap,Días sobre lo esperado (SIGTAP),31.776,1.875
+proc_rea_top,Procedimiento realizado,26.724,1.577
+camas_total,Camas del hospital,24.096,1.422
+uf_hospital,UF del hospital,23.963,1.414
+hospital_con_uti,hospital_con_uti,15.497,0.914
+COBRANCA,Código de salida,15.484,0.914
+camas_uti,Camas UCI del hospital,13.982,0.825
+edad_anios,Edad (años),11.895,0.702
+camas_sus,camas_sus,7.422,0.438
+hosp_volumen,Volumen del hospital,7.385,0.436
+log_pob_mun_hospital,log población mun. hospital,7.132,0.421
+dias_esperados_sigtap,Días esperados (SIGTAP),6.732,0.397
+naturaleza_hospital,Naturaleza del hospital,5.854,0.345
+UTI_INT_TO,Días en unidad intermedia,4.522,0.267
+motivo_salida,Motivo de salida,4.361,0.257
+cap_diag_sec1,cap_diag_sec1,3.145,0.186
+log_pob_mun_residencia,log_pob_mun_residencia,3.074,0.181
+gestion_hospital,Gestión del hospital,2.762,0.163
+dx_renal,dx_renal,2.654,0.157
+caracter_internacion,Carácter de la internación,2.61,0.154
+especialidad_cama,Especialidad de la cama,1.996,0.118
+DIAG_PRINC,Diagnóstico principal,1.796,0.106
+mes_inter,Mes de internación,1.444,0.085
+dia_semana_inter,dia_semana_inter,1.019,0.06
+region_hospital,Región del hospital,0.95,0.056
+tipo_unidad,tipo_unidad,0.937,0.055
+estacion,estacion,0.853,0.05
+proc_cambio,proc_cambio,0.788,0.046
+raza_color,raza_color,0.782,0.046
+n_diag_sec,Nº diagnósticos secundarios,0.779,0.046
+capital_hospital,capital_hospital,0.713,0.042
+fuera_municipio,fuera_municipio,0.7,0.041
+sexo,sexo,0.5,0.029
+financiacion,Financiación,0.461,0.027
+dx_neurologica,dx_neurologica,0.265,0.016
+complejidad,Complejidad,0.24,0.014
+dx_epoc_asma,dx_epoc_asma,0.196,0.012
+uso_uti,Usó UCI,0.114,0.007
+obito,Óbito,0.103,0.006
+fin_semana_inter,fin_semana_inter,0.097,0.006
+dx_hipertension,dx_hipertension,0.095,0.006
+dx_sepsis,dx_sepsis,0.093,0.006
+dx_insuf_cardiaca,dx_insuf_cardiaca,0.071,0.004
+dx_insuf_respiratoria,dx_insuf_respiratoria,0.059,0.004
+dx_diabetes,dx_diabetes,0.037,0.002
+dx_neoplasia,dx_neoplasia,0.025,0.001
+fuera_uf,fuera_uf,0.021,0.001
+dx_desnutricion,dx_desnutricion,0.014,0.001
+dx_covid,dx_covid,0.003,0.0

@@ -1,0 +1,119 @@
+id_consulta,consulta,consulta_usada,estrategia,posicion,id_anuncio,anuncio,puntaje
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,tfidf,1.0,cafam:1009,Cefalexina 500 Mg Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,0.6625
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,tfidf,2.0,cafam:744,Cefalexina 500 Mg Mk Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,0.622
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,tfidf,3.0,cafam:184,Cefalexina 500 Mg Caja con 20 Cápsulas | Caja | 2 Blíster | 1 Unidad,0.5833
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,tfidf,4.0,locatel:13220,Cefalexina 500Mg Caja X 20 Capsulas | CAJA,0.5344
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,tfidf,5.0,larebaja:2948,CEFALEXINA 500 MG (MK) | CAJA X 10 CAP,0.5061
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,bm25,1.0,cafam:1009,Cefalexina 500 Mg Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,17.2555
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,bm25,2.0,cafam:7758,Cefalexina 500 Mg 24 Cápsulas | Caja | 3 Blíster | 1 Unidad,16.87
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,bm25,3.0,cafam:184,Cefalexina 500 Mg Caja con 20 Cápsulas | Caja | 2 Blíster | 1 Unidad,16.5015
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,bm25,4.0,cafam:744,Cefalexina 500 Mg Mk Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,16.5015
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,bm25,5.0,locatel:13220,Cefalexina 500Mg Caja X 20 Capsulas | CAJA,15.0198
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,hibrida,1.0,cafam:1009,Cefalexina 500 Mg Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,1.0
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,hibrida,2.0,cafam:7758,Cefalexina 500 Mg 24 Cápsulas | Caja | 3 Blíster | 1 Unidad,0.9888
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,hibrida,3.0,cafam:184,Cefalexina 500 Mg Caja con 20 Cápsulas | Caja | 2 Blíster | 1 Unidad,0.9782
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,hibrida,4.0,cafam:744,Cefalexina 500 Mg Mk Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,0.9782
+C01,cefalexina 500 mg capsulas,cefalexina 500 mg capsulas,hibrida,5.0,locatel:13220,Cefalexina 500Mg Caja X 20 Capsulas | CAJA,0.9352
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,tfidf,1.0,larebaja:1619,AZITROMICINA SUSP 200 MG (COASPHARMA) | FRASCO X 15 ML,0.6216
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,tfidf,2.0,cafam:1030,Zitromax Suspensión 200 Mg / 5 Ml Caja con Frasco 30 Ml | Caja | 1 Frasco | 30 Mililitros,0.266
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,tfidf,3.0,locatel:10570,Azitromicina Mk 200Mg/5Ml Suspension Oral X 15Ml | FRASCO,0.247
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,tfidf,4.0,cafam:473,Azitromicina 200 Mg / 5 Ml Polvo para Suspensión Caja con Frasco con 15 Ml | Caja | 1 Frasco | 15 Mililitros,0.24
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,tfidf,5.0,larebaja:3791,AZITROMICINA 200MG/5ML (MK) | FRASCO X 15 ML,0.2358
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,bm25,1.0,larebaja:1619,AZITROMICINA SUSP 200 MG (COASPHARMA) | FRASCO X 15 ML,25.9992
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,bm25,2.0,cafam:1030,Zitromax Suspensión 200 Mg / 5 Ml Caja con Frasco 30 Ml | Caja | 1 Frasco | 30 Mililitros,13.1836
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,bm25,3.0,locatel:10570,Azitromicina Mk 200Mg/5Ml Suspension Oral X 15Ml | FRASCO,12.3114
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,bm25,4.0,cafam:4801,Azitromicina 200 Mg/ Ml Frasco con 15 Ml+ Jeringa Dosificadora | Caja | 1 Frasco | 15 Mililitros,11.8909
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,bm25,5.0,larebaja:1571,KROMICIN 200 MG SUSP | FRASCO X 15 ML,11.7615
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,hibrida,1.0,larebaja:1619,AZITROMICINA SUSP 200 MG (COASPHARMA) | FRASCO X 15 ML,1.0
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,hibrida,2.0,larebaja:1571,KROMICIN 200 MG SUSP | FRASCO X 15 ML,0.7262
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,hibrida,3.0,cafam:1030,Zitromax Suspensión 200 Mg / 5 Ml Caja con Frasco 30 Ml | Caja | 1 Frasco | 30 Mililitros,0.5869
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,hibrida,4.0,locatel:10570,Azitromicina Mk 200Mg/5Ml Suspension Oral X 15Ml | FRASCO,0.5701
+C02,azitromicina susp 200 mg,azitromicina susp 200 mg,hibrida,5.0,larebaja:4354,AZITROMICINA 200 MG (LA SANTE) | FRASCO X 15 ML,0.5436
+C03,claritromisina 500,claritromicina 500,tfidf,1.0,locatel:13250,Claritromicina  500Mg Caja X  10 Tabletas | CAJA,0.6078
+C03,claritromisina 500,claritromicina 500,tfidf,2.0,locatel:12367,Claritromicina 500 Mg Caja X 10 Tabletas | CAJA,0.5756
+C03,claritromisina 500,claritromicina 500,tfidf,3.0,cafam:754,Claritromicina 500 Mg Caja con 10 Tabletas Recubiertas | Caja | 1 Blíster | 1 Unidad,0.5628
+C03,claritromisina 500,claritromicina 500,tfidf,4.0,larebaja:3408,CLARITROMICINA 500 MG (MK) | CAJA X 10 TAB,0.5526
+C03,claritromisina 500,claritromicina 500,tfidf,5.0,larebaja:1621,CLARITROMICINA 500 MG (COASPHARMA) | CAJA X 10 TAB,0.518
+C03,claritromisina 500,claritromicina 500,bm25,1.0,larebaja:138516,CLARITROMICINA 500 MG  (MEMPHIS) | CAJA X 10 TAB,11.9207
+C03,claritromisina 500,claritromicina 500,bm25,2.0,locatel:12367,Claritromicina 500 Mg Caja X 10 Tabletas | CAJA,11.9207
+C03,claritromisina 500,claritromicina 500,bm25,3.0,locatel:13250,Claritromicina  500Mg Caja X  10 Tabletas | CAJA,11.9207
+C03,claritromisina 500,claritromicina 500,bm25,4.0,larebaja:3408,CLARITROMICINA 500 MG (MK) | CAJA X 10 TAB,11.5282
+C03,claritromisina 500,claritromicina 500,bm25,5.0,locatel:11668,Genfar Claritromicina 500Mg Caja X 10 Tabletas | CAJA,11.5282
+C03,claritromisina 500,claritromicina 500,hibrida,1.0,larebaja:138516,CLARITROMICINA 500 MG  (MEMPHIS) | CAJA X 10 TAB,1.0
+C03,claritromisina 500,claritromicina 500,hibrida,2.0,locatel:12367,Claritromicina 500 Mg Caja X 10 Tabletas | CAJA,1.0
+C03,claritromisina 500,claritromicina 500,hibrida,3.0,locatel:13250,Claritromicina  500Mg Caja X  10 Tabletas | CAJA,1.0
+C03,claritromisina 500,claritromicina 500,hibrida,4.0,larebaja:3408,CLARITROMICINA 500 MG (MK) | CAJA X 10 TAB,0.9835
+C03,claritromisina 500,claritromicina 500,hibrida,5.0,locatel:11668,Genfar Claritromicina 500Mg Caja X 10 Tabletas | CAJA,0.9835
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,tfidf,1.0,larebaja:4650,IVERMECTINA GOTAS 0.6% (MK) | FRASCO X 5 ML,0.4752
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,tfidf,2.0,locatel:10721,Ivermectina Mk 0.6% Solucion Oral Gotas X 5Ml | FRASCO,0.4422
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,tfidf,3.0,locatel:14127,Quanox 0.6% Gotas X 5Ml | CAJA,0.4164
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,tfidf,4.0,cafam:4611,Simpiox 0.6% Ivermectina Gotas Caja con Frasco con 5 Ml | Caja | 1 Frasco | 5 Mililitros,0.3412
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,tfidf,5.0,locatel:59345,Gotas Simpiox Ivermectina Sabor Fresa X 5ml | FRASCO,0.2758
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,bm25,1.0,locatel:14127,Quanox 0.6% Gotas X 5Ml | CAJA,24.1921
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,bm25,2.0,larebaja:4650,IVERMECTINA GOTAS 0.6% (MK) | FRASCO X 5 ML,24.1919
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,bm25,3.0,locatel:10721,Ivermectina Mk 0.6% Solucion Oral Gotas X 5Ml | FRASCO,24.1919
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,bm25,4.0,cafam:4611,Simpiox 0.6% Ivermectina Gotas Caja con Frasco con 5 Ml | Caja | 1 Frasco | 5 Mililitros,19.4355
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,bm25,5.0,locatel:59345,Gotas Simpiox Ivermectina Sabor Fresa X 5ml | FRASCO,18.1796
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,hibrida,1.0,locatel:14127,Quanox 0.6% Gotas X 5Ml | CAJA,1.0
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,hibrida,2.0,larebaja:4650,IVERMECTINA GOTAS 0.6% (MK) | FRASCO X 5 ML,1.0
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,hibrida,3.0,locatel:10721,Ivermectina Mk 0.6% Solucion Oral Gotas X 5Ml | FRASCO,1.0
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,hibrida,4.0,cafam:4611,Simpiox 0.6% Ivermectina Gotas Caja con Frasco con 5 Ml | Caja | 1 Frasco | 5 Mililitros,0.9017
+C04,ivermectina gotas 5 ml,ivermectina gotas 5 ml,hibrida,5.0,locatel:59345,Gotas Simpiox Ivermectina Sabor Fresa X 5ml | FRASCO,0.8757
+C05,antimicotico,antimicotico,tfidf,,,(sin resultados),
+C05,antimicotico,antimicotico,bm25,,,(sin resultados),
+C05,antimicotico,antimicotico,hibrida,1.0,cafam:1003,Funide 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,0.5
+C05,antimicotico,antimicotico,hibrida,2.0,cafam:1222,Fluconazol 200 Mg Caja con 4 Cápsulas | Caja | 1 Blíster | 1 Unidad,0.5
+C05,antimicotico,antimicotico,hibrida,3.0,cafam:1306,Terbinafina 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,0.5
+C05,antimicotico,antimicotico,hibrida,4.0,cafam:1337,Terbinafina Clorhidrato 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,0.5
+C05,antimicotico,antimicotico,hibrida,5.0,cafam:163,Diflucan-1 150 Mg Caja con 2 Cápsulas | Caja | 1 Blíster | 1 Unidad,0.5
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,tfidf,1.0,locatel:15420,Bactrim F 800/160Mg Caja X 10 Tabletas | CAJA,0.7011
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,tfidf,2.0,larebaja:184,BACTRIM-F 800/160 MG | CAJA X 10 TAB,0.655
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,tfidf,3.0,larebaja:1861,BACTRIM-F JARABE | FRASCO X 100 ML,0.3355
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,tfidf,4.0,locatel:15416,Bactrim F 400/80Mg Susp X 100Ml | FRASCO,0.3346
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,tfidf,5.0,cafam:58,Bactrim F 800 /160 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,0.2824
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,bm25,1.0,locatel:15420,Bactrim F 800/160Mg Caja X 10 Tabletas | CAJA,32.2887
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,bm25,2.0,larebaja:184,BACTRIM-F 800/160 MG | CAJA X 10 TAB,31.2035
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,bm25,3.0,larebaja:1861,BACTRIM-F JARABE | FRASCO X 100 ML,16.6035
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,bm25,4.0,locatel:15416,Bactrim F 400/80Mg Susp X 100Ml | FRASCO,16.6035
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,bm25,5.0,cafam:58,Bactrim F 800 /160 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,13.3507
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,hibrida,1.0,locatel:15420,Bactrim F 800/160Mg Caja X 10 Tabletas | CAJA,0.8333
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,hibrida,2.0,larebaja:184,BACTRIM-F 800/160 MG | CAJA X 10 TAB,0.8165
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,hibrida,3.0,cafam:58,Bactrim F 800 /160 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,0.5401
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,hibrida,4.0,locatel:15418,Bactrim 400/80Mg Caja X 20 Tabletas | CAJA,0.4528
+C06,bactrim f 800/160 tabletas x 10,bactrim f 800/160 tabletas x 10,hibrida,5.0,larebaja:183,BACTRIM 400/80 MG | CAJA X 20 TAB,0.4495
+C07,acetaminofen 500 mg,acetaminofen 500 mg,tfidf,,,(sin resultados),
+C07,acetaminofen 500 mg,acetaminofen 500 mg,bm25,,,(sin resultados),
+C07,acetaminofen 500 mg,acetaminofen 500 mg,hibrida,,,(sin resultados),
+C08,remedio para lombrices niños,remedio para lombrices ninos,tfidf,1.0,locatel:29456,Amoxiclin Duo Niños Suspensión 250/62.5 mg/5 ml x 90 ml | Amoxiclin Duo Niños 250/62.5Mg/5Ml X 90Ml | CAJA,0.1946
+C08,remedio para lombrices niños,remedio para lombrices ninos,tfidf,2.0,cafam:7539,Amoxicilina / Acido Clavulánico Mk 400 Mg / 5 Ml Niños 100 Ml | Caja | 1 Frasco | 100 Mililitros,0.1488
+C08,remedio para lombrices niños,remedio para lombrices ninos,tfidf,3.0,locatel:61552,Dicloxacilina Mk Polvo Niños X 250mg/5ml X 80ml | CAJA,0.1462
+C08,remedio para lombrices niños,remedio para lombrices ninos,tfidf,4.0,cafam:8167,"Amoxicilina / Acido Clavulánico Mk 250 Mg / 62,5 Mg / 5 Ml Niños 100 Ml | Caja | 1 Frasco | 100 Mililitros",0.1393
+C08,remedio para lombrices niños,remedio para lombrices ninos,tfidf,5.0,locatel:10549,Amoxicilina Mk 250Mg/5Ml Polvo Para Suspension Frasco X 100Ml | FRASCO,0.1333
+C08,remedio para lombrices niños,remedio para lombrices ninos,bm25,1.0,locatel:29456,Amoxiclin Duo Niños Suspensión 250/62.5 mg/5 ml x 90 ml | Amoxiclin Duo Niños 250/62.5Mg/5Ml X 90Ml | CAJA,5.8439
+C08,remedio para lombrices niños,remedio para lombrices ninos,bm25,2.0,locatel:61552,Dicloxacilina Mk Polvo Niños X 250mg/5ml X 80ml | CAJA,4.2998
+C08,remedio para lombrices niños,remedio para lombrices ninos,bm25,3.0,larebaja:25398,ALENAT POLVO PARA SUSPENSION | FRASCO X 15 ML,4.2393
+C08,remedio para lombrices niños,remedio para lombrices ninos,bm25,4.0,locatel:11600,Genfar Cefalexina 250/5Ml Polvo Para Suspension Frasco X 60Ml | FRASCO,3.7994
+C08,remedio para lombrices niños,remedio para lombrices ninos,bm25,5.0,locatel:11585,Genfar Amoxicilina 250Mg/5Mlpolvo Para Suspension Frasco X 100Ml | FRASCO,3.6723
+C08,remedio para lombrices niños,remedio para lombrices ninos,hibrida,1.0,cafam:4241,Mixel 2% Polvo para Reconstituir Suspensión Oral 30 Ml | Caja | 1 Frasco | 1 Unidad,0.7415
+C08,remedio para lombrices niños,remedio para lombrices ninos,hibrida,2.0,cafam:2447,Nitazoxanida Polvo para Reconstituir 100 Mg / 5 Ml Caja con Frasco con 60 Ml - Suspensión | Caja | 1 Frasco | 60 Mililitros,0.7242
+C08,remedio para lombrices niños,remedio para lombrices ninos,hibrida,3.0,cafam:1097,Nytax 500 Mg Caja con 6 Cápsulas Blandas | Caja | 1 Blíster | 1 Unidad,0.5
+C08,remedio para lombrices niños,remedio para lombrices ninos,hibrida,4.0,cafam:1098,Nytax Suspensión Reconstituida 100 Mg / 5 Ml Caja con Frasco con 60 Ml | Caja | 1 Frasco | 60 Mililitros,0.5
+C08,remedio para lombrices niños,remedio para lombrices ninos,hibrida,5.0,cafam:1138,Albendazol 200 Mg Caja X 2 Tabletas Recubiertas – American Generics | Caja | 1 Blíster | 1 Unidad,0.5
+C09,aciclovir 800,aciclovir 800,tfidf,1.0,cafam:189,Aciclovir 800 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,0.6382
+C09,aciclovir 800,aciclovir 800,tfidf,2.0,cafam:1693,Aciclovir 800 Mg Mk Caja con 10 Tabletas | Caja | 2 Blíster | 1 Unidad,0.6081
+C09,aciclovir 800,aciclovir 800,tfidf,3.0,larebaja:4985,ACICLOVIR 800 MG (MK) | CAJA X 10 TAB,0.5805
+C09,aciclovir 800,aciclovir 800,tfidf,4.0,locatel:11576,Genfar Aciclovir 800Mg Caja X 10 Tabletas | CAJA,0.5574
+C09,aciclovir 800,aciclovir 800,tfidf,5.0,larebaja:2927,ACICLOVIR 800 MG (GENFAR) | CAJA X 10 TAB,0.5555
+C09,aciclovir 800,aciclovir 800,bm25,1.0,cafam:189,Aciclovir 800 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,14.8603
+C09,aciclovir 800,aciclovir 800,bm25,2.0,cafam:1693,Aciclovir 800 Mg Mk Caja con 10 Tabletas | Caja | 2 Blíster | 1 Unidad,14.543
+C09,aciclovir 800,aciclovir 800,bm25,3.0,cafam:2874,Aciclovir 800 Mg Caja con 30 Tabletas | Caja | 3 Blíster | 1 Unidad,14.543
+C09,aciclovir 800,aciclovir 800,bm25,4.0,larebaja:2927,ACICLOVIR 800 MG (GENFAR) | CAJA X 10 TAB,14.5314
+C09,aciclovir 800,aciclovir 800,bm25,5.0,larebaja:4985,ACICLOVIR 800 MG (MK) | CAJA X 10 TAB,14.5314
+C09,aciclovir 800,aciclovir 800,hibrida,1.0,cafam:189,Aciclovir 800 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,1.0
+C09,aciclovir 800,aciclovir 800,hibrida,2.0,cafam:1693,Aciclovir 800 Mg Mk Caja con 10 Tabletas | Caja | 2 Blíster | 1 Unidad,0.9893
+C09,aciclovir 800,aciclovir 800,hibrida,3.0,cafam:2874,Aciclovir 800 Mg Caja con 30 Tabletas | Caja | 3 Blíster | 1 Unidad,0.9893
+C09,aciclovir 800,aciclovir 800,hibrida,4.0,larebaja:2927,ACICLOVIR 800 MG (GENFAR) | CAJA X 10 TAB,0.9889
+C09,aciclovir 800,aciclovir 800,hibrida,5.0,larebaja:4985,ACICLOVIR 800 MG (MK) | CAJA X 10 TAB,0.9889
+C10,cotrimoxazol,cotrimoxazol,tfidf,,,(sin resultados),
+C10,cotrimoxazol,cotrimoxazol,bm25,,,(sin resultados),
+C10,cotrimoxazol,cotrimoxazol,hibrida,,,(sin resultados),

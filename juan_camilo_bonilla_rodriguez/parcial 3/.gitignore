@@ -1,0 +1,7 @@
+__pycache__/
+.quarto/
+.ipynb_checkpoints/
+taller_3.quarto_ipynb
+*.parquet
+*.dbc
+*.dbf

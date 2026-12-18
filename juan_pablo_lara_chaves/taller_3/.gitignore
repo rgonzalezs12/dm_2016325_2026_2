@@ -1,0 +1,20 @@
+# Microdatos y objetos intermedios: NO se suben (limite de 100 MB por archivo)
+data/raw/
+data/processed/
+*.rds
+*.RData
+*.xgb
+*.json
+!renv.lock
+
+# R / RStudio
+.Rhistory
+.Rproj.user/
+.Rapp.history
+.Renviron
+renv/library/
+renv/staging/
+
+# Quarto
+informe/.quarto/
+informe/*_cache/

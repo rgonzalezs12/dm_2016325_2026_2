@@ -1,0 +1,8 @@
+modelo,familia,wape_pct,mae_rs,rmse_rs,r2,sesgo_gasto_pct
+"7. LightGBM (pérdida L1/MAE, afinado CV)",Boosting / ML,14.064,159.26,488.39,0.7874,-6.79
+6. LightGBM (pérdida Tweedie p=1.5),Boosting / ML,14.243,161.28,394.57,0.8612,-4.3
+5. XGBoost (pérdida L1/MAE),Boosting / ML,14.364,162.65,498.03,0.7789,-5.66
+4. Random Forest (ranger),Bagging / ML,14.683,166.26,427.38,0.8372,-3.86
+2. Regresión lineal log(VAL_TOT),Estadístico,18.989,215.02,2294.83,-3.6936,-5.05
+3. GLM Gamma (enlace log),Estadístico,25.291,286.38,9380.35,-77.4233,4.05
+1. Línea base (mediana por PROC_REA),Baseline,39.885,451.64,1105.26,-0.0888,-33.32

@@ -1,0 +1,6 @@
+num_leaves,min_child_samples,learning_rate,iteraciones,WAPE_validacion,segundos,nota,feature_fraction
+63,50,0.05,5000,8.057,,exploración previa (lr 0.05),
+255,30,0.05,4997,7.812,,exploración previa (lr 0.05),
+255,30,0.1,2988,7.968,230.4,,
+511,20,0.1,2958,8.008,302.0,,
+255,100,0.1,3000,8.092,238.2,,0.6

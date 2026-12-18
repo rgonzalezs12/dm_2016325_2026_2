@@ -1,0 +1,158 @@
+---
+title: "Taller 3 · Costo hospitalario de la enfermedad renal crónica"
+subtitle: "Minería de Datos · 2016325 · SIH-RD, Brasil, 2024–2025"
+author: "Samuel Alejandro Cárdenas Cárdenas"
+lang: es
+format:
+  html:
+    toc: true
+    embed-resources: true
+engine: knitr
+execute:
+  echo: false
+---
+
+# 1. Definición del problema
+
+¿Cuánto paga el SUS por una internación cuyo diagnóstico principal es enfermedad renal crónica y con qué precisión se puede anticipar ese valor? La variable objetivo es `VAL_TOT`, expresada en reales nominales. Representa el pago registrado para la autorización de internación hospitalaria (AIH). La perspectiva del estudio es la del pagador.
+
+La población de referencia comprende las AIH del SIH-RD de las 27 unidades federativas, para las competencias de enero de 2024 a diciembre de 2025. Se seleccionan los registros cuyo diagnóstico principal empieza por **N18**. La categoría corresponde a enfermedad renal crónica en la CIE-10 de la OMS. El Ministerio de Salud reportó 140.648 internaciones en 2023, un antecedente que respalda la elección. La cobertura y el mínimo de 10.000 se comprueban en la cohorte efectiva de 2024–2025.
+
+# 2. Descarga, calidad y limpieza
+
+`descargar.R` usa `microdatasus` para solicitar cada una de las 648 combinaciones de UF y mes. Conserva todas las columnas para auditar su calidad y filtra N18 antes de escribir cada partición comprimida. El análisis se detiene si falta alguna combinación y genera una tabla de cobertura. Las filas con un número de campos diferente del encabezado se excluyen antes de interpretar las columnas y se contabilizan por partición.
+
+El perfil de calidad muestra faltantes, columnas sin datos, columnas con un solo valor observado e identificadores. Se usa una lista explícita de predictores. `N_AIH` se reserva para depuración y `CNES` identifica al establecimiento para el análisis hospitalario. Se descartan los campos personales y administrativos sin función predictiva. Los códigos categóricos sin etiqueta documentada se conservan como códigos.
+
+La unidad de análisis es la AIH principal (`IDENT = 1`). Se eliminan duplicados exactos y se conserva la última competencia para AIH repetidas. Ante registros discordantes en esa misma competencia, se excluye la AIH y se contabiliza el caso. Las continuaciones y AIH de larga permanencia se contabilizan por separado. Una internación compleja representada por varias AIH puede quedar parcialmente reflejada en el pago analizado.
+
+La edad se convierte a años a partir de `IDADE` y `COD_IDADE`. Las edades implausibles quedan faltantes. Se compara `DIAS_PERM` con la diferencia entre egreso e ingreso y se cuentan las fechas inválidas y los días discordantes. La estancia informada se conserva si es válida y las fechas disponibles no están invertidas. Se excluyen objetivos faltantes y negativos. Los ceros y extremos positivos se conservan para que la evaluación refleje el costo observado.
+
+# 3. Variables derivadas y auditoría de proxies
+
+Se construyen edad y grupo etario, UF y región, mes y día de ingreso, atención fuera del municipio de residencia, uso de UCI e indicador de diagnóstico secundario registrado. Para este último se usa la inicial del primer código secundario válido. Algunas iniciales agrupan más de un capítulo de la CIE-10. El código del procedimiento solicitado se trata como categoría conforme a la estructura de SIGTAP, sin agregar su tarifa.
+
+| Campos auditados | Evidencia que produce el código | Decisión |
+|---|---|---|
+| `VAL_SH`, `VAL_SP` y su suma | Correlación, coincidencia al centavo y WAPE de reconstrucción en validación | Excluir por ser componentes directos del pago |
+| Otros `VAL_*` | Correlación, coincidencia al centavo y cobertura | Excluir por ser cargos o complementos monetarios |
+| `US_TOT` | Correlación y cobertura | Excluir por expresar el pago en otra moneda |
+| `QT_DIARIAS`, `DIAR_ACOM`, `TOT_PT_SP` | Correlación y cobertura | Excluir por su relación con la facturación |
+| `PROC_REA`, `FINANC`, `FAEC_TP` | Revisión del papel administrativo según el diccionario | Reservar fuera del modelo por su vinculación con la liquidación |
+
+Los días de estancia y UCI son información de utilización disponible al cierre. Se evalúa también una versión aproximada de ingreso que elimina la utilización y los diagnósticos secundarios del episodio. El diagnóstico principal administrativo puede diferir del diagnóstico inicial, por lo que ese segundo escenario requiere validación prospectiva antes de usarse.
+
+# 4. Descripción de la cohorte
+
+```{r}
+#| results: asis
+s <- function(archivo) read.csv(file.path("salidas", paste0(archivo, ".csv")),
+                               check.names = FALSE, fileEncoding = "UTF-8")
+r <- s("resultados")[1, ]
+mostrar <- function(d, titulo) {
+  if (nzchar(titulo)) cat("\n### ", titulo, "\n\n", sep = "")
+  d[] <- lapply(d, function(x) {
+    if (is.numeric(x)) x <- format(round(x, 3), trim = TRUE, scientific = FALSE)
+    x <- as.character(x)
+    x[is.na(x)] <- "—"
+    gsub("|", " / ", x, fixed = TRUE)
+  })
+  linea <- function(x) cat("| ", paste(x, collapse = " | "), " |\n", sep = "")
+  linea(names(d))
+  linea(rep("---", ncol(d)))
+  for (i in seq_len(nrow(d))) linea(unlist(d[i, ], use.names = FALSE))
+  cat("\n")
+}
+figura <- function(nombre, titulo) {
+  cat(sprintf("\n![%s](salidas/%s.png)\n\n", titulo, nombre))
+}
+cob <- s("cobertura")
+qa <- s("calidad_columnas")
+fmt <- function(x, dec = 0) formatC(x, format = "f", digits = dec, big.mark = ".", decimal.mark = ",")
+cat(sprintf("Se verificaron **%d/648** particiones con **%s** filas de origen. Después del filtro N18 se leyeron **%s** filas y se descartaron **%s** por tener un número incorrecto de campos. El perfil de calidad registró **%d** columnas vacías y **%d** con un solo valor observado.\n\n",
+  sum(cob$disponible), fmt(sum(cob$RD)), fmt(sum(cob$cohorte)), fmt(sum(cob$filas_malformadas)),
+  sum(qa$vacia), sum(qa$constante_observada)))
+formatos <- c(limpieza = "Limpieza", frecuencia_anio = "Año de competencia",
+  frecuencia_COMPETENCIA = "Mes de competencia", frecuencia_UF_ARCHIVO = "Unidad federativa",
+  frecuencia_region = "Región", frecuencia_sexo = "Sexo", frecuencia_grupo_edad = "Edad",
+  frecuencia_raza = "Raza o color", frecuencia_caracter = "Carácter de internación",
+  frecuencia_especialidad = "Especialidad de la cama", costos = "Distribución del pago",
+  costo_UF_ARCHIVO = "Costos por UF", costo_hospital = "Hospitales con más internaciones",
+  costo_uso_uci = "Costos por uso de UCI", costo_estancia_grupo = "Costos por estancia",
+  costo_desenlace = "Costos por desenlace", faltantes_derivados = "Faltantes",
+  proxies = "Auditoría cuantitativa de proxies")
+for (nom in names(formatos)) {
+  d <- s(nom)
+  if (nom == "costo_hospital") d <- head(d[order(-d$n), ], 15)
+  mostrar(d, formatos[[nom]])
+}
+costo <- s("costos")
+asimetria <- costo$VAL_TOT[costo$estadistico == "asimetria"]
+cat(sprintf("La mediana del pago fue **R$ %s** y el promedio **R$ %s**. La asimetría de **%s** indica una cola derecha pronunciada.\n",
+  fmt(r$mediana, 2), fmt(r$media, 2), fmt(asimetria, 2)))
+figura("costos", "Distribución del pago hospitalario")
+```
+
+# 5. Modelamiento y evaluación
+
+Se comparan una regresión ridge y dos configuraciones de XGBoost con pérdida absoluta frente a la mediana histórica. La división temporal usa 2024 para entrenamiento, enero a junio de 2025 para selección y julio a diciembre de 2025 para prueba. La imputación y la codificación de categorías se ajustan con el conjunto de desarrollo correspondiente. Los códigos raros se agrupan y los inéditos reciben un código reservado. La codificación ordinal es una aproximación operativa que puede inducir particiones dependientes del orden de las etiquetas.
+
+Se selecciona la configuración de XGBoost al cierre por WAPE de validación y se reajusta con entrenamiento y validación antes de evaluar una sola vez en el semestre de prueba. Se reportan MAE, RMSE y R² como métricas complementarias. El criterio es **WAPE estrictamente menor al 15 %**. Su denominador es el monto total observado en la muestra de prueba. Esta versión en R conserva el periodo de prueba de la implementación anterior para facilitar la comparación. Las dos configuraciones de XGBoost se ordenan por validación, y la prueba reutilizada no constituye una evaluación externa nueva.
+
+```{r}
+#| results: asis
+v <- s("validacion")
+p <- s("prueba")
+mostrar(v, "Validación")
+mostrar(s("reconstruccion_proxy"), "Reconstrucción contable en validación")
+prox <- s("proxies")
+igualdad <- prox$igualdad_pct[prox$campo == "VAL_SH + VAL_SP"]
+cat(sprintf("La suma de los servicios hospitalarios y profesionales reproduce al centavo el pago en **%s %%** de los casos comparables de desarrollo. Estos valores se excluyeron de los modelos.\n\n", fmt(igualdad, 2)))
+mostrar(p, "Prueba temporal")
+mostrar(s("prueba_mensual"), "Desempeño mensual en prueba")
+```
+
+# 6. Interpretación con SHAP
+
+La importancia global resume el promedio del valor absoluto de las contribuciones. El beeswarm muestra tanto la dispersión como la dirección de las contribuciones. Las contribuciones se calculan con TreeSHAP mediante la interfaz de XGBoost en R. Los dos gráficos de dependencia corresponden a los predictores numéricos con mayor importancia global. Los casos individuales se eligen cerca de los percentiles 99 y 10 del costo observado en prueba. Las contribuciones se expresan en reales.
+
+```{r}
+#| results: asis
+imp <- s("shap_importancia")
+casos <- s("shap_casos")
+mostrar(head(imp, 12), "Importancia global")
+graficos <- c(shap_global = "Promedio de contribuciones absolutas", shap_beeswarm = "Distribución individual de SHAP",
+  shap_dependencia_1 = "Dependencia de la primera variable numérica", shap_dependencia_2 = "Dependencia de la segunda variable numérica",
+  shap_alto = "Descomposición de una internación de costo alto", shap_bajo = "Descomposición de una internación de costo bajo")
+for (nom in names(graficos)) figura(nom, graficos[[nom]])
+mostrar(casos, "Explicaciones individuales")
+```
+
+La especialidad y el procedimiento solicitado pueden distinguir episodios con perfiles de atención y tarifas diferentes. La utilización de UCI y los días de estancia pueden reflejar intensidad de atención. El hospital puede capturar diferencias de perfil, facturación o complejidad. SHAP describe el modelo y sus asociaciones. Una contribución alta no estima cuánto cambiaría el pago si se interviniera sobre esa variable.
+
+# 7. Conclusiones y limitaciones
+
+```{r}
+#| results: asis
+resultado <- if (r$WAPE < 15) "cumplió la meta inferior al 15 %" else "superó el límite del 15 %"
+cat(sprintf("Entre **%s** internaciones, el modelo seleccionado fue **%s**. En **%s** internaciones de prueba alcanzó **%s %% de WAPE** y %s. La referencia de mediana tuvo un WAPE de **%s %%**. Las tres variables de mayor peso en SHAP fueron **%s**. En el caso alto los mayores aportes fueron %s. En el caso bajo fueron %s.\n\n",
+  fmt(r$n), r$modelo, fmt(r$n_prueba), fmt(r$WAPE, 2), resultado,
+  fmt(p$WAPE[2], 2), paste(head(imp$variable, 3), collapse = ", "),
+  casos$principales_aportes_en_R[1], casos$principales_aportes_en_R[2]))
+ingreso <- min(v$WAPE[v$escenario == "Ingreso aproximado"])
+cat(sprintf("**Para la gerencia.** El pago típico fue **R$ %s** y el promedio **R$ %s**. Al cierre, la suma de los errores absolutos equivale al **%s %%** de los pagos observados en el semestre reservado. Al ingreso, el mejor error observado en validación fue **%s %%**, por lo que esa estimación requiere validación adicional antes de usarla para presupuesto.\n\n",
+  fmt(r$mediana, 2), fmt(r$media, 2), fmt(r$WAPE, 2), fmt(ingreso, 2)))
+```
+
+La base administrativa carece de un identificador longitudinal de paciente, de mediciones de gravedad clínica y de costos contables. El semestre de prueba evalúa generalización temporal dentro del SUS. La ventana de competencia mide procesamiento administrativo y puede diferir de la fecha de ingreso. El uso para presupuestación prospectiva requeriría probar el escenario de ingreso en un periodo posterior, validar hospitales nuevos y contrastar el resultado con variables de capacidad y complejidad del CNES.
+
+# Fuentes
+
+- [OMS — CIE-10, categoría N18](https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=N18)
+- [Ministerio de Salud de Brasil — Boletín epidemiológico sobre enfermedad renal crónica, 2024](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/edicoes/2024/boletim-epidemiologico-volume-55-no-12.pdf)
+- [DATASUS — Transferencia de archivos](https://datasus.saude.gov.br/transferencia-de-arquivos/)
+- [microdatasus — Descarga y documentación](https://rfsaldanha.github.io/microdatasus/reference/fetch_datasus.html)
+- [microdatasus — Convenciones SIH-RD](https://github.com/rfsaldanha/microdatasus/wiki/Conven%C3%A7%C3%B5es-SIH-RD)
+- [SIGTAP — Procedimientos del SUS](http://sigtap.datasus.gov.br)
+
+- [XGBoost para R — predicción y contribuciones SHAP](https://xgboost.readthedocs.io/en/stable/r_docs/R-package/docs/reference/predict.xgb.Booster.html)

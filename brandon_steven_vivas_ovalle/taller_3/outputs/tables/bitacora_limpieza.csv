@@ -1,0 +1,8 @@
+paso,filas
+registros descargados (DIAG_PRINC ~ I83),194686
+tras verificar CID principal I83,194686
+tras eliminar duplicados exactos,194686
+tras conservar un registro por N_AIH (395 filas involucradas),194418
+tras eliminar edades inválidas,194418
+tras eliminar fechas inválidas o salida < ingreso,194418
+tras eliminar VAL_TOT nulo o ≤ 0 (0),194418

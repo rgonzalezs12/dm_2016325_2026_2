@@ -1,0 +1,10 @@
+supermercado,busqueda,estado,detalle,filas
+Exito,michelob,extraido,NA,6
+Exito,stella artois,extraido,NA,6
+Exito,club colombia,extraido,NA,12
+Carulla,michelob,extraido,NA,4
+Carulla,stella artois,extraido,NA,4
+Carulla,club colombia,extraido,NA,11
+Jumbo,michelob,pendiente,Chromote: timed out waiting for event Page.loadEventFired,0
+Jumbo,stella artois,pendiente,Sin tarjetas reconocibles en el HTML dinámico; revisar selectores o acceso al sitio.,0
+Jumbo,club colombia,pendiente,Sin tarjetas reconocibles en el HTML dinámico; revisar selectores o acceso al sitio.,0

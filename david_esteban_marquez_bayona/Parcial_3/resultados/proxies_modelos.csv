@@ -1,0 +1,6 @@
+"escenario","WAPE_test"
+"A. Con proxies monetarias",0.96
+"B. Sin proxies, con PROC_REA",16.38
+"C. Sin proxies ni QT_DIARIAS",16.49
+"D. Sin proxies ni PROC_REA",17.65
+"E. Sin proxies, PROC_REA ni UCI/días",23.67

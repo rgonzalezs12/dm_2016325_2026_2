@@ -1,0 +1,9 @@
+,pearson,spearman
+val_sh,1.0,0.999
+val_sp,0.989,0.729
+val_uti,0.985,0.449
+us_tot,0.998,0.86
+qt_diarias,0.11,0.435
+diarias_acompanante,0.058,0.487
+dias_perm,0.515,0.565
+uci_dias,0.966,0.449

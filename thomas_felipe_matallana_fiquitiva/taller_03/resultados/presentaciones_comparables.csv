@@ -1,0 +1,19 @@
+supermercado,busqueda,presentacion,precio,url_origen,consultado,volumen_unidad_ml,unidades,volumen_total_ml,precio_ml,envase,variedad
+Exito,club colombia,Cerveza CLUB COLOMBIA botella dorada (330 ml),4480,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,1,330,13.575757575757576,botella,estandar
+Carulla,club colombia,Cerveza CLUB COLOMBIA botella dorada (330 ml),4600,https://www.carulla.com/s?q=club%20colombia,2026-10-26T23:39:07Z,330,1,330,13.93939393939394,botella,estandar
+Exito,club colombia,Cerveza CLUB COLOMBIA botella dorada six pack (1980 ml),22050,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,6,1980,11.136363636363637,botella,estandar
+Carulla,club colombia,Cerveza CLUB COLOMBIA botella dorada six pack (1980 ml),23200,https://www.carulla.com/s?q=club%20colombia,2026-10-26T23:39:07Z,330,6,1980,11.717171717171718,botella,estandar
+Exito,club colombia,Cerveza CLUB COLOMBIA lata dorada (330 ml),3800,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,1,330,11.515151515151516,lata,estandar
+Carulla,club colombia,Cerveza CLUB COLOMBIA lata dorada (330 ml),3900,https://www.carulla.com/s?q=club%20colombia,2026-10-26T23:39:07Z,330,1,330,11.818181818181818,lata,estandar
+Exito,club colombia,Cerveza CLUB COLOMBIA lata roja (330 ml),3700,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,1,330,11.212121212121213,lata,roja
+Carulla,club colombia,Cerveza CLUB COLOMBIA lata roja (330 ml),3800,https://www.carulla.com/s?q=club%20colombia,2026-10-26T23:39:07Z,330,1,330,11.515151515151516,lata,roja
+Exito,club colombia,Cerveza X 6 LATA ROJA CLUB COLOMBIA 1980 ml,17760,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,6,1980,8.969696969696969,lata,roja
+Carulla,club colombia,Cerveza X 6 LATA ROJA CLUB COLOMBIA 1980 ml,17760,https://www.carulla.com/s?q=club%20colombia,2026-10-26T23:39:07Z,330,6,1980,8.969696969696969,lata,roja
+Exito,michelob,Cerveza MICHELOB ULTRA botella (330 ml),3500,https://www.exito.com/s?q=michelob,2026-10-26T23:38:11Z,330,1,330,10.606060606060606,botella,estandar
+Carulla,michelob,Cerveza MICHELOB ULTRA botella (330 ml),3600,https://www.carulla.com/s?q=michelob,2026-10-26T23:38:44Z,330,1,330,10.909090909090908,botella,estandar
+Exito,stella artois,Cerveza STELLA ARTOIS botella (300 ml),4150,https://www.exito.com/s?q=stella%20artois,2026-10-26T23:38:22Z,300,1,300,13.833333333333334,botella,estandar
+Carulla,stella artois,Cerveza STELLA ARTOIS botella (300 ml),4860,https://www.carulla.com/s?q=stella%20artois,2026-10-26T23:38:54Z,300,1,300,16.2,botella,estandar
+Exito,stella artois,Cerveza STELLA ARTOIS botella six pack (1800 ml),25800,https://www.exito.com/s?q=stella%20artois,2026-10-26T23:38:22Z,300,6,1800,14.333333333333334,botella,estandar
+Carulla,stella artois,Cerveza STELLA ARTOIS botella six pack (1800 ml),25800,https://www.carulla.com/s?q=stella%20artois,2026-10-26T23:38:54Z,300,6,1800,14.333333333333334,botella,estandar
+Carulla,stella artois,Cerveza STELLA ARTOIS lata (269 ml),3560,https://www.carulla.com/s?q=stella%20artois,2026-10-26T23:38:54Z,269,1,269,13.234200743494425,lata,estandar
+Exito,stella artois,Cerveza STELLA ARTOIS lata (269 ml),3800,https://www.exito.com/s?q=stella%20artois,2026-10-26T23:38:22Z,269,1,269,14.12639405204461,lata,estandar

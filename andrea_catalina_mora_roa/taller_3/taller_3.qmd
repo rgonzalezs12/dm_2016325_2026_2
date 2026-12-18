@@ -1,0 +1,902 @@
+---
+title: "¿Cuánto cuesta una internación por desprendimiento de retina en el SUS?"
+subtitle: "Taller 3"
+author: "Andrea Catalina Mora Roa"
+date: today
+date-format: "D [de] MMMM [de] YYYY"
+lang: es
+format:
+  html:
+    theme: [cosmo, estilo.scss]
+    title-block-banner: true
+    toc: true
+    toc-location: left
+    toc-depth: 2
+    toc-title: "Contenido"
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Ver código"
+    code-tools:
+      source: false
+      toggle: true
+      caption: "Código"
+    smooth-scroll: true
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| code-summary: "Configuración, paleta y lectura de resultados"
+suppressPackageStartupMessages({
+  library(arrow); library(dplyr); library(tidyr); library(readr)
+  library(knitr); library(plotly); library(DT); library(htmltools); library(shapviz)
+})
+opts_chunk$set(out.width = "100%")
+
+# --- Paleta (validada para daltonismo: categórica en orden fijo) -----------
+azul <- "#257de0"; naranja <- "#f47230"; aqua <- "#00b894"; amarillo <- "#f2a600"
+magenta <- "#ee7fac"; rojo <- "#ec4647"; gris <- "#b3b3b3"
+txt1 <- "#191919"; txt2 <- "#666666"; reja <- "#ececec"
+col_region <- c("Norte" = azul, "Nordeste" = naranja, "Sudeste" = aqua,
+                "Sul" = amarillo, "Centro-Oeste" = magenta)
+azules   <- c("#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e")
+naranjas <- c("#fde3d3", "#fbc3a1", "#f8a06e", "#f47230", "#d9561a", "#ad4013", "#7e2d0c")
+escala <- function(cols) lapply(seq_along(cols), function(i) list((i - 1) / (length(cols) - 1), cols[i]))
+
+# --- Formato de números ------------------------------------------------------
+fmt   <- function(x, d = 0) formatC(round(x, d), format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+reais <- function(x) paste0("R$ ", fmt(x, 0))
+pct   <- function(x, d = 1) paste0(fmt(x, d), " %")
+
+# --- Estilo común de los gráficos interactivos ------------------------------
+estilo <- function(p, x = "", y = "", titulo = NULL, leyenda = FALSE, ...) {
+  p |>
+    layout(
+      title = if (is.null(titulo)) NULL else list(text = titulo, x = 0, xanchor = "left",
+                                                   font = list(size = 16, color = txt1)),
+      font = list(family = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+                  size = 13, color = txt1),
+      xaxis = list(title = list(text = x, font = list(color = txt2)), gridcolor = reja,
+                   zerolinecolor = reja, linecolor = reja, tickfont = list(color = txt2)),
+      yaxis = list(title = list(text = y, font = list(color = txt2)), gridcolor = reja,
+                   zerolinecolor = reja, linecolor = reja, tickfont = list(color = txt2)),
+      showlegend = leyenda,
+      legend = list(orientation = "h", y = 1.08, x = 0),
+      paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+      hoverlabel = list(bgcolor = "white", bordercolor = "#d0d7e2",
+                        font = list(color = txt1, size = 13)),
+      separators = ",.",
+      margin = list(t = if (is.null(titulo)) 20 else 55, r = 20, b = 55, l = 10),
+      ...
+    ) |>
+    config(displaylogo = FALSE, locale = "es",
+           modeBarButtonsToRemove = c("lasso2d", "select2d", "autoScale2d",
+                                      "hoverCompareCartesian", "toggleSpikelines"))
+}
+
+# --- Tablas interactivas -----------------------------------------------------
+idioma_dt <- list(search = "Buscar:", info = "_START_ a _END_ de _TOTAL_",
+                  infoEmpty = "Sin registros", zeroRecords = "Sin resultados",
+                  paginate = list(previous = "Anterior", `next` = "Siguiente"),
+                  lengthMenu = "Mostrar _MENU_")
+tabla_dt <- function(df, filas = 10, decimales = 1) {
+  num <- names(df)[sapply(df, is.numeric)]
+  t <- datatable(df, rownames = FALSE, class = "compact hover",
+                 options = list(pageLength = filas, language = idioma_dt, autoWidth = TRUE,
+                                dom = if (nrow(df) > filas) "ftip" else "t"))
+  if (length(num)) t <- formatRound(t, num, digits = decimales, mark = ".", dec.mark = ",")
+  t
+}
+tabla <- function(df, d = 1) kable(df, digits = d, format.args = list(big.mark = ".", decimal.mark = ","))
+
+# --- Tarjetas de indicadores -------------------------------------------------
+kpi <- function(etiqueta, valor, sub = NULL, clase_sub = NULL)
+  div(class = "kpi", div(class = "kpi-label", etiqueta), div(class = "kpi-value", valor),
+      if (!is.null(sub)) div(class = paste("kpi-sub", clase_sub), sub))
+
+# --- Resultados guardados por los scripts -----------------------------------
+leer <- function(f) read_csv(file.path("salidas", f), show_col_types = FALSE)
+base        <- read_parquet("datos/base_limpia.parquet")
+completitud <- leer("completitud_descarga.csv")
+flujo       <- leer("flujo_limpieza.csv")
+perfil      <- leer("perfil_columnas.csv")
+metricas    <- leer("metricas_modelos.csv")
+escenarios  <- leer("proxy_escenarios.csv")
+relaciones  <- leer("proxy_relaciones.csv")
+correl      <- leer("proxy_correlaciones.csv")
+boot        <- leer("wape_bootstrap.csv")
+subgrupos   <- leer("wape_subgrupos.csv")
+casos       <- leer("shap_casos.csv")
+pred_test   <- leer("predicciones_test.csv")
+config      <- readRDS("salidas/configuracion_modelo.rds")
+sv          <- readRDS("salidas/shap.rds")
+
+mejor    <- metricas |> filter(!grepl("Referencia", modelo)) |> slice_min(WAPE, n = 1)
+wape_xgb <- metricas$WAPE[metricas$modelo == "XGBoost"]
+wape_ing <- metricas$WAPE[grepl("ingreso", metricas$modelo)]
+wape_sin_proc <- escenarios$WAPE[grepl("sin PROC_REA", escenarios$escenario)]
+wape_con_proxy <- escenarios$WAPE[grepl("todas las proxy", escenarios$escenario)]
+y <- base$VAL_TOT
+```
+
+```{r}
+#| label: kpis
+#| echo: false
+tagList(div(class = "kpi-grid",
+  kpi("Internaciones analizadas", fmt(nrow(base)), "Brasil, 2024–2025, CID-10 H33"),
+  kpi("Costo mediano", reais(median(y)), paste("Media:", reais(mean(y)))),
+  kpi("Gasto total SUS", paste0("R$ ", fmt(sum(y) / 1e6, 1), " M"), "Suma de VAL_TOT"),
+  kpi("WAPE modelo final", pct(wape_xgb), if (wape_xgb < 15) "✓ Cumple la meta (< 15 %)" else "✗ No cumple la meta",
+      if (wape_xgb < 15) "kpi-ok" else "kpi-no"),
+  kpi("WAPE al ingreso", pct(wape_ing), if (wape_ing < 15) "✓ Anticipable antes del alta" else "✗ Sobre la meta",
+      if (wape_ing < 15) "kpi-ok" else "kpi-no")
+))
+```
+
+# Introducción
+
+> "Para el comité del jueves necesito saber cuánto nos cuesta una hospitalización por desprendimiento de retina, qué la encarece y si podemos anticiparlo."
+
+Este informe responde esa pregunta con los microdatos del Sistema de Información Hospitalaria (SIH) del SUS de Brasil: **¿qué tan bien se puede predecir el costo final de una internación por desprendimiento de retina a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?**
+
+La unidad de análisis es la **internación** (una AIH), porque la base no identifica a las personas. La variable objetivo es `VAL_TOT`, el valor total en reales que el SUS pagó por la internación.
+
+# Selección de la enfermedad
+
+Se eligió el **desprendimiento y desgarro de la retina**, categoría **H33** de la CIE-10 (OMS), con todas sus subcategorías:
+
+| Código | Descripción (CIE-10) |
+|---|---|
+| H33.0 | Desprendimiento de la retina con ruptura |
+| H33.1 | Retinosquisis y quistes de la retina |
+| H33.2 | Desprendimiento seroso de la retina |
+| H33.3 | Desgarros de la retina sin desprendimiento |
+| H33.4 | Desprendimiento de la retina por tracción |
+| H33.5 | Otros desprendimientos de la retina |
+
+La población de estudio son todas las internaciones de Brasil con diagnóstico principal (`DIAG_PRINC`) en H33, procesadas entre enero de 2024 y diciembre de 2025. Antes de registrarla en la planilla del curso se verificó en TabNet/DATASUS (Morbilidad Hospitalaria del SUS, fila "Descolamentos e defeitos da retina") que superaba el mínimo de 10.000 internaciones: TabNet reporta cerca de 88.000 en el período. El grupo no se solapa con ninguna otra enfermedad registrada.
+
+::: {.callout-tip}
+## Por qué esta enfermedad
+Es una condición **quirúrgica y de alta especialización**: el tratamiento suele ser una vitrectomía, una retinopexia o fotocoagulación con láser, en pocos hospitales de referencia. Eso anticipa que el procedimiento y el hospital explicarán buena parte del costo.
+:::
+
+# Datos y descarga
+
+Los archivos SIH-RD (AIH reducida) se publican por estado y por mes: 27 × 24 = **648 archivos** con todas las internaciones de Brasil. El script `R/01_descarga.R` los descarga con una estrategia pensada para no cargar decenas de millones de registros en memoria:
+
+1. Descarga **un archivo a la vez** (un estado, un mes).
+2. Conserva solo las internaciones con `DIAG_PRINC` en H33 y las guarda en un `.parquet` pequeño.
+3. Registra en `datos/control_descarga.csv` cuántas filas tenía cada archivo y cuántas quedaron.
+4. Reintenta ante fallas y salta lo ya descargado, de modo que se puede reanudar. Para acelerar, se corrieron dos procesos en paralelo (`R/01b_descarga_inversa.R`), uno en cada sentido de la lista de estados.
+5. **Fuente:** el FTP oficial del DATASUS empezó a cortar las conexiones a mitad de la descarga. Por eso el script lee primero el espejo público del FTP (mismo contenido, sincronizado a diario, mantenido por el autor de `microdatasus`) y, si falla, el FTP oficial.
+
+Los datos no están en el repositorio (`.gitignore`); se reconstruyen ejecutando los scripts.
+
+```{r}
+#| label: completitud
+uf_completas <- sum(completitud$meses_ok == 24)
+total_brasil <- sum(completitud$internaciones_total)
+total_h33    <- sum(completitud$internaciones_h33)
+```
+
+::: {.callout-note}
+## Completitud
+**`r uf_completas` de los 27 estados** tienen los 24 meses descargados. Se recorrieron **`r fmt(total_brasil)` internaciones** de todas las causas, de las cuales **`r fmt(total_h33)`** tienen diagnóstico principal H33 (`r fmt(100 * total_h33 / total_brasil, 2)` %).
+:::
+
+```{r}
+#| label: tabla-completitud
+completitud |>
+  arrange(desc(internaciones_h33)) |>
+  rename(Estado = uf, `Meses` = meses_ok,
+         `Internaciones (todas las causas)` = internaciones_total,
+         `Internaciones H33` = internaciones_h33) |>
+  tabla_dt(filas = 10, decimales = 0)
+```
+
+# Calidad de datos y limpieza
+
+El script `R/02_limpieza.R` documenta cada decisión. Cuántas internaciones quedan después de cada paso:
+
+```{r}
+#| label: flujo
+#| fig-height: 3.2
+flujo |>
+  mutate(paso = factor(paso, levels = rev(paso))) |>
+  plot_ly(x = ~filas, y = ~paso, type = "bar", orientation = "h",
+          marker = list(color = azul), text = ~fmt(filas), textposition = "outside",
+          textfont = list(color = txt1),
+          hovertemplate = "%{y}<br><b>%{x:,.0f}</b> internaciones<extra></extra>") |>
+  estilo(x = "Internaciones", y = "") |>
+  layout(xaxis = list(range = c(0, max(flujo$filas) * 1.15)))
+```
+
+## Columnas vacías, constantes e identificadores
+
+::: {.panel-tabset}
+
+### Resumen {.unnumbered .unlisted}
+
+```{r}
+#| label: perfil
+perfil |> count(`Clasificación` = clasificacion, name = "Columnas") |> tabla(0)
+```
+
+### Detalle por columna {.unnumbered .unlisted}
+
+```{r}
+#| label: perfil-detalle
+perfil |>
+  transmute(Variable = variable, `Clasificación` = clasificacion,
+            `% vacío` = pct_vacio, `% vacío o cero` = pct_vacio_o_cero,
+            `Valores distintos` = n_distintos, Ejemplo = ejemplo) |>
+  tabla_dt(filas = 10)
+```
+
+:::
+
+Las columnas vacías, constantes, con solo ceros o descontinuadas no aportan información y se descartan. Los identificadores (`N_AIH`, `CGC_HOSP`, `CNPJ_MANT`, `SEQUENCIA`, `REMESSA`, CPF y justificaciones de texto) no describen la internación y podrían memorizar casos; tampoco se usan. `CNES` identifica al hospital, pero no entra directamente al modelo: se reemplaza por características del hospital (volumen de casos, naturaleza jurídica, camas y un efecto hospital estimado; ver la sección 5).
+
+## Decodificación, edad y fechas
+
+- **Códigos.** Se decodificaron, según la documentación del SIH/DATASUS: sexo, raza o color, carácter de la internación, especialidad de la cama, complejidad, financiación, naturaleza jurídica (grupo CONCLA/IBGE por el primer dígito), motivo de salida (`COBRANCA`, por grupo) y estado y región (por el código IBGE del municipio).
+- **Edad.** `IDADE` está en la unidad de `COD_IDADE` (2 = días, 3 = meses, 4 = años, 5 = más de 100 años). Se convirtió todo a años; las edades fuera de 0 a 120 quedaron como faltantes.
+- **Fechas.** Se comparó `DT_SAIDA − DT_INTER` con `DIAS_PERM`. Se eliminaron las internaciones con salida anterior al ingreso o sin fechas; cuando `DIAS_PERM` no coincide con la diferencia de fechas, se usa la diferencia de fechas, que es verificable.
+
+```{r}
+#| label: fechas
+leer("coherencia_fechas.csv") |>
+  pivot_longer(everything(), names_to = "Indicador", values_to = "Valor") |>
+  mutate(Indicador = gsub("_", " ", Indicador)) |> tabla(2)
+```
+
+## Registros repetidos
+
+```{r}
+#| label: duplicados
+leer("duplicados_n_aih.csv") |>
+  rename(`Registros por N_AIH` = registros, `Número de AIH` = n_aih) |> tabla(0)
+```
+
+Una misma AIH puede aparecer en varios registros (continuación, larga permanencia o reapresentación en otra competencia). Como la pregunta es por el **costo final** de la internación, se consolidaron en una sola fila por `N_AIH`: se suman los valores y los días, y se conservan las características del registro principal (`IDENT = 1`). Antes se eliminaron las filas idénticas en todas las columnas.
+
+## Costos nulos y extremos
+
+```{r}
+#| label: costos
+ext <- leer("costo_extremos.csv")
+leer("costo_antes_limpieza.csv") |>
+  pivot_longer(everything(), names_to = "Estadístico", values_to = "VAL_TOT (R$)") |> tabla(2)
+```
+
+Se excluyeron las internaciones con `VAL_TOT` nulo o igual a cero: no hay costo que predecir y corresponden a registros sin pago. Los extremos se identificaron con `r ext$regla`: son **`r fmt(ext$n_extremos)` internaciones (`r pct(ext$pct_extremos, 2)`)**, por encima de `r reais(ext$limite_superior)` o por debajo de `r reais(ext$limite_inferior)`. **Se conservan**: son internaciones reales y justamente las más costosas, las que más le importan a quien presupuesta. Se marcan para revisar el error del modelo en ellas.
+
+# Construcción de variables
+
+| Grupo | Variables construidas |
+|---|---|
+| Paciente | Edad en años y grupo de edad; sexo y raza decodificados |
+| Hospital | Estado y región; naturaleza jurídica; tipo de gestión; volumen de internaciones H33; camas totales y complementarias (CNES); efecto hospital |
+| Municipio | Internación fuera del municipio de residencia; fuera del estado de residencia |
+| Internación | Subcategoría H33; carácter; especialidad de la cama; mes, año y día de la semana del ingreso; número de diagnósticos secundarios, capítulo CID del primero y presencia de diabetes (E10–E14) o hipertensión (I10–I15); procedimiento solicitado y realizado (SIGTAP); cambio de procedimiento; días de permanencia; uso y días de UCI; óbito; motivo de salida |
+
+**Fuente adicional: CNES.** `R/01c_descarga_cnes.R` descarga el archivo de camas del Catastro Nacional de Establecimientos de Salud (diciembre de 2025) y resume por hospital las camas existentes, las disponibles para el SUS y las complementarias (UCI y cuidados intermedios).
+
+**Efecto hospital.** Hay cientos de hospitales, demasiados para convertirlos en variables indicadoras. Se resumen en una variable: el logaritmo del costo medio del hospital, suavizado hacia la media general cuando el hospital tiene pocos casos. Se calcula **solo con el conjunto de entrenamiento** y, dentro de él, **fuera de pliegue** (5 pliegues), así que ninguna internación usa su propio costo.
+
+# Variables proxy
+
+Una variable *proxy* contiene el costo, lo reconstruye o lo expresa en otra unidad. Con ella el modelo "acierta" sin aprender nada útil, porque en la práctica esa información no se conoce antes de pagar.
+
+```{r}
+#| label: proxy-escenarios
+#| fig-height: 4.2
+esc <- escenarios |>
+  mutate(proxy = grepl("proxy|VAL_SH|US_TOT|QT_DIARIAS", escenario),
+         escenario = factor(escenario, levels = rev(escenario)),
+         color = ifelse(proxy, gris, azul))
+plot_ly(esc, x = ~WAPE, y = ~escenario, type = "bar", orientation = "h",
+        marker = list(color = ~color), text = ~pct(WAPE), textposition = "outside",
+        textfont = list(color = txt1),
+        hovertemplate = "%{y}<br>WAPE: <b>%{x:.2f} %</b><extra></extra>") |>
+  estilo(x = "WAPE en prueba (%)", y = "",
+         titulo = "WAPE del modelo con y sin cada grupo de variables") |>
+  layout(xaxis = list(range = c(0, max(esc$WAPE, 15) * 1.2)),
+         shapes = list(list(type = "line", x0 = 15, x1 = 15, y0 = -0.5, y1 = nrow(esc) - 0.5,
+                            line = list(color = rojo, dash = "dash", width = 1.5))),
+         annotations = list(
+           list(x = 15, y = nrow(esc) - 0.5, text = "Meta 15 %", showarrow = FALSE,
+                xanchor = "left", yanchor = "bottom", font = list(color = rojo, size = 12)),
+           list(x = 1, y = -0.16, xref = "paper", yref = "paper", showarrow = FALSE,
+                xanchor = "right", font = list(color = txt2, size = 12),
+                text = "Gris: escenarios con proxies (no válidos) · Azul: escenarios válidos")))
+```
+
+Con las variables monetarias el WAPE cae a **`r pct(wape_con_proxy, 2)`**: un acierto casi perfecto y artificial, la señal de que reconstruyen el costo. Sin `PROC_REA` el error sube a **`r pct(wape_sin_proc)`**: el procedimiento realizado es la variable que más explica el costo.
+
+::: {.panel-tabset}
+
+### Relaciones exactas {.unnumbered .unlisted}
+
+Porcentaje de internaciones en que `VAL_TOT` es exactamente igual (menos de un centavo de diferencia) a la combinación indicada:
+
+```{r}
+#| label: proxy-relaciones
+relaciones |> rename(`Relación` = relacion, `% exacta` = pct_exacta,
+                     `Correlación con VAL_TOT` = correlacion) |> tabla(3)
+```
+
+### Correlación con VAL_TOT {.unnumbered .unlisted}
+
+```{r}
+#| label: proxy-correlaciones
+correl |> rename(Variable = variable, Spearman = spearman,
+                 `% distinto de cero` = pct_distinto_de_cero) |> tabla(3)
+```
+
+:::
+
+::: {.callout-important}
+## Decisión
+
+| Variable | ¿Proxy? | Decisión y justificación |
+|---|---|---|
+| `VAL_SH`, `VAL_SP`, `VAL_UTI`/`VAL_UCI`, complementos `*_FED` y `*_GES` | Sí | Son los componentes del pago: su suma reconstruye `VAL_TOT`. **Se eliminan.** |
+| `US_TOT` | Sí | Es `VAL_TOT` en dólares. **Se elimina.** |
+| `QT_DIARIAS`, `DIAR_ACOM` | Sí (de facturación) | Son cantidades facturadas (diarias pagadas), insumos directos del cálculo del pago. **Se eliminan.** La duración clínica queda en `DIAS_PERM`. |
+| `PROC_REA` (procedimiento realizado) | No | Es una característica clínica de la internación (qué se le hizo al paciente), no un valor monetario. Se conserva **sin** unirle la tarifa SIGTAP, que sí reconstruiría el costo. Su uso se confirmó con el profesor en la atención del 3 de diciembre. |
+| `DIAS_PERM`, UCI | No | Describen la internación. Se conservan en el modelo final (también confirmado con el profesor) y se excluyen del modelo "al ingreso". |
+| Efecto hospital | No | Usa el costo de *otras* internaciones del mismo hospital, calculado solo en entrenamiento y fuera de pliegue. |
+:::
+
+# Análisis descriptivo
+
+## ¿Cuándo y dónde?
+
+```{r}
+#| label: desc-tiempo
+#| fig-height: 3.6
+base |> count(ANO_CMPT, MES_CMPT) |>
+  mutate(mes = as.Date(sprintf("%d-%02d-01", ANO_CMPT, MES_CMPT))) |>
+  plot_ly(x = ~mes, y = ~n, type = "scatter", mode = "lines+markers",
+          line = list(color = azul, width = 2), marker = list(color = azul, size = 8),
+          hovertemplate = "%{x|%b %Y}<br><b>%{y:,.0f}</b> internaciones<extra></extra>") |>
+  estilo(x = "Mes de competencia", y = "Internaciones",
+         titulo = "Internaciones por mes") |>
+  layout(yaxis = list(rangemode = "tozero"))
+```
+
+```{r}
+#| label: mosaico
+#| code-summary: "Mapa de mosaico de Brasil"
+# Cada estado es un cuadro en una posición aproximada a su ubicación real.
+mosaico <- tribble(
+  ~uf, ~col, ~fila,
+  "RR", 2, 1, "AP", 4, 1,
+  "AM", 1, 2, "PA", 3, 2, "MA", 4, 2, "CE", 5, 2, "RN", 6, 2,
+  "AC", 1, 3, "RO", 2, 3, "TO", 3, 3, "PI", 4, 3, "PE", 5, 3, "PB", 6, 3,
+  "MT", 2, 4, "GO", 3, 4, "BA", 4, 4, "SE", 5, 4, "AL", 6, 4,
+  "MS", 2, 5, "DF", 3, 5, "MG", 4, 5, "ES", 5, 5,
+  "SP", 3, 6, "RJ", 4, 6,
+  "PR", 3, 7, "SC", 3, 8, "RS", 3, 9
+)
+por_uf <- base |> group_by(uf = UF_HOSP) |>
+  summarise(n = n(), mediana = median(VAL_TOT), .groups = "drop")
+mapa <- function(var, cols, etiqueta, formato) {
+  d <- mosaico |> left_join(por_uf, by = "uf") |>
+    mutate(v = .data[[var]], txt = ifelse(is.na(v), "s/d", formato(v)),
+           tinta = ifelse(!is.na(v) & v > quantile(v, .6, na.rm = TRUE), "white", txt1))
+  sin_dato <- d |> filter(is.na(v))
+  d <- d |> filter(!is.na(v))
+  plot_ly(d, x = ~col, y = ~-fila, type = "scatter", mode = "markers+text", height = 470,
+          marker = list(symbol = "square", size = 40, color = ~v,
+                        colorscale = escala(cols), showscale = TRUE,
+                        colorbar = list(title = list(text = etiqueta), thickness = 12, len = .7),
+                        line = list(color = "white", width = 2)),
+          text = ~paste0("<b>", uf, "</b>"), textfont = list(color = ~tinta, size = 12),
+          customdata = ~txt,
+          hovertemplate = paste0("<b>%{text}</b><br>", etiqueta, ": %{customdata}<extra></extra>")) |>
+    add_trace(data = sin_dato, x = ~col, y = ~-fila, type = "scatter", mode = "markers+text",
+              inherit = FALSE,
+              marker = list(symbol = "square", size = 40, color = "#efefef",
+                            line = list(color = "white", width = 2)),
+              text = ~paste0("<b>", uf, "</b>"), textfont = list(color = txt2, size = 12),
+              hovertemplate = "<b>%{text}</b><br>Sin internaciones<extra></extra>") |>
+    estilo() |>
+    layout(xaxis = list(visible = FALSE, range = c(0.3, 6.7)),
+           yaxis = list(visible = FALSE, range = c(-9.7, -0.3), scaleanchor = "x"),
+           margin = list(t = 10, b = 10, l = 10, r = 10))
+}
+```
+
+::: {.panel-tabset}
+
+### Internaciones por estado {.unnumbered .unlisted}
+
+```{r}
+#| label: mapa-n
+mapa("n", azules, "Internaciones", function(v) fmt(v))
+```
+
+### Costo mediano por estado {.unnumbered .unlisted}
+
+```{r}
+#| label: mapa-costo
+mapa("mediana", naranjas, "Costo mediano", reais)
+```
+
+### Ranking por región {.unnumbered .unlisted}
+
+```{r}
+#| label: desc-geo
+#| fig-height: 6.5
+base |> count(REGION_HOSP, UF_HOSP) |>
+  mutate(UF_HOSP = reorder(UF_HOSP, n)) |>
+  plot_ly(x = ~n, y = ~UF_HOSP, color = ~REGION_HOSP, colors = col_region,
+          type = "bar", orientation = "h",
+          hovertemplate = "%{y} (%{fullData.name})<br><b>%{x:,.0f}</b> internaciones<extra></extra>") |>
+  estilo(x = "Internaciones", y = "", leyenda = TRUE)
+```
+
+:::
+
+*Mapa de mosaico: cada cuadro es un estado en una posición aproximada; el color indica el valor. Pase el cursor sobre un estado para ver la cifra.*
+
+## Distribución del costo
+
+```{r}
+#| label: desc-costo
+#| fig-height: 4
+marcas <- c(100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000)
+marcas <- marcas[marcas >= min(y) / 2 & marcas <= max(y) * 2]
+plot_ly(x = log10(y), type = "histogram", nbinsx = 60,
+        marker = list(color = azul, line = list(color = "white", width = 1)),
+        hovertemplate = "<b>%{y:,.0f}</b> internaciones<extra></extra>") |>
+  estilo(x = "Costo por internación (R$, escala logarítmica)", y = "Internaciones",
+         titulo = "Distribución del costo por internación") |>
+  layout(xaxis = list(tickvals = log10(marcas), ticktext = reais(marcas)),
+         shapes = list(
+           list(type = "line", x0 = log10(median(y)), x1 = log10(median(y)), y0 = 0, y1 = 1,
+                yref = "paper", line = list(color = txt1, dash = "dot", width = 1.5)),
+           list(type = "line", x0 = log10(mean(y)), x1 = log10(mean(y)), y0 = 0, y1 = 1,
+                yref = "paper", line = list(color = naranja, dash = "dash", width = 1.5))),
+         annotations = list(
+           list(x = log10(median(y)), y = 1, yref = "paper", text = paste("Mediana", reais(median(y))),
+                showarrow = FALSE, xanchor = "right", yanchor = "bottom", font = list(size = 12)),
+           list(x = log10(mean(y)), y = 1, yref = "paper", text = paste("Media", reais(mean(y))),
+                showarrow = FALSE, xanchor = "left", yanchor = "bottom",
+                font = list(size = 12, color = naranja))))
+tibble(Media = mean(y), Mediana = median(y), `Desv. estándar` = sd(y),
+       `Coef. variación` = sd(y) / mean(y), P5 = quantile(y, .05), P95 = quantile(y, .95),
+       `Mínimo` = min(y), `Máximo` = max(y),
+       `Asimetría` = mean((y - mean(y))^3) / sd(y)^3) |> tabla(2)
+```
+
+La media (`r reais(mean(y))`) supera a la mediana (`r reais(median(y))`) y la asimetría es positiva: la mayoría de internaciones cuesta poco y unas pocas cuestan mucho.
+
+## Perfil de los pacientes y de las internaciones
+
+```{r}
+#| label: desc-perfil-fun
+barras_perfil <- function(v) {
+  base |> count(cat = as.character(.data[[v]])) |>
+    mutate(p = 100 * n / sum(n), cat = reorder(cat, n)) |>
+    plot_ly(x = ~p, y = ~cat, type = "bar", orientation = "h", marker = list(color = azul), height = 340,
+            text = ~pct(p), textposition = "outside", textfont = list(color = txt1),
+            customdata = ~fmt(n),
+            hovertemplate = "%{y}<br><b>%{customdata}</b> internaciones (%{x:.1f} %)<extra></extra>") |>
+    estilo(x = "% de internaciones", y = "") |>
+    layout(xaxis = list(range = c(0, 115)))
+}
+```
+
+::: {.panel-tabset}
+
+### Edad {.unnumbered .unlisted}
+
+```{r}
+#| label: desc-edad
+#| fig-height: 3.6
+plot_ly(x = base$EDAD, type = "histogram", xbins = list(start = 0, size = 5),
+        marker = list(color = azul, line = list(color = "white", width = 1)),
+        hovertemplate = "%{x} años<br><b>%{y:,.0f}</b> internaciones<extra></extra>") |>
+  estilo(x = "Edad (años)", y = "Internaciones")
+```
+
+### Sexo {.unnumbered .unlisted}
+```{r}
+barras_perfil("SEXO_D")
+```
+
+### Raza o color {.unnumbered .unlisted}
+```{r}
+barras_perfil("RAZA_D")
+```
+
+### Carácter {.unnumbered .unlisted}
+```{r}
+barras_perfil("CAR_INT_D")
+```
+
+### Especialidad {.unnumbered .unlisted}
+```{r}
+barras_perfil("ESPEC_D")
+```
+
+### Subcategoría H33 {.unnumbered .unlisted}
+```{r}
+barras_perfil("SUBTIPO_H33")
+```
+
+:::
+
+## ¿Qué se asocia con un costo mayor?
+
+```{r}
+#| label: desc-cajas-fun
+cajas <- function(d, v, titulo_x) {
+  d |> mutate(cat = as.character(.data[[v]])) |>
+    plot_ly(x = ~cat, y = ~VAL_TOT, type = "box", boxpoints = FALSE,
+            marker = list(color = azul), line = list(color = azul, width = 1.5),
+            fillcolor = "rgba(37,125,224,0.18)") |>
+    estilo(x = titulo_x, y = "Costo (R$, escala log)") |>
+    layout(yaxis = list(type = "log"))
+}
+```
+
+::: {.panel-tabset}
+
+### Procedimiento {.unnumbered .unlisted}
+```{r}
+#| fig-height: 4.5
+top_proc <- base |> count(PROC_REA, sort = TRUE) |> slice_head(n = 8) |> pull(PROC_REA)
+cajas(base |> filter(PROC_REA %in% top_proc), "PROC_REA", "Procedimiento realizado (SIGTAP, 8 más frecuentes)")
+```
+
+### Uso de UCI {.unnumbered .unlisted}
+```{r}
+cajas(base |> mutate(UCI = ifelse(UCI == 1, "Sí", "No")), "UCI", "¿Usó UCI?")
+```
+
+### Días de permanencia {.unnumbered .unlisted}
+```{r}
+cajas(base |> mutate(D = cut(DIAS_PERM, c(-1, 0, 1, 3, 7, Inf), labels = c("0", "1", "2-3", "4-7", "8+"))),
+      "D", "Días de permanencia")
+```
+
+### Desenlace {.unnumbered .unlisted}
+```{r}
+cajas(base, "SALIDA_D", "Motivo de salida")
+```
+
+### Estado {.unnumbered .unlisted}
+```{r}
+#| fig-height: 4.5
+base |> group_by(UF_HOSP, REGION_HOSP) |> summarise(mediana = median(VAL_TOT), n = n(), .groups = "drop") |>
+  mutate(UF_HOSP = reorder(UF_HOSP, -mediana)) |>
+  plot_ly(x = ~UF_HOSP, y = ~mediana, color = ~REGION_HOSP, colors = col_region, type = "bar",
+          customdata = ~fmt(n),
+          hovertemplate = "%{x}<br>Mediana: <b>R$ %{y:,.0f}</b><br>%{customdata} internaciones<extra></extra>") |>
+  estilo(x = "", y = "Costo mediano (R$)", leyenda = TRUE)
+```
+
+### Hospital {.unnumbered .unlisted}
+```{r}
+#| fig-height: 4.5
+base |> group_by(CNES) |> summarise(n = n(), mediana = median(VAL_TOT), uf = first(UF_HOSP), .groups = "drop") |>
+  plot_ly(x = ~n, y = ~mediana, type = "scatter", mode = "markers",
+          marker = list(color = azul, size = 9, opacity = .6, line = list(color = "white", width = 1)),
+          text = ~paste0("CNES ", CNES, " (", uf, ")"),
+          hovertemplate = "%{text}<br>%{x:,.0f} internaciones<br>Mediana: <b>R$ %{y:,.0f}</b><extra></extra>") |>
+  estilo(x = "Internaciones H33 del hospital (escala log)", y = "Costo mediano (R$)",
+         titulo = paste(fmt(n_distinct(base$CNES)), "hospitales: volumen y costo")) |>
+  layout(xaxis = list(type = "log"))
+```
+
+:::
+
+## Valores faltantes
+
+```{r}
+#| label: desc-faltantes
+leer("faltantes_variables.csv") |> arrange(desc(pct)) |>
+  rename(Variable = variable, Faltantes = faltantes, `%` = pct) |> tabla_dt(filas = 8, decimales = 2)
+```
+
+# Modelamiento predictivo
+
+Se dividieron las internaciones al azar en **entrenamiento (80 %, `r fmt(config$n_train)`)** y **prueba (20 %, `r fmt(config$n_test)`)**, con semilla `r format(config$semilla, scientific = FALSE)`. La prueba solo se usó para la evaluación final. Se compararon:
+
+1. **Regresión lineal sobre log(VAL_TOT)**, como línea base interpretable.
+2. **Random Forest** (300 árboles).
+3. **XGBoost** con pérdida absoluta, que minimiza la misma cantidad que el WAPE. El número de árboles se buscó con parada temprana sobre un 10 % del entrenamiento, con un máximo de 3.000: `r if (config$rondas >= 2900) paste0("el error de validación siguió bajando hasta el final, así que se usaron ", fmt(config$rondas), " árboles, prácticamente el máximo; más árboles podrían mejorar el resultado un poco, a costa de más tiempo de cómputo") else paste0("se detuvo en ", fmt(config$rondas), " árboles")`.
+4. **XGBoost al ingreso**: solo con información disponible al momento de internar (sin procedimiento realizado, días, UCI ni desenlace).
+
+```{r}
+#| label: metricas-graf
+#| fig-height: 3.4
+m <- metricas |> mutate(modelo = factor(modelo, levels = rev(modelo)),
+                        color = ifelse(grepl("Referencia", modelo), gris, azul))
+plot_ly(m, x = ~WAPE, y = ~modelo, type = "bar", orientation = "h", marker = list(color = ~color),
+        text = ~pct(WAPE, 2), textposition = "outside", textfont = list(color = txt1),
+        hovertemplate = "%{y}<br>WAPE: <b>%{x:.2f} %</b><extra></extra>") |>
+  estilo(x = "WAPE en prueba (%)", y = "", titulo = "Error de cada modelo en el conjunto de prueba") |>
+  layout(xaxis = list(range = c(0, max(m$WAPE) * 1.18)),
+         shapes = list(list(type = "line", x0 = 15, x1 = 15, y0 = -0.5, y1 = nrow(m) - 0.5,
+                            line = list(color = rojo, dash = "dash", width = 1.5))),
+         annotations = list(list(x = 15, y = nrow(m) - 0.5, text = "Meta 15 %", showarrow = FALSE,
+                                 xanchor = "left", yanchor = "bottom", font = list(color = rojo, size = 12))))
+metricas |> rename(Modelo = modelo) |> tabla(3)
+```
+
+::: {.callout-tip}
+## Resultado
+El mejor modelo es **`r mejor$modelo`**, con un **WAPE de `r pct(mejor$WAPE, 2)`** en prueba, frente a la meta de 15 %. El intervalo bootstrap del 95 % para el WAPE de XGBoost va de **`r pct(boot$ic95_inf, 2)` a `r pct(boot$ic95_sup, 2)`**. Con información disponible solo al ingreso, el WAPE es **`r pct(wape_ing, 2)`**.
+:::
+
+La regresión lineal advierte que algunas variables son redundantes (la región se deduce del estado; la complejidad y la financiación, del procedimiento). R descarta esas columnas automáticamente; los modelos de árboles no se ven afectados.
+
+::: {.panel-tabset}
+
+### Observado vs. predicho {.unnumbered .unlisted}
+
+```{r}
+#| label: obs-pred
+#| fig-height: 4.8
+set.seed(1)
+mp <- pred_test |> slice_sample(n = min(4000, nrow(pred_test)))
+rango <- range(c(mp$VAL_TOT, mp$pred_xgb))
+plot_ly(mp, x = ~VAL_TOT, y = ~pred_xgb, type = "scattergl", mode = "markers",
+        marker = list(color = azul, size = 6, opacity = .35),
+        hovertemplate = "Observado: R$ %{x:,.0f}<br>Predicho: R$ %{y:,.0f}<extra></extra>") |>
+  add_trace(x = rango, y = rango, mode = "lines", type = "scatter", inherit = FALSE,
+            line = list(color = txt2, dash = "dash", width = 1), hoverinfo = "skip") |>
+  estilo(x = "Costo observado (R$, log)", y = "Costo predicho por XGBoost (R$, log)") |>
+  layout(xaxis = list(type = "log"), yaxis = list(type = "log"))
+```
+
+### Error por subgrupos {.unnumbered .unlisted}
+
+```{r}
+#| label: subgrupos
+subgrupos |> rename(Corte = corte, Grupo = grupo, `WAPE (%)` = wape) |> tabla_dt(filas = 10, decimales = 2)
+```
+
+:::
+
+# Interpretación con SHAP
+
+Los valores SHAP reparten cada predicción entre las variables: cuánto sube o baja cada una el costo predicho frente al promedio. Se calcularon sobre `r fmt(nrow(get_shap_values(sv)))` internaciones de prueba. Las variables categóricas se agrupan: todas sus categorías suman en una sola variable.
+
+```{r}
+#| label: shap-datos
+S  <- get_shap_values(sv)
+Xs <- get_feature_values(sv)
+base_shap <- get_baseline(sv)
+imp <- sort(colMeans(abs(S)), decreasing = TRUE)
+top <- names(imp)[seq_len(min(12, length(imp)))]
+
+nombres <- c(
+  EDAD = "Edad", SEXO_D = "Sexo", RAZA_D = "Raza o color",
+  UF_HOSP = "Estado del hospital", REGION_HOSP = "Región del hospital",
+  NAT_JUR_D = "Naturaleza jurídica del hospital", GESTAO_D = "Tipo de gestión",
+  EFECTO_HOSP = "Efecto hospital", VOLUMEN_HOSP = "Volumen H33 del hospital",
+  CAMAS_TOTAL = "Camas del hospital", CAMAS_UCI = "Camas complementarias (UCI)",
+  FUERA_MUNICIPIO = "Fuera del municipio de residencia", FUERA_UF = "Fuera del estado de residencia",
+  CAR_INT_D = "Carácter de la internación", ESPEC_D = "Especialidad de la cama",
+  PROC_SOLIC_L = "Procedimiento solicitado", SUBTIPO_H33 = "Subcategoría H33",
+  N_DIAG_SEC = "N.º de diagnósticos secundarios", CAP_DIAG_SEC1 = "Capítulo del diag. secundario",
+  DIABETES_SEC = "Diabetes (diag. secundario)", HTA_SEC = "Hipertensión (diag. secundario)",
+  ANIO_INTER = "Año de ingreso", MES_INTER = "Mes de ingreso", DIA_SEMANA = "Día de la semana",
+  PROC_REA_L = "Procedimiento realizado", PROC_CAMBIO = "Cambio de procedimiento",
+  COMPLEX_D = "Complejidad del procedimiento", FINANC_D = "Financiación del procedimiento",
+  DIAS_PERM = "Días de permanencia", UCI = "Uso de UCI", DIAS_UCI = "Días de UCI",
+  MORTE = "Óbito", SALIDA_D = "Motivo de salida")
+nom <- function(v) unname(ifelse(v %in% names(nombres), nombres[v], v))
+
+grupos <- c(
+  PROC_REA_L = "Procedimiento", PROC_CAMBIO = "Procedimiento", COMPLEX_D = "Procedimiento",
+  FINANC_D = "Procedimiento", PROC_SOLIC_L = "Procedimiento",
+  UF_HOSP = "Hospital", REGION_HOSP = "Hospital", NAT_JUR_D = "Hospital", GESTAO_D = "Hospital",
+  EFECTO_HOSP = "Hospital", VOLUMEN_HOSP = "Hospital", CAMAS_TOTAL = "Hospital", CAMAS_UCI = "Hospital",
+  DIAS_PERM = "Estancia y desenlace", UCI = "Estancia y desenlace", DIAS_UCI = "Estancia y desenlace",
+  MORTE = "Estancia y desenlace", SALIDA_D = "Estancia y desenlace",
+  CAR_INT_D = "Tipo de internación", ESPEC_D = "Tipo de internación",
+  EDAD = "Paciente y diagnóstico", SEXO_D = "Paciente y diagnóstico", RAZA_D = "Paciente y diagnóstico",
+  SUBTIPO_H33 = "Paciente y diagnóstico", N_DIAG_SEC = "Paciente y diagnóstico",
+  CAP_DIAG_SEC1 = "Paciente y diagnóstico", DIABETES_SEC = "Paciente y diagnóstico",
+  HTA_SEC = "Paciente y diagnóstico",
+  FUERA_MUNICIPIO = "Municipio", FUERA_UF = "Municipio",
+  ANIO_INTER = "Fecha", MES_INTER = "Fecha", DIA_SEMANA = "Fecha")
+imp_grupo <- tibble(var = names(imp), v = imp) |>
+  mutate(grupo = unname(ifelse(var %in% names(grupos), grupos[var], "Otras"))) |>
+  group_by(grupo) |> summarise(v = sum(v), .groups = "drop") |>
+  mutate(p = 100 * v / sum(v)) |> arrange(desc(p))
+p_grupo <- function(g) { x <- imp_grupo$p[imp_grupo$grupo == g]; if (length(x)) x else 0 }
+
+# ¿Cambió lo que se paga por el mismo procedimiento entre años?
+proc_top <- names(sort(table(base$PROC_REA), decreasing = TRUE))[1]
+med_anio <- base |> filter(PROC_REA == proc_top) |>
+  group_by(ANIO_INTER) |> summarise(m = median(VAL_TOT), media = mean(VAL_TOT), .groups = "drop")
+m24 <- med_anio$media[med_anio$ANIO_INTER == 2024]; m25 <- med_anio$media[med_anio$ANIO_INTER == 2025]
+frase_fecha <- if (length(m24) && length(m25) && abs(m25 / m24 - 1) >= 0.01) {
+  paste0("El mismo procedimiento se pagó distinto según el año: para el más frecuente (código SIGTAP ",
+         proc_top, "), el valor promedio pasó de ", reais(m24), " en 2024 a ", reais(m25), " en 2025 (",
+         ifelse(m25 > m24, "+", ""), fmt(100 * (m25 / m24 - 1), 1), " %).")
+} else {
+  paste0("Aunque el valor promedio del procedimiento más frecuente (código SIGTAP ", proc_top,
+         ") casi no cambió entre 2024 y 2025, el modelo usa la fecha para captar cambios en los complementos y en la mezcla de casos.")
+}
+frase_grupo <- c("Procedimiento" = "qué cirugía o procedimiento se hace",
+                 "Hospital" = "en qué hospital se atiende",
+                 "Estancia y desenlace" = "cuántos días dura y si requiere UCI",
+                 "Paciente y diagnóstico" = "el perfil del paciente y su diagnóstico",
+                 "Tipo de internación" = "el tipo de internación (urgente o electiva)",
+                 "Municipio" = "si el paciente viaja desde otro municipio",
+                 "Fecha" = "la fecha de la internación", "Otras" = "otras características")
+valor_txt <- function(x) if (is.numeric(x)) fmt(x, ifelse(all(x == round(x), na.rm = TRUE), 0, 1)) else as.character(x)
+```
+
+::: {.panel-tabset}
+
+### Importancia global {.unnumbered .unlisted}
+
+```{r}
+#| label: shap-importancia
+#| fig-height: 4.8
+tibble(var = names(imp), v = imp) |> slice_head(n = 15) |>
+  mutate(etiqueta = factor(nom(var), levels = rev(nom(var)))) |>
+  plot_ly(x = ~v, y = ~etiqueta, type = "bar", orientation = "h", marker = list(color = azul),
+          customdata = ~var,
+          hovertemplate = "%{y} (%{customdata})<br>Media |SHAP|: <b>R$ %{x:,.0f}</b><extra></extra>") |>
+  estilo(x = "Media de |SHAP| (R$ de impacto en la predicción)", y = "",
+         titulo = "Variables que más mueven el costo predicho")
+```
+
+### Por grupo de variables {.unnumbered .unlisted}
+
+```{r}
+#| label: shap-grupos
+#| fig-height: 3.6
+imp_grupo |> mutate(grupo = factor(grupo, levels = rev(grupo))) |>
+  plot_ly(x = ~p, y = ~grupo, type = "bar", orientation = "h", marker = list(color = azul),
+          text = ~pct(p), textposition = "outside", textfont = list(color = txt1),
+          hovertemplate = "%{y}<br><b>%{x:.1f} %</b> de la importancia total<extra></extra>") |>
+  estilo(x = "% de la importancia SHAP total", y = "",
+         titulo = "¿Qué bloque de información explica el costo?") |>
+  layout(xaxis = list(range = c(0, max(imp_grupo$p) * 1.2)))
+```
+
+### Beeswarm {.unnumbered .unlisted}
+
+```{r}
+#| label: shap-beeswarm
+#| fig-height: 5.5
+set.seed(2)
+abejas <- bind_rows(lapply(seq_along(top), function(k) {
+  v <- top[k]; x <- Xs[[v]]
+  rango_v <- if (is.numeric(x)) rank(x, na.last = "keep", ties.method = "average") / sum(!is.na(x)) else NA_real_
+  tibble(var = v, pos = length(top) - k + 1 + runif(nrow(S), -.32, .32), shap = S[, v],
+         color = rango_v, valor = valor_txt(x))
+}))
+plot_ly(abejas, x = ~shap, y = ~pos, type = "scattergl", mode = "markers",
+        marker = list(size = 5, opacity = .7, color = ~color, cmin = 0, cmax = 1,
+                      colorscale = list(list(0, "#257de0"), list(.5, "#d9d9d9"), list(1, "#ec4647")),
+                      showscale = TRUE,
+                      colorbar = list(title = list(text = "Valor de<br>la variable"), thickness = 10,
+                                      tickvals = c(0, 1), ticktext = c("Bajo", "Alto"), len = .6)),
+        customdata = ~paste0(nom(var), " = ", valor),
+        hovertemplate = "%{customdata}<br>SHAP: <b>R$ %{x:,.0f}</b><extra></extra>") |>
+  estilo(x = "Valor SHAP (R$)", y = "") |>
+  layout(yaxis = list(tickvals = seq_along(top), ticktext = rev(nom(top)), zeroline = FALSE),
+         shapes = list(list(type = "line", x0 = 0, x1 = 0, y0 = 0.4, y1 = length(top) + .6,
+                            line = list(color = txt2, width = 1))))
+```
+
+*Cada punto es una internación. Azul = valor bajo de la variable, rojo = valor alto (solo variables numéricas; las categóricas en gris). A la derecha del cero, la variable sube el costo predicho.*
+
+### Dependencia {.unnumbered .unlisted}
+
+```{r}
+#| label: shap-dependencia
+#| fig-height: 4.2
+dependencia <- function(v) {
+  x <- Xs[[v]]
+  if (is.numeric(x)) {
+    plot_ly(x = x, y = S[, v], type = "scattergl", mode = "markers",
+            marker = list(color = azul, size = 6, opacity = .45),
+            hovertemplate = paste0(v, " = %{x}<br>SHAP: <b>R$ %{y:,.0f}</b><extra></extra>")) |>
+      estilo(x = nom(v), y = "Valor SHAP (R$)", titulo = paste("Dependencia:", nom(v)))
+  } else {
+    niveles <- names(sort(tapply(S[, v], x, median)))
+    plot_ly(x = factor(as.character(x), levels = niveles), y = S[, v], type = "box", boxpoints = FALSE,
+            line = list(color = azul, width = 1.5), fillcolor = "rgba(37,125,224,0.18)") |>
+      estilo(x = nom(v), y = "Valor SHAP (R$)", titulo = paste("Dependencia:", nom(v)))
+  }
+}
+es_num <- sapply(top, function(v) is.numeric(Xs[[v]]))
+vars_dep <- c(head(top[es_num], 2), head(top[!es_num], 1))
+tagList(lapply(vars_dep, dependencia))
+```
+
+### Dos internaciones explicadas {.unnumbered .unlisted}
+
+```{r}
+#| label: shap-individual
+cascada <- function(i, titulo) {
+  s <- S[i, ]; orden <- order(abs(s), decreasing = TRUE)
+  k <- min(10, length(s)); principales <- orden[seq_len(k)]
+  etiquetas <- paste0(nom(names(s)[principales]), " = ",
+                      sapply(names(s)[principales], function(v) valor_txt(Xs[[v]][i])))
+  valores <- s[principales]
+  if (length(s) > k) { etiquetas <- c(etiquetas, paste("Otras", length(s) - k, "variables"))
+                       valores <- c(valores, sum(s[-principales])) }
+  plot_ly(type = "waterfall", orientation = "h", height = 480,
+          y = c("Promedio del modelo", rev(etiquetas), "Predicción"),
+          x = c(base_shap, rev(valores), 0),
+          measure = c("absolute", rep("relative", length(valores)), "total"),
+          increasing = list(marker = list(color = rojo)),
+          decreasing = list(marker = list(color = azul)),
+          totals = list(marker = list(color = "#0e3d7e")),
+          connector = list(line = list(color = "#d0d7e2")),
+          hovertemplate = "%{y}<br><b>R$ %{x:,.0f}</b><extra></extra>") |>
+    estilo(x = "R$", y = "", titulo = titulo) |>
+    layout(yaxis = list(autorange = "reversed"), margin = list(l = 10))
+}
+tagList(lapply(seq_len(nrow(casos)), function(j)
+  cascada(casos$fila_shap[j], sprintf("%s · observado %s · predicho %s", casos$caso[j],
+                                      reais(casos$VAL_TOT[j]), reais(casos$prediccion[j])))))
+```
+
+*Rojo: la variable sube el costo predicho; azul: lo baja. La barra oscura final es la predicción.*
+
+:::
+
+## ¿Tienen sentido clínico y administrativo?
+
+Las tres variables más importantes son **`r nom(top[1])`**, **`r nom(top[2])`** y **`r nom(top[3])`**. Agrupadas por bloque, el **procedimiento** concentra el `r pct(p_grupo("Procedimiento"))` de la importancia total, el **hospital** el `r pct(p_grupo("Hospital"))`, la **estancia y el desenlace** el `r pct(p_grupo("Estancia y desenlace"))` y el **paciente y su diagnóstico** el `r pct(p_grupo("Paciente y diagnóstico"))`.
+
+- **El procedimiento manda, y eso tiene sentido administrativo.** El SUS paga cada AIH según la tarifa de la tabla SIGTAP del procedimiento realizado, a la que se suman diarias, UCI y complementos cuando corresponden. La complejidad (media o alta) y el tipo de financiación (MAC o FAEC) son atributos que SIGTAP asigna a cada procedimiento; por eso esas variables se reparten un mismo efecto: **qué se le hizo al paciente**. Clínicamente también es coherente: no cuesta lo mismo una fotocoagulación con láser que una vitrectomía con gas o con silicona. La pestaña *Procedimiento* de la sección 7.4 muestra niveles de costo muy distintos según el código.
+- **El hospital es el segundo bloque.** Para casos parecidos, hospitales distintos cobran distinto: cambian la habilitación, los complementos que pagan los gestores estatales o municipales (`VAL_SH_GES`, `VAL_SP_GES`, que se excluyeron como proxy pero existen) y el tipo de casos que reciben. El efecto hospital y el tipo de gestión recogen esas diferencias.
+- **La estancia pesa `r ifelse(p_grupo("Estancia y desenlace") < 15, "poco", "de forma moderada")`.** En retina las internaciones son cortas y casi nunca requieren UCI, así que la mayor parte del costo es la cirugía y no la cama. Coincide con la tabla de escenarios: quitar los días y la UCI cambia el WAPE de `r pct(wape_xgb, 2)` a `r pct(escenarios$WAPE[grepl("DIAS_PERM", escenarios$escenario)], 2)`.
+- **La fecha también cuenta (`r pct(p_grupo("Fecha"))`).** `r frase_fecha` Eso apunta a cambios en lo que paga el SUS (reajustes de tarifas o complementos federales y de los gestores, como los programas de reducción de filas de cirugías electivas) más que a cambios clínicos. Implica que el modelo debe **reentrenarse cuando cambien las tarifas**.
+- **El paciente aporta poco.** Edad, sexo o diagnósticos secundarios cambian poco el costo una vez se sabe qué procedimiento se hizo y dónde: el pago no depende directamente de quién es el paciente.
+
+Son **asociaciones, no efectos causales**. Que un hospital "encarezca" la internación puede deberse a que recibe los casos más complejos, y que un procedimiento sea caro no dice que se esté usando de más o de menos.
+
+# Conclusiones, limitaciones y trabajo futuro
+
+```{r}
+#| label: conclusiones-datos
+#| include: false
+wape_ref  <- metricas$WAPE[grepl("Referencia", metricas$modelo)]
+wape_lin  <- metricas$WAPE[grepl("lineal", metricas$modelo)]
+r2_xgb    <- metricas$R2[metricas$modelo == "XGBoost"]
+wape_ext  <- subgrupos$wape[subgrupos$grupo == "Costo extremo"]
+wape_noext <- subgrupos$wape[subgrupos$grupo == "Costo no extremo"]
+if (!length(wape_ext)) wape_ext <- NA
+if (!length(wape_noext)) wape_noext <- NA
+```
+
+- **¿Qué tan bien se predice el costo?** Muy bien. El modelo final (XGBoost) tiene un **WAPE de `r pct(wape_xgb, 2)`** en internaciones que no vio al entrenar, muy por debajo de la meta de 15 %, y explica el `r pct(100 * r2_xgb)` de la varianza. Como referencia, predecir siempre la mediana da un WAPE de `r pct(wape_ref)` y la regresión lineal `r pct(wape_lin)`: los árboles capturan combinaciones (procedimiento × hospital) que la regresión no.
+- **¿Qué variables lo explican?** Sobre todo el procedimiento realizado (con su complejidad y su financiación) y el hospital; la estancia y las características del paciente pesan poco (sección 9).
+- **¿Qué tan confiable es?** El intervalo bootstrap del 95 % para el WAPE va de `r pct(boot$ic95_inf, 2)` a `r pct(boot$ic95_sup, 2)`, así que el resultado no depende de una partición afortunada. El error es mayor en las internaciones de costo extremo (WAPE `r pct(wape_ext)` frente a `r pct(wape_noext)` en el resto): ahí el modelo es menos confiable y conviene revisar caso a caso.
+- **¿Se puede anticipar?** Sí. Con solo la información disponible al ingresar (paciente, hospital y procedimiento **solicitado**), el WAPE es `r pct(wape_ing, 2)`, todavía por debajo de la meta.
+- **Proxies.** Con las variables monetarias el WAPE cae a `r pct(wape_con_proxy, 2)`, un acierto artificial porque reconstruyen el costo. Se eliminaron; el procedimiento realizado y los días se conservaron, con la confirmación del profesor, porque describen la internación y no son valores monetarios.
+- **Limitaciones.** Es una base administrativa: refleja lo que el SUS **paga** (tarifas SIGTAP), no el costo económico real. No identifica pacientes, así que no se siguen reinternaciones. Solo incluye internaciones: las cirugías de retina ambulatorias no están en el SIH. El período se define por mes de competencia (procesamiento), no por fecha de ingreso. Las camas del CNES son de una sola competencia. El modelo aprendió los niveles de pago de 2024–2025: si el SUS cambia tarifas o complementos, sus predicciones se desactualizan.
+- **Trabajo futuro.** Unir la tarifa SIGTAP para separar "precio" de "cantidad"; incorporar la población municipal (IBGE) y la distancia al hospital; validar en 2026 (validación temporal); modelar la probabilidad de costos extremos.
+
+::: {.callout-note appearance="simple"}
+## Para la gerente financiera
+Entre 2024 y 2025, el SUS pagó **`r fmt(nrow(base))` internaciones por desprendimiento de retina**, por un total de **R$ `r fmt(sum(y) / 1e6, 1)` millones**; una internación típica cuesta **`r reais(median(y))`** (en promedio, `r reais(mean(y))`). Lo que más la encarece es **`r frase_grupo[imp_grupo$grupo[1]]`** y, en segundo lugar, **`r frase_grupo[imp_grupo$grupo[2]]`**. **Sí podemos anticiparlo**: con lo que se sabe el día del ingreso (el paciente, el hospital y la cirugía que se solicita), el modelo estima el gasto total con un error de alrededor del `r fmt(wape_ing, 0)` %, y al cierre de la internación ese error baja a cerca del `r fmt(wape_xgb, 0)` %. Para el presupuesto recomiendo proyectar con el modelo de ingreso, agrupando por procedimiento solicitado y hospital, reservar un margen para los casos atípicos (son pocos, pero es donde el modelo más se equivoca) y actualizar el modelo cada vez que cambien las tarifas del SUS, porque el costo también varía de un año a otro.
+:::
+
+# Reproducibilidad
+
+Ver `README.md`. Orden de ejecución: `R/01_descarga.R` (y opcionalmente `R/01b_descarga_inversa.R` en paralelo), `R/01c_descarga_cnes.R`, `R/02_limpieza.R`, `R/03_modelos.R` y, por último, renderizar este documento. Las versiones de los paquetes están fijadas en `renv.lock`.

@@ -1,0 +1,7 @@
+data/
+*.dbc
+*.dbf
+.Rhistory
+.Rproj.user/
+*_files/
+.quarto/

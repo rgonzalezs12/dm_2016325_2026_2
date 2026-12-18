@@ -1,0 +1,19 @@
+# Datos: SOLO locales, nunca al repositorio (CLAUDE.md, regla 4)
+data/
+*.parquet
+*.dbc
+*.tmp
+
+# R / renv
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+
+# Quarto
+/.quarto/
+taller_3_files/
+
+# Sistema
+.DS_Store

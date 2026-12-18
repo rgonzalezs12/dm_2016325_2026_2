@@ -1,0 +1,8 @@
+"i","type","columns","values","precon","active","eval","units","n_pass","f_pass","W","S","N","extract"
+1,"col_vals_not_null","id_documento",NA,NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA
+2,"col_vals_not_null","nombre_original",NA,NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA
+3,"col_vals_gt","n_chars_nombre","0",NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA
+4,"col_vals_regex","unidad_normalizada","^(g|mL|unidad)$",NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA
+5,"col_vals_gt","precio_cop","0",NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA
+6,"col_vals_gt","contenido_total","0",NA,TRUE,"OK",3253,3251,0.99939,TRUE,NA,NA,2
+7,"rows_distinct","id_comercio, sku_comercio",NA,NA,TRUE,"OK",3253,3253,1,FALSE,NA,NA,NA

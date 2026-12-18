@@ -1,0 +1,8 @@
+categoria,n,pct_n,gasto_total_rs,pct_gasto,media,mediana,iqr,p95,pct_uci,tasa_obito_pct
+K40.9 Unilateral/NE sin obstrucción ni gangrena,285190,68.22,299656868.66,68.13,1050.73,751.17,621.97,2551.88,1.17,0.061
+"K40.3 Unilateral/NE con obstrucción, sin gangrena",51383,12.29,53448937.35,12.15,1040.21,742.93,591.87,2551.88,2.81,0.582
+K40.2 Bilateral sin obstrucción ni gangrena,46196,11.05,49614457.83,11.28,1074,768.62,602.06,2583.23,2.79,0.065
+K40 Sin subcategoría (3 caracteres),14645,3.5,15195314.46,3.46,1037.58,748.69,637.97,2661.88,1,0.259
+"K40.0 Bilateral con obstrucción, sin gangrena",11199,2.68,11411018.98,2.59,1018.93,728.06,531.04,2504.8,3.7,0.42
+K40.4 Unilateral/NE con gangrena,8257,1.98,9121592.78,2.07,1104.71,747.97,454.28,2717.42,3.83,1.296
+K40.1 Bilateral con gangrena,1186,0.28,1350723.45,0.31,1138.89,759.63,501.86,2773.04,3.12,0.675

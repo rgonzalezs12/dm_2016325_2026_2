@@ -1,0 +1,25 @@
+variable,categoria,size,mean
+tipo_uti,Sin UCI,1350,-21.38
+tipo_uti,UCI adulto II,109,281.67
+proc_rea_top,0303140151,1400,1.58
+uf_hospital,MA,49,-32.92
+uf_hospital,ES,37,-28.17
+uf_hospital,RS,100,-26.99
+uf_hospital,CE,78,-26.29
+uf_hospital,BA,83,-21.45
+uf_hospital,PE,46,-20.29
+uf_hospital,PB,32,-19.53
+uf_hospital,PI,36,-18.27
+uf_hospital,PA,63,-12.31
+uf_hospital,AM,49,-1.58
+uf_hospital,SP,279,5.06
+uf_hospital,RJ,72,5.46
+uf_hospital,GO,47,12.26
+uf_hospital,MG,164,14.43
+uf_hospital,PR,136,40.21
+uf_hospital,SC,67,40.23
+motivo_salida,Alta,1206,-2.76
+motivo_salida,Transferencia,96,6.09
+motivo_salida,Óbito,158,10.14
+especialidad_cama,Pediátrica,440,-0.98
+especialidad_cama,Clínica,1043,-0.95

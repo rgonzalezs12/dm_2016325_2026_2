@@ -1,0 +1,118 @@
+variable,pct_na,n_distintos,ejemplo,grupo,descripcion,tipo,clasificacion
+UF_ZI,0,1112,120000 | 270000 | 270030,Gestión,Código del municipio gestor de la AIH,Código,Informativa
+ANO_CMPT,0,2,2024 | 2025,Gestión,Año de competencia (procesamiento) de la AIH,Numérico,Informativa
+MES_CMPT,0,12,01 | 02 | 03,Gestión,Mes de competencia (procesamiento) de la AIH,Numérico,Informativa
+ESPEC,0,7,01 | 03 | 07,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código,Informativa
+CGC_HOSP,25.97,1214,04034526000224 | 04034526002600 | 04034526002359,Hospital,CNPJ (identificación tributaria) del establecimiento,Código,Identificador
+N_AIH,0,429098,1224100014786 | 1224100079268 | 1224100002720,Internación,Número de la AIH,Código,Identificador
+IDENT,0,2,1 | 5,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Código,Informativa
+CEP,0,149113,69940000 | 69983000 | 69895000,Paciente,Código postal de residencia del paciente,Código,Identificador
+MUNIC_RES,0,5542,120050 | 120035 | 130165,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código,Informativa
+NASC,0,30536,19670320 | 19611111 | 19890726,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,Identificador
+SEXO,0,2,1 | 3,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código,Informativa
+UTI_MES_IN,0,1,0,UCI,Días de UCI en el mes inicial (campo descontinuado),Numérico,Constante
+UTI_MES_AN,0,1,0,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Numérico,Constante
+UTI_MES_AL,0,1,0,UCI,Días de UCI en el mes del alta (campo descontinuado),Numérico,Constante
+UTI_MES_TO,0,56,0 | 2 | 12,UCI,Total de días en UCI,Numérico,Informativa
+MARCA_UTI,0,11,00 | 75 | 76,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Código,Informativa
+UTI_INT_IN,0,1,0,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Numérico,Constante
+UTI_INT_AN,0,1,0,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Numérico,Constante
+UTI_INT_AL,0,1,0,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Numérico,Constante
+UTI_INT_TO,0,1,0,UCI,Total de días en unidad intermedia,Numérico,Constante
+DIAR_ACOM,0,85,0 | 1 | 3,Estancia,Cantidad de diarias de acompañante,Numérico,Informativa
+QT_DIARIAS,0,113,3 | 1 | 4,Estancia,Cantidad de diarias pagadas,Numérico,Informativa
+PROC_SOLIC,0,394,0408050497 | 0301060088 | 0408050608,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Código,Informativa
+PROC_REA,0,311,0408050497 | 0301060088 | 0408050608,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Código,Informativa
+VAL_SH,0,128344,379.26 | 33.34 | 419.41,Valores,Valor de los servicios hospitalarios (R$),Numérico,Informativa
+VAL_SP,0,28632,169.13 | 10.88 | 169.12,Valores,Valor de los servicios profesionales (R$),Numérico,Informativa
+VAL_SADT,0,1,0,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Numérico,Constante
+VAL_RN,0,1,0,Valores,Valor del recién nacido (campo descontinuado),Numérico,Constante
+VAL_ACOMP,0,1,0,Valores,Valor del acompañante (campo descontinuado),Numérico,Constante
+VAL_ORTP,0,1,0,Valores,Valor de órtesis y prótesis (campo descontinuado),Numérico,Constante
+VAL_SANGUE,0,1,0,Valores,Valor de sangre (campo descontinuado),Numérico,Constante
+VAL_SADTSR,0,1,0,Valores,Valor de SADT sin remuneración (campo descontinuado),Numérico,Constante
+VAL_TRANSP,0,1,0,Valores,Valor de trasplante (campo descontinuado),Numérico,Constante
+VAL_OBSANG,0,1,0,Valores,Valor de analgesia obstétrica (campo descontinuado),Numérico,Constante
+VAL_PED1AC,0,1,0,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Numérico,Constante
+VAL_TOT,0,137447,548.39 | 44.22 | 588.53,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Numérico,Informativa
+VAL_UTI,0,215,0 | 1440 | 8640,Valores,Valor de UCI (R$),Numérico,Informativa
+US_TOT,0,70558,110.78 | 8.93 | 118.89,Valores,Valor total de la AIH en dólares,Numérico,Informativa
+DT_INTER,0,878,20240103 | 20240123 | 20240105,Internación,Fecha de internación (AAAAMMDD),Fecha,Informativa
+DT_SAIDA,0,867,20240106 | 20240123 | 20240112,Internación,Fecha de salida (AAAAMMDD),Fecha,Informativa
+DIAG_PRINC,0,11,S823 | S82 | S824,Diagnósticos,Diagnóstico principal (CID-10),Código,Informativa
+DIAG_SECUN,0,1,0000,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Código,Constante
+COBRANCA,0,21,12 | 31 | 11,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Código,Informativa
+NATUREZA,0,1,00,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Código,Constante
+NAT_JUR,0,23,1023 | 1147 | 2062,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código,Informativa
+GESTAO,0,2,2 | 1,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código,Informativa
+RUBRICA,0,1,0,Gestión,Rúbrica de financiación (campo descontinuado),Código,Constante
+IND_VDRL,0,2,0 | 1,Gestación,Indica si se realizó el examen VDRL (sífilis),Código,Informativa
+MUNIC_MOV,0,1488,120040 | 120035 | 120020,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código,Informativa
+COD_IDADE,0,4,4 | 3 | 2,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Código,Informativa
+IDADE,0,100,56 | 62 | 34,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Numérico,Informativa
+DIAS_PERM,0,114,3 | 0 | 1,Estancia,Días de permanencia,Numérico,Informativa
+MORTE,0,2,0 | 1,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Código,Informativa
+NACIONAL,0,87,010 | 022 | 227,Paciente,Código de nacionalidad del paciente,Código,Informativa
+NUM_PROC,100,0,"",Gestión,Número de procesamiento (campo descontinuado),Código,Vacía
+CAR_INT,0,6,01 | 02 | 05,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código,Informativa
+TOT_PT_SP,0,1,0,Valores,Total de puntos de servicios profesionales (campo descontinuado),Numérico,Constante
+CPF_AUT,100,0,"",Gestión,CPF del autorizador (campo descontinuado),Código,Vacía
+HOMONIMO,0,3,0 | 2 | 1,Paciente,Indicador de paciente homónimo,Código,Informativa
+NUM_FILHOS,0,2,0 | 2,Planificación familiar,Número de hijos (solo en AIH de esterilización),Numérico,Informativa
+INSTRU,0,2,0 | 3,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Código,Informativa
+CID_NOTIF,100,1,Z302,Diagnósticos,CID de notificación (planificación familiar y gestación),Código,Vacía
+CONTRACEP1,0,2,00 | 01,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Código,Informativa
+CONTRACEP2,0,2,00 | 01,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Código,Informativa
+GESTRISCO,0,1,1,Gestación,Indicador de gestante de riesgo,Código,Constante
+INSC_PN,0,4,000000000000 | 000000219281 | 410004519217,Gestación,Número de inscripción de la gestante en el programa de prenatal,Código,Identificador
+SEQ_AIH5,0,1,000,Internación,Secuencial de la AIH de larga permanencia,Código,Constante
+CBOR,0,11,000000 | 519110 | 715135,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código,Informativa
+CNAER,0,11,000 | 522 | 602,Paciente,Código de accidente de trabajo,Código,Informativa
+VINCPREV,0,5,0 | 4 | 5,Paciente,Vínculo con la previsión social,Código,Informativa
+GESTOR_COD,0,23,00000 | 00010 | 00007,Gestión,Motivo de autorización de la AIH por el gestor,Código,Informativa
+GESTOR_TP,0,2,0 | 1,Gestión,Tipo de gestor (estatal o municipal),Código,Informativa
+GESTOR_CPF,0,1220,000000000000000 | 000035289724591 | 000022922563472,Gestión,CPF del gestor,Código,Identificador
+GESTOR_DT,100,0,"",Gestión,Fecha de autorización del gestor,Fecha,Vacía
+CNES,0,1915,2001578 | 2001594 | 5336171,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Código,Identificador
+CNPJ_MANT,41.19,722,04034526000143 | 12200259000165 | 12250916000189,Hospital,CNPJ de la entidad mantenedora del establecimiento,Código,Identificador
+INFEHOSP,100,0,"",Internación,Indicador de infección hospitalaria,Código,Vacía
+CID_ASSO,0,1,0000,Diagnósticos,CID de la causa asociada,Código,Constante
+CID_MORTE,0,1,0000,Diagnósticos,CID de la causa de la muerte,Código,Constante
+COMPLEX,0,2,02 | 03,Procedimientos,Complejidad del procedimiento (media o alta),Código,Informativa
+FINANC,0,2,06 | 04,Procedimientos,Tipo de financiación del procedimiento,Código,Informativa
+FAEC_TP,99.39,3,040080 | 040089 | 040032,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Código,Informativa
+REGCT,0,9,0000 | 7102 | 7109,Hospital,Régimen contractual del establecimiento,Código,Informativa
+RACA_COR,0,5,03 | 01 | 02,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código,Informativa
+ETNIA,0,109,0000 | 0111 | 0165,Paciente,Etnia del paciente indígena,Código,Informativa
+SEQUENCIA,0,69924,2386 | 1594 | 748,Gestión,Número secuencial del registro en la remesa,Código,Identificador
+REMESSA,0,15301,HE12000001N202401.DTS | HE12000001N202402.DTS | HE12000001N202403.DTS,Gestión,Número de la remesa enviada por el establecimiento,Código,Identificador
+AUD_JUST,98.06,884,DADOS AIH FIDEDIGNOS AO REGISTRO DO SISTEMA CADSUS | PACIENTE NAO APRESENTOU O CNS | PACIENTE NAO APRESENTOU CNS,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Texto,Identificador
+SIS_JUST,99.41,235,PACIENTE  NAO POSSUI CARTAO SUS | NAO POSSUI | NAO POSSUI SUS,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Texto,Identificador
+VAL_SH_FED,0,337,0 | 1381.74 | 490.8,Valores,Complemento federal de los servicios hospitalarios (R$),Numérico,Informativa
+VAL_SP_FED,0,319,0 | 555.3 | 184.68,Valores,Complemento federal de los servicios profesionales (R$),Numérico,Informativa
+VAL_SH_GES,0,42,0 | 197.56 | 292.71,Valores,Complemento del gestor de los servicios hospitalarios (R$),Numérico,Informativa
+VAL_SP_GES,0,32,0 | 189.89 | 668.2,Valores,Complemento del gestor de los servicios profesionales (R$),Numérico,Informativa
+VAL_UCI,0,1,0,Valores,Valor de UCI (R$),Numérico,Constante
+MARCA_UCI,0,1,00,UCI,Tipo de UCI utilizada (nueva codificación),Código,Constante
+DIAGSEC1,0,1392,W199 | V99 | V209,Diagnósticos,Diagnóstico secundario 1 (CID-10),Código,Informativa
+DIAGSEC2,97.2,858,Z480 | S863 | Z094,Diagnósticos,Diagnóstico secundario 2 (CID-10),Código,Informativa
+DIAGSEC3,99.21,532,S531 | S822 | S826,Diagnósticos,Diagnóstico secundario 3 (CID-10),Código,Informativa
+DIAGSEC4,99.79,282,T814 | B182 | Z478,Diagnósticos,Diagnóstico secundario 4 (CID-10),Código,Informativa
+DIAGSEC5,99.94,131,T813 | S925 | Z478,Diagnósticos,Diagnóstico secundario 5 (CID-10),Código,Informativa
+DIAGSEC6,99.99,41,M259 | T841 | T935,Diagnósticos,Diagnóstico secundario 6 (CID-10),Código,Informativa
+DIAGSEC7,100,8,F322 | E101 | J690,Diagnósticos,Diagnóstico secundario 7 (CID-10),Código,Vacía
+DIAGSEC8,100,1,I252,Diagnósticos,Diagnóstico secundario 8 (CID-10),Código,Vacía
+DIAGSEC9,100,0,"",Diagnósticos,Diagnóstico secundario 9 (CID-10),Código,Vacía
+TPDISEC1,0,2,1 | 2,Diagnósticos,Tipo del diagnóstico secundario 1,Código,Informativa
+TPDISEC2,0,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 2,Código,Informativa
+TPDISEC3,0,3,0 | 2 | 1,Diagnósticos,Tipo del diagnóstico secundario 3,Código,Informativa
+TPDISEC4,0,3,0 | 2 | 1,Diagnósticos,Tipo del diagnóstico secundario 4,Código,Informativa
+TPDISEC5,0,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 5,Código,Informativa
+TPDISEC6,0,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 6,Código,Informativa
+TPDISEC7,0,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 7,Código,Informativa
+TPDISEC8,0,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 8,Código,Informativa
+TPDISEC9,0,1,0,Diagnósticos,Tipo del diagnóstico secundario 9,Código,Constante
+UF_ARQ,0,27,AC | AL | AM,,,,Control (agregada en la descarga)
+ANO_ARQ,0,2,2024 | 2025,,,,Control (agregada en la descarga)
+MES_ARQ,0,12,1 | 2 | 3,,,,Control (agregada en la descarga)
+FONTE_ORC,56.81,2,00 | 01,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Código,Informativa

@@ -1,0 +1,17 @@
+variable,tipo,descripcion,spearman,WAPE_base,WAPE_base_mas_variable,WAPE_final_sin,WAPE_final_con,pct_shap_modelo_con_todo,rank_shap_modelo_con_todo,decision
+VAL_SH,Monetaria,Valor de servicios hospitalarios (R$),0.998,35.23,2.71,8.58,1.87,67.38,1,ELIMINAR: contiene o reexpresa el costo
+VAL_SP,Monetaria,Valor de servicios profesionales (R$),0.731,35.23,8.94,8.58,7.64,8.18,3,ELIMINAR: contiene o reexpresa el costo
+VAL_UTI,Monetaria,Valor de UCI (R$),0.518,35.23,11.97,8.58,7.97,1.9,4,ELIMINAR: contiene o reexpresa el costo
+US_TOT,Monetaria,Valor total en dólares,0.927,35.23,6.43,8.58,4.82,21.01,2,ELIMINAR: contiene o reexpresa el costo
+VAL_SH_FED,Monetaria,Complemento federal SH (R$),0.007,35.23,35.23,8.58,8.58,0.0,65,ELIMINAR: contiene o reexpresa el costo
+VAL_SP_FED,Monetaria,Complemento federal SP (R$),0.007,35.23,35.23,8.58,8.58,0.0,65,ELIMINAR: contiene o reexpresa el costo
+VAL_SH_GES,Monetaria,Complemento del gestor SH (R$),0.026,35.23,35.25,8.58,8.57,0.01,36,ELIMINAR: contiene o reexpresa el costo
+VAL_SP_GES,Monetaria,Complemento del gestor SP (R$),0.003,35.23,35.23,8.58,8.58,0.0,65,ELIMINAR: contiene o reexpresa el costo
+VAL_UCI,Monetaria,Valor UCI coronaria/neonatal (R$),0.037,35.23,35.28,8.58,8.57,0.0,55,ELIMINAR: contiene o reexpresa el costo
+sigtap_vl_sh,Tarifa,Tarifa SIGTAP SH del procedimiento (R$),0.267,35.23,34.13,8.58,8.58,0.09,8,ELIMINAR: es el precio del procedimiento en reales
+QT_DIARIAS,Unidad de facturación,Diarias pagadas,0.369,35.23,32.38,8.58,8.54,0.08,9,ELIMINAR: es la cantidad facturada (base del pago)
+DIAR_ACOM,Unidad de facturación,Diarias de acompañante pagadas,0.347,35.23,33.23,8.58,8.48,0.11,7,ELIMINAR: es la cantidad facturada (base del pago)
+UTI_MES_TO,Utilización clínica,Días en UCI,0.517,35.23,12.04,19.64,8.58,0.05,16,"CONSERVAR: mide la atención recibida (días), no el dinero"
+UTI_INT_TO,Utilización clínica,Días en unidad intermedia,0.037,35.23,35.24,8.58,8.58,0.0,50,"CONSERVAR: mide la atención recibida (días), no el dinero"
+DIAS_PERM,Utilización clínica,Días de permanencia,0.61,35.23,9.21,11.08,8.58,0.07,12,"CONSERVAR: mide la atención recibida (días), no el dinero"
+proc_rea_top,Descripción clínica,Procedimiento realizado,0.305,35.23,19.78,9.46,8.58,0.06,14,"CONSERVAR: describe qué se hizo, no cuánto se pagó"

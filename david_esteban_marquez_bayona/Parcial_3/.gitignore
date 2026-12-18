@@ -1,0 +1,14 @@
+# Datos descargados e intermedios (se regeneran con los scripts 01 a 03)
+data/
+data_limpia/
+
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+
+# Quarto
+/.quarto/
+Parcial_3_files/

@@ -1,0 +1,583 @@
+---
+title: "Costo de las internaciones por asma en el SUS de Brasil"
+subtitle: "Taller 3 · Minería de Datos (2016325)"
+author: "Johan Sebastián Sosa Amado"
+date: "2026-12-04"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Código"
+    fig-align: center
+    df-print: default
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: preparacion
+#| code-summary: "Lectura de los resultados guardados por los scripts"
+import ast
+import json
+
+import pandas as pd
+
+R = "resultados/"
+
+
+def n(valor, decimales=1):
+    """Número con punto de miles y coma decimal."""
+    texto = f"{valor:,.{decimales}f}"
+    return texto.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def tabla(datos, decimales=1):
+    return (datos.style.format(precision=decimales, thousands=".", decimal=",")
+            .hide(axis="index"))
+
+
+calidad = pd.read_csv(R + "revision_calidad.csv").set_index(["tema", "indicador"])["valor"]
+periodos = pd.read_csv(R + "internaciones_por_periodo.csv")
+perfil = pd.read_csv(R + "perfil_variables.csv")
+costo = pd.read_csv(R + "descriptivo_costo.csv", index_col=0)["valor"]
+por_categoria = pd.read_csv(R + "descriptivo_costo_por_categoria.csv")
+uci = pd.read_csv(R + "descriptivo_costo_uci.csv", index_col=0)
+hospitales = pd.read_csv(R + "descriptivo_hospitales.csv", dtype={"CNES": str})
+faltantes = pd.read_csv(R + "descriptivo_faltantes.csv")
+exactas = pd.read_csv(R + "proxies_relaciones_exactas.csv")
+correlaciones = pd.read_csv(R + "proxies_correlaciones.csv", index_col=0)
+con_y_sin = pd.read_csv(R + "proxies_con_y_sin.csv").set_index("variante")
+tarifa_uci = pd.read_csv(R + "proxies_tarifa_diaria_uci.csv", index_col=0)
+metricas = pd.read_csv(R + "metricas_modelos.csv")
+temporal = pd.read_csv(R + "metricas_temporal.csv").set_index("escenario")
+subgrupos = pd.read_csv(R + "wape_subgrupos.csv")
+importancia = pd.read_csv(R + "shap_importancia.csv")
+casos = pd.read_csv(R + "shap_casos.csv").set_index("caso")
+derivadas = pd.read_csv(R + "resumen_variables_derivadas.csv").set_index("variable")["valores"]
+
+total_brasil = int(calidad[("completitud", "internaciones_brasil")])
+total_asma = int(calidad[("completitud", "internaciones_asma")])
+periodos["anio"] = periodos["periodo"].str[:4]
+asma_anio = periodos.groupby("anio")["filas_asma"].sum()
+
+prueba = metricas[metricas["conjunto"] == "prueba"].set_index(["modelo", "escenario"])["WAPE_pct"]
+validacion_b = metricas[(metricas["conjunto"] == "validacion") & (metricas["escenario"] == "B_alta")]
+elegido = (validacion_b[validacion_b["modelo"] != "Mediana (línea base)"]
+           .set_index("modelo")["WAPE_pct"].idxmin())
+elegido_texto = elegido.replace("R$", "en reales")
+wape_final = prueba[(elegido, "B_alta")]
+wape_a = prueba[(elegido, "A_ingreso")]
+wape_mediana = prueba[("Mediana (línea base)", "B_alta")]
+wape_lineal = prueba[("Regresión lineal (log)", "B_alta")]
+fila_final = metricas[(metricas["modelo"] == elegido) & (metricas["escenario"] == "B_alta")
+                      & (metricas["conjunto"] == "prueba")].iloc[0]
+caros = subgrupos[subgrupos["valor"] == "1 % más caro"].iloc[0]
+
+
+def persona(caso):
+    """Descripción breve de un caso: sexo y edad."""
+    edad = int(caso["edad"])
+    if edad < 15:
+        quien = "Una niña" if caso["sexo"] == "Femenino" else "Un niño"
+    else:
+        quien = "Una mujer" if caso["sexo"] == "Femenino" else "Un hombre"
+    internado = "internada" if caso["sexo"] == "Femenino" else "internado"
+    return f"{quien} de {edad} {'año' if edad == 1 else 'años'}, {internado}"
+
+resto = subgrupos[subgrupos["valor"] == "resto (99 %)"].iloc[0]
+pct_cnes = 100 - faltantes.set_index("variable").loc["camas_total", "pct_faltantes"]
+```
+
+# El problema
+
+¿Cuánto cuesta una hospitalización por asma, qué la hace más cara y se puede anticipar ese costo? Son preguntas básicas para quien financia la atención en salud y debe planear su presupuesto. Para responderlas, este trabajo utiliza los microdatos públicos del Sistema de Información Hospitalaria del SUS (SIH-RD, DATASUS) y aborda la siguiente pregunta de investigación:
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por asma en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+La variable dependiente es `VAL_TOT`, el valor total en reales que el SUS pagó por la internación. El objetivo es lograr un error porcentual ponderado (WAPE) inferior al 15 % en un conjunto de prueba con internaciones que el modelo no usó para entrenar.
+
+El documento está organizado según las etapas del proceso de minería de datos: entendimiento del problema, adquisición de los datos, calidad y limpieza, construcción de variables, análisis descriptivo, modelamiento, evaluación, interpretación y comunicación.
+
+## Enfermedad seleccionada: asma (CIE-10 J45 y J46)
+
+La población de estudio son las internaciones de todo Brasil, con competencia de enero de 2024 a diciembre de 2025, cuyo diagnóstico principal (`DIAG_PRINC`) está en el grupo J45 a J46 de la CIE-10 ([OMS, CIE-10 versión 2019](https://icd.who.int/browse10/2019/en#/J45-J46)). Los dos códigos pertenecen al bloque *Enfermedades crónicas de las vías respiratorias inferiores* (J40 a J47):
+
+- **J45 Asma**: J45.0 asma predominantemente alérgica, J45.1 asma no alérgica, J45.8 asma mixta y J45.9 asma no especificada.
+- **J46 Estado asmático** (asma aguda grave). Es la forma más grave de la misma enfermedad. Dejarla por fuera quitaría justo las crisis que terminan en hospitalización.
+
+Solo cuenta el diagnóstico principal. Una internación por neumonía con asma como diagnóstico secundario no entra, porque la población se define por `DIAG_PRINC`.
+
+```{python}
+#| label: tbl-subcodigos
+#| tbl-cap: "Internaciones por subcódigo de la CIE-10 (2024-2025)"
+subcodigos = por_categoria[por_categoria["variable"] == "diag_subcodigo"][
+    ["categoria", "casos", "pct_casos", "mediana", "media"]]
+subcodigos.columns = ["Subcódigo", "Internaciones", "% del total", "Costo mediano (R$)",
+                      "Costo medio (R$)"]
+tabla(subcodigos)
+```
+
+Hubo **`{python} n(total_asma, 0)` internaciones por asma** (`{python} n(asma_anio["2024"], 0)` en 2024 y `{python} n(asma_anio["2025"], 0)` en 2025), muy por encima del mínimo de 10.000.
+
+# Descarga de los datos
+
+El script `01_descarga.py` descarga con PySUS los archivos SIH-RD de los 27 estados para los 24 meses de competencia de 2024 y 2025: 648 archivos y `{python} n(total_brasil, 0)` internaciones en total. Las decisiones principales fueron estas:
+
+- **No guardar lo que no se necesita.** Cargar 28,8 millones de filas con 114 columnas no cabe en la memoria de un computador personal. Por eso cada archivo se lee, se filtra de inmediato por `DIAG_PRINC` J45 o J46 y se agrega a una base SQLite (`datos/sih_asma.sqlite`) con `to_sql`. Al final queda solo el 0,5 % de las filas, con todas sus columnas, lo que permite revisar la calidad sin volver a descargar.
+- **Columnas como texto.** Se guardan como texto para no perder los ceros a la izquierda de los códigos (procedimiento, municipio, CNES, raza). Los tipos se convierten en la limpieza.
+- **Control de cada archivo.** La tabla `control_descarga` registra estado, año, mes, filas del archivo, filas de asma, fuente y resultado. Con ella se verifica la completitud y el script puede reanudar donde quedó si se interrumpe.
+- **Fuente y reintentos.** PySUS descarga primero de su espejo en Parquet y, si falla, del FTP de DATASUS, con tres reintentos. Los 648 archivos llegaron del espejo, en 66 minutos.
+
+```{python}
+#| label: tbl-descarga
+#| tbl-cap: "Resultado de la descarga por año de competencia"
+resumen_descarga = periodos.groupby("anio")[["filas_archivo", "filas_asma"]].sum().reset_index()
+resumen_descarga["pct_asma"] = 100 * resumen_descarga["filas_asma"] / resumen_descarga["filas_archivo"]
+resumen_descarga.columns = ["Año", "Internaciones en Brasil", "Internaciones por asma", "% asma"]
+tabla(resumen_descarga, 2)
+```
+
+Los datos descargados quedan en la carpeta `datos/`, que está excluida del repositorio en `.gitignore`.
+
+# Calidad de datos y limpieza
+
+El script `02_calidad_limpieza.py` revisa cada problema de calidad de la base. Cada decisión sigue el mismo orden: qué se encontró, qué se podría hacer, el razonamiento y la decisión.
+
+## Completitud de estados y meses
+
+Están los 648 archivos (27 estados × 24 meses) y no hay ninguna combinación estado-mes sin internaciones por asma. Para buscar meses incompletos, el volumen de cada archivo se comparó con la mediana de su propio estado. El más bajo fue `{python} calidad[("completitud", "archivo_min_relativo")]` (Roraima, diciembre de 2025), con `{python} n(float(calidad[("completitud", "min_relativo_a_mediana_estado")]) * 100, 0)` % de la mediana del estado. Es una caída moderada, propia de un estado pequeño y de fin de año, y no una falla de la fuente. **Decisión:** conservar todos los meses.
+
+La única diferencia de estructura entre los archivos es `FONTE_ORC`. DATASUS la agregó en marzo de 2025, así que no existe en los `{python} calidad[("completitud", "archivos_sin_FONTE_ORC")]` archivos anteriores, que contienen 79.504 de las internaciones por asma. En las 66.916 internaciones restantes, las de los archivos que sí la traen, vale siempre `00`, el código de relleno que el SIH usa cuando no hay dato. Es decir, no tiene un solo valor informativo en ninguna internación: no puede distinguir una internación de otra y por eso sale del análisis.
+
+## Columnas vacías, constantes e identificadores
+
+Cada una de las 114 variables del diccionario se perfiló con su porcentaje de valores vacíos o de relleno (el SIH llena con ceros o espacios lo que no aplica), su número de valores distintos y el peso de su valor más frecuente.
+
+```{python}
+#| label: tbl-perfil
+#| tbl-cap: "Clasificación de las 114 variables del SIH-RD"
+resumen_perfil = (perfil.groupby("clasificacion")
+                  .agg(variables=("variable", "count"),
+                       ejemplos=("variable", lambda v: ", ".join(v.head(6))))
+                  .reset_index().sort_values("variables", ascending=False))
+resumen_perfil.columns = ["Clasificación", "Variables", "Ejemplos"]
+tabla(resumen_perfil)
+```
+
+Los criterios fueron:
+
+- **Vacía o constante** (100 % sin dato o un solo valor) y **casi vacía o casi constante** (99,5 % o más): no aportan información para distinguir una internación de otra. Por ejemplo, los campos de gestación y planificación familiar están vacíos porque no aplican al asma, e `IDENT` vale 1 en todas las filas.
+- **Identificadores** (`N_AIH`, `CNES`, `CEP`, `CGC_HOSP`, `SEQUENCIA`, entre otros): no describen la internación. `N_AIH` se usa solo para buscar registros repetidos y `CNES` solo como llave para unir las características del hospital. Usar el código del hospital como variable tendría el problema de la alta cardinalidad (3.595 hospitales).
+- **Texto libre** (`AUD_JUST`, `SIS_JUST`): son justificaciones que se escriben cuando una cuenta pasa por auditoría. Solo el 0,5 % de las internaciones tiene este campo diligenciado (99,5 % y 99,6 % sin dato), y su contenido es texto abierto, sin una estructura que se pueda convertir en una variable. Además, se escriben durante la revisión de la cuenta, después de la atención y como parte del proceso de pago, así que no describen al paciente ni la internación.
+- **Proxies candidatas**: variables que podrían contener el costo de forma directa o casi directa. Son los componentes del pago (`VAL_SH`, `VAL_SP`, `VAL_UTI` y los demás `VAL_*`), el costo en dólares (`US_TOT`) y las cantidades que se facturan (`QT_DIARIAS`, `DIAR_ACOM`). No se usan como variables predictoras. Se conservan en la base limpia solo para medir, en la sección de proxies, qué tanto reproducen el costo, y así decidir con evidencia si se excluyen.
+
+**Decisión:** se conservan 47 variables de las 114 para la tabla limpia; el resto se descarta con la evidencia de la tabla anterior. El perfil completo está en `resultados/perfil_variables.csv`.
+
+## Decodificación de las variables categóricas
+
+Los códigos se tradujeron con el diccionario de variables (`diccionario_sih_rd.csv`) y la documentación del SIH de DATASUS, y se contrastaron con los valores que de verdad aparecen. Hubo que tomar dos decisiones:
+
+- **Fuentes que se contradicen.** La documentación de PySUS dice que `SEXO` 2 es femenino; el diccionario de variables dice 3. En los datos solo aparecen 1 y 3, así que se usó 1 = masculino y 3 = femenino (se dejó 2 = femenino por compatibilidad con archivos antiguos).
+- **Códigos largos.** `COBRANCA` (motivo de salida) y `NAT_JUR` (naturaleza jurídica) tienen decenas de códigos. Se agruparon por su primer dígito, que es como los organiza DATASUS: alta, permanencia, transferencia, óbito y encerramiento administrativo; administración pública, entidad empresarial y entidad sin fines de lucro.
+
+Todos los códigos de las variables decodificadas aparecen en la documentación, salvo dos internaciones con tipo de UCI 86 y 99. No se imputaron ni se eliminaron: quedan como *Otra UCI*, porque su costo es válido y no tenemos forma de saber cuál es su UCI.
+
+## Edad en una sola unidad
+
+`IDADE` viene en la unidad que indica `COD_IDADE` (2 = días, 3 = meses, 4 = años, 5 = más de cien años). La edad en años se calculó dividiendo los días por 365,25 y los meses por 12, y sumando 100 a los códigos 5.
+
+```{python}
+#| label: tbl-edad
+#| tbl-cap: "Unidad en que viene registrada la edad"
+unidades = ast.literal_eval(calidad[("edad", "edad_unidades")])
+nombres_unidad = {"2": "Días", "3": "Meses", "4": "Años", "5": "Más de 100 años"}
+tabla_unidades = pd.DataFrame({"Unidad": [nombres_unidad[k] for k in unidades],
+                               "Internaciones": list(unidades.values())})
+tabla(tabla_unidades, 0)
+```
+
+Para validar el resultado, la edad se comparó con la que resulta de la fecha de nacimiento (`NASC`) y la fecha de internación: en ninguna internación difieren en más de un año, así que la conversión es correcta.
+
+Las 56 internaciones registradas en la unidad *Más de 100 años* corresponden a pacientes de 100 a 125 años. Solo `{python} calidad[("edad", "edad_negativa_o_mayor_110")]` superan los 110: un paciente de 112 años, nacido en 1911, y uno de 125, nacido en 1900. La primera edad es posible, aunque muy poco frecuente. La segunda supera la mayor edad humana documentada (122 años), así que es un error de registro, probablemente una fecha de nacimiento de relleno.
+
+**¿Qué se podría hacer?** Dejar las dos edades como vienen, eliminar las dos internaciones o dejar solo la edad como dato faltante.
+
+**Razonamiento:** dejar las edades como vienen le daría al modelo al menos un valor que con seguridad es falso. Eliminar las internaciones perdería un costo que sí es válido: las dos son estancias sin UCI con el costo típico de R$ 479, y lo que se quiere predecir es el costo, no la edad. Como ninguna de las dos edades se puede verificar con otra fuente, se aplica una sola regla a ambas: una edad mayor a 110 años no se considera confiable. Cualquiera de las tres opciones tiene un efecto mínimo en los resultados: son 2 de 146.420 internaciones (0,001 %), las dos quedaron en el conjunto de entrenamiento y ninguna en el de prueba.
+
+**Decisión:** la edad de esas dos internaciones queda como dato faltante (grupo de edad *Sin información*) y la internación se conserva.
+
+## Coherencia entre fechas y días de permanencia
+
+`DIAS_PERM` coincide con `DT_SAIDA − DT_INTER` en el 100 % de las internaciones, y no hay salidas anteriores a la entrada ni fechas faltantes. No hubo que corregir nada.
+
+Sí hay `{python} n(int(calidad[("fechas", "internaciones_iniciadas_antes_de_2024")]), 0)` internaciones (1,5 %) que empezaron antes de 2024, la más antigua en `{python} calidad[("fechas", "fecha_internacion_minima")]`. Son estancias largas o cuentas presentadas con retraso que DATASUS pagó en un mes de 2024.
+
+**¿Qué se podría hacer?** Definir la población por mes de competencia (el mes en que se aprobó el pago, que es como DATASUS publica los archivos) o por fecha de internación.
+
+**Razonamiento:** con la fecha de internación, la población quedaría incompleta al final del periodo. Las internaciones que empezaron a finales de 2025 y se pagan en 2026 todavía no están en los archivos, y las que faltan no son al azar: son las estancias más largas, que terminan y se pagan más tarde, y que son justamente las más caras. Los últimos meses quedarían con una muestra sesgada hacia las internaciones cortas y baratas, un sesgo de selección en la misma variable que se quiere predecir. Con el mes de competencia, en cambio, cada archivo es un mes cerrado de pagos y la población está completa por construcción. Además, desde el punto de vista presupuestal el mes de pago es el que importa: es cuando el gasto se ejecuta y es el periodo con el que se planea y se controla un presupuesto. Las internaciones que empezaron antes de 2024 son pocas y su costo es válido.
+
+**Decisión:** población por mes de competencia, conservando esas internaciones.
+
+## Internaciones repetidas (`N_AIH`)
+
+Las `{python} n(int(calidad[("duplicados", "registros")]), 0)` filas tienen `{python} n(int(calidad[("duplicados", "aih_distintas")]), 0)` números de AIH distintos: ninguna AIH aparece dos veces y no hay filas idénticas. Además, `IDENT` es 1 (AIH principal) en todas, así que no hay AIH de continuación de estancias largas.
+
+## Costos nulos y valores extremos
+
+No hay costos nulos, ceros ni negativos, así que no se excluyó ninguna internación. Los valores extremos sí requieren criterio:
+
+- El costo es muy asimétrico (asimetría de `{python} n(costo["skew"])`): mediana de R$ `{python} n(costo["p50"], 0)`, media de R$ `{python} n(costo["mean"], 0)` y máximo de R$ `{python} n(costo["max"], 0)`.
+- La regla de Tukey (Q3 + 1,5 × IQR) marca como atípico el `{python} n(float(calidad[("costo", "pct_sobre_limite_tukey")]))` % de las internaciones, todo lo que pase de R$ `{python} n(float(calidad[("costo", "limite_superior_tukey")]), 0)`. Esa regla no sirve aquí: el SUS paga por tarifa y el 43 % de las internaciones cuesta casi lo mismo (entre R$ 480 y R$ 520), así que el IQR es muy estrecho y cualquier internación con un día de UCI parece "atípica".
+- Las internaciones por encima del percentil 99,9 (R$ `{python} n(float(calidad[("costo", "p99_9")]), 0)`) se revisaron una por una: **todas** usaron UCI y su mediana de estancia es de `{python} n(float(calidad[("costo", "mediana_dias_extremos_p99_9")]), 0)` días. Ninguna es una estancia corta sin UCI con un costo alto, que sería la señal de un error.
+
+**¿Qué se podría hacer?** Eliminar los extremos, recortarlos (winsorizar) o conservarlos.
+
+**Razonamiento:** son internaciones reales y son las que más pesan en el presupuesto, porque el 1 % más caro suma el `{python} n(costo["pct_costo_top1pct"])` % del gasto. Quitarlas del conjunto de prueba también daría un WAPE engañosamente bajo, porque el WAPE pondera más los costos altos.
+
+**Decisión:** conservarlas todas y reportar el error del modelo en el 1 % más caro por separado.
+
+# Construcción de variables e integración de fuentes
+
+El script `03_variables.py` construye las variables a partir de la tabla limpia.
+
+| Grupo | Variables construidas | Decisión |
+|---|---|---|
+| Paciente | Edad en años; grupos de edad (0-4, 5-14, 15-39, 40-59, 60 o más) | Grupos clínicos del asma para el descriptivo; la edad continua para el modelo, porque los árboles encuentran sus propios cortes |
+| Municipio y estado | Estado y región del hospital (primeros dígitos del código IBGE); internación fuera del municipio y fuera del estado de residencia | `MUNIC_RES` frente a `MUNIC_MOV` |
+| Tiempo | Año, mes, día de la semana y fin de semana de la internación | El asma tiene estacionalidad marcada |
+| Diagnósticos secundarios | Número de diagnósticos secundarios; capítulo CIE-10 del primero; neumonía (J12-J18) e insuficiencia respiratoria (J96) como secundario | Las dos complicaciones más relacionadas con una crisis grave |
+| Procedimiento | Procedimiento solicitado y realizado (los que tienen 500 casos o más; el resto como *Otro*); indicador de cambio de procedimiento | Agrupar evita categorías con muy pocos casos |
+| UCI | Uso, días y tipo de UCI | De `UTI_MES_TO` y `MARCA_UTI` |
+| Hospital | Volumen de internaciones por asma del hospital; camas totales, camas SUS y camas de UCI del CNES | Ver abajo |
+
+**El hospital en el modelo.** Hay 3.595 hospitales. Usar su código como variable sufre el sesgo por alta cardinalidad, y usar su costo promedio filtraría información del objetivo hacia el modelo (*data leakage*). Por eso el hospital entra con sus características: su naturaleza jurídica, su gestión, su régimen contractual, su volumen de casos de asma, **calculado solo con el conjunto de entrenamiento**, y sus camas.
+
+**Integración con el CNES.** El script `03a_descarga_cnes.py` descarga con PySUS el grupo LT (camas) del Catastro Nacional de Establecimientos de Salud de diciembre de 2025 para los 27 estados, y suma por establecimiento las camas existentes, las camas SUS y las camas de UCI (adulto, pediátrica, neonatal, quemados y coronaria). Se unen por el código `CNES`. El `{python} n(pct_cnes)` % de las internaciones encontró su hospital en el CNES. Se usa una sola fotografía (diciembre de 2025) porque el número de camas cambia poco en dos años; se reconoce como limitación.
+
+# Variables proxy del costo
+
+Una variable es proxy si contiene el costo, lo reconstruye o lo expresa en otra unidad. Un modelo que alcance la meta con ella no responde la pregunta, porque estaría leyendo el pago en lugar de predecirlo. El script `04_proxies.py` reúne la evidencia.
+
+## Criterio
+
+1. **Es proxy** todo valor calculado a partir del pago o que es el pago en otra unidad: `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, los complementos `VAL_*_FED` y `VAL_*_GES`, y `US_TOT`.
+2. **Es proxy** toda cantidad de facturación que solo existe porque se cobró: `QT_DIARIAS` (diarias pagadas), `DIAR_ACOM` (diarias de acompañante pagadas) y `TOT_PT_SP` (vacía).
+3. **No es proxy** un hecho clínico de la internación que se observa sin mirar el pago: los días de estancia, los días y el tipo de UCI, el desenlace y el procedimiento realizado. Estos datos no contienen el precio. La prueba de que no lo reconstruyen es que, con ellos, el error no cae a cero, y que agregar una proxy verdadera todavía lo reduce mucho.
+
+## Evidencia
+
+```{python}
+#| label: tbl-exactas
+#| tbl-cap: "Relaciones exactas con el costo"
+exactas.columns = ["Evidencia", "Valor"]
+tabla(exactas, 4)
+```
+
+- `VAL_TOT` es exactamente `VAL_SH + VAL_SP` (servicios hospitalarios más servicios profesionales) en el 99,995 % de las filas, y `VAL_UTI` es parte de `VAL_SH`. Son componentes del costo.
+- `VAL_TOT / US_TOT` es constante dentro de cada mes (desviación máxima de 0,0009): `US_TOT` es el mismo costo expresado en dólares.
+- `VAL_UTI` dividido por los días de UCI da una tarifa diaria casi fija: R$ `{python} n(tarifa_uci.loc["UCI pediátrica", "median"], 0)` por día en las UCI pediátrica y adulto, con un coeficiente de variación cercano a 0,2.
+
+```{python}
+#| label: tbl-correlaciones
+#| tbl-cap: "Correlación de las candidatas con VAL_TOT"
+correlaciones_vista = correlaciones.reset_index()
+correlaciones_vista.columns = ["Variable", "Pearson", "Spearman"]
+tabla(correlaciones_vista, 3)
+```
+
+La correlación de Pearson de los días de UCI (`{python} n(correlaciones.loc["uci_dias", "pearson"], 2)`) la producen las pocas internaciones largas con UCI; la de Spearman, que no depende de esos valores extremos, es `{python} n(correlaciones.loc["uci_dias", "spearman"], 2)`, la misma de `VAL_UTI`. Una correlación alta no basta para llamar proxy a una variable: la prueba es si la contiene o la reconstruye, y la tabla siguiente muestra que agregar `VAL_UTI` todavía baja el WAPE.
+
+La prueba más directa es entrenar un LightGBM con la misma pérdida absoluta y una configuración similar a la del modelo final (por eso su WAPE en validación es parecido pero no idéntico al de la sección de modelos), medido en el conjunto de validación y nunca en el de prueba, con y sin cada candidata, y ver cuánto pesa dentro del modelo (importancia por ganancia):
+
+```{python}
+#| label: tbl-con-y-sin
+#| tbl-cap: "WAPE en validación con y sin cada candidata"
+vista = con_y_sin.reset_index()[["variante", "WAPE_validacion_pct", "variable_agregada",
+                                 "peso_variable_agregada_pct", "peso_uci_dias_pct"]]
+vista.columns = ["Variante", "WAPE validación (%)", "Variable agregada",
+                 "Peso de la variable agregada (%)", "Peso de los días de UCI (%)"]
+tabla(vista.fillna(""))
+```
+
+## Decisión
+
+| Variable | Evidencia clave | Decisión |
+|---|---|---|
+| `VAL_SH`, `VAL_SP` | Suman exactamente `VAL_TOT`; con `VAL_SH` el WAPE cae a `{python} n(con_y_sin.loc["B + VAL_SH", "WAPE_validacion_pct"])` % y pesa el `{python} n(con_y_sin.loc["B + VAL_SH", "peso_variable_agregada_pct"])` % del modelo | Proxy: se elimina |
+| `US_TOT` | Es `VAL_TOT` en dólares; con ella el WAPE cae a `{python} n(con_y_sin.loc["B + US_TOT", "WAPE_validacion_pct"])` % | Proxy: se elimina |
+| `VAL_UTI`, `VAL_UCI`, `VAL_*_FED`, `VAL_*_GES` | Son partes del pago (las últimas, sin dato en casi todas las internaciones por asma) | Proxy: se elimina |
+| `QT_DIARIAS`, `DIAR_ACOM`, `TOT_PT_SP` | Cantidades cobradas: `QT_DIARIAS` son las diarias que se pagaron y coincide con los días de estancia solo en el 87,7 % de las filas, porque sigue reglas de cobro y no el tiempo real de la estancia | Proxy: se elimina (agregarlas casi no cambia el WAPE) |
+| Días de estancia | Se calculan con las fechas; sin ellas el WAPE sube a `{python} n(con_y_sin.loc["B sin días de estancia", "WAPE_validacion_pct"])` % | Hecho clínico: se conserva |
+| Días y tipo de UCI | Hecho clínico: `UTI_MES_TO` registra cuánto tiempo estuvo el paciente en UCI y `MARCA_UTI` en qué tipo de UCI, a diferencia de `QT_DIARIAS`, que cuenta diarias cobradas; sin ellos el WAPE sube a `{python} n(con_y_sin.loc["B sin días de UCI ni tipo de UCI", "WAPE_validacion_pct"])` % | Se conserva, con la discusión de abajo |
+| Procedimiento realizado, desenlace | Hechos clínicos registrados al alta | Se conservan |
+
+**El caso de los días de UCI.** Es la decisión más delicada del trabajo. El SUS paga la UCI con una tarifa diaria, así que los días de UCI explican buena parte del costo de las internaciones que la usan. Aun así, se conservan por tres razones. Primero, no contienen el precio: la tarifa varía según el tipo y la habilitación de la UCI, y por eso agregar el pago real de la UCI (`VAL_UTI`) todavía baja el WAPE de `{python} n(con_y_sin.loc["B: al alta (modelo final)", "WAPE_validacion_pct"])` % a `{python} n(con_y_sin.loc["B + VAL_UTI", "WAPE_validacion_pct"])` %. Segundo, describen la gravedad del paciente, que es justo lo que la pregunta de investigación llama "características de la propia internación". Tercero, son el dato que se necesita para planear un presupuesto: cuántos pacientes llegan a UCI y cuánto tiempo se quedan. Para que el lector pueda juzgar la decisión por sí mismo, se reportan siempre los dos resultados: con UCI y sin ella.
+
+**Dos escenarios.** Como los días, la UCI y el desenlace solo se conocen al alta, se entrenan dos versiones del modelo:
+
+- **Escenario A (al ingreso):** solo lo que se sabe cuando el paciente llega (edad, sexo, raza, carácter de la internación, especialidad, subcódigo del diagnóstico, diagnósticos secundarios, procedimiento solicitado, estado, región, día y mes, y las características del hospital). Sirve para anticipar.
+- **Escenario B (al alta):** A más los días de estancia, los días y el tipo de UCI, el desenlace y el procedimiento realizado. Es el modelo final, el que se evalúa contra la meta. Sirve para presupuestar, auditar cobros y entender qué encarece una internación.
+
+# Análisis descriptivo
+
+El script `05_descriptivo.py` produce las tablas y gráficos de esta sección.
+
+## Número de internaciones
+
+Hubo `{python} n(asma_anio["2024"], 0)` internaciones por asma en 2024 y `{python} n(asma_anio["2025"], 0)` en 2025, un aumento de `{python} n(100 * (asma_anio["2025"] / asma_anio["2024"] - 1))` % (el detalle por año está en la tabla de la sección de descarga).
+
+![](figuras/descriptivo_internaciones_por_mes.png){fig-alt="Internaciones por asma por mes de internación, 2024 y 2025"}
+
+El asma tiene una estacionalidad clara: las internaciones suben de marzo a junio (otoño en Brasil, con más virus respiratorios) y bajan en enero, durante las vacaciones escolares. El valor bajo de diciembre de 2025 se debe a que las internaciones de ese mes que terminan en 2026 se pagarán en 2026.
+
+![](figuras/descriptivo_por_estado.png){fig-alt="Internaciones y costo mediano por estado"}
+
+```{python}
+#| label: tbl-region
+#| tbl-cap: "Internaciones y costo por región"
+region = pd.read_csv(R + "descriptivo_por_region.csv")[
+    ["region", "casos", "pct_casos", "mediana", "media", "pct_costo"]]
+region.columns = ["Región", "Internaciones", "% de casos", "Costo mediano (R$)",
+                  "Costo medio (R$)", "% del costo"]
+tabla(region)
+```
+
+São Paulo, Bahia y Minas Gerais concentran el 40 % de las internaciones. El costo mediano casi no cambia entre estados ni regiones (de R$ 495 a R$ 519 por región), porque la tarifa del SUS es nacional. Lo que sí cambia es la media: el Sudeste y el Sur tienen más internaciones caras, con más uso de UCI.
+
+## Distribución del costo
+
+![](figuras/descriptivo_distribucion_costo.png){fig-alt="Histograma del costo y curva de concentración del gasto"}
+
+```{python}
+#| label: tbl-costo
+#| tbl-cap: "Medidas de la distribución de VAL_TOT (R$)"
+medidas = pd.DataFrame({
+    "Medida": ["Media", "Mediana", "Desviación estándar", "Coeficiente de variación",
+               "Rango intercuartílico (P75 - P25)", "Asimetría", "Mínimo", "Percentil 5",
+               "Percentil 95", "Percentil 99", "Máximo"],
+    "Valor": [costo["mean"], costo["p50"], costo["std"], costo["std"] / costo["mean"],
+              costo["p75"] - costo["p25"], costo["skew"], costo["min"], costo["p5"],
+              costo["p95"], costo["p99"], costo["max"]]})
+tabla(medidas, 2)
+```
+
+La distribución tiene una forma muy particular: un pico enorme alrededor de R$ 500, que es la tarifa del procedimiento 0303140046, realizado en el 92 % de las internaciones, una cola larga a la derecha formada casi toda por internaciones con UCI y un grupo pequeño de costos muy bajos (menos de R$ 100), que corresponde a atenciones de urgencia (procedimientos del grupo 03.01.06 del SIGTAP) en lugar del tratamiento clínico completo. Por esa asimetría, la mediana describe mejor la internación típica que la media; la media importa, sin embargo, para el presupuesto, porque el gasto total es la media por el número de casos.
+
+## Distribución por características del paciente y de la internación
+
+```{python}
+#| label: tbl-poblacion
+#| tbl-cap: "Internaciones y costo por sexo, edad, raza o color, carácter y especialidad de la cama"
+nombres = {"sexo": "Sexo", "grupo_edad": "Grupo de edad", "raza": "Raza o color",
+           "caracter": "Carácter de la internación", "especialidad": "Especialidad de la cama"}
+poblacion = por_categoria[por_categoria["variable"].isin(nombres)].copy()
+poblacion["variable"] = poblacion["variable"].map(nombres)
+poblacion = poblacion[["variable", "categoria", "casos", "pct_casos", "mediana", "media", "pct_costo"]]
+poblacion.columns = ["Variable", "Categoría", "Internaciones", "% de casos", "Costo mediano (R$)",
+                     "Costo medio (R$)", "% del costo"]
+tabla(poblacion)
+```
+
+- **Edad:** el 74 % de las internaciones son de niños menores de 15 años. Los adultos y mayores son menos, pero tienen costos medios más altos porque usan más la UCI adulto.
+- **Sexo:** reparto casi igual (50 % y 50 %), con costos similares.
+- **Raza o color:** predomina la población parda (65 %), seguida de la blanca (29 %), reflejo de la población que usa el SUS.
+- **Carácter:** el 96 % son urgencias, lo esperable en una crisis asmática.
+- **Especialidad de la cama:** pediátrica (66 %) y clínica (34 %); las demás son casos aislados.
+
+![](figuras/descriptivo_costo_edad.png){fig-alt="Costo por grupo de edad"}
+
+## Costo según UCI, días de permanencia, desenlace y hospital
+
+![](figuras/descriptivo_costo_uci.png){fig-alt="Costo con y sin UCI"}
+
+El uso de UCI es el factor que más separa los costos: la mediana pasa de R$ `{python} n(uci.loc[0, "mediana"], 0)` sin UCI a R$ `{python} n(uci.loc[1, "mediana"], 0)` con UCI. Con solo el `{python} n(uci.loc[1, "pct_casos"])` % de los casos, la UCI suma el `{python} n(uci.loc[1, "pct_costo"], 0)` % del gasto.
+
+![](figuras/descriptivo_costo_por_dias.png){fig-alt="Costo mediano por días de estancia, con y sin UCI"}
+
+Sin UCI, el costo casi no cambia hasta la semana de estancia, porque el SUS paga un paquete por procedimiento. Con UCI crece casi en línea recta con los días.
+
+![](figuras/descriptivo_costo_salida.png){fig-alt="Costo por tipo de salida"}
+
+El 95 % de las internaciones termina en alta. Los óbitos (0,6 %) y las estancias que siguen abiertas al cierre del mes (permanencia) tienen medianas más altas y una dispersión mucho mayor: son pacientes más graves.
+
+![](figuras/descriptivo_hospitales.png){fig-alt="Costo medio por hospital frente al porcentaje de internaciones con UCI"}
+
+```{python}
+#| label: tbl-hospitales
+#| tbl-cap: "Los diez hospitales con más internaciones por asma"
+top = hospitales.head(10)[["CNES", "uf", "casos", "mediana", "media", "pct_uci"]]
+top.columns = ["CNES", "Estado", "Internaciones", "Costo mediano (R$)", "Costo medio (R$)",
+               "% con UCI"]
+tabla(top)
+```
+
+Hay `{python} n(len(hospitales), 0)` hospitales, pero la mayoría atiende pocos casos de asma. Entre los que tienen 100 casos o más, la mediana del costo es casi la misma (la mitad está entre R$ 495 y R$ 558), mientras que la media varía mucho. Lo que distingue a un hospital caro es que interna más pacientes en UCI, no que cobre más por la misma atención: la correlación entre su costo medio y su porcentaje de casos con UCI es de 0,89.
+
+## Valores faltantes
+
+```{python}
+#| label: tbl-faltantes
+#| tbl-cap: "Variables con datos faltantes y costo medio con y sin el dato"
+vista_faltantes = faltantes[(faltantes["pct_faltantes"] > 0)
+                            & ~faltantes["variable"].str.match(r"diagsec[2-9]")]
+vista_faltantes.columns = ["Variable", "Faltantes", "% faltante", "Costo medio sin el dato (R$)",
+                           "Costo medio con el dato (R$)"]
+tabla(vista_faltantes.fillna(0))
+```
+
+En la tabla de modelamiento casi no hay faltantes en el sentido estricto. El diagnóstico secundario falta en el 91 % de los casos, pero eso no es un error: el hospital solo lo llena cuando hubo otro diagnóstico. Ese faltante es informativo, porque las internaciones con diagnóstico secundario cuestan en promedio un 50 % más; por eso entra como la categoría *Sin diagnóstico secundario* y no se imputa. Las camas del CNES faltan para los hospitales que no aparecen en la fotografía de diciembre de 2025, y la edad falta en los dos casos imposibles. LightGBM maneja esos faltantes sin imputarlos; para la regresión lineal y el árbol se imputan con la mediana del conjunto de entrenamiento.
+
+# Modelamiento predictivo
+
+El script `06_modelos.py` entrena y compara los modelos.
+
+## Partición y criterio de elección
+
+- **Prueba:** el 20 % de las internaciones, elegido al azar con semilla fija. No se usa para nada hasta la evaluación final.
+- **Validación:** el 15 % del 80 % restante, para elegir el modelo, ajustar hiperparámetros y detener el boosting a tiempo.
+- **Elección:** el modelo final es el de menor WAPE en validación. La prueba se mira una sola vez, al final, para que la meta no se alcance por ensayo y error.
+- **Robustez:** se repite el entrenamiento con todo 2024 y se evalúa en todo 2025, para responder qué tan confiable es el modelo con datos de un año que no vio.
+
+## Modelos
+
+Se compararon cinco modelos, de menor a mayor complejidad, más una línea base:
+
+1. **Línea base:** predecir siempre la mediana del entrenamiento.
+2. **Regresión lineal múltiple** sobre `log(VAL_TOT)`. El logaritmo corrige la asimetría y la heterocedasticidad; los días y los conteos entran como `log(1 + x)` para que el efecto de una estancia muy larga no explote al volver a reales.
+3. **Árbol de regresión** sobre el logaritmo, con `max_depth` y `min_samples_leaf` elegidos por validación cruzada de 3 pliegues (`GridSearchCV`).
+4. **Random Forest** de 300 árboles sobre el logaritmo.
+5. **LightGBM** con dos pérdidas: cuadrática sobre el logaritmo, y absoluta (L1) sobre el costo en reales. El WAPE es un error absoluto, y el valor que minimiza un error absoluto es la mediana, no la media; la pérdida L1 alinea lo que el modelo optimiza con lo que se evalúa.
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "WAPE en validación (con el que se elige el modelo) y métricas en prueba (escenario B, al alta)"
+vista_metricas = metricas[(metricas["conjunto"] == "prueba") & (metricas["escenario"] == "B_alta")]
+vista_metricas = vista_metricas.merge(
+    validacion_b[["modelo", "WAPE_pct"]].rename(columns={"WAPE_pct": "WAPE_validacion"}), on="modelo")
+vista_metricas = vista_metricas[["modelo", "WAPE_validacion", "WAPE_pct", "MAE_R$", "RMSE_R$", "R2"]]
+vista_metricas.columns = ["Modelo", "WAPE validación (%)", "WAPE prueba (%)", "MAE prueba (R$)",
+                          "RMSE prueba (R$)", "R² prueba"]
+tabla(vista_metricas, 2)
+```
+
+El modelo elegido por validación es **`{python} elegido_texto`**, con un **WAPE de `{python} n(wape_final, 2)` % en el conjunto de prueba**, muy por debajo de la meta de 15 %. En promedio se equivoca en R$ `{python} n(fila_final["MAE_R$"], 0)` por internación. Frente a la línea base (`{python} n(wape_mediana)` %), el error se reduce en más de 85 %. La regresión lineal también cumple la meta (`{python} n(wape_lineal)` %), pero los modelos de árboles la superan porque capturan sin especificarlo que el efecto de los días depende de si hubo UCI.
+
+Los dos LightGBM quedan casi empatados en WAPE. El de pérdida cuadrática en logaritmo tiene un RMSE menor (se equivoca menos en los casos más caros), mientras que el de pérdida absoluta tiene el menor WAPE en validación, que es el criterio de elección fijado de antemano.
+
+## Escenarios y error por subgrupo
+
+```{python}
+#| label: tbl-escenarios
+#| tbl-cap: "WAPE del modelo elegido según la información disponible y la partición"
+escenarios = pd.DataFrame({
+    "Escenario": ["A: al ingreso", "B: al alta (modelo final)"],
+    "Prueba aleatoria (%)": [wape_a, wape_final],
+    "Entrena 2024, prueba 2025 (%)": [temporal.loc["A_ingreso", "WAPE_pct"],
+                                      temporal.loc["B_alta", "WAPE_pct"]]})
+tabla(escenarios, 2)
+```
+
+Con solo la información del ingreso, el error es de `{python} n(wape_a)` %: el modelo sabe más que la línea base, pero no puede saber quién terminará en UCI. La información del alta es la que permite cumplir la meta.
+
+```{python}
+#| label: tbl-subgrupos
+#| tbl-cap: "WAPE del modelo final por subgrupo (conjunto de prueba)"
+vista_sub = subgrupos.copy()
+vista_sub.columns = ["Variable", "Grupo", "Internaciones", "Costo total (R$)", "WAPE (%)"]
+tabla(vista_sub, 2)
+```
+
+El error es bajo en todos los subgrupos: con y sin UCI, en las cinco regiones, en todos los grupos de edad y en los dos años. Es mayor en los adultos (cerca de 8 %) que en los niños (cerca de 3,5 %), porque los adultos tienen costos más variables. En el 1 % de internaciones más caras el WAPE es de `{python} n(caros["WAPE_pct"])` %, frente a `{python} n(resto["WAPE_pct"])` % en el resto: el modelo también acierta en los casos que más pesan en el presupuesto.
+
+# Interpretación con SHAP
+
+El script `07_shap.py` calcula los valores SHAP del modelo final con `shap.TreeExplainer` sobre una muestra fija de 3.000 internaciones del conjunto de prueba. Como el modelo predice en reales, cada valor SHAP se lee en reales: cuánto sube o baja el costo predicho de una internación por el valor de cada variable, frente a la predicción promedio (R$ `{python} n(casos["prediccion_promedio_R$"].iloc[0], 0)`). Para cada internación, la predicción promedio más la suma de sus valores SHAP da exactamente su costo predicho.
+
+## Importancia global
+
+![](figuras/shap_importancia.png){fig-alt="Importancia global por la media del valor SHAP absoluto"}
+
+```{python}
+#| label: tbl-shap
+#| tbl-cap: "Las diez variables más influyentes"
+vista_shap = importancia.head(10)[["nombre", "media_abs_shap_R$", "pct"]]
+vista_shap.columns = ["Variable", "Efecto medio |SHAP| (R$)", "% del efecto total"]
+tabla(vista_shap)
+```
+
+Los días de UCI y los días de estancia explican el `{python} n(importancia["pct"].iloc[:2].sum(), 0)` % del efecto total. Les siguen el procedimiento realizado y el tamaño del hospital, medido con sus camas de UCI y sus camas totales del CNES. Las características del paciente (edad, sexo, raza) pesan muy poco una vez se conoce lo que pasó en la estancia.
+
+## Dirección del efecto
+
+![](figuras/shap_beeswarm.png){fig-alt="Gráfico beeswarm de los valores SHAP"}
+
+Cada punto es una internación. Para la mayoría, los días de UCI restan un poco (no usaron UCI, así que su costo esperado está por debajo del promedio), y para unas pocas suman miles de reales. Los días de estancia funcionan igual, pero con efectos menores. Esta forma asimétrica es la misma de la distribución del costo: unas pocas internaciones largas con UCI concentran el gasto.
+
+## Dependencia
+
+![](figuras/shap_dependencia_uci_dias.png){fig-alt="Dependencia del valor SHAP de los días de UCI"}
+
+El efecto de los días de UCI es casi una línea recta: cada día suma alrededor de R$ 600 al costo predicho, del mismo orden que la tarifa diaria que muestra la sección de proxies. Es lo esperable: la UCI es el recurso más caro de la internación. El color (edad) no cambia la pendiente.
+
+![](figuras/shap_dependencia_dias_perm.png){fig-alt="Dependencia del valor SHAP de los días de estancia"}
+
+Sin UCI, cada día adicional de estancia suma unos R$ 35 al costo predicho, muy poco frente a un día de UCI: las estancias de 0 a 2 días quedan por debajo del promedio y las de más de una semana, por encima. El color muestra una interacción: para la misma estancia, el efecto es mayor cuando hubo días de UCI.
+
+![](figuras/shap_dependencia_edad.png){fig-alt="Dependencia del valor SHAP de la edad"}
+
+La edad casi no mueve la predicción por sí misma (la mayoría de los efectos están entre −R$ 50 y +R$ 50). En el descriptivo los adultos parecían más caros, pero SHAP muestra que eso se explica porque usan más la UCI y no por la edad en sí.
+
+## Dos internaciones explicadas
+
+![](figuras/shap_caso_alto.png){fig-alt="Explicación SHAP de una internación de costo alto"}
+
+**Costo alto.** `{python} persona(casos.loc["Costo alto"])` en `{python} casos.loc["Costo alto", "uf_hospital"]`, con `{python} n(casos.loc["Costo alto", "dias_perm"], 0)` días de estancia, de los cuales `{python} n(casos.loc["Costo alto", "uci_dias"], 0)` fueron en `{python} casos.loc["Costo alto", "uci_tipo"]`. Costó R$ `{python} n(casos.loc["Costo alto", "val_tot"], 0)` y el modelo predijo R$ `{python} n(casos.loc["Costo alto", "prediccion"], 0)`. Partiendo del promedio, los días de UCI suman la mayor parte de la diferencia, los días de estancia agregan otra parte y el tipo de UCI suma un poco más. Las características del hospital apenas mueven la predicción. En resumen, lo que hizo cara esta internación fue la UCI.
+
+![](figuras/shap_caso_bajo.png){fig-alt="Explicación SHAP de una internación de costo bajo"}
+
+**Costo bajo.** `{python} persona(casos.loc["Costo bajo"])` en `{python} casos.loc["Costo bajo", "uf_hospital"]`, con `{python} n(casos.loc["Costo bajo", "dias_perm"], 0)` día de estancia y sin UCI. Costó R$ `{python} n(casos.loc["Costo bajo", "val_tot"], 0)` y el modelo predijo R$ `{python} n(casos.loc["Costo bajo", "prediccion"], 0)`. Lo que más baja su costo es el procedimiento realizado: fue una atención de urgencia (grupo 03.01.06 del SIGTAP) y no el tratamiento clínico completo. No usar UCI, la estancia corta y un hospital sin camas de UCI bajan el resto.
+
+## ¿Tiene sentido clínico y administrativo?
+
+Sí. Las variables que más pesan coinciden con la forma en que el SUS paga una internación: un paquete por el procedimiento realizado, que cubre una estancia corta, más una tarifa por cada día de UCI y un pago adicional cuando la estancia se alarga. Desde el punto de vista clínico, los días de UCI y una estancia prolongada son un marcador de la gravedad de la crisis: un paciente con una crisis asmática que no responde al tratamiento inicial necesita soporte ventilatorio y más días de hospitalización.
+
+Estos resultados deben leerse con cuidado: **SHAP muestra asociaciones, no causalidad**. La UCI no explica por sí sola el costo elevado; identifica a un paciente más grave, y es esa gravedad, junto con las tarifas del SUS, la que se traduce en costo. Lo mismo ocurre con el hospital: los hospitales grandes y con más camas de UCI tienen costos predichos algo mayores, pero eso no significa que cobren más por la misma atención. Reciben los casos más graves, remitidos desde hospitales pequeños, y con mayor frecuencia tienen UCI de mayor complejidad, que el SUS paga con una tarifa diaria más alta. El modelo indica qué perfil de internación termina costando más, no qué intervención reduciría ese costo.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Con qué precisión se logró predecir el costo?** Con la información disponible al alta, muy bien: el modelo final (LightGBM con pérdida absoluta) tiene un WAPE de `{python} n(wape_final)` % en el conjunto de prueba, frente a la meta de 15 % y al `{python} n(wape_mediana)` % que se obtiene al predecir siempre la mediana. Con la información disponible al ingreso el error es de `{python} n(wape_a)` %: con estos datos no es posible anticipar el costo exacto antes de saber si el paciente llegará a UCI.
+
+**¿Qué variables explican mejor el costo?** Los días de UCI y los días de estancia, que juntos explican el `{python} n(importancia["pct"].iloc[:2].sum(), 0)` % del efecto, seguidos del procedimiento realizado y del tamaño del hospital (camas de UCI y camas totales). Las características del paciente importan poco una vez se conoce la estancia; la edad influye sobre todo porque los adultos usan más la UCI.
+
+**¿Qué tan confiable es el modelo con datos que no utilizó?** La meta se midió en un 20 % de internaciones que el modelo nunca vio, y el modelo se eligió solo con el conjunto de validación. El error es similar entre regiones, edades, años y casos con y sin UCI. Además, entrenado solo con 2024, el modelo predice todo 2025 con un WAPE de `{python} n(temporal.loc["B_alta", "WAPE_pct"])` %: sigue funcionando con un año que no vio, aunque con un pequeño deterioro, esperable por los cambios de tarifas y de hospitales de un año a otro.
+
+**¿Qué decisiones se tomaron sobre las proxies y cómo afectaron el desempeño?** Se eliminaron los componentes del pago (`VAL_SH`, `VAL_SP`, `VAL_UTI` y similares), el costo en dólares (`US_TOT`) y las cantidades de facturación (`QT_DIARIAS`, `DIAR_ACOM`). Con `VAL_SH` o con `US_TOT` el error habría bajado a `{python} n(con_y_sin.loc["B + VAL_SH", "WAPE_validacion_pct"])` % y `{python} n(con_y_sin.loc["B + US_TOT", "WAPE_validacion_pct"])` %, un resultado que parece excelente pero que solo reproduce el pago. Se conservaron los datos clínicos de la estancia (días, UCI, desenlace y procedimiento), y esa decisión es la que permite cumplir el objetivo: sin los días y el tipo de UCI el WAPE sube a `{python} n(con_y_sin.loc["B sin días de UCI ni tipo de UCI", "WAPE_validacion_pct"])` %, y con solo lo que se conoce al ingreso, a `{python} n(wape_a)` %. Este resultado funciona como análisis de sensibilidad de la decisión: la gravedad de la crisis, medida por los días de UCI, es la información que más explica el costo.
+
+**¿Qué limitaciones tienen la base y la estrategia?**
+
+- La base es administrativa: registra lo que el SUS pagó según sus tarifas, no lo que costó atender al paciente. Los resultados no se pueden trasladar directamente a un sistema con tarifas diferentes.
+- El mismo conjunto de validación se usó para detener el entrenamiento de LightGBM y para elegir entre modelos, lo que le da una pequeña ventaja a LightGBM en la comparación. El conjunto de prueba, que no se usó para ninguna de esas dos cosas, confirma el mismo orden entre modelos.
+- No hay un identificador de la persona, así que no se pueden estudiar reingresos ni el historial del paciente, que probablemente ayudarían a anticipar las crisis graves.
+- La población se definió por mes de pago y no por fecha de internación, y el CNES es una sola fotografía de diciembre de 2025.
+- Los valores están en reales nominales, sin ajustar por inflación. La tarifa del SUS varía poco, pero en un horizonte más largo habría que deflactar.
+- El modelo final depende de información que solo existe al alta. Sirve para presupuestar con supuestos de uso de UCI, para auditar los valores facturados y para entender el costo, pero no para predecir el costo de un paciente concreto al momento del ingreso.
+
+**¿Qué mejoras se podrían hacer?**
+
+- Un modelo en dos etapas para el momento del ingreso: primero la probabilidad de que el paciente llegue a UCI y luego el costo dado ese resultado, que es más útil para anticipar el gasto que un solo número.
+- Incluir la población del IBGE para calcular tasas de internación por municipio y la cobertura de la atención primaria, lo que conecta el costo con la prevención.
+- Usar el CNES del mes de cada internación y más características del hospital (tipo de establecimiento, habilitación de la UCI).
+- Validar por hospital (con hospitales que el modelo no vio) y extender el análisis a 2026 cuando esos datos estén completos.
+
+**La respuesta en un párrafo.** Una hospitalización por asma en el SUS cuesta típicamente unos R$ 500, porque el sistema paga un paquete fijo por el tratamiento, y en promedio R$ `{python} n(costo["mean"], 0)`. Lo que la encarece es, sobre todo, que el paciente pase por la UCI. Eso ocurre en solo 7 de cada 100 internaciones, pero esas internaciones concentran más de un tercio del gasto, y cada día de UCI suma unos R$ 600. Con los datos de la estancia, el modelo estima el costo de cada internación con un error de alrededor del `{python} n(wape_final, 0)` %, y funcionó casi igual de bien con un año que no había visto. Al momento del ingreso, en cambio, no es posible anticipar con precisión el costo de un paciente concreto (el error supera el 30 %), porque no se sabe quién terminará en UCI. Por eso, para presupuestar conviene trabajar con la proporción esperada de pacientes que llegan a UCI y con los días que permanecen en ella, y para reducir el gasto, mirar la prevención: un buen control ambulatorio del asma evita precisamente las crisis graves que terminan en UCI.
+
+# Reproducibilidad
+
+Todo el análisis se puede reproducir desde la descarga con los scripts de esta carpeta, en el orden indicado en el `README.md`. Las semillas están fijas y las versiones de las bibliotecas quedan registradas en `requirements.txt`. Los datos descargados no se incluyen en el repositorio: este documento lee las tablas (`resultados/`) y los gráficos (`figuras/`) que generan los scripts, de modo que cada cifra se puede comprobar con los archivos entregados.

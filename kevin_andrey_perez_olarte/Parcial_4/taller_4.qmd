@@ -1,0 +1,203 @@
+---
+title: "Minería de texto sobre los anuncios de analgésicos: búsqueda, equivalencias entre comercios y temas"
+subtitle: "Taller 4 · Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "Kevin Andrey Perez Olarte"
+date: "Entrega: 17-12-2026"
+lang: es
+jupyter: python3
+format:
+  html:
+    theme: flatly
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+---
+
+```{=html}
+<style>
+body { font-size: 15.5px; line-height: 1.6; }
+.aviso { border-left: 5px solid #f39c12; background: #fef5e7; padding: 10px 16px; margin: 14px 0; border-radius: 4px; }
+.sint  { border-left: 5px solid #0072B2; background: #eaf3fa; padding: 12px 16px; margin: 14px 0; font-weight: 600; }
+</style>
+```
+
+```{python}
+#| include: false
+import sys, json, sqlite3, warnings
+from pathlib import Path
+warnings.filterwarnings("ignore")
+sys.path.insert(0, str(Path.cwd()))
+import numpy as np, pandas as pd
+import texto as T, construir_objetos as C, db
+pd.set_option("display.max_colwidth", 80); pd.set_option("display.width", 200)
+idx = C.cargar_indice(); at = idx.atributos.reset_index(drop=True)
+con = sqlite3.connect("comparador_precios.sqlite")
+corpus = db.corpus_anuncios()
+def fmt(d, **k): return d.style.format(precision=3, na_rep="–").hide(axis="index")
+```
+
+<div class="sint">Con reglas de atributos (marca, principio activo, concentración, contenido, paquete, línea) el emparejamiento entre comercios pasa de una precisión de 0,24 a 0,65 con una exhaustividad de 0,89 frente a la referencia, y el buscador BM25 es la mejor estrategia de las cuatro probadas (P@5 = 0,60 en 10 consultas). Las 65 equivalencias nuevas que la referencia no tenía se usan en la canasta solo después de revisarlas a mano.</div>
+
+# Datos y alcance
+
+Se usa **la misma base del Taller 2** (SQLite con los anuncios de Cafam, La Rebaja y Locatel). Los textos analizados son el nombre y la descripción de cada anuncio de la categoría analgésicos.
+
+```{python}
+r = corpus.groupby("comercio").size().rename("anuncios").reset_index()
+r.loc[len(r)] = ["total", len(corpus)]
+fmt(r)
+```
+
+**No se usa** el registro INVIMA ni el EAN como entrada de ningún método: el EAN solo sirvió para construir parte de la referencia con la que se mide (sección 5) y se retira de todo lo que se compara.
+
+::: aviso
+**Transparencia sobre las referencias.** Las etiquetas manuales se prepararon con ayuda de un asistente de IA (Claude), leyendo nombre y descripción de cada anuncio. **Las 189 etiquetas de atributos fueron revisadas una a una y confirmadas por la estudiante (15-12-2026)**, sin correcciones. Los 108 pares revisados también fueron revisados uno a uno y confirmados por la estudiante; la relevancia de las 10 consultas la preparó el asistente y así se señala en su archivo. Los números de este documento dependen de esas etiquetas.
+:::
+
+# Normalización del texto
+
+Pasos: limpieza de HTML, URL, registro sanitario, códigos largos y emojis → minúsculas sin tildes → números (1.000→1000; 2,5→2.5) → número y unidad pegados (500mg, x10) → sinónimos del dominio (paracetamol→acetaminofen, tab/comprimido→tableta) → eliminación de plantillas repetidas y palabras vacías → plural simple.
+
+```{python}
+ef = T.efecto_pasos_vocabulario(corpus.nombre_original.fillna("") + " " + corpus.descripcion_original.fillna(""))
+fmt(ef)
+```
+
+```{python}
+ej = corpus.sample(4, random_state=3)
+pd.DataFrame({"original": ej.nombre_original, "normalizado": [T.normalizar(x) for x in ej.nombre_original]})
+```
+
+# Extracción de atributos con reglas
+
+Se extrae marca, principio activo, forma, concentración, contenido, unidad, paquete y línea/sabor/etapa con un diccionario de marcas construido del propio corpus (con tolerancia a errores de escritura) y reglas de patrones («pague 17 lleve 20», «2 cajas con 12», «pack x 3 de 200 g»). Prioridad de fuente: nombre > descripción > ficha.
+
+```{python}
+ref = pd.read_csv("referencia/atributos_revisados.csv")
+t_all, det = T.exactitud_atributos(at, ref)
+tab = t_all[t_all.conjunto.str.contains("todos")].copy()
+tab2 = pd.concat([T.exactitud_atributos(at, ref[ref.origen == o])[0].query("conjunto=='todos'").assign(conjunto=o) for o in ["comparable", "aleatorio", "holdout"]])
+fmt(tab2.pivot(index="atributo", columns="conjunto", values="exactitud").reset_index())
+```
+
+::: aviso
+Las reglas se ajustaron mirando los conjuntos *comparable* (129) y *aleatorio* (30). El conjunto **holdout** (30 anuncios) se etiquetó aparte y **no se usó para ajustar**: es la cifra honesta. Referencia total: 189 anuncios.
+:::
+
+```{python}
+cols = ["marca_ok","activo_ok","contenido_ok","paquete_ok","variante_ok","sabor_etapa_ok"]
+det[(det[cols] == False).any(axis=1)][["anuncio_id", "origen", "nombre"] + cols].head(15)
+```
+
+# Corrección de consultas
+
+Distancia de Damerau-Levenshtein ≤ 1 (≤ 2 si la palabra tiene más de 5 letras), similitud ≥ 0,80 y un candidato al menos 3 veces más frecuente. Nunca se corrigen números, marcas o principios activos conocidos ni palabras con frecuencia ≥ 3.
+
+```{python}
+rows = []
+for q in ["ibuprofemo 400", "acetaminofem 500", "aspirna", "voltaren emulgl", "dolex forte", "500", "protector solar"]:
+    qc, ch = T.corregir_consulta(q, idx.vocab); rows.append((q, qc, ch))
+pd.DataFrame(rows, columns=["consulta", "corregida", "cambios"])
+```
+
+# Recuperación de información
+
+Cuatro estrategias: TF-IDF de palabras, BM25, TF-IDF de caracteres (3–5) e híbrida (0,6·BM25 + 0,4·coincidencia de atributos). Cada una tiene un umbral para decir «sin resultados».
+
+El criterio de relevancia se escribió **antes** de ver resultados (`referencia/criterio_relevancia.md`). Se juzgaron todos los anuncios que aparecen en el top‑5 de alguna estrategia (93 pares consulta–anuncio) y se calculó P@5, MRR@5 y nDCG@5. En consultas sin relevantes (protector solar) el acierto es devolver cero resultados.
+
+```{python}
+ev = pd.read_csv("referencia/evaluacion_consultas.csv")
+Q = json.load(open("referencia/consultas.json"))
+display_q = pd.DataFrame({"id": list(Q), "consulta": list(Q.values())}); display_q
+```
+
+```{python}
+fmt(ev.groupby("estrategia")[["P5", "MRR", "nDCG5"]].mean().round(3).reset_index())
+```
+
+```{python}
+fmt(ev.pivot(index="consulta_id", columns="estrategia", values="P5").reset_index())
+```
+
+Lectura: BM25 es la mejor y la más estable; los caracteres ayudan con errores de escritura pero devuelven resultados para consultas fuera de categoría (con «protector solar» devuelve 2 anuncios sin relación); la híbrida sube cuando la consulta nombra atributos exactos pero se queda con pocos resultados en consultas descriptivas («antiinflamatorio para dolor muscular»), porque el texto de los anuncios rara vez usa esas palabras. Son solo 10 consultas: las diferencias entre estrategias son orientativas, no concluyentes.
+
+# Emparejamiento entre comercios
+
+Para cada anuncio se busca, en cada otro comercio, el candidato más parecido (TF‑IDF de caracteres del nombre) que además sea **compatible** por reglas (mismo principio activo, concentración, contenido total, línea y etapa). Cada par queda *propuesta*, *validada* o *rechazada*.
+
+**Referencia:** 222 pares (129 equivalentes del Taller 2 y 93 por EAN compartido, usado solo aquí para evaluar). De 233 candidatos se excluyeron 15 por errores del propio EAN (p. ej. un blíster vendido solo frente a una caja grande) y se documentaron en el archivo.
+
+```{python}
+pr = pd.read_csv("referencia/pares_referencia.csv")
+refset = {(min(a, b), max(a, b)) for a, b in pr[pr.en_referencia == 1][["anuncio_a", "anuncio_b"]].values}
+cs = pd.concat([T.curva_umbral(idx, refset, [0.2, 0.3, 0.4, 0.5], True, False), T.curva_umbral(idx, refset, [0.2, 0.3, 0.4, 0.5], False, False)])
+fmt(cs.round(3))
+```
+
+Las reglas son lo que más aporta: sin ellas la precisión se queda en 0,2–0,3. Se eligió el umbral **0,30** (mejor F1).
+
+Parte de los «falsos positivos» eran pares verdaderos que la referencia no tenía. Para medirlo se revisaron a mano **108 pares propuestos** fuera de la referencia (más de los 30 exigidos):
+
+```{python}
+rv = pd.read_csv("referencia/pares_revisados.csv")
+rv.decision.value_counts().rename("pares").reset_index()
+```
+
+```{python}
+rv.merge(pd.read_sql("select anuncio_id, nombre_original n from anuncios", con), left_on="anuncio_a", right_on="anuncio_id").merge(
+    pd.read_sql("select anuncio_id, nombre_original m from anuncios", con), left_on="anuncio_b", right_on="anuncio_id")[["n", "m", "decision", "motivo"]].sample(10, random_state=1)
+```
+
+De los 83 pares con decisión, 65 eran correctos (78 %); 25 quedaron «incierto» (un comercio no dice el contenido) y se mantienen como *propuesta*. Cuenta final en la base:
+
+```{python}
+ea = pd.read_sql("select estado, count(*) pares from emparejamientos_auto group by estado", con)
+gr = pd.read_sql("select estado_grupo, n_comercios, conflicto, count(distinct grupo_id) grupos from grupos_equivalentes group by 1,2,3", con)
+display(ea); gr
+```
+
+Hay 51 grupos validados con los 3 comercios y sin conflicto; los grupos con conflicto (dos anuncios del mismo comercio) quedan marcados para revisión y no entran a la canasta. Los grupos validados sin conflicto se usan en la **canasta** de la app; los propuestos solo si la usuaria lo activa.
+
+# Temas (agrupamiento)
+
+LSA (SVD de 60 componentes, 40 % de varianza) sobre el TF‑IDF y KMeans. Se eligió **k = 8**: la silueta sigue subiendo con k (por fragmentación en grupos pequeños), así que se prefirió un k con grupos interpretables.
+
+```{python}
+fmt(T.elegir_k(idx.X_lsa).round(3))
+```
+
+```{python}
+tm = pd.read_sql("select t.tema, t.nombre, count(a.anuncio_id) anuncios from temas t left join temas_anuncio a using(tema) group by t.tema", con)
+tm
+```
+
+Los temas separan bien las moléculas (acetaminofén, ibuprofeno, naproxeno, aspirina, diclofenaco tópico) y las presentaciones infantiles; el tema 0 es heterogéneo (tópicos y otros antiinflamatorios). Los nombres se asignaron con reglas de palabras clave sobre los términos principales de cada grupo.
+
+# Aplicación
+
+Se amplió la app del Taller 2 con tres páginas: **Buscador** (4 estrategias, corrección visible, filtros del panel lateral), **Equivalentes** (grupos y pares con su estado) y **Temas**; y la **Canasta** puede incluir equivalentes validados por texto. Para correrla: `python construir_objetos.py` y `streamlit run app.py`.
+
+# Limitaciones
+
+- Las etiquetas se prepararon con ayuda de IA (las de atributos y los pares revisados los confirmó la estudiante); se ajustaron reglas con parte de ellas (el holdout es la cifra honesta).
+- Solo 10 consultas de evaluación; relevancia binaria.
+- La base del Taller 2 tiene una sola ejecución de scraping completa; no hay retroalimentación de la corrección del Taller 2 incorporada.
+- 25 pares inciertos requieren decisión humana (contenido no declarado por un comercio).
+
+# Declaración de uso de inteligencia artificial
+
+Para este taller usé un asistente de IA (Claude, de Anthropic) como apoyo. Su ayuda consistió en:
+
+- **Guías y apoyo para el código:** orientación para estructurar y escribir el código de normalización, extracción de atributos, búsqueda, emparejamiento, temas, pruebas y la ampliación de la aplicación, y para depurar errores.
+- **Revisión y modificación de textos:** revisión y ajuste de los textos y de las etiquetas de referencia (atributos, pares y relevancia de consultas), para poder comprobar que los resultados estaban bien.
+- **Preparación inicial de las etiquetas manuales**, que luego **yo revisé una a una**: las 189 etiquetas de atributos y los 108 pares revisados quedaron confirmados por mí (15-12-2026) sin correcciones. La relevancia de las 10 consultas la preparó el asistente.
+
+La responsabilidad por el contenido entregado, su revisión y las conclusiones es mía.
+
+*Kevin Andrey Perez Olarte*

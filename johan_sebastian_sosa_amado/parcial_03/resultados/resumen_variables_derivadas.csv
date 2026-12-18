@@ -1,0 +1,13 @@
+variable,valores
+grupo_edad,"{'5 a 14': 59758, '0 a 4': 48099, '15 a 39': 14460, '60 o más': 12366, '40 a 59': 11735, 'Sin información': 2}"
+region,"{'Sudeste': 49738, 'Nordeste': 49399, 'Sur': 24097, 'Norte': 12015, 'Centro-Oeste': 11171}"
+fuera_municipio,"{0: 115203, 1: 31217}"
+fuera_estado,"{0: 144703, 1: 1717}"
+dia_semana,"{'Lunes': 23596, 'Martes': 23208, 'Miércoles': 21361, 'Viernes': 20544, 'Jueves': 20538, 'Domingo': 18677}"
+tiene_diag_secundario,"{0: 133761, 1: 12659}"
+capitulo_diag_secundario,"{'Sin diagnóstico secundario': 133761, 'Respiratorio (J)': 6477, 'Síntomas y signos (R)': 4007, 'Otro capítulo': 1892, 'Infecciosas (A-B)': 283}"
+sec_neumonia,"{0: 144448, 1: 1972}"
+proc_realizado_grupo,"{'0303140046': 134415, '0301060010': 4983, '0303140151': 1781, '0301060088': 1344, '0303140135': 1263, '0303140143': 1041}"
+cambio_procedimiento,"{0: 139705, 1: 6715}"
+uso_uci,"{0: 135803, 1: 10617}"
+camas_total,{'con_dato_pct': np.float64(99.7)}

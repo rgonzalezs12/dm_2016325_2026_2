@@ -1,0 +1,37 @@
+{
+  "n_entrenamiento": 59332,
+  "n_prueba": 14833,
+  "rondas_xgb": 3022,
+  "xgb_usa_log": false,
+  "xgb_params": {
+    "rondas": 3500,
+    "max_depth": 9,
+    "learning_rate": 0.05,
+    "min_child_weight": 5
+  },
+  "rf_params": {
+    "n_estimators": 300,
+    "max_depth": null,
+    "min_samples_leaf": 2,
+    "max_features": 0.6,
+    "peso": "sqrt"
+  },
+  "wape_val_rf": 15.74,
+  "wape_val_hgb": 14.39,
+  "wape_val_xgb_log": 14.58,
+  "wape_val_xgb_abs": 14.26,
+  "pct_prueba_error_menor_10": 47.5,
+  "pct_prueba_error_menor_25": 73.8,
+  "costo_total_obs_prueba": 40463946.0,
+  "costo_total_pred_prueba": 40228984.0,
+  "temporal": {
+    "modelo": "Validación temporal no disponible"
+  },
+  "relaciones_proxy": {
+    "pct_val_tot_igual_sh_mas_sp": 99.34,
+    "pct_val_tot_igual_sh_sp_complementos": 100.0,
+    "val_tot_sobre_us_tot_mediana": 5.24,
+    "val_tot_sobre_us_tot_cv_pct": 5.248,
+    "pct_val_uti_menor_igual_val_sh": 99.7
+  }
+}

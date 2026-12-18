@@ -1,0 +1,11 @@
+# Python >= 3.11.  Dependencias de la aplicación (Taller 2).
+# IMPORTANTE (paso previo a la entrega, ver README): después de instalar y comprobar que todo funciona en su equipo,
+# regenere este archivo con versiones EXACTAS:   pip freeze > requirements.txt
+pandas>=2.2
+requests>=2.31
+streamlit>=1.50
+plotly>=6.0
+pytest>=8.0
+scikit-learn==1.9.1
+joblib==1.6.0
+pytest==9.2.0

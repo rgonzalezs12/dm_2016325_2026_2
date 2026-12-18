@@ -1,0 +1,10 @@
+indicador,valor
+Q1,598.42
+Q3,874.27
+Límite Q3 + 3·IQR,1701.8200000000002
+Registros sobre el límite,166065.0
+% sobre el límite,11.791449716725447
+% del gasto total sobre el límite,55.75741374783454
+P99,15265.66
+P99.9,31373.74800000013
+Máximo,155969.27

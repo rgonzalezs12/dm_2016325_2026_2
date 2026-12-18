@@ -1,0 +1,58 @@
+id_consulta,consulta,id_anuncio,anuncio,relevante,revisor,nota
+C01,cefalexina 500 mg capsulas,cafam:1009,Cefalexina 500 Mg Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C01,cefalexina 500 mg capsulas,cafam:744,Cefalexina 500 Mg Mk Caja con 10 Cápsulas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C01,cefalexina 500 mg capsulas,cafam:184,Cefalexina 500 Mg Caja con 20 Cápsulas | Caja | 2 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C01,cefalexina 500 mg capsulas,locatel:13220,Cefalexina 500Mg Caja X 20 Capsulas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C01,cefalexina 500 mg capsulas,larebaja:2948,CEFALEXINA 500 MG (MK) | CAJA X 10 CAP,1,Claude (pendiente confirmación de Marlon),
+C01,cefalexina 500 mg capsulas,cafam:7758,Cefalexina 500 Mg 24 Cápsulas | Caja | 3 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C02,azitromicina susp 200 mg,larebaja:1619,AZITROMICINA SUSP 200 MG (COASPHARMA) | FRASCO X 15 ML,1,Claude (pendiente confirmación de Marlon),"Dice SUSP 200 MG sin el /5 mL; frasco de 15 mL, se asume 200 mg/5 mL."
+C02,azitromicina susp 200 mg,cafam:1030,Zitromax Suspensión 200 Mg / 5 Ml Caja con Frasco 30 Ml | Caja | 1 Frasco | 30 Mililitros,1,Claude (pendiente confirmación de Marlon),
+C02,azitromicina susp 200 mg,locatel:10570,Azitromicina Mk 200Mg/5Ml Suspension Oral X 15Ml | FRASCO,1,Claude (pendiente confirmación de Marlon),
+C02,azitromicina susp 200 mg,cafam:473,Azitromicina 200 Mg / 5 Ml Polvo para Suspensión Caja con Frasco con 15 Ml | Caja | 1 Frasco | 15 Mililitros,1,Claude (pendiente confirmación de Marlon),
+C02,azitromicina susp 200 mg,larebaja:3791,AZITROMICINA 200MG/5ML (MK) | FRASCO X 15 ML,1,Claude (pendiente confirmación de Marlon),
+C02,azitromicina susp 200 mg,cafam:4801,Azitromicina 200 Mg/ Ml Frasco con 15 Ml+ Jeringa Dosificadora | Caja | 1 Frasco | 15 Mililitros,1,Claude (pendiente confirmación de Marlon),El texto dice 200 mg/mL (probable error del comercio por 200 mg/5 mL); frasco con jeringa = suspensión. Confirmar.
+C02,azitromicina susp 200 mg,larebaja:1571,KROMICIN 200 MG SUSP | FRASCO X 15 ML,1,Claude (pendiente confirmación de Marlon),Kromicin es azitromicina (ficha del comercio).
+C02,azitromicina susp 200 mg,larebaja:4354,AZITROMICINA 200 MG (LA SANTE) | FRASCO X 15 ML,1,Claude (pendiente confirmación de Marlon),Frasco de 15 mL de 200 mg: suspensión aunque no lo diga.
+C03,claritromisina 500,locatel:13250,Claritromicina  500Mg Caja X  10 Tabletas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,locatel:12367,Claritromicina 500 Mg Caja X 10 Tabletas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,cafam:754,Claritromicina 500 Mg Caja con 10 Tabletas Recubiertas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,larebaja:3408,CLARITROMICINA 500 MG (MK) | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,larebaja:1621,CLARITROMICINA 500 MG (COASPHARMA) | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,larebaja:138516,CLARITROMICINA 500 MG  (MEMPHIS) | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C03,claritromisina 500,locatel:11668,Genfar Claritromicina 500Mg Caja X 10 Tabletas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C04,ivermectina gotas 5 ml,larebaja:4650,IVERMECTINA GOTAS 0.6% (MK) | FRASCO X 5 ML,1,Claude (pendiente confirmación de Marlon),
+C04,ivermectina gotas 5 ml,locatel:10721,Ivermectina Mk 0.6% Solucion Oral Gotas X 5Ml | FRASCO,1,Claude (pendiente confirmación de Marlon),
+C04,ivermectina gotas 5 ml,locatel:14127,Quanox 0.6% Gotas X 5Ml | CAJA,1,Claude (pendiente confirmación de Marlon),Quanox es ivermectina (ficha del comercio); el nombre no lo dice.
+C04,ivermectina gotas 5 ml,cafam:4611,Simpiox 0.6% Ivermectina Gotas Caja con Frasco con 5 Ml | Caja | 1 Frasco | 5 Mililitros,1,Claude (pendiente confirmación de Marlon),
+C04,ivermectina gotas 5 ml,locatel:59345,Gotas Simpiox Ivermectina Sabor Fresa X 5ml | FRASCO,1,Claude (pendiente confirmación de Marlon),
+C05,antimicotico,cafam:1003,Funide 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),Funide es terbinafina (ficha del comercio).
+C05,antimicotico,cafam:1222,Fluconazol 200 Mg Caja con 4 Cápsulas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C05,antimicotico,cafam:1306,Terbinafina 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C05,antimicotico,cafam:1337,Terbinafina Clorhidrato 250 Mg Caja con 14 Tabletas | Caja | 2 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C05,antimicotico,cafam:163,Diflucan-1 150 Mg Caja con 2 Cápsulas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C06,bactrim f 800/160 tabletas x 10,locatel:15420,Bactrim F 800/160Mg Caja X 10 Tabletas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C06,bactrim f 800/160 tabletas x 10,larebaja:184,BACTRIM-F 800/160 MG | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C06,bactrim f 800/160 tabletas x 10,larebaja:1861,BACTRIM-F JARABE | FRASCO X 100 ML,0,Claude (pendiente confirmación de Marlon),"Jarabe, no tabletas x 10."
+C06,bactrim f 800/160 tabletas x 10,locatel:15416,Bactrim F 400/80Mg Susp X 100Ml | FRASCO,0,Claude (pendiente confirmación de Marlon),"Bactrim F en suspensión, no tabletas x 10."
+C06,bactrim f 800/160 tabletas x 10,cafam:58,Bactrim F 800 /160 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C06,bactrim f 800/160 tabletas x 10,locatel:15418,Bactrim 400/80Mg Caja X 20 Tabletas | CAJA,0,Claude (pendiente confirmación de Marlon),"Bactrim normal 400/80 x 20, no Bactrim F 800/160 x 10."
+C06,bactrim f 800/160 tabletas x 10,larebaja:183,BACTRIM 400/80 MG | CAJA X 20 TAB,0,Claude (pendiente confirmación de Marlon),"Bactrim normal 400/80 x 20, no Bactrim F 800/160 x 10."
+C08,remedio para lombrices niños,locatel:29456,Amoxiclin Duo Niños Suspensión 250/62.5 mg/5 ml x 90 ml | Amoxiclin Duo Niños 250/62.5Mg/5Ml X 90Ml | CAJA,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,cafam:7539,Amoxicilina / Acido Clavulánico Mk 400 Mg / 5 Ml Niños 100 Ml | Caja | 1 Frasco | 100 Mililitros,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,locatel:61552,Dicloxacilina Mk Polvo Niños X 250mg/5ml X 80ml | CAJA,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,cafam:8167,"Amoxicilina / Acido Clavulánico Mk 250 Mg / 62,5 Mg / 5 Ml Niños 100 Ml | Caja | 1 Frasco | 100 Mililitros",0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,locatel:10549,Amoxicilina Mk 250Mg/5Ml Polvo Para Suspension Frasco X 100Ml | FRASCO,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,larebaja:25398,ALENAT POLVO PARA SUSPENSION | FRASCO X 15 ML,0,Claude (pendiente confirmación de Marlon),Alenat es azitromicina (antibiótico).
+C08,remedio para lombrices niños,locatel:11600,Genfar Cefalexina 250/5Ml Polvo Para Suspension Frasco X 60Ml | FRASCO,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,locatel:11585,Genfar Amoxicilina 250Mg/5Mlpolvo Para Suspension Frasco X 100Ml | FRASCO,0,Claude (pendiente confirmación de Marlon),"Antibiótico, no antiparasitario."
+C08,remedio para lombrices niños,cafam:4241,Mixel 2% Polvo para Reconstituir Suspensión Oral 30 Ml | Caja | 1 Frasco | 1 Unidad,1,Claude (pendiente confirmación de Marlon),Mixel es nitazoxanida en suspensión.
+C08,remedio para lombrices niños,cafam:2447,Nitazoxanida Polvo para Reconstituir 100 Mg / 5 Ml Caja con Frasco con 60 Ml - Suspensión | Caja | 1 Frasco | 60 Mililitros,1,Claude (pendiente confirmación de Marlon),
+C08,remedio para lombrices niños,cafam:1097,Nytax 500 Mg Caja con 6 Cápsulas Blandas | Caja | 1 Blíster | 1 Unidad,0,Claude (pendiente confirmación de Marlon),Nitazoxanida en cápsulas: la consulta pide presentación para niños (líquida).
+C08,remedio para lombrices niños,cafam:1098,Nytax Suspensión Reconstituida 100 Mg / 5 Ml Caja con Frasco con 60 Ml | Caja | 1 Frasco | 60 Mililitros,1,Claude (pendiente confirmación de Marlon),Nytax es nitazoxanida en suspensión.
+C08,remedio para lombrices niños,cafam:1138,Albendazol 200 Mg Caja X 2 Tabletas Recubiertas – American Generics | Caja | 1 Blíster | 1 Unidad,0,Claude (pendiente confirmación de Marlon),Albendazol en tabletas: la consulta pide presentación para niños (líquida).
+C09,aciclovir 800,cafam:189,Aciclovir 800 Mg Caja con 10 Tabletas | Caja | 1 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C09,aciclovir 800,cafam:1693,Aciclovir 800 Mg Mk Caja con 10 Tabletas | Caja | 2 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),
+C09,aciclovir 800,larebaja:4985,ACICLOVIR 800 MG (MK) | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C09,aciclovir 800,locatel:11576,Genfar Aciclovir 800Mg Caja X 10 Tabletas | CAJA,1,Claude (pendiente confirmación de Marlon),
+C09,aciclovir 800,larebaja:2927,ACICLOVIR 800 MG (GENFAR) | CAJA X 10 TAB,1,Claude (pendiente confirmación de Marlon),
+C09,aciclovir 800,cafam:2874,Aciclovir 800 Mg Caja con 30 Tabletas | Caja | 3 Blíster | 1 Unidad,1,Claude (pendiente confirmación de Marlon),"Aciclovir 800 mg tabletas, caja x 30."

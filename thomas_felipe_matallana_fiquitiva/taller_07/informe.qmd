@@ -1,0 +1,96 @@
+---
+title: "Clase 7: limpieza, transformación y normalización"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+execute:
+  message: false
+  warning: false
+---
+
+```{r}
+source("analisis.R",encoding="UTF-8")
+```
+
+## 1. Ausencia estructural y datos perdidos
+
+```{r}
+knitr::kable(eliminables)
+diagnostico_ausencia |> group_by(columna) |>
+ summarise(faltantes=sum(falta),inconsistencias=sum(inconsistencia),.groups="drop") |> knitr::kable()
+diagnostico_ausencia |> count(columna,falta,area_cero=area==0) |> knitr::kable()
+frentes |> arrange(desc(abs(diferencia))) |> knitr::kable()
+ggplot(frentes,aes(reorder(Neighborhood,diferencia),diferencia))+geom_col()+coord_flip()+
+ labs(x="Barrio",y="Mediana del barrio menos mediana global")
+limpias |> count(dato_corregido) |> knitr::kable()
+limpias |> group_by(grupo_cut) |> summarise(n=n(),precio_mediano=median(SalePrice,na.rm=TRUE)) |> knitr::kable()
+limpias |> group_by(grupo_ntile) |> summarise(n=n(),precio_mediano=median(SalePrice,na.rm=TRUE)) |> knitr::kable()
+table(limpias$grupo_cut,limpias$grupo_ntile,useNA="ifany")
+```
+
+Eliminar PoolQC por superar 50% de NA perdería la distinción entre ausencia de piscina y su calidad. Recodifico como Ninguno solamente cuando el área correspondiente está observada y es cero; una inconsistencia entre área y descripción requiere revisión y no permite asegurar cuál celda es errónea. Los índices quedan en `resultados/diagnostico_ausencia.csv`.
+
+LotFrontage se imputa con la mediana del barrio, con respaldo global si el barrio no tiene valores observados. Las fechas imposibles se convierten a NA sin inventar años ni eliminar viviendas; `dato_corregido` preserva la señal. `cut` respeta empates y usa límites de cuartiles; `ntile` busca grupos de tamaños parecidos y puede separar viviendas de igual edad, de modo que sus medianas de precio no tienen por qué coincidir.
+
+## 2. Atípicos en tarifas
+
+```{r}
+knitr::kable(cruce_atipicos)
+tarifas |> summarise(global=sum(global,na.rm=TRUE),por_clase=sum(por_clase,na.rm=TRUE),
+ robusto=sum(robusto,na.rm=TRUE),log_iqr=sum(log_iqr,na.rm=TRUE),ceros=sum(fare==0,na.rm=TRUE)) |> knitr::kable()
+```
+
+Una tarifa alta en primera clase puede ser normal dentro de su clase pero atípica globalmente. El z-score robusto usa mediana y MAD, menos afectados por extremos que media y DE. Conservo los ceros con una bandera: podrían ser cortesías, errores o faltantes codificados, pero sin documentación no se puede afirmar cuál caso aplica. `log1p` reduce asimetría y cambia las alertas IQR; no corrige errores de captura ni prueba que los extremos sean válidos.
+
+## 3. Validación de imputaciones
+
+```{r}
+knitr::kable(primera,digits=3)
+knitr::kable(ganadoras,digits=2)
+ggplot(repetidas,aes(estrategia,MAE,fill=estrategia))+geom_boxplot()+theme_minimal()
+repetidas |> group_by(estrategia) |> summarise(DE_imputada=mean(DE_imputada),DE_real=mean(DE_real)) |> knitr::kable()
+```
+
+Con semilla 2024 gana `r primera$estrategia[which.min(primera$MAE)]` por MAE. La tabla de 200 repeticiones permite comprobar si gana siempre; la selección depende del subconjunto oculto. Cada mediana se estima excluyendo las edades ocultas. Imputar medianas concentra valores y suele reducir variabilidad, haciendo que la incertidumbre parezca menor; no debe tratarse cada edad imputada como una medición exacta. El código Python valida la misma partición y predicciones por clase/sexo.
+
+## 4. Escalado
+
+```{r}
+knitr::kable(aportes,digits=3)
+knitr::kable(colapso,digits=5)
+knitr::kable(fuera,digits=3)
+```
+
+Sin escalar domina `r aportes$variable[which.max(ifelse(aportes$metodo=='original',aportes$porcentaje,-Inf))]`. Min-max depende del rango: el valor 100000 comprime fuertemente los demás valores de RAM. Z-score también cambia porque media y DE son sensibles; mediana/IQR son más estables. Valores de prueba fuera de [0,1] son posibles y válidos si exceden extremos del entrenamiento. Estimar extremos con toda la base filtra información de prueba incluso sin mirar `price_range`.
+
+## 5. Adult: pipeline reutilizable
+
+```{r}
+knitr::kable(ausencia_adult,digits=4)
+prueba_ausencia
+data.frame(centinelas=centinelas,segundo_maximo=segundo_maximo,
+           proporcion_ceros=mean(adult$capital.gain==0))
+data.frame(particion=c("Entrenamiento","Prueba"),filas=c(nrow(adult_train),nrow(adult_test)),
+           columnas=c(ncol(adult_train),ncol(adult_test)))
+```
+
+La comparación de proporciones tiene p = `r signif(prueba_ausencia$p.value,3)`: la falta de ocupación no debe suponerse MCAR sin más evidencia. Uso categoría Desconocido en vez de moda para conservar su posible señal, sin afirmar causalidad. Para 99999 conservo una bandera, lo convierto a NA y aprendo su mediana en entrenamiento antes de `log1p`; la documentación del origen sería necesaria para decidir si es truncamiento o error.
+
+`preprocesar_adult(df,parametros)` compone funciones con `purrr::reduce`. Se guardan medianas, niveles, medias y desviaciones del entrenamiento. La misma codificación se aplica a prueba; categorías inéditas quedan con dummies en cero y no cambian el esquema. Se codifican también las otras variables categóricas para asegurar que toda la salida sea numérica. `income` se convierte en 0/1 y se excluye del escalado y del ajuste de parámetros de predictores.
+
+## 6. Reto opcional: Netflix
+
+```{r}
+data.frame(fila_reparada=reparadas)
+netflix |> group_by(type,duracion_unidad) |> summarise(promedio=mean(duracion_valor,na.rm=TRUE)) |> knitr::kable()
+netflix |> filter(rezago<0) |> select(show_id,title,fecha,release_year,rezago) |> knitr::kable()
+knitr::kable(top_generos)
+data.frame(titulos=nrow(netflix),filas_con_generos=nrow(generos))
+```
+
+No promedio películas y series juntas: minutos y temporadas no comparten unidad. Los rezagos negativos pueden indicar fechas de estreno futuras, diferencias de catálogo o errores, y necesitan verificación. Separar géneros multiplica filas por título: sumar frecuencias de géneros sobrecuenta títulos. Dejo `n_paises` y `coproduccion` desconocidos cuando falta país; imputar cero o falso afirmaría indebidamente que no hubo coproducción.
+
+## Reproducción
+
+Renderizar `informe.qmd` desde esta carpeta y ejecutar `python equivalentes.py`. Los CSV de entrada son copias de los suministrados en la carpeta de la materia, sin modificaciones. Los resultados y todas las comparaciones se recalculan; no se reemplazan por cifras del enunciado.

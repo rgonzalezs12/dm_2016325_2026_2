@@ -1,0 +1,16 @@
+metrica,valor
+Total anuncios en base (incluidos + excluidos),288
+Anuncios incluidos (categoria objetivo),217
+"Anuncios excluidos (lentes, parpados, >30 mL, orales)",71
+Incluidos con descripcion no vacia,127 (58.5%)
+Incluidos sin descripcion,90 (41.5%)
+Incluidos con etiquetas HTML en texto,74 (34.1%)
+Incluidos con proclama legal INVIMA repetida,102 (47.0%)
+Incluidos con descripcion informativa (despues de quitar HTML/proclama/duplicado),10 (4.6%)
+Incluidos con emojis / simbolos Unicode graficos,0
+Incluidos con espacios no separables (NBSP),1
+"Incluidos con terminos en ingles (Ultra, Balance, Gel, Tears, Pack, etc.)",77 (35.5%)
+Anuncios con nombre exacto duplicado dentro del mismo comercio,"39 anuncios (19 nombres repetidos dentro del mismo comercio: Colsubsidio=19, Farmacias Pasteur=20)"
+Longitud mediana del texto combinado (palabras),9
+Longitud promedio del texto combinado (palabras),11.8
+"Rango de longitud (palabras, min - max)",6 - 120

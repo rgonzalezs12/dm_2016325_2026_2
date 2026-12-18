@@ -1,0 +1,411 @@
+---
+title: "Taller 4 (Taller Final): Ampliación del Comparador de Precios con Procesamiento de Lenguaje Natural y Minería de Texto"
+subtitle: "Categoría: Lágrimas artificiales y medicamentos de aplicación ocular u ótica (Farmatodo, Colsubsidio y Farmacias Pasteur)"
+author: "Miguel Ángel Barreto Zabala"
+date: "2026-12-16"
+lang: es
+format:
+  html:
+    theme: flatly
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "Mostrar código"
+    embed-resources: true
+    html-table-processing: none
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(DBI)
+  library(RSQLite)
+  library(dplyr)
+  library(tidyr)
+  library(readr)
+  library(knitr)
+  library(kableExtra)
+})
+
+source("texto.R", encoding = "UTF-8")
+
+con <- dbConnect(SQLite(), "comparador_precios.sqlite")
+on.exit(dbDisconnect(con), add = TRUE)
+
+aud_corpus <- read_csv("output/tablas/auditoria_corpus.csv", show_col_types = FALSE)
+aud_com    <- read_csv("output/tablas/auditoria_corpus_comercio.csv", show_col_types = FALSE)
+aud_norm   <- read_csv("output/tablas/auditoria_normalizacion.csv", show_col_types = FALSE)
+res_rep    <- read_csv("output/tablas/resumen_representaciones.csv", show_col_types = FALSE)
+bench_t    <- read_csv("output/tablas/benchmark_tiempos_buscador.csv", show_col_types = FALSE)
+ref_atr    <- read_csv("referencia_atributos_manual.csv", show_col_types = FALSE)
+curva_emp  <- read_csv("output/tablas/curva_umbrales_emparejamiento.csv", show_col_types = FALSE)
+pares_rev  <- read_csv("pares_revisados_manual.csv", show_col_types = FALSE)
+inv_rech   <- read_csv("output/tablas/desacuerdos_invima_revisados.csv", show_col_types = FALSE)
+grupos_res <- read_csv("output/tablas/grupos_emparejados_resumen.csv", show_col_types = FALSE)
+temas_k    <- read_csv("output/tablas/temas_eval_k.csv", show_col_types = FALSE)
+temas_res  <- read_csv("output/tablas/temas_resumen.csv", show_col_types = FALSE)
+temas_sub  <- read_csv("output/tablas/temas_vs_subcategorias.csv", show_col_types = FALSE)
+eval_cons  <- read_csv("evaluacion_consultas.csv", show_col_types = FALSE)
+met_res    <- read_csv("output/tablas/metricas_buscador_resumen.csv", show_col_types = FALSE)
+met_q      <- read_csv("output/tablas/metricas_buscador_por_consulta.csv", show_col_types = FALSE)
+
+n_grupos_tot <- nrow(grupos_res)
+n_nuevos3    <- sum(grupos_res$ya_en_taller2 == 0 & grupos_res$n_comercios == 3)
+n_nuevos2    <- sum(grupos_res$ya_en_taller2 == 0 & grupos_res$n_comercios == 2)
+
+tbl_est <- function(df, caption = NULL, digits = 3) {
+  kable(df, caption = caption, digits = digits, format = "html") |>
+    kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE, position = "left")
+}
+```
+
+::: {.callout-note appearance="simple"}
+## Resumen ejecutivo y principales hallazgos
+
+Este informe documenta la ampliación de la aplicación del comparador de precios del **Taller 2** (*lágrimas artificiales y medicamentos de aplicación ocular u ótica* en **Farmatodo, Colsubsidio y Farmacias Pasteur**) mediante técnicas de procesamiento de lenguaje natural y minería de texto de las clases 22 y 23, **sin volver a ejecutar el scraper y conservando íntegramente todas las funcionalidades del Taller 2**:
+
+1. **Diagnóstico del corpus y ruido legal masivo:** De los **217 anuncios incluidos**, el 41,5 % carece de descripción y el **47,0 % (102 anuncios)** repite literalmente la misma proclama legal obligatoria del INVIMA (*"Es un medicamento. No exceder su consumo..."*). Solo **10 anuncios (4,6 %)** aportan texto descriptivo genuino adicional al título. Remover HTML y proclama legal reduce los tokens totales de 4.830 a 2.677 (-44,6 %) y evita agrupaciones espurias.
+2. **Extracción de atributos de alta exactitud:** Combinando un *gazetteer* jerárquico (marcas comerciales antes que laboratorios), unificación léxica por Levenshtein (`umbral = 0,85`) y expresiones regulares para multipacks/viales, se recuperó el contenido normalizado en **216 de 217 anuncios** (frente a 176/217 del Taller 2). Sobre una referencia manual de **73 anuncios**, se alcanzó **100,0 %** de exactitud en marca y número de unidades, y **98,6 %** en contenido y variante.
+3. **Emparejamiento automático sin fuga de información:** Usando **exclusivamente texto y atributos extraídos** (nunca SKU, INVIMA, EAN ni `producto_id`), el umbral elegido (`0,30`) alcanzó **Precisión = 1,000, Recall = 0,975 y F1 = 0,987** sobre los 40 pares de referencia del Taller 2, y descubrió **85 pares nuevos** con **100,0 % de precisión** en revisión manual exhaustiva. Esto amplía los productos comparables en los **3 comercios** de **12 a 27 (+15 productos nuevos)**, todos integrados directamente en la **Canasta** de la aplicación. Además, el análisis de desacuerdos demostró por qué el registro INVIMA no puede usarse a ciegas (el código `2018DM18992` agrupa 4 variantes distintas de *Hylo*, y un mismo producto aparece con años de renovación distintos `2022M17095` vs `2016M17095`).
+4. **Buscador en lenguaje natural con 3 estrategias precalculadas:** La estrategia **Híbrida** (BM25 + n-gramas de caracteres 3–5 + sinónimos controlados + coincidencia de atributos + corrección ortográfica por distancia de edición) superó ampliamente a **TF-IDF coseno** y **BM25** en las 9 consultas dentro de la categoría (**Precision@5 = 0,733 vs 0,444 y 0,400; MRR@5 = 0,926 vs 0,667; nDCG@5 = 0,944 vs 0,640 y 0,658**), y fue la única con **0 falsos positivos** en la consulta fuera de categoría (`"shampoo anticaspa 400 ml"`).
+5. **Agrupación temática no supervisada:** Mediante **LSA disperso (12 dimensiones) + k-means esférico**, se descubrieron **7 temas interpretables** (`silueta media = 0,420`, sin grupos negativos) que revelan una estructura mucho más fina (principios activos, líneas comerciales y promociones 2x1) que las tres subcategorías amplias de los comercios.
+:::
+
+---
+
+# Corpus de textos y auditoría inicial
+
+El trabajo parte de la base SQLite existente del Taller 2 ([comparador_precios.sqlite](comparador_precios.sqlite)), que contiene **288 anuncios** en total: **217 incluidos** en la categoría objetivo y **71 excluidos** (48 soluciones para lentes de contacto, 18 productos de higiene palpebral, 3 frascos > 30 mL y 2 productos orales). No se modificó ninguna tabla ni columna original de `anuncios` ni se inventaron descripciones faltantes.
+
+```{r tabla-auditoria-global}
+tbl_est(aud_corpus, caption = "Tabla 1. Diagnóstico general del corpus de textos incluidos (n = 217).")
+```
+
+Al desagregar por comercio emergen tres asimetrías críticas que condicionan todo el diseño de NLP:
+
+```{r tabla-auditoria-comercio}
+aud_com |>
+  rename(
+    Comercio = comercio,
+    Anuncios = n_anuncios,
+    `Con desc.` = con_descripcion,
+    `Sin desc.` = sin_descripcion,
+    `Con HTML` = con_html,
+    `Proclama INVIMA` = con_proclama_invima,
+    `Desc. útil` = con_desc_informativa,
+    `Términos inglés` = con_terminos_ingles,
+    `Mediana pal.` = mediana_palabras,
+    `Rango pal.` = min_palabras
+  ) |>
+  mutate(`Rango pal.` = paste0(`Rango pal.`, "–", max_palabras)) |>
+  select(-media_palabras, -max_palabras, -mediana_caracteres) |>
+  tbl_est(caption = "Tabla 2. Calidad y longitud del texto por comercio (anuncios incluidos).")
+```
+
+- **Asimetría de longitud y riqueza léxica:** **Farmatodo** incluye el principio activo y el laboratorio dentro del propio título (mediana de 11 palabras, ej. *"Optive Fusion Carboximetilcelulosa + Glicerina 0.9% Lágrimas Artificiales Abbvie Frasco x 15 ml"*), mientras que **Colsubsidio** y **Farmacias Pasteur** usan títulos breves (mediana de 8–9 palabras, ej. *"Optive Fusion Solución Oftálmica"* con el volumen en `presentacion`).
+- **Ruido HTML y proclama legal:** **74 anuncios (34,1 %)** contienen etiquetas HTML (`<p class="proclama">`, `<strong>`, `<h2 class="product-name">`) y **102 anuncios (47,0 %)** repiten la proclama obligatoria del INVIMA. Si no se elimina este *boilerplate*, las representaciones TF-IDF y los grupos temáticos se distorsionan fuertemente por el aviso legal.
+- **Idiomas, tipografía y duplicados:** El **35,5 % (77 anuncios)** incorpora modificadores comerciales en inglés (*Ultra, Balance, Complete, Fusion, Fresh, Dual, Tears, Gel, Pack, Duopack, Prepack*). Se detectaron **0 emojis**, **1 carácter NBSP** (`\u00A0` en *Softane*), una concatenación tipográfica (*`Manzanillavsolución`* en Colsubsidio `#167`), asteriscos decorativos iniciales en Farmatodo (`**Glicolub`, `**Lagrifresh`, `**Softane`) y **19 nombres repetidos dentro del mismo comercio** (9 en Colsubsidio por distintas presentaciones que solo se distinguen en `presentacion`, y 10 en Farmacias Pasteur por SKUs duplicados heredados de su migración de catálogo).
+
+---
+
+# Normalización y preprocesamiento de texto
+
+Todas las transformaciones viven en [texto.R](texto.R) (reutilizado sin duplicación por `reconstruir_nlp.R`, `app.R`, este informe y `tests/test_taller4.R`). El pipeline sobre el texto combinado (`nombre + presentación no duplicada + descripción limpia`) aplica pasos deliberadamente adaptados al dominio farmacéutico:
+
+1. **Eliminación de HTML, entidades y espacios NBSP (`limpiar_html`):** remueve etiquetas y normaliza `\u00A0` a espacio estándar.
+2. **Remoción de la proclama legal repetida (`limpiar_boilerplate`):** descarta el texto regulatorio repetitivo del INVIMA, recortando el total de tokens en **43,7 %** (de 4.751 a 2.677) sin perder información del producto.
+3. **Normalización Unicode NFC, eliminación de tildes y minúsculas:** unifica *"Solución Oftálmica"*, *"SOLUCION OFTALMICA"* y *"solución oftálmica"*.
+4. **Puntuación controlada y separación número–unidad:** convierte comas decimales entre dígitos (`0,5%` → `0.5%`), corrige la errata `manzanillavsolucion`, y separa unidades pegadas a cantidades (`15ml` → `15 ml`, `x2und` → `x 2 und`) para que los volúmenes sean comparables entre comercios.
+5. **Stopwords curadas del dominio:** se eliminan artículos y preposiciones neutras (*el, la, de, para, en, con...*), pero **se conservan explícitamente palabras que cambian el producto o el empaque**: **`sin`** (*sin conservantes*), **`x`**, **`pague`**, **`lleve`**, **`no`**, **`gratis`**.
+6. **Stemming en español protegido (evaluado y acotado):** `SnowballC::wordStem(..., "spanish")` se aplica protegiendo marcas comerciales, siglas clínicas (`pf`, `ha`, `sp`, `ud`) y números. Para el buscador principal se conservó el vocabulario normalizado sin stemming complementado con **n-gramas de caracteres (3–5)**, evitando truncamientos artificiales de nombres farmacológicos (*carboximetilcelulosa*, *hialuronato*).
+
+```{r tabla-auditoria-norm}
+aud_norm |>
+  rename(
+    `Paso de normalización` = paso,
+    `Vocabulario único` = vocabulario_unico,
+    `Tokens totales` = tokens_totales,
+    `Reducción vocab. (%)` = reduccion_vocab_pct
+  ) |>
+  tbl_est(caption = "Tabla 3. Efecto de cada paso de normalización sobre el tamaño del vocabulario y el volumen total de tokens.")
+```
+
+![Reducción progresiva del vocabulario a lo largo de los pasos de normalización.](output/figuras/fig01_normalizacion_vocab.png){width=95%}
+
+---
+
+# Extracción de atributos con reglas y unificación de marcas
+
+Los atributos extraídos a partir del texto se guardan en la nueva tabla SQLite **`atributos_texto`** (sin sobrescribir `marca_estandar`, `contenido_valor` ni `contenido_unidad` del Taller 2):
+
+- **Marca / línea comercial (`extraer_marca_texto` + `unificar_marcas_levenshtein`):** En el corpus, Colsubsidio y Farmatodo colocan el **laboratorio** en `marca_original` (`ALCON`, `ABBVIE`, `TECNOQUIMICAS`) mientras Pasteur coloca la **línea del producto** (`Systane`, `Optive`, `Hiprolub`). Por ello se diseñó un *gazetteer* de dos niveles: primero se buscan **marcas comerciales** ordenadas por longitud descendente (`GAZETTEER_PRODUCTOS`) y solo si no hay coincidencia se recurre al **laboratorio** (`GAZETTEER_LABS`, para genéricos como *Lágrimas Artificiales La Santé*). Posteriormente se aplica unificación por **distancia de Levenshtein normalizada** sobre la forma compacta alfanumérica con umbral **`similitud >= 0,85`**, exigiendo coincidencia exacta para cadenas cortas (`<= 4` caracteres) y protegiendo pares de marcas farmacéuticas distintas ya catalogadas (por ejemplo, impidiendo fusionar *Oftalmotrimox* [antibiótico moxifloxacino] con *Oftalmotrimax* [lubricante]).
+- **Contenido normalizado y paquetes múltiples (`extraer_contenido_y_unidades`):** Ignora primero concentraciones químicas (`4 mg/ml`, `0.4%`, `Polietilenglicol 400`), luego detecta sumas explícitas (`15+10Ml` → `25 mL`, `2` unidades), combos con frasco gratis (`15 mL + Gratis 10 mL` → `25 mL`, `2` unidades), multiplicadores explícitos (`Pack x 3 de 200 g` → `600 g`, `3` unidades; `Pague 1 Lleve 2` + `15 mL` → `30 mL`, `2` unidades), envases individuales (`mL`/`L`/`g`) y cajas unidosis (`Caja x 30 Viales` → `30 unidad`, `30` unidades). Esto recuperó el contenido en **216 de 217 anuncios** (el único `NA`, anuncio `#185` *Lagrigen 5Mg/Ml*, realmente no indica volumen en ningún campo).
+- **Variante clínica/comercial (`extraer_variante_texto`):** Extrae modificadores determinantes (`ultra`, `balance`, `complete`, `ha sp`, `ha`, `fusion`, `gel`, `liquigel`, `comod`, `dual`, `fresh`, `pf` / sin conservantes, `unidosis`, `pack`, `otico`, principios activos diferenciadores como `nafazolina` o `dexacipro`, y concentración normalizada a `%` cuando no hay sublínea).
+
+## Evaluación sobre referencia manual (`n = 73`)
+
+Se inspeccionó manualmente una referencia de **73 anuncios** ([referencia_atributos_manual.csv](referencia_atributos_manual.csv)): los **38 anuncios comparables** del Taller 2 más una muestra aleatoria reproducible (`set.seed(2026)`) de **35 anuncios no comparables**.
+
+```{r tabla-eval-atributos}
+tibble(
+  Atributo = c("Marca unificada", "Número de unidades (empaque)", "Contenido normalizado y unidad", "Variante / presentación clave"),
+  Aciertos = c(sum(ref_atr$acierto_marca), sum(ref_atr$acierto_num_unidades),
+               sum(ref_atr$acierto_contenido), sum(ref_atr$acierto_variante)),
+  Total = nrow(ref_atr),
+  `Exactitud (%)` = round(100 * Aciertos / Total, 1),
+  `Errores documentados` = c(
+    "0 errores",
+    "0 errores",
+    "1 error: anuncio #204 (Eye-Zul Duopack Colsubsidio) omite '7 ml' en título/presentación; extrae '2 unidad' en vez de '14 mL'",
+    "1 error: anuncio #38 (Hialsoft Farmatodo) escribe '0.15' sin símbolo '%'; extrae 'estandar' en vez de '0.15%'"
+  )
+) |>
+  tbl_est(caption = "Tabla 4. Exactitud de la extracción de atributos sobre la referencia revisada manualmente (n = 73).")
+```
+
+![Exactitud de la extracción de atributos sobre la referencia manual de 73 anuncios.](output/figuras/fig02_extraccion_atributos.png){width=92%}
+
+---
+
+# Buscador en lenguaje natural
+
+## Representaciones vectoriales dispersas precalculadas
+
+Para garantizar respuestas en milisegundos sin reconstruir matrices en cada consulta, `reconstruir_nlp.R` precalcula tres matrices dispersas (`Matrix::dgCMatrix`) almacenadas en [objetos_nlp.rds](objetos_nlp.rds) (**117,9 KB** en disco), cargadas una única vez al iniciar `app.R`:
+
+```{r tabla-reps}
+res_rep |>
+  rename(
+    Representación = representacion,
+    Documentos = n_documentos,
+    Vocabulario = vocabulario,
+    `min_df` = min_df,
+    `max_df` = max_df_prop,
+    `Entradas != 0` = entradas_no_cero,
+    `Densidad (%)` = densidad_pct
+  ) |>
+  tbl_est(caption = "Tabla 5. Dimensiones y dispersión de las matrices precalculadas (objetos_nlp.rds).")
+```
+
+## Estrategias comparadas y corrección ortográfica
+
+Se implementaron **tres estrategias de recuperación** (todas seleccionables individualmente o comparables lado a lado en la aplicación Shiny):
+
+1. **TF-IDF coseno (palabras + bigramas):** ponderación TF sublineal (`1 + log(tf)`), IDF suavizado y normalización L2; captura frases exactas como `systane_ultra` o `pague_1`.
+2. **BM25 (Okapi sobre unigramas, `k1 = 1,5`, `b = 0,75`):** atenúa la saturación de frecuencia y compensa diferencias de longitud entre títulos largos de Farmatodo y cortos de Colsubsidio/Pasteur.
+3. **Estrategia Híbrida:** combina `0,55 * BM25` (con expansión controlada de sinónimos del dominio como `oido → oticas` y `preservantes → conservantes, pf, sp`) + `0,25 * TF-IDF char n-grams (3–5)` + bonificación por coincidencia de atributos extraídos (marca, contenido exacto, variante/uso) + filtro anti-falsos-positivos para consultas fuera de categoría (exige señal léxica en al menos un token alfabético, evitando falsas coincidencias disparadas solo por números como `400`).
+
+Adicionalmente, `corregir_consulta()` aplica **distancia de edición OSA** (Damerau–Levenshtein) frente al vocabulario del corpus con reglas estrictas de protección: nunca modifica números, unidades cortas (`ml`, `mg`, `pf`, `ha`, `ud`), marcas conocidas ni palabras válidas en español; exige similitud relativa `>= 0,65` y coincidencia de inicial en palabras cortas (`<= 6` caracteres). Cuando corrige una consulta (ej. *"sistan balanse 10 ml"* → *"systane balance 10 ml"*), la app muestra el aviso *"Se buscó: ..."* junto al botón **"Buscar texto original"**.
+
+```{r tabla-tiempos}
+bench_t |>
+  mutate(estrategia = recode(estrategia, "hibrida" = "Híbrida", "bm25" = "BM25", "tfidf_coseno" = "TF-IDF coseno")) |>
+  rename(
+    Estrategia = estrategia,
+    `Media (ms)` = tiempo_medio_ms,
+    `Mediana (ms)` = tiempo_mediano_ms,
+    `Máximo (ms)` = tiempo_max_ms
+  ) |>
+  tbl_est(caption = "Tabla 6. Tiempos de respuesta del buscador sobre 5 consultas típicas usando índices precalculados.")
+```
+
+---
+
+# Emparejamiento automático entre comercios
+
+::: {.callout-important}
+## Garantía de ausencia de fuga de información
+
+La función `generar_pares_candidatos()` recibe **únicamente** `id`, `comercio`, `nombre_original`, `marca_original`, `presentacion` y `descripcion_original`. Los campos `sku`, `registro_invima`, `registro_invima_norm`, `producto_id` y `comparable` **jamás ingresan** al cálculo de similitud ni a las reglas de emparejamiento; solo se utilizan a posteriori para evaluar el método.
+:::
+
+## Diseño del método y selección del umbral
+
+Para cada par de anuncios en **comercios distintos**, el método exige compatibilidad estructural basada únicamente en atributos extraídos por texto: (i) misma marca unificada por Levenshtein, (ii) mismo contenido normalizado, misma unidad y mismo número de unidades de empaque (evitando emparejar `10 mL` con `15 mL` o frasco sencillo con `Duopack`), y (iii) compatibilidad de variante clínica/comercial (rechazando pares con modificadores excluyentes como *Ultra* vs *Balance*, *Comod* vs *Gel* o *Nafazolina* vs lágrimas comunes). Sobre los pares compatibles se calcula una similitud textual combinada:
+
+$$\text{Puntaje}(a, b) = 0{,}35 \cdot \text{cos}_{\text{TF-IDF pal+big}} + 0{,}35 \cdot \text{cos}_{\text{TF-IDF char 3–5}} + 0{,}30 \cdot \text{Solapamiento}_{\text{Szymkiewicz–Simpson}}$$
+
+El tercer término (coeficiente de solapamiento léxico $|A \cap B| / \min(|A|, |B|)$) es 100 % textual y resuelve la asimetría de longitud cuando Farmatodo detalla toda la fórmula química y Colsubsidio/Pasteur usan títulos concisos.
+
+```{r tabla-curva-emp}
+curva_emp |>
+  filter(umbral <= 0.70) |>
+  rename(
+    Umbral = umbral, TP = tp, FP = fp, FN = fn,
+    Precisión = precision, Recall = recall, F1 = f1,
+    `Pares totales categoría` = total_pares_categoria
+  ) |>
+  tbl_est(caption = "Tabla 7. Barrido de umbrales sobre los 40 pares positivos de la referencia Taller 2.")
+```
+
+![Curva de Precisión, Recall y F1 frente al umbral de similitud en emparejamiento automático.](output/figuras/fig03_curva_umbrales_emparejamiento.png){width=94%}
+
+**Justificación del umbral (`0,30`):** En `umbral = 0,30` se obtiene **Precisión = 1,000, Recall = 0,975 y F1 = 0,987** (39/40 pares de referencia recuperados con 0 falsos positivos), generando **124 pares totales** en toda la categoría (39 en referencia Taller 2 + **85 pares nuevos**). Bajar a `0,25` añade 1 par de referencia de muy baja superposición léxica (`Systane HA` `#10` vs `#91`, puntaje `0,287`), mientras que subir a `0,35` sacrifica 4 pares verdaderos de referencia y 8 pares nuevos válidos (*Lagrigen 10 mL*, *Glicolub 0,6%*, *Systane 15 mL*).
+
+## Revisión manual exhaustiva de nuevos pares y auditoría frente a INVIMA
+
+Se revisaron manualmente **todos los 85 pares nuevos propuestos** ([pares_revisados_manual.csv](pares_revisados_manual.csv)) —superando ampliamente el mínimo exigido de 30 pares— abarcando puntajes altos (`>= 0,60`), medios (`0,40–0,59`), cercanos al umbral (`0,30–0,39`) y desacuerdos con INVIMA:
+
+- **Precisión sobre pares nuevos:** **85 / 85 pares validados (100,0 %)**. Todos los pares validados se almacenaron en la tabla SQLite `emparejamientos_auto` (`estado = 'validada'`), formando **`r n_grupos_tot` grupos de productos comparables**: los **12 originales del Taller 2**, **`r n_nuevos3` productos nuevos presentes en los 3 comercios** (ahora seleccionables directamente en la **Canasta** de Shiny, ampliándola de 12 a **27 productos**) y **`r n_nuevos2` productos nuevos en 2 comercios**.
+
+```{r tabla-nuevos-3com}
+grupos_res |>
+  filter(ya_en_taller2 == 0, n_comercios == 3) |>
+  select(
+    `Nuevo producto comparable (3 comercios)` = nombre_grupo,
+    Marca = marca,
+    Variante = variante,
+    Contenido = contenido_val,
+    Unidad = contenido_uni,
+    `Pares validados` = n_pares_valid
+  ) |>
+  tbl_est(caption = "Tabla 8. Los 15 productos nuevos presentes en los 3 comercios descubiertos por NLP y habilitados en la Canasta.")
+```
+
+- **Por qué el registro INVIMA no sirve como verdad terreno automática:** La auditoría reveló **dos fallas estructurales** del registro sanitario en los catálogos:
+  1. **Un mismo INVIMA cubre productos distintos (11 pares rechazados correctamente):** El registro `2018DM18992` se asigna en Colsubsidio y Pasteur a las **4 variantes distintas de Hylo** (*Hylo Comod*, *Hylo Dual*, *Hylo Fresh* y *Hylo Gel*), generando 9 falsos pares si se emparejara por INVIMA; igualmente, `2020M15991` agrupa *Eye Zul* individual y *Duopack*, y `2023M2724` agrupa *Lagrifresh 15 mL* sencillo y *Pague 1 Lleve 2*. Nuestro método textual rechazó los **11/11 pares espurios**.
+  2. **Renovaciones desincronizadas para el mismo producto:** En el par `#96` vs `#274` (*Vital Vision 15 mL Pague 1 Lleve 2*), Colsubsidio reporta `2022M17095` y Pasteur `2016M17095` (mismo expediente `17095`, distinto año de renovación). El emparejamiento por texto sí lo recuperó correctamente (`puntaje = 0,559`).
+
+```{r tabla-invima-desacuerdos}
+inv_rech |>
+  head(6) |>
+  select(
+    INVIMA = invima,
+    `Comercio A` = com_a,
+    `Anuncio A` = nom_a,
+    `Comercio B` = com_b,
+    `Anuncio B` = nom_b,
+    `Motivo de rechazo correcto` = motivo
+  ) |>
+  tbl_est(caption = "Tabla 9. Ejemplos de pares con el mismo registro INVIMA rechazados correctamente por el método textual (11/11 aciertos).")
+```
+
+---
+
+# Agrupación de la categoría por temas
+
+Para descubrir la estructura temática **sin utilizar `categoria_sitio` ni `subcategoria`**, se construyó una matriz TF-IDF de palabras filtrando términos ubicuos de toda la categoría (*gotas, solución, oftálmica, frasco, ml*) y se aplicó **Análisis Semántico Latente (LSA)** mediante SVD truncada dispersa (`irlba`, **12 dimensiones**, explicando el **42,7 %** de la varianza) seguida de **clustering esférico** (`k-means` con 50 reinicios sobre vectores L2-normalizados, equivalente a distancia coseno).
+
+```{r tabla-eval-k}
+temas_k |>
+  rename(
+    `Número de temas (k)` = k,
+    `Silueta media` = silueta_media,
+    `Tamaño mín.` = tamano_min,
+    `Tamaño máx.` = tamano_max,
+    `Grupos con silueta < 0` = grupos_sil_neg
+  ) |>
+  tbl_est(caption = "Tabla 10. Evaluación de cohesión (silueta coseno) para k = 3 a 8 temas.")
+```
+
+![Selección de k = 7 mediante silueta media sobre el espacio LSA.](output/figuras/fig04a_temas_silueta.png){width=88%}
+
+**Justificación de `k = 7`:** La silueta media crece monotónicamente hasta `k = 7` (**`0,420`**) manteniendo **0 grupos con silueta media negativa** y tamaños equilibrados (17 a 84 anuncios). En `k = 8` aparece el primer grupo con silueta media negativa, indicando sobrefragmentación.
+
+```{r tabla-temas-resumen}
+temas_res |>
+  rename(
+    ID = tema_id,
+    `Tema descubierto` = tema_nombre,
+    Anuncios = n_anuncios,
+    Silueta = silueta_tema,
+    `Términos representativos` = terminos_top,
+    `Ejemplos representativos` = ejemplos
+  ) |>
+  tbl_est(caption = "Tabla 11. Los 7 temas descubiertos a partir del texto, sus términos característicos y productos ejemplo.")
+```
+
+![Distribución de los 7 temas descubiertos por comercio.](output/figuras/fig04b_temas_comercio.png){width=94%}
+
+## Comparación con las subcategorías de los comercios
+
+Al cruzar los 7 temas descubiertos contra la columna `subcategoria` del Taller 2 (`lagrima_artificial`, `oftalmico`, `otico`) de cada comercio se obtiene la siguiente tabla cruzada explícita:
+
+```{r tabla-cruzada-temas-qmd}
+temas_sub |>
+  mutate(
+    cat_corta = gsub("lagrima_artificial", "Lágrima art.", cat_comercio),
+    cat_corta = gsub("oftalmico", "Oftálmico", cat_corta),
+    cat_corta = gsub("otico", "Ótico", cat_corta)
+  ) |>
+  group_by(Tema = tema_nombre, cat_corta) |>
+  summarise(n = sum(n_anuncios), .groups = "drop") |>
+  pivot_wider(names_from = cat_corta, values_from = n, values_fill = 0L) |>
+  mutate(Total = rowSums(across(where(is.numeric)))) |>
+  arrange(desc(Total)) |>
+  tbl_est(caption = "Tabla 12. Tabla cruzada entre los 7 temas descubiertos (NLP) y las subcategorías por comercio.")
+```
+
+Se observan tres diferencias estructurales claras frente a las clasificaciones propias de los comercios:
+
+1. **Inconsistencia entre `oftalmico` y `lagrima_artificial` por tienda:** **Farmacias Pasteur** clasifica 36 anuncios como *oftálmico* (21 de ellos dentro del tema de *Líneas multidosis: Optive, Hylo, Refresh*) cuando **Colsubsidio** y **Farmatodo** clasifican productos equivalentes como *lágrima artificial*; además, Pasteur conserva dos rutas de categoría distintas en su sitio heredadas de su migración de plataforma (`Salud Visual > gotas-oftalmologicas` y `/Salud y medicamentos/Visuales/Gotas y lubricantes/`).
+2. **Clasificación plana en Colsubsidio vs. segmentación funcional en Farmatodo:** **Colsubsidio** agrupa sus 86 anuncios (incluyendo su referencia ótica) bajo una única ruta web (`/Salud Visual/Soluciones y gotas/`), mientras **Farmatodo** separa explícitamente las gotas óticas en droguería (concentrando 5 de los 6 anuncios óticos del corpus) frente a *Cuidado de la vista*.
+3. **Mayor granularidad comercial y farmacológica del clustering textual:** Sin usar ninguna de estas etiquetas de tienda, el modelo **LSA + k-means esférico (`k = 7`)** separa limpiamente las **promociones Pague 1 Lleve 2** (`n = 21`, concentradas en Colsubsidio y Pasteur), la **familia Systane / polietilenglicol** (`n = 24`), la **línea Sophia Ofteno** (`n = 17`), las **lágrimas sin conservantes PF con carboximetilcelulosa** (`n = 23`) y los **lubricantes con hialuronato de sodio** (`n = 21`).
+
+---
+
+# Evaluación sistemática del buscador
+
+## Criterios de relevancia y conjunto de 10 consultas
+
+Antes de inspeccionar los resultados se definió el criterio binario escrito de relevancia (`relevante` = 1 o 0) registrado en [evaluacion_consultas.csv](evaluacion_consultas.csv):
+
+- **`relevante = 1`:** el anuncio satisface **todas** las restricciones explícitas de la consulta (uso terapéutico correcto —oftálmico vs ótico, sin conservantes si se solicita, descongestionante si busca ojo rojo—, marca/variante o principio activo pedido y presentación/volumen si se especifica).
+- **`relevante = 0`:** producto de otra marca, otra variante o volumen distinto al solicitado, carente de un atributo explícito (`sin preservantes`, `para oido`, `15 ml`), o cualquier anuncio devuelto ante una consulta fuera de la categoría.
+
+Las **10 consultas** cubren los 8 tipos obligatorios del enunciado más 2 consultas adicionales de consumidor: (1) literales (`systane ultra gotas 10 ml`), (2) sinónimos/abreviaturas (`lagrimas sin preservantes`), (3) errores de digitación (`sistan balanse 10 ml`), (4) presentación (`pague 1 lleve 2 15 ml`), (5) subcategoría general (`gotas para oido`), (6) marca + variante + presentación (`optive fusion 15 ml`), (7) fuera de la categoría (`shampoo anticaspa 400 ml`), (8) caso difícil / fallo de estrategia (`ojo rojo irritacion alergia`), (9) principio activo y concentración (`carboximetilcelulosa 0.5%`), y (10) línea multidosis (`hylo gel 10 ml`).
+
+## Resultados agregados y comparación consulta por consulta
+
+```{r tabla-metricas-buscador}
+met_res |>
+  mutate(
+    Estrategia = recode(estrategia, "hibrida" = "Híbrida", "tfidf_coseno" = "TF-IDF coseno", "bm25" = "BM25"),
+    `Falsos positivos fuera de categoría (Q7)` = c(0L, 2L, 2L)
+  ) |>
+  select(Estrategia, `Consultas en cat.` = n_consultas, `Precision@5` = Precision_at_5,
+         `MRR@5` = MRR_at_5, `nDCG@5` = nDCG_at_5, `Falsos positivos fuera de categoría (Q7)`) |>
+  tbl_est(caption = "Tabla 12. Desempeño global de las 3 estrategias en el top 5 (9 consultas en categoría + prueba fuera de categoría).")
+```
+
+![Comparación global de Precision@5, MRR@5 y nDCG@5 entre las 3 estrategias.](output/figuras/fig05_evaluacion_buscador.png){width=90%}
+
+```{r tabla-por-consulta}
+met_q |>
+  mutate(est = recode(estrategia, "hibrida" = "Híbrida", "tfidf_coseno" = "TF-IDF", "bm25" = "BM25")) |>
+  select(Consulta = consulta, est, precision_at_k, rr_at_k) |>
+  pivot_wider(names_from = est, values_from = c(precision_at_k, rr_at_k)) |>
+  rename(
+    `P@5 Híbrida` = precision_at_k_Híbrida,
+    `P@5 TF-IDF`  = `precision_at_k_TF-IDF`,
+    `P@5 BM25`    = precision_at_k_BM25,
+    `RR@5 Híbrida` = rr_at_k_Híbrida,
+    `RR@5 TF-IDF`  = `rr_at_k_TF-IDF`,
+    `RR@5 BM25`    = rr_at_k_BM25
+  ) |>
+  tbl_est(caption = "Tabla 13. Comparación consulta por consulta (Precision@5 y Reciprocal Rank@5).")
+```
+
+![Precision@5 por consulta y estrategia.](output/figuras/fig05b_precision_por_consulta.png){width=95%}
+
+## Análisis detallado de resultados irrelevantes y fallos observados
+
+El examen minucioso del top 5 reveló tres mecanismos concretos de error muy instructivos:
+
+1. **Colisión numérica en consulta fuera de categoría (`"shampoo anticaspa 400 ml"`, Q7):** Tanto **TF-IDF coseno** como **BM25** devolvieron en los puestos #1 y #2 a *Systane HA SP* (`#15`) y *Systane Ultra Viales* (`#42`) porque ambos mencionan **`Polietilenglicol 400`** y `ml`. Al ser `"400"` un token raro en el corpus, recibió un IDF alto que generó falsos positivos graves. La estrategia **Híbrida** corrige este fallo exigiendo señal léxica en al menos una palabra alfabética del producto (`shampoo` / `anticaspa`), devolviendo **0 resultados** con mensaje claro.
+2. **Brecha de vocabulario en sinónimos clínicos (Q2 y Q5):** En `"lagrimas sin preservantes"` y `"gotas para oido"`, TF-IDF y BM25 obtuvieron **Precision@5 = 0,000** porque los anuncios escriben `PF` / `SIN CONSERVANTES` y `Óticas` en lugar de `preservantes` y `oido`. La expansión controlada de sinónimos y bonificación de atributos de la estrategia **Híbrida** elevó ambas consultas a **Precision@5 = 1,000 y MRR@5 = 1,000**.
+3. **Caso difícil por ausencia de síntomas en títulos (`"ojo rojo irritacion alergia"`, Q8):** Es el principal límite real del buscador actual. Las tres estrategias fallaron en posicionar los descongestionantes clásicos (*Nazil*, *Nafazolina*, *Manzanilla*) en #1–#2 porque los títulos comerciales casi nunca mencionan síntomas ("ojo rojo", "alergia"); solo la estrategia **Híbrida** logró rescatar *Eye Zul Duopack* en la posición #3 (`RR = 0,333`) mediante la asociación léxica `irritacion → eye`, mientras TF-IDF y BM25 devolvieron lubricantes comunes que citan "irritación" en sus escasas descripciones extensas (`Systane HA`, `Lagrifresh`, `Hylo-Comod`). Mejorar este tipo de consultas requeriría incorporar un diccionario terapéutico de indicaciones médicas (principio activo → síntoma).
+
+---
+
+# Integración en Shiny, pruebas y reproducibilidad
+
+- **Conservación del Taller 2 y extensión modular:** La aplicación [app.R](app.R) mantiene intactas las 5 pestañas originales del Taller 2 (resumen con 6 indicadores y 4 gráficos interactivos, tabla filtrable con descarga CSV, cambios de precio, canasta y actualización en línea/sin conexión) y suma las tres pestañas de NLP organizadas en sub-pestañas claras: **Buscador inteligente** (buscador en vivo + evaluación de estrategias + exactitud de extracción de atributos), **Emparejamiento automático** (explorador con validación/rechazo interactivo persistido en SQLite + grupos comparables + curva F1 y desacuerdos INVIMA) y **Temas (NLP)** (gráficos por comercio/precio + tabla cruzada y mapa de calor frente a subcategorías + curva de silueta `k = 3..8` y ejemplos), además de un filtro transversal por tema en el panel lateral y la **Canasta ampliada** con los 15 nuevos productos validados en 3 comercios.
+- **Actualización automática tras nuevas corridas:** Cuando el usuario ejecuta una actualización en línea o desde `raw/` en `app.R`, tras validar e insertar los nuevos precios se invoca automáticamente `reconstruir_pipeline_nlp()`, refrescando tablas SQLite y `objetos_nlp.rds` sin duplicación de código.
+- **Pruebas automatizadas:** La carpeta `tests/` conserva los **8 bloques de pruebas del Taller 2** (`tests/test_taller2.R`) y añade **9 bloques nuevos** en `tests/test_taller4.R` sobre datos sintéticos pequeños (normalización HTML/tildes, extracción de multipacks y tabletas, corrección ortográfica con protección de marcas/números, ranking en posición #1 en las 3 estrategias, rechazo de distintos tamaños `400 ml` vs `700 ml`, unificación Levenshtein, rechazo de variantes excluyentes, manejo de consultas vacías/fuera de categoría y validación/rechazo interactivo en SQLite). La suite completa pasa con **82 aserciones exitosas y 0 fallas**, verificada adicionalmente con `shiny::testServer`.
+- **Reconstrucción en un solo comando y entorno reproducible:** Todo el pipeline NLP se regenera con `Rscript --vanilla reconstruir_nlp.R` (~4 segundos), las versiones exactas de paquetes quedan congeladas en `renv.lock` y la aplicación se encuentra publicada en `shinyapps.io` (URL en `README.md`).

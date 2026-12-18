@@ -1,0 +1,3 @@
+caso,costo_observado,costo_predicho,edad,sexo,uf,procedimiento,dias_perm,dias_uci,tipo_uci,motivo_salida,diagnostico
+alto,12945.8,12947.9,61.0,Masculino,ES,TRATAMENTO DE PNEUMONIAS OU INFLUENZA (GRIPE),20,20,UCI adulto II,Alta,J129
+bajo,582.42,582.42,0.4,Masculino,PA,TRATAMENTO DE PNEUMONIAS OU INFLUENZA (GRIPE),2,0,Sin UCI,Alta,J129

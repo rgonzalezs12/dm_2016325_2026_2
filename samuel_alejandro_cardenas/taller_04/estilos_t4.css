@@ -1,0 +1,4 @@
+/* Ajustes de lectura para tablas anchas. */
+.cell-output-display { overflow-x: auto; max-width: 100%; }
+main table { font-size: .9rem; }
+main table th, main table td { padding: .38rem .48rem; }

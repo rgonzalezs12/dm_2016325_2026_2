@@ -1,0 +1,41 @@
+consulta_id,consulta,estrategia,n_resultados,top5,P5,MRR,nDCG5
+Q1,dolex forte 500 mg,tfidf_palabras,5,"[30, 107, 29, 24, 307]",1.0,1.0,1.0
+Q1,dolex forte 500 mg,bm25,5,"[30, 107, 24, 302, 307]",1.0,1.0,1.0
+Q1,dolex forte 500 mg,tfidf_caracteres,5,"[30, 107, 29, 242, 266]",0.6,1.0,0.7227265726449519
+Q1,dolex forte 500 mg,hibrida,5,"[30, 107, 24, 242, 266]",0.6,1.0,0.7227265726449519
+Q2,paracetamol para niños jarabe,tfidf_palabras,5,"[110, 455, 259, 10, 16]",1.0,1.0,1.0
+Q2,paracetamol para niños jarabe,bm25,5,"[110, 10, 16, 13, 411]",1.0,1.0,1.0
+Q2,paracetamol para niños jarabe,tfidf_caracteres,5,"[13, 460, 461, 10, 16]",0.6,1.0,0.6164336326286644
+Q2,paracetamol para niños jarabe,hibrida,5,"[110, 10, 16, 13, 411]",1.0,1.0,1.0
+Q3,ibuprofemo 400 mg capsulas,tfidf_palabras,5,"[246, 274, 8, 170, 72]",0.0,0.0,0.0
+Q3,ibuprofemo 400 mg capsulas,bm25,5,"[371, 782, 558, 718, 609]",0.6,1.0,0.7365896932159578
+Q3,ibuprofemo 400 mg capsulas,tfidf_caracteres,5,"[8, 170, 246, 274, 526]",0.0,0.0,0.0
+Q3,ibuprofemo 400 mg capsulas,hibrida,5,"[371, 782, 558, 609, 608]",0.8,1.0,0.9047172294870751
+Q4,naproxeno sod 275 tab,tfidf_palabras,5,"[42, 629, 273, 601, 401]",0.0,0.0,0.0
+Q4,naproxeno sod 275 tab,bm25,5,"[42, 273, 22, 74, 601]",0.2,0.25,0.20210734650054757
+Q4,naproxeno sod 275 tab,tfidf_caracteres,5,"[651, 629, 405, 74, 524]",0.6,1.0,0.9060254355346823
+Q4,naproxeno sod 275 tab,hibrida,5,"[42, 273, 22, 74, 601]",0.2,0.25,0.20210734650054757
+Q5,acetaminofen 500 mg x 100 tabletas,tfidf_palabras,5,"[483, 566, 746, 482, 12]",0.4,1.0,0.8772153153380493
+Q5,acetaminofen 500 mg x 100 tabletas,bm25,5,"[483, 566, 746, 482, 477]",0.4,1.0,0.8772153153380493
+Q5,acetaminofen 500 mg x 100 tabletas,tfidf_caracteres,5,"[483, 495, 496, 12, 40]",0.2,1.0,0.6131471927654584
+Q5,acetaminofen 500 mg x 100 tabletas,hibrida,5,"[483, 482, 746, 477, 566]",0.4,1.0,1.0
+Q6,antiinflamatorio para dolor muscular,tfidf_palabras,5,"[424, 158, 1111, 565, 537]",0.2,0.5,0.24630238874073
+Q6,antiinflamatorio para dolor muscular,bm25,5,"[424, 1111, 158, 537, 565]",0.2,0.3333333333333333,0.19519002499605084
+Q6,antiinflamatorio para dolor muscular,tfidf_caracteres,5,"[158, 424, 54, 55, 134]",0.8,1.0,0.9047172294870751
+Q6,antiinflamatorio para dolor muscular,hibrida,1,[424],0.0,0.0,0.0
+Q7,advil max 400 mg capsulas liquidas,tfidf_palabras,5,"[27, 152, 421, 65, 565]",1.0,1.0,1.0
+Q7,advil max 400 mg capsulas liquidas,bm25,5,"[27, 152, 300, 421, 65]",1.0,1.0,1.0
+Q7,advil max 400 mg capsulas liquidas,tfidf_caracteres,5,"[565, 537, 328, 324, 172]",0.8,1.0,0.8687949224876582
+Q7,advil max 400 mg capsulas liquidas,hibrida,5,"[27, 152, 300, 421, 537]",1.0,1.0,1.0
+Q8,protector solar,tfidf_palabras,0,[],1.0,1.0,1.0
+Q8,protector solar,bm25,0,[],1.0,1.0,1.0
+Q8,protector solar,tfidf_caracteres,2,"[787, 786]",0.0,0.0,0.0
+Q8,protector solar,hibrida,0,[],1.0,1.0,1.0
+Q9,dolor de cabeza fuerte,tfidf_palabras,5,"[418, 438, 482, 508, 1111]",0.2,1.0,1.0
+Q9,dolor de cabeza fuerte,bm25,5,"[438, 418, 376, 396, 508]",0.2,0.5,0.6309297535714575
+Q9,dolor de cabeza fuerte,tfidf_caracteres,5,"[418, 29, 967, 376, 396]",0.2,1.0,1.0
+Q9,dolor de cabeza fuerte,hibrida,5,"[438, 418, 376, 396, 508]",0.2,0.5,0.6309297535714575
+Q10,gotas para la fiebre bebe,tfidf_palabras,4,"[459, 373, 264, 295]",0.4,1.0,1.0
+Q10,gotas para la fiebre bebe,bm25,2,"[459, 373]",0.4,1.0,1.0
+Q10,gotas para la fiebre bebe,tfidf_caracteres,4,"[295, 264, 373, 459]",0.4,0.3333333333333333,0.5706417189553201
+Q10,gotas para la fiebre bebe,hibrida,3,"[459, 373, 295]",0.4,1.0,1.0

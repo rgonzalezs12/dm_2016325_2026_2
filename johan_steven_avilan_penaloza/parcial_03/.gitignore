@@ -1,0 +1,18 @@
+# Datos descargados y procesados: NO se suben (enunciado, sección 5.1)
+data/
+*.dbc
+*.DBC
+*.parquet
+
+# renv: solo se sube renv.lock, renv/activate.R y renv/settings.json
+renv/library/
+renv/staging/
+renv/local/
+renv/cellar/
+
+# R / Quarto
+.Rhistory
+.RData
+.Rproj.user/
+taller_3_files/
+.quarto/

@@ -1,0 +1,19 @@
+"variables","wape","grupos","pct_prueba_con_grupo"
+"Línea base: mediana global",77.25,1,100
+"PROC_REA",61.48,347,100
+"PROC_SOLIC",64.8,439,100
+"DIAS_PERM",71.76,160,100
+"QT_DIARIAS",72.08,147,100
+"UTI_MES_TO",35.49,100,100
+"COMPLEX",72.41,2,100
+"FINANC",76.62,2,100
+"PROC_REA + DIAS_PERM",56.19,3690,99.7
+"PROC_REA + UTI_MES_TO",25.68,2161,99.8
+"PROC_REA + DIAS_PERM + UTI",30.07,12309,98.5
+"DIAS_PERM + UTI_MES_TO",35.18,2255,99.8
+"diag3",75.58,5,100
+"uci",57.23,2,100
+"desenlace",74.43,6,100
+"uf_hosp",76.45,27,100
+"grupo_edad",77.1,6,100
+"especialidad",69.64,7,100

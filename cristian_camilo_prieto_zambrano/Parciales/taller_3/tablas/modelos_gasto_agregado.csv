@@ -1,0 +1,4 @@
+"modelo","gasto_observado","gasto_predicho","diferencia_pct"
+"XGBoost al alta",255075629.49,250272282.604795,-1.88
+"XGBoost al ingreso",255075629.49,181089153.290656,-29.01
+"Regresión lineal al alta",255075629.49,258794389.922216,1.46

@@ -1,0 +1,803 @@
+---
+title: "Taller 4: buscador, emparejamiento y temas a partir del texto de los anuncios"
+subtitle: "Comparador de precios de protectores solares · Bella Piel, Drogas La Rebaja y Locatel"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    toc-title: "Contenido"
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    theme: flatly
+    fig-width: 8
+    fig-height: 4.2
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: configuracion
+#| include: false
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown, display
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+import corpus as cp
+import evaluacion as ev
+import reconstruir_objetos as ro
+import texto as tx
+
+plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.formatter.use_locale": False})
+COLORES = {"Bella Piel": "#C0397A", "La Rebaja": "#2563EB", "Locatel": "#15803D"}
+
+
+def f(x, d=0):
+    """Número con formato colombiano: punto de miles y coma decimal."""
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return "—"
+    return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def pct(x, d=1):
+    return f(100 * x, d) + " %"
+
+
+def cop(x):
+    return "$ " + f(x)
+
+
+def tabla(df, decimales=3):
+    t = df.copy()
+    for c in t.columns:
+        if pd.api.types.is_float_dtype(t[c]):
+            t[c] = t[c].map(lambda v: f(v, decimales))
+    return Markdown(t.to_markdown(index=False))
+
+
+con = sqlite3.connect("comparador_precios.sqlite")
+t0 = time.perf_counter()
+datos = ro.preparar_corpus(con)
+c, gaz, at, excluidos = datos["corpus"], datos["gazetteer"], datos["atributos"], datos["excluidos"]
+meta = {k: json.loads(v) for k, v in con.execute("SELECT clave, valor FROM objetos_texto")}
+buscador = ro.cargar_buscador()
+```
+
+# Introducción
+
+En los talleres 1 y 2 el comparador se apoyó en once productos cuya correspondencia entre comercios se hizo a mano. Este taller agrega a la aplicación tres funciones construidas solo con el texto de los anuncios, con los métodos de las clases 22 y 23:
+
+1. un **buscador** en lenguaje natural, tolerante a errores de digitación, que ordena los anuncios de los tres comercios y señala el menor precio por unidad de contenido;
+2. un **emparejamiento automático** que propone, para cada anuncio, el mismo producto en los otros comercios sin usar EAN, registro INVIMA, SKU ni la correspondencia manual;
+3. una **agrupación por temas** de la categoría, comparada con la forma en que cada comercio clasifica sus productos.
+
+La categoría, los comercios y la base `comparador_precios.sqlite` son los del Taller 2. No se hicieron nuevas ejecuciones del scraper: el corpus se construye con los anuncios ya almacenados y con la ficha técnica de las copias crudas guardadas en `raw/`. Todas las funciones están en `texto.py` y `corpus.py`; este documento, la aplicación y el script `reconstruir_objetos.py` las llaman sin repetir código, de modo que los métodos evaluados aquí son los mismos que usa la aplicación.
+
+# El corpus
+
+```{python}
+#| label: corpus-resumen
+por_comercio = c.groupby("comercio").agg(anuncios=("clave", "size")).reset_index()
+excl = excluidos.groupby("comercio").size().rename("excluidos").reset_index()
+por_comercio = por_comercio.merge(excl, on="comercio", how="left").fillna({"excluidos": 0})
+por_comercio["excluidos"] = por_comercio["excluidos"].astype(int)
+sin_desc = c.assign(sin=c["descripcion_texto"].str.len() == 0).groupby("comercio")["sin"].sum()
+html = c.assign(h=c["descripcion_original"].map(tx.tiene_html)).groupby("comercio")["h"].sum()
+por_comercio["con_html"] = por_comercio["comercio"].map(html).astype(int)
+por_comercio["sin_descripcion"] = por_comercio["comercio"].map(sin_desc).astype(int)
+n_corpus, n_excl = len(c), len(excluidos)
+```
+
+La unidad de análisis es el **anuncio**: cada anuncio de la categoría es un documento, aunque se haya observado en las dos ejecuciones. Se toma el texto de su observación más reciente. El corpus tiene **`{python} f(n_corpus)` anuncios**; quedan por fuera **`{python} f(n_excl)` anuncios** que los talleres anteriores excluyeron de la categoría (kits o combos, autobronceadores sin filtro, cremas de tratamiento con FPS secundario, un producto capilar, entre otros).
+
+```{python}
+#| label: tbl-corpus
+#| tbl-cap: "Anuncios por comercio y calidad del texto"
+tabla(por_comercio.rename(columns={"comercio": "Comercio", "anuncios": "Anuncios en el corpus",
+                                   "excluidos": "Excluidos de la categoría",
+                                   "con_html": "Descripción con HTML", "sin_descripcion": "Sin descripción útil"}))
+```
+
+**Campos de texto.** Cada documento combina:
+
+- el **nombre** del anuncio (`nombre_original`), presente en todos;
+- la **presentación** del SKU, solo cuando no repite el nombre ni es un código interno (en La Rebaja es un código como `SKU157398`, así que se descarta);
+- la **ficha técnica** de la copia cruda: en Bella Piel, la presentación y el contenido, el tono, la textura y la línea; en La Rebaja, la presentación con su unidad de medida («FRASCO X 120 ML»); en Locatel, el envase y la medida del precio por unidad. No se usan el registro INVIMA, el EAN ni los códigos internos que también trae la ficha;
+- la **descripción**, sin HTML. En La Rebaja la descripción guardada en la base repite el nombre, así que se usa la descripción completa de la copia cruda (`DescripcionContenido`).
+
+El nombre, la presentación y la ficha forman el texto corto (`texto_doc`), que usan el buscador y el emparejamiento. Con la descripción se forma el texto largo (`texto_largo`), que solo se usa para el vocabulario del corrector. La razón es que las descripciones son plantillas de cada comercio: el «modo de uso» de Locatel o el bloque de preguntas de Bella Piel se repiten en cientos de anuncios. En las pruebas iniciales, el agrupamiento con descripciones formó grupos por plantilla de comercio y no por tipo de producto. El texto original no se modificó: las versiones procesadas están en las tablas `documentos_texto` y `atributos_texto`.
+
+```{python}
+#| label: calidad-texto
+import re
+ingles = re.compile(r"\b(the|and|with|your|skin|for|of)\b", re.IGNORECASE)
+desc_en = c["descripcion_texto"].map(lambda t: len(ingles.findall(t)) >= 5 and len(ingles.findall(t)) >
+                                      len(re.findall(r"\b(el|la|de|con|para|y)\b", t, re.IGNORECASE)))
+palabras_en = re.compile(r"\b(?:oil|free|sport|water|kids|body|sun|face|lotion|cream|tinted|daily|fluid)\b", re.IGNORECASE)
+nombres_en = c["nombre_original"].str.contains(palabras_en)
+emojis = c["texto_largo"].map(tx.tiene_emoji).sum()
+rep = c.groupby(["comercio", "nombre_norm"]).size()
+rep_ficha = c.groupby(["comercio", "nombre_norm", "ficha_norm"]).size()
+cortos = c["descripcion_texto"].str.len().between(1, 49).sum()
+largo = c["texto_doc_norm"].str.split().str.len()
+largo_desc = c["texto_largo_norm"].str.split().str.len()
+vocab_doc = len({p for t in c["texto_doc_norm"] for p in t.split()})
+vocab_largo = len({p for t in c["texto_largo_norm"] for p in t.split()})
+```
+
+**Calidad del texto.**
+
+- **HTML.** `{python} f(int(html.sum()))` descripciones traen etiquetas o entidades HTML (`<p>`, `&ntilde;`), casi todas de Locatel y Bella Piel. Se convierten a texto plano con `limpiar_html()`.
+- **Emojis.** No hay ninguno (`{python} f(int(emojis))`).
+- **Otros idiomas.** No hay descripciones completas en otro idioma (`{python} f(int(desc_en.sum()))` con más palabras funcionales en inglés que en español). Sí es frecuente el inglés en los nombres de las líneas: `{python} f(int(nombres_en.sum()))` nombres contienen palabras como *oil free*, *sport*, *water*, *kids* o *fluid*. Por eso los sinónimos incluyen equivalencias como *kids* → infantil o *fluid* → fluido.
+- **Descripciones ausentes o muy cortas.** `{python} f(int(sin_desc.sum()))` anuncios no tienen descripción útil y `{python} f(int(cortos))` tienen menos de 50 caracteres; casi todos son de La Rebaja. No se completan con texto inventado: esos anuncios se representan con su nombre y su ficha, que existen para todos.
+- **Anuncios repetidos.** Dentro de un mismo comercio, `{python} f(int((rep > 1).sum()))` nombres normalizados aparecen más de una vez. `{python} f(int((rep_ficha > 1).sum()))` de ellos coinciden también en la ficha, es decir, son anuncios duplicados: `{python} "; ".join(f"{k[1]} ({k[0]})" for k in rep_ficha[rep_ficha > 1].index)`. En los demás, la ficha distingue presentaciones: por ejemplo, en La Rebaja «Zahara Kids» aparece tres veces con el mismo nombre, en tubos de 30, 60 y 120 mL. Los duplicados se conservan, porque cada uno tiene su propio precio, y el emparejamiento elige uno solo por comercio.
+
+```{python}
+#| label: fig-longitud
+#| fig-cap: "Longitud de los documentos en palabras después de normalizar"
+fig, ax = plt.subplots(1, 2, figsize=(9, 3.3))
+for com, g in c.assign(l=largo).groupby("comercio"):
+    ax[0].hist(g["l"], bins=range(4, 31), alpha=0.55, label=com, color=COLORES[com])
+ax[0].set_title("Texto corto (nombre, presentación y ficha)", fontsize=10)
+ax[0].set_xlabel("Palabras")
+ax[0].legend(fontsize=8)
+for com, g in c.assign(l=largo_desc).groupby("comercio"):
+    ax[1].hist(np.log10(g["l"]), bins=30, alpha=0.55, color=COLORES[com])
+ax[1].set_title("Texto largo (con descripción)", fontsize=10)
+ax[1].set_xlabel("Palabras (escala log10)")
+plt.tight_layout()
+plt.show()
+```
+
+El texto corto tiene una mediana de **`{python} f(largo.median())` palabras** (entre `{python} f(largo.min())` y `{python} f(largo.max())`) y un vocabulario de **`{python} f(vocab_doc)` palabras distintas** después de normalizar. Con las descripciones, la mediana sube a `{python} f(largo_desc.median())` palabras y el vocabulario a `{python} f(vocab_largo)`. Son textos muy cortos: dos anuncios del mismo producto pueden compartir solo tres o cuatro palabras, y muchas de ellas («protector», «solar», «fps50») aparecen en casi todo el corpus. Esto condiciona los métodos: la frecuencia dentro del documento casi siempre vale 1, el peso de cada término depende sobre todo de su rareza (IDF) y un error de escritura o una abreviatura basta para que dos anuncios no compartan ninguna palabra. Por eso se usan, además de las palabras, los n-gramas de caracteres y los atributos extraídos con reglas.
+
+# Procesamiento del texto
+
+## Normalización y tokenización
+
+```{python}
+#| label: pasos-vocabulario
+textos = c["texto_doc"]
+def vocab(tokens_por_doc):
+    return len({t for toks in tokens_por_doc for t in toks})
+
+pasos = []
+crudo = [t.split() for t in textos]
+pasos.append(("Texto original separado por espacios", vocab(crudo)))
+paso_html = [tx.limpiar_html(t).split() for t in textos]
+pasos.append(("Sin HTML", vocab(paso_html)))
+paso_min = [tx.limpiar_html(t).lower().split() for t in textos]
+pasos.append(("Minúsculas", vocab(paso_min)))
+paso_tildes = [tx.quitar_tildes(tx.limpiar_html(t).lower()).split() for t in textos]
+pasos.append(("Sin tildes (Unicode NFKD)", vocab(paso_tildes)))
+paso_punt = [tx.normalizar(t, unidades=False).split() for t in textos]
+pasos.append(("Sin puntuación", vocab(paso_punt)))
+paso_unid = [tx.normalizar(t).split() for t in textos]
+pasos.append(("Unidades y FPS unificados (50 ml → 50ml; SPF 50+ → fps50)", vocab(paso_unid)))
+paso_sin = [tx.tokenizar(t, stopwords=False, stemming=False) for t in textos]
+pasos.append(("Sinónimos y abreviaturas del dominio", vocab(paso_sin)))
+paso_stop = [tx.tokenizar(t, stemming=False) for t in textos]
+pasos.append(("Palabras vacías revisadas", vocab(paso_stop)))
+paso_stem = [tx.tokenizar(t) for t in textos]
+pasos.append(("Singular (stemming ligero)", vocab(paso_stem)))
+paso_bi = [tx.con_bigramas(t) for t in paso_stem]
+pasos.append(("Más bigramas de palabras", vocab(paso_bi)))
+pasos = pd.DataFrame(pasos, columns=["Paso", "Tamaño del vocabulario"])
+pasos["Cambio"] = pasos["Tamaño del vocabulario"].diff()
+```
+
+El procesamiento se aplica igual a los anuncios y a las consultas, y cada paso se eligió por su efecto en este problema:
+
+```{python}
+#| label: tbl-pasos
+#| tbl-cap: "Efecto de cada paso sobre el vocabulario del texto corto"
+pasos["Cambio"] = pasos["Cambio"].map(lambda v: "" if pd.isna(v) else f(v))
+tabla(pasos)
+```
+
+- **HTML, minúsculas y tildes.** «Protección», «PROTECCION» y «proteccion» son la misma palabra. Las tildes se quitan con la normalización Unicode NFKD, porque los comercios las usan de forma irregular y el consumidor suele escribir sin ellas. La «ñ» pasa a «n», lo que en este corpus no crea ambigüedades.
+- **Números y unidades.** No se eliminan, porque definen la presentación. Se unifican en un solo token: «1.000 ml» → `1000ml`, «1,5 L» → `1500ml`, «x 50 Gr» → `50g`. «Pack x 3» y «2 unidades de» → `x3` y `x2`, y «tono 10» → `tono10`, para que el número del tono no se lea como cantidad. El factor de protección, escrito de muchas formas («SPF 50+», «Fps50», «F50», «50 FPS», «50+»), se convierte en `fps50`. Este paso reduce el vocabulario porque une escrituras de la misma presentación.
+- **Sinónimos y abreviaturas.** Un diccionario corto del dominio, revisado sobre el corpus: bloqueador y fotoprotector → protector; spf → fps; kids, niños, bebé y pediatrics → infantil; stick → barra; bruma → spray; tinted y tono → color. Así, «bloqueador para niños» encuentra «Protector Solar Kids».
+- **Palabras vacías.** Se usa una lista general del español, pero se conservan **«sin», «con», «para» y «no»**, porque cambian el producto: «sin color» y «con color» son variantes distintas, «para niños» define el público y «no lágrimas» es un atributo. Se eliminan artículos y preposiciones como «de», «el» o «la», y la «x» de las presentaciones.
+- **Stemming o lematización.** No hay un lematizador del español disponible sin dependencias pesadas. Se aplica un stemming ligero que solo pasa plurales a singular («pieles» → «piel», «adultos» → «adulto») y no toca números. Un stemmer agresivo uniría palabras que distinguen productos (por ejemplo, «solar» y «soleil»). Como se aplica igual a consultas y documentos, algunos recortes de marcas («anthelios» → «anthelio») no afectan la búsqueda.
+- **N-gramas.** Se agregan bigramas de palabras («sin_color», «oil_control») para conservar expresiones de dos palabras, y n-gramas de caracteres de 3 a 5 en la segunda estrategia de búsqueda y en el emparejamiento.
+
+## Extracción de atributos con reglas
+
+```{python}
+#| label: gazetteer
+uniones = pd.DataFrame(gaz.uniones, columns=["Escritura", "Unida a", "Similitud"])
+n_marcas_escritas = len(gaz.canonica)
+n_marcas = len(set(gaz.canonica.values()))
+labs = sorted(gaz.nombres.get(m, m) for m in gaz.laboratorios)
+eval_at = ev.evaluar_atributos(at, gaz)
+exac = eval_at["exactitud"]
+det = eval_at["detalle"]
+ref_at = pd.read_csv("revision/referencia_atributos.csv")
+cobertura = at.groupby("comercio")[["marca", "contenido_total", "fps", "variante"]].apply(lambda g: g.notna().mean())
+```
+
+`texto.extraer_atributos()` aplica, a toda la categoría, reglas que parten de las del Taller 2 (patrón de contenido y alias de marcas de `scraper.py`):
+
+- **Marca.** Se construye un *gazetteer* con las `{python} f(n_marcas_escritas)` escrituras de marca que traen los propios comercios, unificadas en **`{python} f(n_marcas)` marcas**, en dos pasos:
+  - primero se compara una clave compacta, sin tildes, apóstrofes, guiones ni espacios, y sin sufijos como «Paris» o «Colombia». Así quedan juntas «L'Oréal París», «LOREAL» y «loreal paris», «Sun Pro», «SUNPRO» y «Sun-pro», o «Sol-Or» y «Solor»;
+  - luego se unen las claves con similitud de Levenshtein normalizada de al menos **`{python} f(tx.UMBRAL_MARCAS, 2)`**, para variantes que la clave no alcanza (letras cambiadas u omitidas). La tabla siguiente muestra por qué no se usó un umbral menor: con 0,70 se unen «Sun Days» y «Sundark», y con 0,60 también Sesderma con Bioderma y Huden con Nude, que son marcas distintas. Entre 0,75 y 0,90 no hay uniones erróneas.
+
+  A esto se suma un diccionario corto, revisado en el corpus, de líneas que algunos comercios registran como marca (Anthelios → La Roche-Posay; Repaskin → Sesderma; Photoderm → Bioderma).
+- **Laboratorios.** Bella Piel y Locatel registran a veces el laboratorio y no la marca comercial (Novaderma para Sunaid, Dermasiegfried para Afelius, Huden para Videlen). Una marca original se marca como laboratorio cuando en la mayoría de sus anuncios el nombre menciona otra marca del gazetteer; en ese caso se usa la marca del nombre. Así se identificaron `{python} f(len(labs))` laboratorios: `{python} ", ".join(labs)`.
+- **Contenido y unidad.** Se busca primero en el nombre, luego en la ficha y por último en la presentación, sobre el texto ya normalizado (`50ml`, `40g`, `6und`). Se normaliza a mL, g o unidad. En el Taller 1, la descripción tenía prioridad y producía errores; aquí no se usa, porque menciona tamaños de otras presentaciones.
+- **Número de unidades.** Se reconocen «pague 1 lleve 2», «2 unidades de», «pack x 3», «caja x 30», «display x 6 und», «2 x 400 g» y «dúo». El contenido total es el contenido por unidad multiplicado por el número de unidades.
+- **Variante.** En protectores solares la variante es el FPS, si tiene color o no, el tono (claro, medio, oscuro, dorado, bronce, tonos numerados) y el formato (gel, fluido, crema, spray, barra, polvo).
+
+```{python}
+#| label: tbl-umbral-marcas
+#| tbl-cap: "Uniones por similitud de Levenshtein según el umbral (además de las de la clave compacta)"
+filas_u = []
+for umbral in [0.6, 0.7, 0.75, 0.8, 0.9]:
+    g_u = tx.construir_gazetteer(c["marca_original"], umbral=umbral)
+    extra = [f"{a} = {b} ({f(s_, 2)})" for a, b, s_ in g_u.uniones if s_ < 1]
+    filas_u.append({"Umbral": f(umbral, 2), "Marcas resultantes": len(set(g_u.canonica.values())),
+                    "Uniones por Levenshtein": "; ".join(extra) or "ninguna"})
+tabla(pd.DataFrame(filas_u))
+```
+
+```{python}
+#| label: tbl-cobertura
+#| tbl-cap: "Proporción de anuncios con cada atributo extraído"
+cob = (cobertura * 100).round(1).reset_index().rename(columns={"comercio": "Comercio", "marca": "Marca",
+       "contenido_total": "Contenido", "fps": "FPS", "variante": "Alguna variante"})
+tabla(cob, 1)
+```
+
+La marca se identifica en todos los anuncios y el contenido en casi todos. El FPS falta sobre todo en Bella Piel, porque muchos nombres no lo mencionan.
+
+**Evaluación contra una referencia revisada a mano.** La referencia (`revision/referencia_atributos.csv`) tiene `{python} f(len(ref_at))` anuncios revisados uno por uno con su nombre, su ficha y su descripción, sin usar los campos de los talleres anteriores:
+
+- los `{python} f((ref_at['tipo_muestra']=='comparable').sum())` anuncios de los productos comparables;
+- una muestra aleatoria de 30 anuncios no comparables (semilla 2026) que se usó durante el desarrollo de las reglas;
+- una **segunda muestra aleatoria de 30 anuncios** (semilla 2027) que se etiquetó cuando las reglas ya estaban terminadas y no se usó para ajustarlas.
+
+```{python}
+#| label: tbl-exactitud
+#| tbl-cap: "Exactitud de la extracción por atributo y muestra"
+nombres_at = {"ok_marca": "Marca", "ok_contenido": "Contenido y unidad", "ok_unidades": "Número de unidades",
+              "ok_fps": "FPS", "ok_color": "Con o sin color", "ok_tono": "Tono"}
+t = (exac * 100).round(1).rename(index=nombres_at).reset_index().rename(columns={
+    "index": "Atributo", "comparable": "Comparables (33)", "muestra_aleatoria": "Muestra de desarrollo (30)",
+    "validacion_independiente": "Validación independiente (30)", "total": "Total"})
+tabla(t, 1)
+```
+
+La primera versión de las reglas cometió dos errores en la muestra de desarrollo, ambos en comparables. En «Novaderma Sunaid Evolution» se tomó «A-Derma» como marca, porque la búsqueda de marcas sin espacios encontraba «aderma» dentro de «novaderma». En «Umbrella Urban 50+ 50 Gr» se perdió el FPS, porque la regla de «50+» rechazaba un número después del «+». Las dos reglas se corrigieron. Por eso la exactitud de esa muestra no es una estimación independiente; la de la segunda muestra sí lo es.
+
+```{python}
+#| label: errores-validacion
+val = det[det["tipo_muestra"] == "validacion_independiente"]
+err = val[~val[list(nombres_at)].all(axis=1)]
+```
+
+En la validación independiente hubo **`{python} f(len(err))` error**: en «`{python} err['nombre_original'].iloc[0] if len(err) else ''`» el tono extraído es «`{python} err['tono'].iloc[0] if len(err) else ''`» y el del nombre es «bronce». La ficha dice «Oscuro», y la regla busca el tono en el nombre y la ficha juntos, revisando la lista de tonos en un orden fijo en el que «oscuro» va antes que «bronce». No se corrigió para no contaminar la validación. La corrección natural es dar prioridad al tono del nombre, como ya se hace con el contenido.
+
+Los errores más frecuentes durante el desarrollo fueron:
+
+- marcas que coinciden dentro de otras palabras;
+- contradicciones entre el nombre y la ficha (Afelius Kids: 90 g en el nombre y 60 g en la ficha; Banana Boat: 170 g en el nombre y 220 mL en la ficha), que se resolvieron dando prioridad al nombre;
+- números de tono («Tono 10 X 15g», «Claro 02 X 40ml») que las primeras reglas leían como número de unidades.
+
+Los atributos se guardan en la tabla nueva `atributos_texto`, sin tocar los campos `contenido_valor` ni `marca_estandar` del Taller 2.
+
+## Corrección de la consulta
+
+```{python}
+#| label: correcciones
+corr = buscador.corrector
+ejemplos = ["protetor solar eucerin pigmnt", "bloquedor solar umbrela", "champu antikaspa", "protector solr nivia",
+            "isdin fusion 50 ml", "nude fps 50"]
+filas = []
+for q in ejemplos:
+    usada, cambios = corr.corregir(q)
+    filas.append({"Consulta escrita": q, "Se buscó": usada,
+                  "Cambios": "; ".join(f"{a} → {b}" for a, b in cambios) or "ninguno"})
+```
+
+`texto.Corrector` corrige cada palabra de la consulta con la distancia de Levenshtein frente al vocabulario del corpus. El vocabulario sale de los textos largos normalizados: `{python} f(len(corr.frecuencias))` palabras, de las cuales se usan como candidatas las que aparecen al menos dos veces. Se elige la candidata a menor distancia y, si hay empate, la más frecuente.
+
+```{python}
+#| label: tbl-correcciones
+#| tbl-cap: "Ejemplos de corrección de la consulta"
+tabla(pd.DataFrame(filas))
+```
+
+Para no corregir palabras válidas, marcas ni números:
+
+- solo se corrige una palabra que **no está** en el vocabulario del corpus, ni en la lista de sinónimos o de palabras vacías;
+- **no se corrigen** las marcas del gazetteer (`protegidas`), las palabras con dígitos (`50ml`, `fps50`) ni las de menos de 4 letras;
+- la distancia máxima es 1 para palabras de 4 a 7 letras y 2 desde 8 letras, y la candidata debe empezar por la misma letra;
+- una palabra válida del español que no está en el corpus («champu», «anticaspa») no tiene candidatas cercanas y se deja igual. En una primera versión con distancia 2 para palabras de 6 letras, «champu» se corregía a «camu»; por eso se redujo la distancia.
+
+La aplicación muestra «Se buscó: …» con los cambios y un botón para **buscar el texto original** sin corrección.
+
+# Representación vectorial y buscador
+
+## Representación
+
+```{python}
+#| label: representaciones
+m_bm25 = buscador.bm25.pesos
+m_char = buscador.matriz_char
+v_char = buscador.vectorizador_char
+temas_obj = ro.temas(c, gaz)
+m_temas = temas_obj["X"]
+rep = pd.DataFrame([
+    {"Representación": "BM25 de palabras (buscador)", "Filtrado": "ninguno (todas las palabras)",
+     **tx.resumen_matriz(m_bm25)},
+    {"Representación": "TF-IDF de n-gramas de caracteres 3-5 (buscador)", "Filtrado": "min_df = 2, tf sublineal",
+     **tx.resumen_matriz(m_char)},
+    {"Representación": "TF-IDF de palabras y bigramas (temas)", "Filtrado": "min_df = 3, max_df = 0,5; sin marcas ni tamaños",
+     **tx.resumen_matriz(m_temas)},
+])
+rep["densidad"] = rep["densidad"].map(lambda d: pct(d, 2))
+```
+
+Se construyeron tres representaciones dispersas del texto corto (`scipy.sparse`; ninguna se convierte a formato denso):
+
+```{python}
+#| label: tbl-representaciones
+#| tbl-cap: "Dimensión, vocabulario y proporción de entradas distintas de cero"
+tabla(rep.rename(columns={"documentos": "Documentos", "dimension": "Dimensión (vocabulario)",
+                          "no_cero": "Entradas ≠ 0", "densidad": "Entradas ≠ 0 (%)"}))
+```
+
+- **BM25 sobre palabras normalizadas.** La matriz documento-término guarda ya el peso BM25 de cada término en cada documento (k1 = 1,5; b = 0,75; IDF de BM25+, que nunca es negativo). Una consulta solo suma columnas. No se filtra por frecuencia, porque el vocabulario es pequeño y las palabras raras (líneas de producto) son justamente las más útiles.
+- **TF-IDF de n-gramas de caracteres (3 a 5, dentro de cada palabra).** Se exige que cada n-grama aparezca en al menos dos anuncios y se usa tf sublineal.
+- **TF-IDF de palabras y bigramas** para los temas: sin marcas, números, unidades ni envases, porque se buscan tipos de producto y no marcas o tamaños.
+
+Para textos tan cortos estas representaciones tienen ventajas y límites:
+
+- La matriz es muy dispersa y la búsqueda toma milisegundos.
+- BM25 premia las palabras poco frecuentes, como «pediatrics» o «oil control», y no favorece a los anuncios con nombres largos. Pero un anuncio sin ninguna palabra de la consulta tiene puntaje cero, aunque sea lo que se busca.
+- Los n-gramas de caracteres sí acercan «Fluide» y «Fluido» o «Photoaging» y «Photo», y toleran errores que el corrector no alcanza. A cambio, pueden acercar palabras que solo se parecen al escribirse.
+- Ninguna de las dos captura sinónimos que no estén en el diccionario: «after sun» y «después del sol» no comparten términos.
+
+## Estrategias de recuperación
+
+```{python}
+#| label: tiempos
+consultas_t = ["fusion water magic", "bloqueador para niños", "protetor solar eucerin pigmnt", "protector solar spray 200 ml"]
+tiempos = {}
+for e in ["bm25", "tfidf_char"]:
+    ts = []
+    for _ in range(5):
+        for q in consultas_t:
+            t1 = time.perf_counter()
+            buscador.buscar(q, e, 10)
+            ts.append(time.perf_counter() - t1)
+    tiempos[e] = 1000 * np.median(ts)
+t1 = time.perf_counter()
+_ = ro.cargar_buscador()
+t_carga = 1000 * (time.perf_counter() - t1)
+peso_buscador = Path("modelos/buscador.joblib").stat().st_size / 1024
+```
+
+Se comparan dos estrategias que difieren en la representación, la medida de similitud y el mecanismo de ranking:
+
+1. **BM25 sobre palabras normalizadas** (`estrategia = "bm25"`): es un ranking probabilístico sobre la coincidencia de términos. Se consideran relevantes los anuncios que comparten al menos un término con la consulta (puntaje mayor que cero).
+2. **TF-IDF de n-gramas de caracteres con similitud coseno** (`estrategia = "tfidf_char"`): mide la similitud de la escritura. Se exige un coseno de al menos `{python} f(tx.UMBRAL_RELEVANCIA['tfidf_char'], 2)`. Con un umbral más bajo, una consulta fuera de la categoría («champú anticaspa») devolvía protectores antiedad, porque compartían fragmentos como «anti».
+
+Las dos usan la misma consulta normalizada y corregida. Cuando ningún anuncio supera el umbral, la aplicación lo dice con un mensaje.
+
+## Integración en la aplicación
+
+La página **Buscador** tiene:
+
+- un campo de búsqueda en lenguaje natural;
+- la elección de la estrategia, o de las dos lado a lado;
+- el número de resultados (5, 10 o 20).
+
+Respeta los filtros del panel lateral del Taller 2: comercio, subcategoría, marca, rango de precio, ejecución o fechas, promociones, comparables y búsqueda en el texto. Esos filtros se aplican en SQL (`db.claves_filtradas`) y llegan al ranking como una máscara.
+
+La tabla de resultados muestra:
+
+- la posición y el puntaje;
+- el comercio y el nombre original;
+- la marca y la presentación extraídas;
+- el último precio observado con su fecha;
+- el precio por mL, por g o por unidad, calculado con el contenido total extraído;
+- el enlace al anuncio.
+
+Entre los resultados relevantes, la columna «Menor precio unitario» marca el más barato **por cada unidad por separado**, para no comparar pesos por mL con pesos por g (`tx.mas_barato_por_unidad`).
+
+**Objetos precalculados y tiempo de respuesta.** El índice BM25, el vectorizador y la matriz de caracteres y el corrector se guardan en `modelos/buscador.joblib` (`{python} f(peso_buscador)` KB). La aplicación los carga una vez con `st.cache_resource` y no reconstruye el vocabulario ni las matrices en cada búsqueda. La carga toma `{python} f(t_carga, 1)` ms. Una consulta toma **`{python} f(tiempos['bm25'], 1)` ms con BM25** y **`{python} f(tiempos['tfidf_char'], 1)` ms con TF-IDF de caracteres** (mediana de 20 búsquedas), incluida la corrección ortográfica, que es la parte más costosa.
+
+**Actualización.** `python reconstruir_objetos.py` reconstruye con un solo comando todos los objetos a partir de la base: corpus, atributos, gazetteer, índice del buscador, emparejamientos (conservando las revisiones manuales) y temas. Tarda `{python} f(meta['segundos_reconstruccion'], 1)` s. El botón de actualización del Taller 2 llama a la misma función al terminar de insertar las observaciones nuevas. La página «Actualizar datos» tiene además el botón «Recalcular índices de texto». La aplicación compara el último `id_observacion` de la base con el de la reconstrucción y avisa cuando el índice está desactualizado.
+
+# Emparejamiento automático de productos entre comercios
+
+## Método
+
+Es la detección de *near-duplicates* de la clase 23 aplicada entre comercios (`texto.candidatos_emparejamiento` y `texto.proponer_emparejamientos`):
+
+1. **Similitud textual.** Coseno entre los vectores TF-IDF de n-gramas de caracteres (3 a 5) de los **nombres**. La representación se eligió comparando el mejor F1 de tres alternativas sobre la referencia (tabla siguiente). Con nombre, presentación y ficha el F1 es menor, porque las fichas agregan palabras de envase que cambian de un comercio a otro («CAJA», «FRASCO»).
+2. **Reglas sobre los atributos extraídos** (`texto.compatibles`). La misma presentación exige:
+   - la misma marca y el mismo contenido total, ambos conocidos, con una tolerancia del 2 %. Se acepta que un comercio diga mL y otro g para el mismo número, porque algunos comercios registran mal la unidad; por ejemplo, Neutrogena Sun Fresh de 40 mL aparece como 40 g;
+   - el mismo número de unidades;
+   - el mismo FPS, color y tono cuando los dos anuncios los informan. Un atributo ausente no sirve para rechazar.
+3. **Elección mutua.** Para cada anuncio y cada otro comercio se toma el candidato compatible de mayor similitud, y el par se propone solo si la elección es mutua y la similitud supera el umbral.
+
+El método no usa como entrada el EAN, el registro INVIMA, el SKU, `id_producto_comun` ni la correspondencia manual. Estos campos solo se usan para evaluar.
+
+```{python}
+#| label: tbl-representacion-emparejamiento
+#| tbl-cap: "F1 máximo del emparejamiento con cada representación (mismas reglas de atributos)"
+from sklearn.feature_extraction.text import TfidfVectorizer
+ref_tmp = ro.referencia_pares(c)
+alternativas = {
+    "TF-IDF de n-gramas de caracteres del nombre (elegida)": tx.vectorizador_caracteres(min_df=1).fit_transform(c["nombre_original"]),
+    "TF-IDF de n-gramas de caracteres de nombre, presentación y ficha": tx.vectorizador_caracteres(min_df=1).fit_transform(c["texto_doc"]),
+    "TF-IDF de palabras y bigramas del nombre": TfidfVectorizer(analyzer=tx.analizador_palabras, sublinear_tf=True).fit_transform(c["nombre_original"]),
+}
+filas_r = []
+for nombre_r, m_r in alternativas.items():
+    cv = ro.curva_umbral(at, tx.candidatos_emparejamiento(at, m_r), ref_tmp, c["clave"])
+    mejor = cv.loc[cv["f1"].idxmax()]
+    filas_r.append({"Representación": nombre_r, "Precisión": mejor["precision"],
+                    "Exhaustividad": mejor["recall"], "F1": mejor["f1"]})
+tabla(pd.DataFrame(filas_r))
+```
+
+## Evaluación
+
+```{python}
+#| label: emparejamiento-eval
+_, m_nombre = ro.matriz_emparejamiento(c)
+cand = tx.candidatos_emparejamiento(at, m_nombre)
+ref = ro.referencia_pares(c)
+ean_rev = pd.read_csv("revision/referencia_ean_revisada.csv")
+curva = ro.curva_umbral(at, cand, ref, c["clave"])
+u = tx.UMBRAL_EMPAREJAMIENTO
+fila_u = curva.loc[(curva["umbral"] - u).abs().idxmin()]
+prop = tx.proponer_emparejamientos(at, cand, u)
+n_ref_comp = (ref["origen"] == "comparable").sum()
+n_ref_ean = (ref["origen"] == "ean").sum()
+```
+
+**Referencia.** Los 11 productos comparables en los 3 comercios generan **`{python} f(n_ref_comp)` pares positivos**. Además, La Rebaja y Locatel publican el EAN, y `{python} f(len(ean_rev))` pares de anuncios de esos dos comercios comparten uno. Se revisaron a mano todos:
+
+- `{python} f((ean_rev['valido']==0).sum())` se descartaron porque el EAN está mal registrado en algún comercio: Tanga Facial FPS 60 frente a FPS 70, y Sun Pro Babies & Kids de 120 g frente a Sun Pro Niños de 140 g;
+- dos pares de Nivea con nombres de línea distintos se aceptaron porque las descripciones confirman que son el mismo producto.
+
+La referencia final tiene **`{python} f(len(ref))` pares**: `{python} f(n_ref_comp)` de comparables y `{python} f(n_ref_ean)` adicionales por EAN.
+
+Un par propuesto cuenta como **acierto** si está en la referencia y como **error** si alguno de sus dos anuncios tiene otra pareja de referencia en ese comercio. Los pares en los que ningún anuncio está en la referencia no se pueden juzgar con ella; se revisan a mano más adelante.
+
+```{python}
+#| label: fig-umbral
+#| fig-cap: "Precisión, exhaustividad y F1 del emparejamiento según el umbral de similitud"
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.plot(curva["umbral"], curva["precision"], marker="o", label="Precisión")
+ax.plot(curva["umbral"], curva["recall"], marker="o", label="Exhaustividad (recall)")
+ax.plot(curva["umbral"], curva["f1"], marker="o", label="F1", linewidth=2.5)
+ax.axvline(u, color="grey", linestyle="--")
+ax.text(u + 0.01, 0.15, f"umbral elegido = {f(u, 2)}", fontsize=9)
+ax.set_xlabel("Umbral de similitud coseno")
+ax.set_ylim(0, 1.02)
+ax.legend(fontsize=8, loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: tbl-umbral
+#| tbl-cap: "Métricas del emparejamiento sobre la referencia para algunos umbrales"
+sel = curva[curva["umbral"].isin([0.1, 0.2, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])]
+tabla(sel.rename(columns={"umbral": "Umbral", "propuestos": "Pares propuestos", "vp": "Aciertos", "fp": "Errores",
+                          "fn": "No encontrados", "precision": "Precisión", "recall": "Exhaustividad", "f1": "F1"}))
+```
+
+```{python}
+#| label: errores-emparejamiento
+prop_set = {frozenset((c["clave"].iloc[i], c["clave"].iloc[j])) for i, j in zip(prop["i"], prop["j"])}
+cand_idx = {frozenset((i, j)): (s, ok, mo) for i, j, s, ok, mo in
+            cand[["i", "j", "similitud", "compatible", "motivo_rechazo"]].itertuples(index=False)}
+pos = {k: i for i, k in enumerate(c["clave"])}
+fn = []
+for a, b in zip(ref["clave_a"], ref["clave_b"]):
+    if frozenset((a, b)) not in prop_set:
+        s, ok, mo = cand_idx.get(frozenset((pos[a], pos[b])), (0, False, "sin similitud"))
+        fn.append({"Anuncio A": c["nombre_original"].iloc[pos[a]], "Anuncio B": c["nombre_original"].iloc[pos[b]],
+                   "Similitud": s, "Motivo": mo if not ok else ("otro candidato más parecido" if s >= u else "bajo el umbral")})
+fn = pd.DataFrame(fn)
+motivos_fn = fn["Motivo"].value_counts()
+```
+
+**Umbral elegido: `{python} f(u, 2)`.** Las reglas de atributos hacen la mayor parte del trabajo, por eso las métricas son iguales entre 0,10 y 0,35. Por encima de 0,4 la exhaustividad cae y la precisión solo mejora cuando ya se pierde la mitad de los pares. Se eligió el umbral más alto que conserva el F1 máximo, que es el más conservador: con él, el método propone **`{python} f(len(prop))` pares** y sobre la referencia logra:
+
+- precisión de **`{python} f(fila_u['precision'], 3)`**;
+- exhaustividad de **`{python} f(fila_u['recall'], 3)`**;
+- **F1 de `{python} f(fila_u['f1'], 3)`**.
+
+De los `{python} f(len(fn))` pares de referencia no encontrados, `{python} "; ".join(f"{f(int(v))} por «{k}»" for k, v in motivos_fn.items())`. La causa principal es la elección mutua: otro anuncio del mismo comercio era más parecido y se prefirió. Por ejemplo, el Eucerin «Photoaging Control» de Bella Piel frente al «ANTIEDAD» de La Rebaja: Bella Piel tiene también la versión con color medio, cuyo nombre se parece más al de La Rebaja. Entre los rechazados por las reglas está la oferta Sun Pro con gel postsolar: La Rebaja la describe como «2 unidades» y Locatel como 220 mL más gel.
+
+```{python}
+#| label: tbl-no-encontrados
+#| tbl-cap: "Pares de la referencia que el método no propone"
+tabla(fn.sort_values("Similitud", ascending=False), 3)
+```
+
+## Cobertura en toda la categoría
+
+```{python}
+#| label: cobertura-emparejamiento
+pares_db = pd.read_sql("""SELECT comercio_a || '|' || id_producto_a AS a, comercio_b || '|' || id_producto_b AS b,
+                                 estado FROM emparejamientos_auto WHERE metodo NOT LIKE 'revisión%'""", con)
+no_rech = pares_db[pares_db["estado"] != "rechazada"]
+grupos = tx.grupos_de_pares(zip(no_rech["a"], no_rech["b"]))
+comp = set(c.loc[c["id_producto_comun"].notna(), "clave"])
+info_g = pd.DataFrame([{"n_comercios": len({k.split("|")[0] for k in g}), "comparable": bool(g & comp)} for g in grupos])
+en3 = int(((info_g["n_comercios"] == 3) & ~info_g["comparable"]).sum())
+en2 = int(((info_g["n_comercios"] >= 2) & ~info_g["comparable"]).sum())
+en3_comp = int(((info_g["n_comercios"] == 3) & info_g["comparable"]).sum())
+```
+
+Aplicado a toda la categoría y sin contar los pares rechazados en la revisión manual, el método agrupa los anuncios en `{python} f(len(grupos))` productos presentes en más de un comercio. Fuera de los comparables del Taller 1, quedan disponibles:
+
+- **`{python} f(en3)` productos nuevos en los tres comercios**;
+- **`{python} f(en2)` productos nuevos en al menos dos**.
+
+Además, `{python} f(en3_comp)` de los 11 comparables se reconstruyen completos en los tres comercios sin usar la correspondencia manual. La comparación de precios deja de depender de 11 productos y pasa a cubrir más de cien.
+
+## Revisión manual de pares fuera de la referencia
+
+```{python}
+#| label: revision-pares
+rev = pd.read_csv("revision/pares_revisados.csv")
+por_tipo = rev.groupby("tipo_muestra").agg(pares=("correcto", "size"), correctos=("correcto", "sum"))
+por_tipo["precision"] = por_tipo["correctos"] / por_tipo["pares"]
+orden_t = {"puntaje_alto": "Puntaje alto (10 mayores)", "cerca_del_umbral": "Cerca del umbral (0,38 a 0,49)",
+           "ean_no_coincide": "El método y el EAN no coinciden", "completa_trio_canasta": "Pares para completar tríos"}
+por_tipo = por_tipo.reset_index()
+por_tipo["tipo_muestra"] = por_tipo["tipo_muestra"].map(orden_t)
+prec_rev = rev["correcto"].mean()
+```
+
+Se revisaron a mano **`{python} f(len(rev))` pares propuestos que no están en la referencia** (`revision/pares_revisados.csv`), con el nombre, la ficha, el EAN y la descripción de los dos anuncios. La muestra incluye:
+
+- los 10 de mayor puntaje;
+- 9 cercanos al umbral;
+- los 10 en los que los dos anuncios tienen EAN y el EAN no coincide;
+- 15 pares elegidos para completar productos en los tres comercios.
+
+```{python}
+#| label: tbl-revision
+#| tbl-cap: "Precisión del método en los pares revisados a mano"
+tabla(por_tipo.rename(columns={"tipo_muestra": "Tipo de par", "pares": "Pares", "correctos": "Correctos",
+                               "precision": "Precisión"}))
+```
+
+La precisión estimada en los pares revisados es de **`{python} pct(prec_rev)`**. No es una muestra aleatoria: los pares en que el EAN no coincide y los cercanos al umbral se eligieron justamente por ser difíciles.
+
+Los aciertos muestran que el texto corrige errores de los propios identificadores. En seis de los diez pares con EAN distinto, el producto es el mismo:
+
+- Isdin, Sesderma y Nivea cambiaron de código (EAN nuevo frente al anterior);
+- La Rebaja registra un código corto como EAN;
+- en un Nude, La Rebaja registra el EAN con un dígito de más.
+
+Los errores se concentran en tres tipos de anuncio:
+
+- **Versiones de una misma línea que el nombre no distingue**: Isdin Gel Cream frente a Gel Cream *Pediatrics*, o Spot Prevent con color frente a sin color.
+- **Productos con el mismo tamaño y la misma marca, pero de otra línea**, cuando uno de los nombres no dice la línea: un Nude facial de 50 mL frente a otro, o el Anthelios «Mune» anti-manchas de Locatel frente al UV Mune de La Rebaja.
+- **Variantes que solo informa uno de los dos anuncios**: Afelius Oil Free SPF 30 en crema frente a Oil Free en gel.
+
+Una regla adicional sobre la línea de producto, con un diccionario de líneas como el de marcas, reduciría el segundo tipo de error.
+
+## Integración en la aplicación
+
+```{python}
+#| label: productos-auto
+auto = pd.read_sql("SELECT * FROM productos_auto", con)
+est = pd.read_sql("SELECT estado, COUNT(*) AS n FROM emparejamientos_auto GROUP BY estado", con).set_index("estado")["n"]
+```
+
+Los emparejamientos se guardan en la tabla `emparejamientos_auto`, con el par de anuncios, el puntaje, el método y el estado:
+
+- `{python} f(int(est.get('propuesta', 0)))` propuestos;
+- `{python} f(int(est.get('validada', 0)))` validados;
+- `{python} f(int(est.get('rechazada', 0)))` rechazados.
+
+Los estados de la revisión manual se cargan desde el archivo de pares revisados.
+
+En la página **Equivalentes entre comercios**, al seleccionar un anuncio se ven sus equivalentes con el puntaje, el precio, el precio unitario y el estado, y se puede validar o rechazar cada par. Los grupos con emparejamientos validados en los tres comercios se guardan en `productos_auto` y aparecen en la **Canasta** del Taller 2 marcados con ✓, junto a los 11 comparables. Hoy son `{python} f(len(auto))`: `{python} "; ".join(auto["nombre_estandar"])`.
+
+# Agrupación de la categoría por temas
+
+```{python}
+#| label: temas-k
+Z = temas_obj["Z"]
+sil = []
+for k in range(4, 17):
+    km = KMeans(k, n_init=20, random_state=ro.SEMILLA).fit(Z)
+    sil.append((k, silhouette_score(Z, km.labels_), np.bincount(km.labels_).max() / len(Z)))
+sil = pd.DataFrame(sil, columns=["k", "silueta", "grupo_mayor"])
+```
+
+**Método.** K-means sobre LSA:
+
+1. TF-IDF de palabras y bigramas de los nombres, sin marcas, números, unidades, envases ni las palabras que están en casi todo el corpus («protector», «solar», «uv»);
+2. reducción a `{python} ro.N_COMPONENTES_LSA` dimensiones con SVD truncada;
+3. vectores normalizados y K-means con 20 inicios y semilla 2026.
+
+Se quitaron las marcas y los tamaños porque, en una primera prueba, los grupos se formaban por marca (todos los Anthelios) o por tamaño (todos los de 50 mL), y eso no dice nada del tipo de producto. Con las descripciones, los grupos se formaban por plantilla de comercio.
+
+```{python}
+#| label: fig-silueta
+#| fig-cap: "Silueta media y tamaño del grupo más grande según el número de grupos"
+fig, ax = plt.subplots(figsize=(8, 3.3))
+ax.plot(sil["k"], sil["silueta"], marker="o", label="Silueta media")
+ax.plot(sil["k"], sil["grupo_mayor"], marker="s", label="Proporción del grupo más grande")
+ax.axvline(ro.N_TEMAS, color="grey", linestyle="--")
+ax.set_xlabel("Número de grupos (k)")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+**Número de grupos: k = `{python} ro.N_TEMAS`.** Como es habitual con textos cortos, la silueta es baja: `{python} f(sil.loc[sil['k']==ro.N_TEMAS, 'silueta'].iloc[0], 3)` con k = `{python} ro.N_TEMAS`. Además crece sin un máximo claro entre 4 y 16, de modo que no sirve sola para elegir. Se combinó con la interpretabilidad:
+
+- con 8 grupos se mezclan temas distintos: el control de brillo queda con los faciales y los tonos claros con los productos con color;
+- con 10 cada grupo tiene un nombre claro;
+- con 12 aparecen grupos que mezclan una línea comercial con un tono (Fusion Water con «color medio»), es decir, se empieza a separar por marca y no por tipo de producto.
+
+```{python}
+#| label: tbl-temas
+#| tbl-cap: "Temas encontrados: términos representativos y ejemplos"
+temas_db = pd.read_sql("SELECT * FROM temas", con)
+ta = pd.read_sql("SELECT * FROM temas_anuncio", con)
+c_t = c.merge(ta, on=["comercio", "id_producto_comercio"]).merge(temas_db[["id_tema", "nombre_tema"]], on="id_tema")
+ejemplos_t = c_t.groupby("nombre_tema")["nombre_original"].apply(lambda s: " · ".join(s.sample(min(2, len(s)), random_state=1)))
+tt = temas_db.sort_values("n_anuncios", ascending=False)[["nombre_tema", "n_anuncios", "terminos"]].copy()
+tt["terminos"] = tt["terminos"].str.split(", ").str[:6].str.join(", ")
+tt["ejemplos"] = tt["nombre_tema"].map(ejemplos_t)
+tabla(tt.rename(columns={"nombre_tema": "Tema", "n_anuncios": "Anuncios", "terminos": "Términos más representativos",
+                         "ejemplos": "Ejemplos"}))
+```
+
+Cada tema se nombró a partir de sus términos principales y de los ejemplos (`reconstruir_objetos.NOMBRE_POR_TERMINO`): `{python} ", ".join(n for n in tt["nombre_tema"] if n != "Sin rasgo distintivo en el nombre")`. El grupo más grande, **«Sin rasgo distintivo en el nombre»** (`{python} f(int(temas_db['n_anuncios'].max()))` anuncios, el `{python} pct(temas_db['n_anuncios'].max() / len(c), 0)` del corpus), reúne los anuncios cuyo nombre solo dice «protector solar», la marca, la línea y el FPS. Sus términos más frecuentes («crema», «antiedad», «piel», «loción») aparecen en pocos de sus anuncios, y con nombres tan cortos no hay más palabras que permitan separarlos. Este grupo es el límite principal de agrupar por el nombre.
+
+```{python}
+#| label: tbl-cruce
+#| tbl-cap: "Tabla cruzada de los temas con la categoría de cada comercio (número de anuncios)"
+c_t["cat"] = c_t["categoria_comercio"].fillna("Sin categoría").str.replace(r"^(Protección solar|Cuidado personal|Dermocosmetica) / ", "", regex=True)
+cruce = pd.crosstab([c_t["comercio"], c_t["cat"]], c_t["nombre_tema"])
+cruce = cruce.loc[:, cruce.sum().sort_values(ascending=False).index]
+display(cruce.style.background_gradient(cmap="Blues", axis=None).format("{:d}"))
+```
+
+**Comparación con las categorías de los comercios.** Cada comercio organiza la categoría a su manera:
+
+- **Bella Piel** distingue *Facial / Con color*, *Sin color*, *Anti manchas*, *Antiedad*, *Anti imperfecciones*, *Corporal* y *Niños y bebés*.
+- **La Rebaja** solo separa *Protector solar adultos*, *niños*, *Bronceadores* y *Gel refrescante*, y además divide los mismos productos entre «Cuidado personal» y «Dermocosmética».
+- **Locatel** pone casi todo en *Bloqueadores solares* o en *Protección solar*, según la rama de la tienda.
+
+Las diferencias más visibles son:
+
+- **Los protectores infantiles no tienen una subcategoría propia en Locatel**: el tema infantil reúne `{python} f(int(c_t[(c_t['nombre_tema']=='Protectores infantiles') & (c_t['comercio']=='Locatel')].shape[0]))` anuncios de Locatel repartidos en sus categorías generales. Bella Piel y La Rebaja sí los separan.
+- **Los sprays y las barras** no coinciden con ninguna subcategoría de los comercios, que clasifican por zona del cuerpo o tipo de piel y no por formato. Cada comercio los reparte entre facial, corporal e infantil.
+- **El tema «Con color y aclarantes»** coincide en buena parte con *Facial / Con color* de Bella Piel, pero en La Rebaja y Locatel esos productos están mezclados con los de sin color.
+- **Los productos para después del sol** quedan en *Gel refrescante* en La Rebaja, en *Bronceadores* en Locatel y no tienen subcategoría en Bella Piel.
+
+En la aplicación, la página **Temas** muestra en gráficos interactivos la composición de cada tema por comercio y su precio mediano, y permite ver los anuncios de cada tema con la categoría que les da su comercio.
+
+# Evaluación del buscador
+
+```{python}
+#| label: evaluacion-buscador
+marcas = pd.read_csv("evaluacion_consultas.csv")
+Q = ["fusion water magic", "bloqueador para niños", "protetor solar eucerin pigmnt", "protector solar spray 200 ml",
+     "protector solar corporal", "eucerin oil control tono medio 50 ml", "champu anticaspa",
+     "gel calmante despues del sol"]
+TIPOS = ["Términos literales", "Sinónimo o abreviatura", "Errores de digitación", "Con presentación",
+         "General", "Específica", "Fuera de la categoría", "Para examinar errores"]
+met = ev.metricas_buscador(marcas, Q)
+en_cat = [q for q in Q if q != "champu anticaspa"]
+resumen = met[met["consulta"].isin(en_cat)].groupby("estrategia")[["precision_5", "rr_5"]].mean()
+sin_res = {e: buscador.buscar("champu anticaspa", e, 5)["mensaje"] for e in ["bm25", "tfidf_char"]}
+```
+
+El criterio de relevancia y las ocho consultas se escribieron antes de revisar los resultados (`revision/criterio_relevancia.md`). Un resultado es relevante si es un producto de la categoría que cumple **todas** las condiciones explícitas de la consulta: marca, línea, variante o tono, público, formato y contenido. Para cada consulta y estrategia se revisaron a mano los cinco primeros resultados. Las marcas están en `evaluacion_consultas.csv`.
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "Precision@5 y rango recíproco del primer resultado relevante por consulta y estrategia"
+t = met.pivot(index="consulta", columns="estrategia", values=["precision_5", "rr_5"]).reindex(Q)
+t.columns = [f"{'P@5' if m == 'precision_5' else 'RR@5'} {'BM25' if e == 'bm25' else 'TF-IDF car.'}" for m, e in t.columns]
+t.insert(0, "Tipo", TIPOS)
+t = t.reset_index().rename(columns={"consulta": "Consulta"})
+tabla(t, 2)
+```
+
+En las siete consultas sobre la categoría:
+
+- **BM25**: Precision@5 media de **`{python} f(resumen.loc['bm25','precision_5'], 3)`** y MRR@5 de **`{python} f(resumen.loc['bm25','rr_5'], 3)`**;
+- **TF-IDF de n-gramas de caracteres**: **`{python} f(resumen.loc['tfidf_char','precision_5'], 3)`** y **`{python} f(resumen.loc['tfidf_char','rr_5'], 3)`**.
+
+La consulta fuera de la categoría («champú anticaspa») se evalúa aparte, porque la respuesta correcta es no devolver nada. Las dos estrategias no devuelven resultados (`{python} sin_res['bm25']` y `{python} sin_res['tfidf_char']`) y la aplicación lo informa con un mensaje claro. Si se contara con P@5 = 0, castigaría el comportamiento correcto.
+
+**Comparación consulta por consulta.**
+
+- **Términos literales, sinónimo, presentación y consulta general.** Las dos estrategias aciertan los cinco resultados. En el sinónimo («bloqueador para niños»), el mérito es de la normalización compartida (bloqueador → protector; niños → infantil), no del ranking.
+- **Errores de digitación.** El corrector convierte «protetor» y «pigmnt» antes del ranking, y las dos estrategias encuentran Eucerin Pigment Control. TF-IDF de caracteres gana un resultado: encuentra el anuncio de La Rebaja «EUCERIN BLOQUEADOR FACIAL **ANTIPIGMENTO** CONTROL», que comparte con la consulta los n-gramas de «pigment» aunque no la palabra exacta. BM25 pone en quinto lugar el «Heliocare Pigment Solution», que tiene la palabra pero es otro producto.
+- **Consulta específica.** Las dos estrategias aciertan 2 de 5 resultados: los dos anuncios del Eucerin Oil Control con tono medio. Los demás son Eucerin de 50 mL con tono medio de otras líneas (Pigment Control, Photoaging) o el Oil Control sin color. En consultas tan precisas el ranking no distingue la línea del tono. Un filtro por atributos extraídos (marca, línea y tono) ayudaría.
+- **«Gel calmante después del sol».** BM25 devuelve primero los tres productos para después del sol, pero en cuarto y quinto lugar pone **Sol-Or Gel Repair FPS 50**, que es un protector. TF-IDF de caracteres solo devuelve dos resultados sobre el umbral, los dos relevantes, y deja fuera el gel Zahara «después bronceado».
+
+**Un resultado irrelevante en detalle.** Sol-Or Gel Repair sube en BM25 por dos coincidencias:
+
+- la palabra **«gel»**;
+- la palabra **«sol»**. La consulta dice «del sol» y la marca «Sol-Or» se tokeniza como «sol» y «or». Como «sol» es rara en el corpus, porque casi todos los anuncios dicen «solar», su IDF es alto y pesa más que «calmante».
+
+Es un error típico de las representaciones de palabras sueltas con textos cortos: una palabra de la marca coincide con una palabra común de la consulta. Se corregiría tratando las marcas del gazetteer como un solo token («sol_or») antes de indexar.
+
+**¿Cuál funciona mejor?** Con estas consultas, las dos estrategias logran el mismo promedio, porque comparten la normalización, los sinónimos y la corrección, que resuelven la mayor parte de las dificultades. TF-IDF de n-gramas de caracteres es más robusto ante variantes de escritura («antipigmento», «fluide») y más estricto con su umbral. BM25 devuelve más resultados y, por eso, también más falsos positivos al final del ranking. La aplicación usa BM25 por defecto y permite ver las dos lado a lado.
+
+# Pruebas automáticas
+
+`tests/test_texto.py` agrega pruebas con datos pequeños de ejemplo, que nunca usan la base:
+
+1. normalización de un texto con HTML, tildes, mayúsculas, FPS y separador de miles;
+2. «Pack x 3 de 200 g» da 3 unidades de 200 g y 600 g en total;
+3. corrección de «protetor» y «solr», sin corregir una marca protegida ni un número;
+4. en un corpus de cuatro anuncios, el documento con los términos de la consulta queda primero con BM25 y con TF-IDF de caracteres;
+5. el emparejamiento rechaza «Shampoo Pantene Restauración 400 ml» frente a la misma línea de 700 ml y acepta la de 400 ml de otro comercio;
+6. unificación de las variantes de escritura de una marca («L'Oréal Paris», «LOREAL», «loreal paris»);
+7. distancia de Levenshtein.
+
+```{python}
+#| label: pruebas
+import subprocess, sys
+r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", "-p", "no:cacheprovider", "tests"],
+                   capture_output=True, text=True)
+linea = [l for l in r.stdout.splitlines() if "passed" in l or "failed" in l][-1]
+```
+
+Resultado de `pytest tests/` al generar este documento: **`{python} linea`**. Incluye las 28 pruebas del Taller 2, que siguen pasando.
+
+# Consideraciones computacionales
+
+```{python}
+#| label: tamanos
+archivos = {"comparador_precios.sqlite": Path("comparador_precios.sqlite"), "modelos/buscador.joblib": Path("modelos/buscador.joblib")}
+tam = pd.DataFrame([{"Archivo": k, "Tamaño (MB)": v.stat().st_size / 1024**2} for k, v in archivos.items()])
+t_total = time.perf_counter() - t0
+```
+
+- Todas las matrices de texto son dispersas (CSR). La más densa tiene menos del 2 % de entradas distintas de cero y ninguna se convierte a formato denso. Solo la representación LSA de los temas (783 × 30) es densa, por construcción.
+- El vocabulario se limita así: n-gramas de caracteres con `min_df = 2`; palabras de los temas con `min_df = 3` y `max_df = 0,5`. En BM25 no se limita, porque es pequeño (`{python} f(len(buscador.bm25.vocabulario))` términos).
+- El buscador no depende de API de pago ni de servicios externos.
+- Los objetos precalculados se guardan en `modelos/buscador.joblib` y en tablas SQLite. Ningún archivo supera 100 MB:
+
+```{python}
+#| label: tbl-tamanos
+tabla(tam, 2)
+```
+
+La reconstrucción completa tarda unos `{python} f(meta['segundos_reconstruccion'], 0)` s y la generación de este documento `{python} f(t_total, 0)` s. Con 16 GB de RAM sobra memoria, y la aplicación funciona igual en Streamlit Community Cloud.
+
+# Conclusiones
+
+1. **El texto basta para ampliar la comparación de precios.** Sin EAN, INVIMA, SKU ni correspondencia manual, el emparejamiento logra un F1 de `{python} f(fila_u['f1'], 2)` sobre la referencia. Propone `{python} f(en3)` productos nuevos en los tres comercios y `{python} f(en2)` en al menos dos. La clave fue combinar la similitud de caracteres con reglas de marca, contenido y variante: la similitud sola confunde presentaciones de 400 y 700 mL, y las reglas solas no distinguen líneas.
+2. **Los identificadores de los comercios no son una verdad absoluta.** En la revisión, varios pares con EAN distinto resultaron ser el mismo producto, y dos EAN compartidos correspondían a productos distintos.
+3. **La normalización pesa más que la estrategia de ranking.** Unificar unidades, FPS, sinónimos y errores de digitación explica casi todos los aciertos del buscador. BM25 y TF-IDF de caracteres quedan casi empatados, con fallos en consultas muy específicas (línea y tono) y en coincidencias accidentales con palabras de marcas.
+4. **Los comercios organizan la categoría de forma incompatible.** Ninguno agrupa por formato (spray, barra) y solo Bella Piel separa los productos con color. Los temas encontrados con el texto ofrecen una organización común a los tres.

@@ -1,0 +1,7 @@
+revision,internaciones
+VAL_TOT faltante,0
+VAL_TOT igual a 0,0
+VAL_TOT negativo,0
+"Extremo alto dentro de su procedimiento (Q3 + 3 RIC, escala log)",1548
+"Extremo bajo dentro de su procedimiento (Q1 - 3 RIC, escala log)",296
+Por encima del percentil 99.9 de toda la base (R$ 34.513),35

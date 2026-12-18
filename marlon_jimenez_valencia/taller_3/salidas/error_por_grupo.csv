@@ -1,0 +1,31 @@
+variable,grupo,n,WAPE_%
+region,Centro-Oeste,2841,8.4
+region,Nordeste,14428,6.5
+region,Norte,3177,12.5
+region,Sudeste,19342,9.7
+region,Sur,5980,8.9
+financiacion,FAEC,15597,9.0
+financiacion,MAC,30171,8.4
+caracter,Electiva,41023,7.8
+caracter,Urgencia,4745,17.2
+uso_uci,0,45441,8.2
+uso_uci,1,327,23.4
+grupo_proc,0301,486,82.8
+grupo_proc,0303,74,21.2
+grupo_proc,0304,1,429.5
+grupo_proc,0305,1,67.2
+grupo_proc,0308,24,24.4
+grupo_proc,0404,1,38.2
+grupo_proc,0407,41046,6.1
+grupo_proc,0408,6,98.9
+grupo_proc,0409,16,30.6
+grupo_proc,0410,1,34.6
+grupo_proc,0415,4110,19.6
+grupo_proc,0416,2,63.8
+tramo_costo,R$ 40 a 435,14185,4.4
+tramo_costo,R$ 435 a 443,5188,3.9
+tramo_costo,R$ 443 a 553,8182,7.5
+tramo_costo,R$ 553 a 910,9073,6.6
+tramo_costo,R$ 910 a 27.827,9140,12.5
+anio_cmpt,2024,23188,8.7
+anio_cmpt,2025,22580,8.8

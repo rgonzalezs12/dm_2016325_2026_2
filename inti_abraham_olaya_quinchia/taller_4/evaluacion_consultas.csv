@@ -1,0 +1,121 @@
+consulta,estrategia,posicion,anuncio_id,relevante
+gel de afeitar nivea men,bm25,1,100,1
+gel de afeitar nivea men,bm25,2,5560,1
+gel de afeitar nivea men,bm25,3,6181,1
+gel de afeitar nivea men,bm25,4,5432,1
+gel de afeitar nivea men,bm25,5,5666,0
+gel de afeitar nivea men,tfidf,1,6181,1
+gel de afeitar nivea men,tfidf,2,100,1
+gel de afeitar nivea men,tfidf,3,5560,1
+gel de afeitar nivea men,tfidf,4,5413,1
+gel de afeitar nivea men,tfidf,5,5666,0
+gel de afeitar nivea men,hibrida,1,5683,1
+gel de afeitar nivea men,hibrida,2,6190,1
+gel de afeitar nivea men,hibrida,3,5413,1
+gel de afeitar nivea men,hibrida,4,5560,1
+gel de afeitar nivea men,hibrida,5,100,1
+rasuradora electrica,bm25,1,7647,1
+rasuradora electrica,bm25,2,6521,1
+rasuradora electrica,bm25,3,6899,1
+rasuradora electrica,bm25,4,6898,1
+rasuradora electrica,bm25,5,5572,1
+rasuradora electrica,tfidf,1,6521,1
+rasuradora electrica,tfidf,2,7647,1
+rasuradora electrica,tfidf,3,7365,1
+rasuradora electrica,tfidf,4,6899,1
+rasuradora electrica,tfidf,5,6898,1
+rasuradora electrica,hibrida,1,6813,0
+rasuradora electrica,hibrida,2,9080,1
+rasuradora electrica,hibrida,3,6620,1
+rasuradora electrica,hibrida,4,6910,1
+rasuradora electrica,hibrida,5,9400,0
+cuchiyas gilete prestobarva,bm25,1,113,1
+cuchiyas gilete prestobarva,bm25,2,5447,1
+cuchiyas gilete prestobarva,bm25,3,6547,0
+cuchiyas gilete prestobarva,bm25,4,9660,0
+cuchiyas gilete prestobarva,bm25,5,5629,0
+cuchiyas gilete prestobarva,tfidf,1,113,1
+cuchiyas gilete prestobarva,tfidf,2,6547,0
+cuchiyas gilete prestobarva,tfidf,3,5447,1
+cuchiyas gilete prestobarva,tfidf,4,5996,1
+cuchiyas gilete prestobarva,tfidf,5,5997,1
+cuchiyas gilete prestobarva,hibrida,1,5540,1
+cuchiyas gilete prestobarva,hibrida,2,5559,1
+cuchiyas gilete prestobarva,hibrida,3,5661,1
+cuchiyas gilete prestobarva,hibrida,4,6134,1
+cuchiyas gilete prestobarva,hibrida,5,5653,1
+crema depilatoria 200 ml,bm25,1,5514,1
+crema depilatoria 200 ml,bm25,2,5491,1
+crema depilatoria 200 ml,bm25,3,5501,1
+crema depilatoria 200 ml,bm25,4,161,1
+crema depilatoria 200 ml,bm25,5,162,1
+crema depilatoria 200 ml,tfidf,1,5514,1
+crema depilatoria 200 ml,tfidf,2,5491,1
+crema depilatoria 200 ml,tfidf,3,5501,1
+crema depilatoria 200 ml,tfidf,4,6207,1
+crema depilatoria 200 ml,tfidf,5,6595,0
+crema depilatoria 200 ml,hibrida,1,6570,1
+crema depilatoria 200 ml,hibrida,2,5514,1
+crema depilatoria 200 ml,hibrida,3,6238,1
+crema depilatoria 200 ml,hibrida,4,162,1
+crema depilatoria 200 ml,hibrida,5,161,1
+cera depilatoria,bm25,1,6441,0
+cera depilatoria,bm25,2,6299,0
+cera depilatoria,bm25,3,6538,1
+cera depilatoria,bm25,4,6502,0
+cera depilatoria,bm25,5,6285,0
+cera depilatoria,tfidf,1,6441,0
+cera depilatoria,tfidf,2,6299,0
+cera depilatoria,tfidf,3,6538,1
+cera depilatoria,tfidf,4,6256,1
+cera depilatoria,tfidf,5,6502,0
+cera depilatoria,hibrida,1,6289,0
+cera depilatoria,hibrida,2,6293,0
+cera depilatoria,hibrida,3,7306,0
+cera depilatoria,hibrida,4,6565,1
+cera depilatoria,hibrida,5,9390,0
+gillette venus breeze repuestos x 2,bm25,1,5507,1
+gillette venus breeze repuestos x 2,bm25,2,5420,0
+gillette venus breeze repuestos x 2,bm25,3,156,1
+gillette venus breeze repuestos x 2,bm25,4,5508,0
+gillette venus breeze repuestos x 2,bm25,5,5550,1
+gillette venus breeze repuestos x 2,tfidf,1,5507,1
+gillette venus breeze repuestos x 2,tfidf,2,6146,0
+gillette venus breeze repuestos x 2,tfidf,3,5519,0
+gillette venus breeze repuestos x 2,tfidf,4,5420,0
+gillette venus breeze repuestos x 2,tfidf,5,156,1
+gillette venus breeze repuestos x 2,hibrida,1,156,1
+gillette venus breeze repuestos x 2,hibrida,2,5507,1
+gillette venus breeze repuestos x 2,hibrida,3,5550,1
+gillette venus breeze repuestos x 2,hibrida,4,145,0
+gillette venus breeze repuestos x 2,hibrida,5,165,0
+protector solar spf 50,bm25,1,7333,0
+protector solar spf 50,bm25,2,6750,0
+protector solar spf 50,bm25,3,6644,0
+protector solar spf 50,bm25,4,5947,0
+protector solar spf 50,bm25,5,7369,0
+protector solar spf 50,tfidf,1,7490,0
+protector solar spf 50,tfidf,2,6103,0
+protector solar spf 50,tfidf,3,6028,1
+protector solar spf 50,tfidf,4,7333,0
+protector solar spf 50,tfidf,5,9163,0
+protector solar spf 50,hibrida,1,6103,0
+protector solar spf 50,hibrida,2,5962,0
+protector solar spf 50,hibrida,3,5955,0
+protector solar spf 50,hibrida,4,5951,0
+protector solar spf 50,hibrida,5,5967,0
+maquina para cortar el pelo de mascotas,bm25,1,5754,0
+maquina para cortar el pelo de mascotas,bm25,2,5865,0
+maquina para cortar el pelo de mascotas,bm25,3,6751,0
+maquina para cortar el pelo de mascotas,bm25,4,7092,0
+maquina para cortar el pelo de mascotas,bm25,5,7087,0
+maquina para cortar el pelo de mascotas,tfidf,1,222,1
+maquina para cortar el pelo de mascotas,tfidf,2,5865,0
+maquina para cortar el pelo de mascotas,tfidf,3,186,1
+maquina para cortar el pelo de mascotas,tfidf,4,6751,0
+maquina para cortar el pelo de mascotas,tfidf,5,7092,0
+maquina para cortar el pelo de mascotas,hibrida,1,222,1
+maquina para cortar el pelo de mascotas,hibrida,2,7208,1
+maquina para cortar el pelo de mascotas,hibrida,3,186,1
+maquina para cortar el pelo de mascotas,hibrida,4,6884,0
+maquina para cortar el pelo de mascotas,hibrida,5,6886,0

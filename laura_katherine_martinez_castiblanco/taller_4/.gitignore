@@ -1,0 +1,33 @@
+# Credenciales y secretos (NUNCA en el repositorio)
+.Renviron
+.Renviron.*
+!.Renviron.example
+.streamlit/secrets.toml
+rsconnect/
+# Entorno y temporales de R / Quarto
+.Rproj.user/
+.Rhistory
+.RData
+.quarto/
+taller_4_files/
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+# Salidas de ejecución que no se entregan
+diagnostico/
+datos/staging/
+corpus_export.csv.gz
+excluidos_export.csv
+*_reproc.sqlite
+*.log
+*.bak
+*.bak_*
+# SQLite en uso y sistema operativo
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+Thumbs.db

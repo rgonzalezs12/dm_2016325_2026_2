@@ -1,0 +1,5 @@
+modelo,wape_pct,mae_rs,rmse_rs,r2,sesgo_gasto_pct
+"7. LightGBM (pérdida L1/MAE, afinado CV)",8.489,88.94,312.9,0.8775,-1.44
+5. XGBoost (pérdida L1/MAE),8.905,93.3,332.87,0.8613,-2.06
+2. Regresión lineal log(VAL_TOT),15.136,158.59,1582.09,-2.1322,-1.63
+1. Línea base (mediana por PROC_REA),35.38,370.7,914.17,-0.0458,-27.79

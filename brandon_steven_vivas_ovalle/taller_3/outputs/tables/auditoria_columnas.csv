@@ -1,0 +1,118 @@
+variable,pct_missing,n_unique,bandera,rol
+DIAGSEC9,100.0,1,vacía (≥95 % faltante),candidata
+INFEHOSP,100.0,1,vacía (≥95 % faltante),candidata
+GESTOR_DT,100.0,1,vacía (≥95 % faltante),identificador/administrativo
+CPF_AUT,100.0,1,vacía (≥95 % faltante),identificador/administrativo
+NUM_PROC,100.0,1,vacía (≥95 % faltante),identificador/administrativo
+DIAGSEC7,100.0,3,vacía (≥95 % faltante),candidata
+DIAGSEC8,100.0,1,vacía (≥95 % faltante),candidata
+CID_NOTIF,99.99,2,vacía (≥95 % faltante),solo otros tipos de AIH
+DIAGSEC6,99.99,8,vacía (≥95 % faltante),candidata
+DIAGSEC5,99.99,21,vacía (≥95 % faltante),candidata
+SIS_JUST,99.97,35,vacía (≥95 % faltante),identificador/administrativo
+DIAGSEC4,99.96,52,vacía (≥95 % faltante),candidata
+AUD_JUST,99.96,53,vacía (≥95 % faltante),identificador/administrativo
+DIAGSEC3,99.86,111,vacía (≥95 % faltante),candidata
+DIAGSEC2,99.49,176,vacía (≥95 % faltante),candidata
+DIAGSEC1,89.7,514,,candidata
+FAEC_TP,72.18,6,,candidata
+CNPJ_MANT,57.45,1038,,identificador/administrativo
+FONTE_ORC,54.48,1,constante,descontinuada
+CGC_HOSP,19.21,1694,,identificador/administrativo
+UF_ZI,0.0,1512,,identificador/administrativo
+QT_DIARIAS,0.0,86,,candidata
+PROC_SOLIC,0.0,200,,candidata
+PROC_REA,0.0,135,,candidata
+VAL_SH,0.0,7984,,monetaria (proxy potencial)
+VAL_SP,0.0,1449,,monetaria (proxy potencial)
+VAL_SADT,0.0,1,constante,monetaria (proxy potencial)
+VAL_RN,0.0,1,constante,monetaria (proxy potencial)
+VAL_ACOMP,0.0,1,constante,monetaria (proxy potencial)
+VAL_ORTP,0.0,1,constante,monetaria (proxy potencial)
+VAL_SANGUE,0.0,1,constante,monetaria (proxy potencial)
+VAL_SADTSR,0.0,1,constante,monetaria (proxy potencial)
+VAL_TRANSP,0.0,1,constante,monetaria (proxy potencial)
+VAL_OBSANG,0.0,1,constante,monetaria (proxy potencial)
+ANO_CMPT,0.0,2,,candidata
+MES_CMPT,0.0,12,,candidata
+ESPEC,0.0,7,,candidata
+N_AIH,0.0,194418,,identificador/administrativo
+IDENT,0.0,2,,candidata
+CEP,0.0,76806,,identificador/administrativo
+MUNIC_RES,0.0,4931,,candidata
+NASC,0.0,22825,,identificador/administrativo
+SEXO,0.0,2,,candidata
+UTI_MES_IN,0.0,1,constante,descontinuada
+UTI_MES_AN,0.0,1,constante,descontinuada
+UTI_MES_AL,0.0,1,constante,descontinuada
+UTI_MES_TO,0.0,36,,candidata
+MARCA_UTI,0.0,9,,candidata
+UTI_INT_IN,0.0,1,constante,descontinuada
+UTI_INT_AN,0.0,1,constante,descontinuada
+UTI_INT_AL,0.0,1,constante,descontinuada
+UTI_INT_TO,0.0,1,constante,descontinuada
+DIAR_ACOM,0.0,66,,candidata
+MORTE,0.0,2,,candidata
+DIAS_PERM,0.0,88,,candidata
+IDADE,0.0,100,,candidata
+COD_IDADE,0.0,4,,candidata
+MUNIC_MOV,0.0,2039,,candidata
+IND_VDRL,0.0,2,,solo otros tipos de AIH
+RUBRICA,0.0,1,constante,descontinuada
+GESTAO,0.0,2,,candidata
+NAT_JUR,0.0,24,,candidata
+NATUREZA,0.0,1,constante,descontinuada
+COBRANCA,0.0,20,,candidata
+DIAG_SECUN,0.0,1,constante,descontinuada
+DIAG_PRINC,0.0,5,,candidata
+DT_SAIDA,0.0,827,,candidata
+DT_INTER,0.0,842,,candidata
+US_TOT,0.0,13958,,monetaria (proxy potencial)
+VAL_UTI,0.0,94,,monetaria (proxy potencial)
+VAL_TOT,0.0,9067,,candidata
+VAL_PED1AC,0.0,1,constante,monetaria (proxy potencial)
+INSC_PN,0.0,23,,solo otros tipos de AIH
+CNAER,0.0,1,constante,solo otros tipos de AIH
+CBOR,0.0,1,constante,solo otros tipos de AIH
+SEQ_AIH5,0.0,1,constante,identificador/administrativo
+CAR_INT,0.0,2,,candidata
+INSTRU,0.0,4,,solo otros tipos de AIH
+CONTRACEP1,0.0,5,,solo otros tipos de AIH
+CONTRACEP2,0.0,6,,solo otros tipos de AIH
+GESTRISCO,0.0,1,constante,solo otros tipos de AIH
+TOT_PT_SP,0.0,1,constante,monetaria (proxy potencial)
+HOMONIMO,0.0,3,,identificador/administrativo
+NUM_FILHOS,0.0,5,,solo otros tipos de AIH
+NACIONAL,0.0,47,,candidata
+ETNIA,0.0,29,,solo otros tipos de AIH
+RACA_COR,0.0,5,,candidata
+REGCT,0.0,8,,candidata
+FINANC,0.0,2,,candidata
+CID_MORTE,0.0,1,constante,candidata
+COMPLEX,0.0,2,,candidata
+CID_ASSO,0.0,1,constante,candidata
+CNES,0.0,2729,,candidata
+VINCPREV,0.0,1,constante,solo otros tipos de AIH
+GESTOR_COD,0.0,13,,identificador/administrativo
+GESTOR_TP,0.0,2,,candidata
+GESTOR_CPF,0.0,806,,identificador/administrativo
+VAL_SP_GES,0.0,29,,monetaria (proxy potencial)
+VAL_SH_GES,0.0,29,,monetaria (proxy potencial)
+VAL_SP_FED,0.0,85,,monetaria (proxy potencial)
+VAL_SH_FED,0.0,79,,monetaria (proxy potencial)
+MARCA_UCI,0.0,1,constante,candidata
+VAL_UCI,0.0,1,constante,monetaria (proxy potencial)
+REMESSA,0.0,12137,,identificador/administrativo
+SEQUENCIA,0.0,56330,,identificador/administrativo
+TPDISEC2,0.0,3,,candidata
+TPDISEC3,0.0,3,,candidata
+TPDISEC4,0.0,3,,candidata
+TPDISEC1,0.0,3,,candidata
+TPDISEC5,0.0,3,,candidata
+TPDISEC6,0.0,3,,candidata
+TPDISEC8,0.0,1,constante,candidata
+TPDISEC7,0.0,3,,candidata
+TPDISEC9,0.0,1,constante,candidata
+UF_ARCHIVO,0.0,27,,metadato de descarga
+ANO_ARCHIVO,0.0,2,,metadato de descarga
+MES_ARCHIVO,0.0,12,,metadato de descarga

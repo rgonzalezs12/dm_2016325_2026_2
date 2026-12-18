@@ -1,0 +1,105 @@
+"consulta","estrategia","posicion","id_anuncio","relevante"
+"crema nivea soft milk","palabras",1,70,1
+"crema nivea soft milk","palabras",2,80,1
+"crema nivea soft milk","palabras",3,223,1
+"crema nivea soft milk","palabras",4,210,1
+"crema nivea soft milk","palabras",5,194,1
+"crema nivea soft milk","bm25",1,70,1
+"crema nivea soft milk","bm25",2,80,1
+"crema nivea soft milk","bm25",3,223,1
+"crema nivea soft milk","bm25",4,194,1
+"crema nivea soft milk","bm25",5,210,1
+"crema nivea soft milk","char",1,70,1
+"crema nivea soft milk","char",2,223,1
+"crema nivea soft milk","char",3,80,1
+"crema nivea soft milk","char",4,210,1
+"crema nivea soft milk","char",5,194,1
+"aceite antiestrias","palabras",1,36,0
+"aceite antiestrias","palabras",2,32,0
+"aceite antiestrias","palabras",3,57,0
+"aceite antiestrias","palabras",4,35,0
+"aceite antiestrias","palabras",5,201,0
+"aceite antiestrias","bm25",1,36,0
+"aceite antiestrias","bm25",2,57,0
+"aceite antiestrias","bm25",3,135,1
+"aceite antiestrias","bm25",4,25,0
+"aceite antiestrias","bm25",5,32,0
+"aceite antiestrias","char",1,36,0
+"aceite antiestrias","char",2,135,1
+"bio oyl cicatrises","palabras",1,202,1
+"bio oyl cicatrises","palabras",2,221,1
+"bio oyl cicatrises","palabras",3,133,1
+"bio oyl cicatrises","palabras",4,1,1
+"bio oyl cicatrises","palabras",5,61,1
+"bio oyl cicatrises","bm25",1,202,1
+"bio oyl cicatrises","bm25",2,221,1
+"bio oyl cicatrises","bm25",3,133,1
+"bio oyl cicatrises","bm25",4,1,1
+"bio oyl cicatrises","bm25",5,61,1
+"bio oyl cicatrises","char",1,218,0
+"bio oyl cicatrises","char",2,213,1
+"bio oyl cicatrises","char",3,1,1
+"bio oyl cicatrises","char",4,61,1
+"bio oyl cicatrises","char",5,202,1
+"nivea 1000 ml","palabras",1,59,1
+"nivea 1000 ml","palabras",2,194,1
+"nivea 1000 ml","palabras",3,106,1
+"nivea 1000 ml","palabras",4,219,1
+"nivea 1000 ml","palabras",5,79,1
+"nivea 1000 ml","bm25",1,59,1
+"nivea 1000 ml","bm25",2,106,1
+"nivea 1000 ml","bm25",3,194,1
+"nivea 1000 ml","bm25",4,219,1
+"nivea 1000 ml","bm25",5,86,1
+"nivea 1000 ml","char",1,59,1
+"nivea 1000 ml","char",2,194,1
+"nivea 1000 ml","char",3,106,1
+"nivea 1000 ml","char",4,223,0
+"nivea 1000 ml","char",5,219,1
+"exfoliante corporal","palabras",1,26,1
+"exfoliante corporal","palabras",2,101,1
+"exfoliante corporal","palabras",3,186,1
+"exfoliante corporal","palabras",4,235,1
+"exfoliante corporal","palabras",5,172,1
+"exfoliante corporal","bm25",1,26,1
+"exfoliante corporal","bm25",2,101,1
+"exfoliante corporal","bm25",3,186,1
+"exfoliante corporal","bm25",4,235,1
+"exfoliante corporal","bm25",5,153,1
+"exfoliante corporal","char",1,26,1
+"exfoliante corporal","char",2,101,1
+"exfoliante corporal","char",3,186,1
+"exfoliante corporal","char",4,147,1
+"exfoliante corporal","char",5,148,1
+"lubriderm humectacion delicada 400 ml","palabras",1,55,1
+"lubriderm humectacion delicada 400 ml","palabras",2,94,1
+"lubriderm humectacion delicada 400 ml","palabras",3,207,1
+"lubriderm humectacion delicada 400 ml","palabras",4,53,1
+"lubriderm humectacion delicada 400 ml","palabras",5,206,0
+"lubriderm humectacion delicada 400 ml","bm25",1,55,1
+"lubriderm humectacion delicada 400 ml","bm25",2,94,1
+"lubriderm humectacion delicada 400 ml","bm25",3,207,1
+"lubriderm humectacion delicada 400 ml","bm25",4,53,1
+"lubriderm humectacion delicada 400 ml","bm25",5,132,0
+"lubriderm humectacion delicada 400 ml","char",1,55,1
+"lubriderm humectacion delicada 400 ml","char",2,94,1
+"lubriderm humectacion delicada 400 ml","char",3,207,1
+"lubriderm humectacion delicada 400 ml","char",4,53,1
+"lubriderm humectacion delicada 400 ml","char",5,206,0
+"cepillo dental","char",1,25,0
+"cepillo dental","char",2,22,0
+"crema nivea 400 ml","palabras",1,223,1
+"crema nivea 400 ml","palabras",2,210,1
+"crema nivea 400 ml","palabras",3,75,1
+"crema nivea 400 ml","palabras",4,128,1
+"crema nivea 400 ml","palabras",5,70,1
+"crema nivea 400 ml","bm25",1,75,1
+"crema nivea 400 ml","bm25",2,223,1
+"crema nivea 400 ml","bm25",3,69,1
+"crema nivea 400 ml","bm25",4,70,1
+"crema nivea 400 ml","bm25",5,128,1
+"crema nivea 400 ml","char",1,223,1
+"crema nivea 400 ml","char",2,210,1
+"crema nivea 400 ml","char",3,59,0
+"crema nivea 400 ml","char",4,75,1
+"crema nivea 400 ml","char",5,224,1

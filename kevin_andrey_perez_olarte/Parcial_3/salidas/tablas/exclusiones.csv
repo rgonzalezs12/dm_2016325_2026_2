@@ -1,0 +1,6 @@
+motivo,n
+Internaciones tras consolidar duplicados,87966
+Costo nulo o cero (no es un costo observable),0
+Fechas imposibles (faltan o egreso < ingreso),0
+Edad sin unidad válida,0
+Internaciones analizables (modelamiento),87966

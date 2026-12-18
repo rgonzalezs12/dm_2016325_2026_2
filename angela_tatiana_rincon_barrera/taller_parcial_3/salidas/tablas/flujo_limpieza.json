@@ -1,0 +1,21 @@
+{
+  "registros_descargados": 74177,
+  "archivos_esperados": 648,
+  "archivos_presentes": 181,
+  "uf_mes_sin_registros": 467,
+  "filas_identicas": 0,
+  "aih_tipo_5_larga_permanencia": 12,
+  "aih_tipo_3_continuacion": 0,
+  "registros_con_n_aih_repetido": 0,
+  "n_aih_repetidos": 0,
+  "despues_de_duplicados": 74165,
+  "edad_faltante": 0,
+  "fechas_invalidas": 0,
+  "salida_antes_de_inter": 0,
+  "pct_dias_coherentes": 100.0,
+  "dif_dias_mediana_incoherentes": 0.0,
+  "despues_de_fechas": 74165,
+  "val_tot_nulo_o_cero": 0,
+  "costos_extremos": 1879,
+  "registros_finales": 74165
+}

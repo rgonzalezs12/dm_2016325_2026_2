@@ -1,0 +1,74 @@
+"comercio","categoria_sitio","tema","Freq"
+"Carulla","Agua","1",78
+"Éxito","Agua y té","1",85
+"Supermercado Comunal","aguas-y-refrescos","1",10
+"Éxito","Bases para coctel","1",20
+"PriceSmart","Bebidas","1",14
+"Carulla","Cocteles y bases","1",19
+"Éxito","Jugos","1",2
+"Carulla","Maltas y jugos","1",1
+"Supermercado Comunal",NA,"1",15
+"PriceSmart","Bebidas","2",4
+"Supermercado Comunal","gaseosas","2",2
+"Carulla","Gaseosas y sodas","2",20
+"Éxito","Gaseosas y sodas","2",34
+"Supermercado Comunal",NA,"2",2
+"PriceSmart","Bebidas","3",2
+"Supermercado Comunal","bebidas-hidratantes-y-energizantes","3",2
+"Carulla","Hidratantes y energizantes","3",46
+"Éxito","Hidratantes y energizantes","3",49
+"Supermercado Comunal",NA,"3",4
+"Carulla","Agua","4",2
+"Éxito","Agua y té","4",1
+"Supermercado Comunal","aguas-y-refrescos","4",6
+"Supermercado Comunal","bebidas","4",3
+"PriceSmart","Bebidas","4",23
+"Supermercado Comunal","bebidas-hidratantes-y-energizantes","4",1
+"PriceSmart","Bebidas sin alcohol","4",1
+"Carulla","Frutas","4",24
+"Carulla","Gaseosas y sodas","4",1
+"Éxito","Gaseosas y sodas","4",1
+"Éxito","Jugos","4",41
+"Carulla","Maltas y jugos","4",18
+"Supermercado Comunal","mercado","4",1
+"Supermercado Comunal",NA,"4",11
+"Éxito","Agua y té","5",28
+"Supermercado Comunal","aguas-y-refrescos","5",10
+"PriceSmart","Bebidas","5",4
+"PriceSmart","Café y té","5",5
+"Supermercado Comunal","gaseosas","5",1
+"Carulla","Gaseosas y sodas","5",1
+"Éxito","Gaseosas y sodas","5",1
+"Éxito","Jugos","5",14
+"Carulla","Maltas y jugos","5",20
+"Carulla","Té Líquido","5",29
+"Supermercado Comunal",NA,"5",11
+"Carulla","Agua","6",23
+"Éxito","Agua y té","6",21
+"PriceSmart","Bebidas","6",4
+"Carulla","Bebidas de cereal","6",7
+"Éxito","Bebidas de cereal","6",5
+"PriceSmart","Café y té","6",1
+"Supermercado Comunal","gaseosas","6",1
+"Carulla","Gaseosas y sodas","6",3
+"Éxito","Gaseosas y sodas","6",18
+"Carulla","Hidratantes y energizantes","6",32
+"Éxito","Hidratantes y energizantes","6",35
+"Éxito","Jugos","6",36
+"Carulla","Maltas y jugos","6",38
+"Supermercado Comunal",NA,"6",3
+"Carulla","Agua","7",2
+"Supermercado Comunal","aguas-y-refrescos","7",2
+"Supermercado Comunal","bebidas","7",2
+"PriceSmart","Bebidas","7",12
+"Carulla","Bebidas de cereal","7",2
+"Éxito","Bebidas de cereal","7",2
+"Supermercado Comunal","gaseosas","7",9
+"Carulla","Gaseosas y sodas","7",89
+"Éxito","Gaseosas y sodas","7",104
+"Supermercado Comunal",NA,"7",14
+"Carulla","Agua",NA,5
+"Carulla","Bebidas de cereal",NA,7
+"Éxito","Bebidas de cereal",NA,4
+"Éxito","Jugos",NA,9
+"Carulla","Maltas y jugos",NA,7

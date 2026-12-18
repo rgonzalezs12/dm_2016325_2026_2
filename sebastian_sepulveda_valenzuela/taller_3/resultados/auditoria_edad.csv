@@ -1,0 +1,5 @@
+COD_IDADE,n,pct,min_idade_bruta,med_idade_bruta,max_idade_bruta,med_edad_anios,n_implausible_gt110
+2,637,0.152,0,11,30,0.03,0
+3,7206,1.724,1,4,11,0.33,0
+4,410182,98.117,1,55,99,55,0
+5,31,0.007,0,4,29,104,6

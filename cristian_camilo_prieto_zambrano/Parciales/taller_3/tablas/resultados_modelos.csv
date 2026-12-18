@@ -1,0 +1,8 @@
+"modelo","escenario","WAPE","MAE","RMSE","R2","detalle"
+"Regresión lineal (log)","Al ingreso",62.9,1520.5,3804,0.2568,"R2 log entrenamiento = 0.445; 0.2 min"
+"Regresión lineal (log)","Al alta",33.18,801.9,3445.1,0.3904,"R2 log entrenamiento = 0.887; 0.4 min"
+"XGBoost (log)","Al ingreso",56.11,1356.2,3507.5,0.3682,"1263 rondas; 1.5 min"
+"XGBoost (log)","Al alta",12.85,310.6,872.4,0.9609,"1698 rondas; 2.2 min"
+"XGBoost (log) sin proc_rea","Al alta",14.97,361.9,1114.4,0.9362,"1933 rondas; 3.3 min"
+"XGBoost (log) sin dias_perm","Al alta",15.2,367.3,947.8,0.9539,"1720 rondas; 2.2 min"
+"XGBoost (log) sin días y tipo de UCI","Al alta",41.4,1000.7,2583.6,0.6572,"2620 rondas; 3.7 min"

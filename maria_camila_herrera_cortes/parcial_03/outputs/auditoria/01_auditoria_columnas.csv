@@ -1,0 +1,118 @@
+variable,n_validos,n_distintos,valor_modal,n_modal,pct_faltante,pct_modal_total,estado_columna,posible_identificador,grupo,descripcion,tipo
+UF_ZI,175732,2219,410000,11974,0,6.81,CON INFORMACION,FALSE,Gestión,Código del municipio gestor de la AIH,Código
+ANO_CMPT,175732,2,2025,88419,0,50.31,CON INFORMACION,FALSE,Gestión,Año de competencia (procesamiento) de la AIH,Numérico
+MES_CMPT,175732,12,07,17932,0,10.2,CON INFORMACION,FALSE,Gestión,Mes de competencia (procesamiento) de la AIH,Numérico
+ESPEC,175732,8,03,169261,0,96.32,CON INFORMACION,FALSE,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código
+CGC_HOSP,128919,2133,07954571002239,2842,26.64,1.62,CON INFORMACION,FALSE,Hospital,CNPJ (identificación tributaria) del establecimiento,Código
+N_AIH,175732,174919,3316105288551,24,0,0.01,CON INFORMACION,TRUE,Internación,Número de la AIH,Código
+IDENT,175732,2,1,174885,0,99.52,CASI CONSTANTE (>=99% un valor),FALSE,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Código
+CEP,175732,61086,46980000,325,0,0.18,CON INFORMACION,FALSE,Paciente,Código postal de residencia del paciente,Código
+MUNIC_RES,175732,5296,355030,7179,0,4.09,CON INFORMACION,FALSE,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código
+NASC,175732,23997,19530415,60,0,0.03,CON INFORMACION,FALSE,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha
+SEXO,175732,2,3,93891,0,53.43,CON INFORMACION,FALSE,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código
+UTI_MES_IN,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días de UCI en el mes inicial (campo descontinuado),Numérico
+UTI_MES_AN,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Numérico
+UTI_MES_AL,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días de UCI en el mes del alta (campo descontinuado),Numérico
+UTI_MES_TO,175732,83,0,152749,0,86.92,CON INFORMACION,FALSE,UCI,Total de días en UCI,Numérico
+MARCA_UTI,175732,12,00,152749,0,86.92,CON INFORMACION,FALSE,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Código
+UTI_INT_IN,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Numérico
+UTI_INT_AN,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Numérico
+UTI_INT_AL,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Numérico
+UTI_INT_TO,175732,29,0,175684,0,99.97,CASI CONSTANTE (>=99% un valor),FALSE,UCI,Total de días en unidad intermedia,Numérico
+DIAR_ACOM,175732,100,0,70094,0,39.89,CON INFORMACION,FALSE,Estancia,Cantidad de diarias de acompañante,Numérico
+QT_DIARIAS,175732,118,2,27412,0,15.6,CON INFORMACION,FALSE,Estancia,Cantidad de diarias pagadas,Numérico
+PROC_SOLIC,175732,302,0303140046,151495,0,86.21,CON INFORMACION,FALSE,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Código
+PROC_REA,175732,177,0303140046,158072,0,89.95,CON INFORMACION,FALSE,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Código
+VAL_SH,175732,50426,453.48,22205,0,12.64,CON INFORMACION,FALSE,Valores,Valor de los servicios hospitalarios (R$),Numérico
+VAL_SP,175732,5478,25.71,98443,0,56.02,CON INFORMACION,FALSE,Valores,Valor de los servicios profesionales (R$),Numérico
+VAL_SADT,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Numérico
+VAL_RN,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor del recién nacido (campo descontinuado),Numérico
+VAL_ACOMP,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor del acompañante (campo descontinuado),Numérico
+VAL_ORTP,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de órtesis y prótesis (campo descontinuado),Numérico
+VAL_SANGUE,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de sangre (campo descontinuado),Numérico
+VAL_SADTSR,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de SADT sin remuneración (campo descontinuado),Numérico
+VAL_TRANSP,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de trasplante (campo descontinuado),Numérico
+VAL_OBSANG,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de analgesia obstétrica (campo descontinuado),Numérico
+VAL_PED1AC,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Numérico
+VAL_TOT,175732,50963,479.19,22190,0,12.63,CON INFORMACION,FALSE,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Numérico
+VAL_UTI,175732,398,0,152749,0,86.92,CON INFORMACION,FALSE,Valores,Valor de UCI (R$),Numérico
+US_TOT,175732,41266,84.66,1816,0,1.03,CON INFORMACION,FALSE,Valores,Valor total de la AIH en dólares,Numérico
+DT_INTER,175732,873,20240701,465,0,0.26,CON INFORMACION,FALSE,Internación,Fecha de internación (AAAAMMDD),Fecha
+DT_SAIDA,175732,834,20250630,541,0,0.31,CON INFORMACION,FALSE,Internación,Fecha de salida (AAAAMMDD),Fecha
+DIAG_PRINC,175732,5,J449,83518,0,47.53,CON INFORMACION,FALSE,Diagnósticos,Diagnóstico principal (CID-10),Código
+DIAG_SECUN,175732,1,0000,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Código
+COBRANCA,175732,21,12,126313,0,71.88,CON INFORMACION,FALSE,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Código
+NATUREZA,175732,1,00,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Código
+NAT_JUR,175732,27,3999,74599,0,42.45,CON INFORMACION,FALSE,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código
+GESTAO,175732,2,1,108436,0,61.71,CON INFORMACION,FALSE,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código
+RUBRICA,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Gestión,Rúbrica de financiación (campo descontinuado),Código
+IND_VDRL,175732,2,0,175696,0,99.98,CASI CONSTANTE (>=99% un valor),FALSE,Gestación,Indica si se realizó el examen VDRL (sífilis),Código
+MUNIC_MOV,175732,2974,355030,7477,0,4.25,CON INFORMACION,FALSE,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código
+COD_IDADE,175732,4,4,174251,0,99.16,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Código
+IDADE,175732,100,73,5847,0,3.33,CON INFORMACION,FALSE,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Numérico
+DIAS_PERM,175732,123,2,24336,0,13.85,CON INFORMACION,FALSE,Estancia,Días de permanencia,Numérico
+MORTE,175732,2,0,157222,0,89.47,CON INFORMACION,FALSE,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Código
+NACIONAL,175732,50,010,175414,0,99.82,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Código de nacionalidad del paciente,Código
+NUM_PROC,0,0,NA,NA,100,0,100% VACIA,FALSE,Gestión,Número de procesamiento (campo descontinuado),Código
+CAR_INT,175732,2,02,166510,0,94.75,CON INFORMACION,FALSE,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código
+TOT_PT_SP,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Valores,Total de puntos de servicios profesionales (campo descontinuado),Numérico
+CPF_AUT,0,0,NA,NA,100,0,100% VACIA,FALSE,Gestión,CPF del autorizador (campo descontinuado),Código
+HOMONIMO,175732,3,0,175686,0,99.97,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Indicador de paciente homónimo,Código
+NUM_FILHOS,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Planificación familiar,Número de hijos (solo en AIH de esterilización),Numérico
+INSTRU,175732,1,0,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Código
+CID_NOTIF,0,0,NA,NA,100,0,100% VACIA,FALSE,Diagnósticos,CID de notificación (planificación familiar y gestación),Código
+CONTRACEP1,175732,1,00,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Código
+CONTRACEP2,175732,1,00,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Código
+GESTRISCO,175732,1,1,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Gestación,Indicador de gestante de riesgo,Código
+INSC_PN,175732,1,000000000000,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Gestación,Número de inscripción de la gestante en el programa de prenatal,Código
+SEQ_AIH5,175732,1,000,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Internación,Secuencial de la AIH de larga permanencia,Código
+CBOR,175732,3,000000,175727,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código
+CNAER,175732,3,000,175727,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Código de accidente de trabajo,Código
+VINCPREV,175732,3,0,175727,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Vínculo con la previsión social,Código
+GESTOR_COD,175732,17,00000,166135,0,94.54,CON INFORMACION,FALSE,Gestión,Motivo de autorización de la AIH por el gestor,Código
+GESTOR_TP,175732,2,0,151913,0,86.45,CON INFORMACION,FALSE,Gestión,Tipo de gestor (estatal o municipal),Código
+GESTOR_CPF,175732,1673,000000000000000,151913,0,86.45,CON INFORMACION,FALSE,Gestión,CPF del gestor,Código
+GESTOR_DT,0,0,NA,NA,100,0,100% VACIA,FALSE,Gestión,Fecha de autorización del gestor,Fecha
+CNES,175732,3837,2479214,2842,0,1.62,CON INFORMACION,FALSE,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Código
+CNPJ_MANT,79898,1726,46374500000194,6277,54.53,3.57,CON INFORMACION,FALSE,Hospital,CNPJ de la entidad mantenedora del establecimiento,Código
+INFEHOSP,0,0,NA,NA,100,0,100% VACIA,FALSE,Internación,Indicador de infección hospitalaria,Código
+CID_ASSO,175732,1,0000,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Diagnósticos,CID de la causa asociada,Código
+CID_MORTE,175732,1,0000,175732,0,100,"CONSTANTE (1 valor, sin NA)",FALSE,Diagnósticos,CID de la causa de la muerte,Código
+COMPLEX,175732,2,02,175612,0,99.93,CASI CONSTANTE (>=99% un valor),FALSE,Procedimientos,Complejidad del procedimiento (media o alta),Código
+FINANC,175732,2,06,175700,0,99.98,CASI CONSTANTE (>=99% un valor),FALSE,Procedimientos,Tipo de financiación del procedimiento,Código
+FAEC_TP,32,5,040032,21,99.98,0.01,CASI VACIA (>95% NA),FALSE,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Código
+REGCT,175732,8,0000,132520,0,75.41,CON INFORMACION,FALSE,Hospital,Régimen contractual del establecimiento,Código
+RACA_COR,175732,5,03,84299,0,47.97,CON INFORMACION,FALSE,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código
+ETNIA,175732,73,0000,175431,0,99.83,CASI CONSTANTE (>=99% un valor),FALSE,Paciente,Etnia del paciente indígena,Código
+SEQUENCIA,175732,42971,9,478,0,0.27,CON INFORMACION,FALSE,Gestión,Número secuencial del registro en la remesa,Código
+REMESSA,175732,28017,HE41000001N202508.DTS,686,0,0.39,CON INFORMACION,FALSE,Gestión,Número de la remesa enviada por el establecimiento,Código
+AUD_JUST,637,211,NAO APRESENTOU CNS CPF,36,99.64,0.02,CASI VACIA (>95% NA),FALSE,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Texto
+SIS_JUST,489,175,SEM CARTAO,36,99.72,0.02,CASI VACIA (>95% NA),FALSE,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Texto
+VAL_SH_FED,175732,3,0,175730,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Valores,Complemento federal de los servicios hospitalarios (R$),Numérico
+VAL_SP_FED,175732,3,0,175730,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Valores,Complemento federal de los servicios profesionales (R$),Numérico
+VAL_SH_GES,175732,29,0,175674,0,99.97,CASI CONSTANTE (>=99% un valor),FALSE,Valores,Complemento del gestor de los servicios hospitalarios (R$),Numérico
+VAL_SP_GES,175732,2,0,175731,0,100,CASI CONSTANTE (>=99% un valor),FALSE,Valores,Complemento del gestor de los servicios profesionales (R$),Numérico
+VAL_UCI,175732,41,0,175684,0,99.97,CASI CONSTANTE (>=99% un valor),FALSE,Valores,Valor de UCI (R$),Numérico
+MARCA_UCI,175732,3,00,175684,0,99.97,CASI CONSTANTE (>=99% un valor),FALSE,UCI,Tipo de UCI utilizada (nueva codificación),Código
+DIAGSEC1,23211,1265,R060,2879,86.79,1.64,CON INFORMACION,FALSE,Diagnósticos,Diagnóstico secundario 1 (CID-10),Código
+DIAGSEC2,6897,730,I10,1086,96.08,0.62,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 2 (CID-10),Código
+DIAGSEC3,3407,521,I10,448,98.06,0.25,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 3 (CID-10),Código
+DIAGSEC4,1472,356,I10,152,99.16,0.09,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 4 (CID-10),Código
+DIAGSEC5,533,203,Z720,50,99.7,0.03,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 5 (CID-10),Código
+DIAGSEC6,181,96,I10,9,99.9,0.01,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 6 (CID-10),Código
+DIAGSEC7,74,57,F172,3,99.96,0,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 7 (CID-10),Código
+DIAGSEC8,26,22,P072,3,99.99,0,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 8 (CID-10),Código
+DIAGSEC9,13,6,P,6,99.99,0,CASI VACIA (>95% NA),FALSE,Diagnósticos,Diagnóstico secundario 9 (CID-10),Código
+TPDISEC1,175732,3,0,152521,0,86.79,CON INFORMACION,FALSE,Diagnósticos,Tipo del diagnóstico secundario 1,Código
+TPDISEC2,175732,3,0,168835,0,96.08,CON INFORMACION,FALSE,Diagnósticos,Tipo del diagnóstico secundario 2,Código
+TPDISEC3,175732,3,0,172325,0,98.06,CON INFORMACION,FALSE,Diagnósticos,Tipo del diagnóstico secundario 3,Código
+TPDISEC4,175732,3,0,174260,0,99.16,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 4,Código
+TPDISEC5,175732,3,0,175199,0,99.7,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 5,Código
+TPDISEC6,175732,3,0,175551,0,99.9,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 6,Código
+TPDISEC7,175732,3,0,175658,0,99.96,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 7,Código
+TPDISEC8,175732,3,0,175706,0,99.99,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 8,Código
+TPDISEC9,175732,2,0,175719,0,99.99,CASI CONSTANTE (>=99% un valor),FALSE,Diagnósticos,Tipo del diagnóstico secundario 9,Código
+UF_ARCHIVO,175732,27,SP,34874,0,19.84,CON INFORMACION,FALSE,NA,NA,NA
+ANIO_ARCHIVO,175732,2,2025,88419,0,50.31,CON INFORMACION,FALSE,NA,NA,NA
+MES_ARCHIVO,175732,12,7,17932,0,10.2,CON INFORMACION,FALSE,NA,NA,NA
+FONTE_ORC,76006,1,00,76006,56.75,43.25,CONSTANTE (1 valor + NA),FALSE,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Código

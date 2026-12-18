@@ -1,0 +1,23 @@
+estadistico,valor
+n,1408351.0
+media,1395.25
+mediana,636.43
+moda (redondeada a R$10),580.0
+desviación estándar,2881.98
+coeficiente de variación (%),206.56
+rango intercuartílico,275.85
+mínimo,21.98
+P1,52.22
+P5,582.42
+P25,598.42
+P75,874.27
+P90,2140.65
+P95,5272.78
+P99,15265.66
+P99.9,31373.75
+máximo,155969.27
+asimetría (Fisher),7.85
+curtosis (exceso),113.28
+asimetría de log(VAL_TOT),1.19
+gasto total (millones R$),1965.0
+% del gasto en el 10 % más costoso,53.33

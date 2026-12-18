@@ -1,0 +1,20 @@
+# Datos descargados: NUNCA al repositorio (se regeneran con R/01_descarga.R)
+datos/
+
+# Objetos intermedios pesados (modelos y datos de prueba)
+resultados/*.rds
+resultados/xgb_final.json
+
+# Sesión de R y RStudio
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+
+# Biblioteca local de renv (el renv.lock sí se sube)
+renv/library/
+renv/staging/
+
+# Archivos auxiliares de Quarto
+taller_3_files/
+.quarto/

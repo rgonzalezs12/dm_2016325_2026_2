@@ -1,0 +1,31 @@
+variable,origen,descripcion,momento
+edad_anios,IDADE + COD_IDADE (NASC como respaldo),Edad en años,Ingreso
+grupo_edad,edad_anios,Grupo de edad (solo descriptivo),Ingreso
+raza_cor,RACA_COR,Raza o color decodificada,Ingreso
+region_res,MUNIC_RES,Región de residencia,Ingreso
+fuera_municipio,MUNIC_RES vs MUNIC_MOV,1 si se internó fuera de su municipio,Ingreso
+fuera_uf,MUNIC_RES vs MUNIC_MOV,1 si se internó fuera de su estado,Ingreso
+log_pop_mun_res,IBGE,log10 de la población del municipio de residencia,Ingreso
+cnes,CNES,Hospital (categoría),Ingreso
+uf_hosp / region_hosp,MUNIC_MOV,Estado y región del hospital,Ingreso
+nat_jur_grupo,NAT_JUR,"Naturaleza jurídica agrupada (pública, privada, sin ánimo de lucro)",Ingreso
+"gestao, regct","GESTAO, REGCT",Tipo de gestión y régimen contractual del hospital,Ingreso
+tipo_unidad,CNES-LT (TP_UNID),"Hospital general, especializado, unidad mixta...",Ingreso
+"camas_total, camas_complementarias",CNES-LT,Camas del hospital y camas complementarias (UCI y cuidados intermedios),Ingreso
+volumen_hosp,CNES,Internaciones N40 del hospital en 2024-2025,Ingreso
+log_pop_mun_hosp,IBGE,log10 de la población del municipio del hospital,Ingreso
+car_int,CAR_INT,"Carácter de la internación (electiva, urgencia...)",Ingreso
+espec,ESPEC,Especialidad de la cama,Ingreso
+proc_solic,PROC_SOLIC,Procedimiento solicitado (SIGTAP),Ingreso
+"mes_inter, dia_semana_inter",DT_INTER,Mes y día de la semana del ingreso,Ingreso
+anio_cmpt,ANO_CMPT,Año de competencia (captura cambios de tarifa),Ingreso
+proc_rea,PROC_REA,Procedimiento realizado (SIGTAP),Alta
+"subgrupo_proc, proc_quirurgico",PROC_REA,Subgrupo SIGTAP y si es quirúrgico (grupo 04),Alta
+cambio_proc,PROC_REA vs PROC_SOLIC,1 si el procedimiento realizado difiere del solicitado,Alta
+"complex, financ, faec_tp","COMPLEX, FINANC, FAEC_TP",Complejidad y fuente de financiación del procedimiento,Alta
+estancia_dias,DT_SAIDA - DT_INTER (DIAS_PERM como respaldo),Días de estancia,Alta
+"dias_uci, dias_ui, uso_uci, marca_uti","UTI_MES_TO, UTI_INT_TO, MARCA_UTI",Días y tipo de UCI y de unidad intermedia,Alta
+n_diag_sec,DIAGSEC1-9,Número de diagnósticos secundarios válidos,Alta
+"dx_hta, dx_diabetes, dx_renal, dx_retencion, dx_litiasis, dx_itu",DIAGSEC1-9,Comorbilidades o complicaciones registradas,Alta
+"morte, cobranca_grupo","MORTE, COBRANCA",Desenlace y motivo de salida,Alta
+infehosp,INFEHOSP,Indicador de infección hospitalaria (código),Alta

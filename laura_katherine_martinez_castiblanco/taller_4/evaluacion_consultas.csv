@@ -1,0 +1,71 @@
+"consulta","estrategia","posicion","id_anuncio","nombre","relevante"
+"gaseosa coca cola","bm25",1,"Supermercado Comunal|SCO-7702535024423","GASEOSA COCA COLA ORIGINAL *1.5 LT.",1
+"gaseosa coca cola","bm25",2,"Supermercado Comunal|SCO-7702535024430","GASEOSA COCA COLA ORIGINAL*2.5 LT .",1
+"gaseosa coca cola","bm25",3,"Supermercado Comunal|SCO-7702535024447","GASEOSA COCA COLA ORIGINAL *3 LTS.",1
+"gaseosa coca cola","bm25",4,"Supermercado Comunal|SCO-7702535005354","GASEOSA COCA COLA LATA*330 ML.",1
+"gaseosa coca cola","bm25",5,"Supermercado Comunal|SCO-7702535006788","GASEOSA COCA COLA ZERO *330 ML.",1
+"gaseosa coca cola","hibrida",1,"Supermercado Comunal|SCO-7702535024423","GASEOSA COCA COLA ORIGINAL *1.5 LT.",1
+"gaseosa coca cola","hibrida",2,"Supermercado Comunal|SCO-7702535024447","GASEOSA COCA COLA ORIGINAL *3 LTS.",1
+"gaseosa coca cola","hibrida",3,"Supermercado Comunal|SCO-7702535024430","GASEOSA COCA COLA ORIGINAL*2.5 LT .",1
+"gaseosa coca cola","hibrida",4,"Carulla|CAR-310750","Gaseosa COCA COLA original (300 ml)",1
+"gaseosa coca cola","hibrida",5,"Éxito|EXI-310750","Gaseosa COCA COLA original (300 ml)",1
+"bebida energetica","bm25",1,"Carulla|CAR-3773294","Bebida hidratante FLASHLYTE F energética para deportistas (625 ml)",1
+"bebida energetica","bm25",2,"Carulla|CAR-3773295","Bebida hidratante FLASHLYTE F energética para deportista (625 ml)",1
+"bebida energetica","bm25",3,"Éxito|EXI-3773294","Bebida hidratante FLASHLYTE F energética para deportistas (625 ml)",1
+"bebida energetica","bm25",4,"Éxito|EXI-3773295","Bebida hidratante FLASHLYTE F energética para deportista (625 ml)",1
+"bebida energetica","bm25",5,"Éxito|EXI-3440605","Bebida Verde Bebida verde (1000 ml)",0
+"bebida energetica","hibrida",1,"Supermercado Comunal|SCO-7702354946944","BEBIDA ENERGIZANTE VIVE 100 *1 LT.",1
+"bebida energetica","hibrida",2,"Carulla|CAR-933548","Bebida energizante RED BULL lata (250 ml)",1
+"bebida energetica","hibrida",3,"Éxito|EXI-933548","Bebida energizante RED BULL lata (250 ml)",1
+"bebida energetica","hibrida",4,"Carulla|CAR-1774291","Bebida energizante SPEED MAX botella (1000 ml)",1
+"bebida energetica","hibrida",5,"Éxito|EXI-1774291","Bebida energizante SPEED MAX botella (1000 ml)",1
+"gaseosa postobom mansana","bm25",1,"Supermercado Comunal|SCO-7702090064186","GASEOSA MANZANA POSTOBON *2.5 LT.",1
+"gaseosa postobom mansana","bm25",2,"Carulla|CAR-1058118","Gaseosa POSTOBON manzana botella (400 ml)",1
+"gaseosa postobom mansana","bm25",3,"Carulla|CAR-223182","Gaseosa POSTOBON manzana botella (2500 ml)",1
+"gaseosa postobom mansana","bm25",4,"Carulla|CAR-836180","Gaseosa POSTOBON manzana botella (1500 ml)",1
+"gaseosa postobom mansana","bm25",5,"Carulla|CAR-987616","Gaseosa POSTOBON manzana botella (3125 ml)",1
+"gaseosa postobom mansana","hibrida",1,"Carulla|CAR-836180","Gaseosa POSTOBON manzana botella (1500 ml)",1
+"gaseosa postobom mansana","hibrida",2,"Éxito|EXI-836180","Gaseosa POSTOBON manzana botella (1500 ml)",1
+"gaseosa postobom mansana","hibrida",3,"Carulla|CAR-1058118","Gaseosa POSTOBON manzana botella (400 ml)",1
+"gaseosa postobom mansana","hibrida",4,"Éxito|EXI-1058118","Gaseosa POSTOBON manzana botella (400 ml)",1
+"gaseosa postobom mansana","hibrida",5,"Carulla|CAR-223182","Gaseosa POSTOBON manzana botella (2500 ml)",1
+"agua 600 ml","bm25",1,"Supermercado Comunal|SCO-7702535010327","AGUA BRISA*600 ML.",1
+"agua 600 ml","bm25",2,"Supermercado Comunal|SCO-7702609005372","AGUA MANANTIAL*600 ML .",1
+"agua 600 ml","bm25",3,"Supermercado Comunal|SCO-7702090044577","AGUA H2OH LIMONATA*600 ML.",0
+"agua 600 ml","bm25",4,"Supermercado Comunal|SCO-7702535030660","AGUA BRISA MARACUYA*600 ML.",0
+"agua 600 ml","bm25",5,"Carulla|CAR-1151146","Agua TAEQ (600 ml)",1
+"agua 600 ml","hibrida",1,"Carulla|CAR-1629301","Agua AGUA ZALVA sin gas botella (600 ml)",1
+"agua 600 ml","hibrida",2,"Carulla|CAR-3003704","Agua con gas BRISA manzana (600 ml)",0
+"agua 600 ml","hibrida",3,"Éxito|EXI-3003704","Agua con gas BRISA manzana (600 ml)",0
+"agua 600 ml","hibrida",4,"Carulla|CAR-222552","Agua con gas CRISTAL botella (600 ml)",1
+"agua 600 ml","hibrida",5,"Éxito|EXI-222552","Agua con gas CRISTAL botella (600 ml)",1
+"jugos","bm25",1,"Carulla|CAR-12062","Jugo CARULLA Jugo (500 ml)",1
+"jugos","bm25",2,"Éxito|EXI-768480","Jugo 500 ml",1
+"jugos","bm25",3,"Éxito|EXI-870485","JUGO (330 ml)",1
+"jugos","bm25",4,"Carulla|CAR-373148","Jugo.... FRUDELCA FRUTAS DEL CAMPO JUGO DE NARANJA (1000 ml)",1
+"jugos","bm25",5,"Carulla|CAR-3772678","Jugo de NARANJA Jugo de NARANJA BANANO PAPAYA (400 ml)",1
+"jugos","hibrida",1,"Éxito|EXI-768480","Jugo 500 ml",1
+"jugos","hibrida",2,"PriceSmart|PSM-473717","SIPPZZ Jugos con Gas y Sabores Surtidos 24 Unidades / 250 mL / 8.5 oz",1
+"jugos","hibrida",3,"Éxito|EXI-870485","JUGO (330 ml)",1
+"jugos","hibrida",4,"Carulla|CAR-12062","Jugo CARULLA Jugo (500 ml)",1
+"jugos","hibrida",5,"PriceSmart|PSM-800439","Welch's Jugos con Sabores Surtidos 24 Unidades / 296 mL / 10 oz",1
+"coca cola sin azucar 1.5 l","bm25",1,"Supermercado Comunal|SCO-7702535023129","GASEOSA COCA COLA SIN AZU *1.5 LT *2 UND.",1
+"coca cola sin azucar 1.5 l","bm25",2,"Supermercado Comunal|SCO-7702535024423","GASEOSA COCA COLA ORIGINAL *1.5 LT.",0
+"coca cola sin azucar 1.5 l","bm25",3,"Carulla|CAR-389394","Agua de coco A DE COCO sin azúcar (330 ml)",0
+"coca cola sin azucar 1.5 l","bm25",4,"Carulla|CAR-682448","Agua de coco A DE COCO sin azúcar (1000 ml)",0
+"coca cola sin azucar 1.5 l","bm25",5,"Carulla|CAR-1738642","Bebida de coco A DE COCO original sin azúcar (330 ml)",0
+"coca cola sin azucar 1.5 l","hibrida",1,"Supermercado Comunal|SCO-7702535024423","GASEOSA COCA COLA ORIGINAL *1.5 LT.",0
+"coca cola sin azucar 1.5 l","hibrida",2,"Carulla|CAR-1554892","Gaseosa COCA COLA original (1500 ml)",0
+"coca cola sin azucar 1.5 l","hibrida",3,"Éxito|EXI-1554892","Gaseosa COCA COLA original (1500 ml)",0
+"coca cola sin azucar 1.5 l","hibrida",4,"Carulla|CAR-185260","Gaseosa Coca Cola ZERO botella (1500 ml)",1
+"coca cola sin azucar 1.5 l","hibrida",5,"Éxito|EXI-185260","Gaseosa Coca Cola ZERO botella (1500 ml)",1
+"refresco sin azucar para niños","bm25",1,"PriceSmart|PSM-493659","Red Bull Bebida Energizante Sin Azúcar 6 Unidades / 250 mL",0
+"refresco sin azucar para niños","bm25",2,"Carulla|CAR-3645132","Gaseosa ZERO sin azúcar (269 ml)",1
+"refresco sin azucar para niños","bm25",3,"Éxito|EXI-3645132","Gaseosa ZERO sin azúcar (269 ml)",1
+"refresco sin azucar para niños","bm25",4,"PriceSmart|PSM-398228","Coca Cola Sin Azúcar 12 unidades / 400 mL / 13.5 oz",1
+"refresco sin azucar para niños","bm25",5,"Carulla|CAR-1054508","Gaseosa COLOMBIANA sin azúcar botella (400 ml)",1
+"refresco sin azucar para niños","hibrida",1,"Carulla|CAR-3645132","Gaseosa ZERO sin azúcar (269 ml)",1
+"refresco sin azucar para niños","hibrida",2,"Éxito|EXI-3645132","Gaseosa ZERO sin azúcar (269 ml)",1
+"refresco sin azucar para niños","hibrida",3,"Carulla|CAR-682448","Agua de coco A DE COCO sin azúcar (1000 ml)",1
+"refresco sin azucar para niños","hibrida",4,"Carulla|CAR-389394","Agua de coco A DE COCO sin azúcar (330 ml)",1
+"refresco sin azucar para niños","hibrida",5,"Carulla|CAR-16619","Gaseosa COLOMBIANA sin azúcar botella (1500 ml)",1

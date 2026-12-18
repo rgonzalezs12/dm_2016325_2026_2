@@ -1,0 +1,645 @@
+---
+title: "Taller 4 — Texto, buscador y emparejamiento de productos"
+subtitle: "Comparador de precios · Cuidado del bebé · Minería de Datos (2016325)"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "ver código"
+    embed-resources: true
+    theme: flatly
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+suppressPackageStartupMessages({ library(DBI); library(RSQLite); library(Matrix) })
+source("texto.R", encoding = "UTF-8")
+source("db.R", encoding = "UTF-8")
+con <- abrir_conexion("comparador_precios.sqlite")
+idx <- readRDS("objetos/indice_busqueda.rds")
+tem <- readRDS("objetos/temas.rds")
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+pct <- function(x, d = 1) paste0(fmt(100 * x, d), " %")
+```
+
+# Resumen
+
+```{r calculos}
+#| include: false
+# --- evaluacion de la extraccion de atributos (se muestra en la seccion 4) ---
+qs <- read.csv("consultas_evaluacion.csv", stringsAsFactors = FALSE)
+ref <- read.csv("referencia_atributos.csv", stringsAsFactors = FALSE, colClasses = c(id_anuncio = "character"),
+                na.strings = c("", "NA"))
+at <- q(con, "SELECT * FROM atributos_texto")
+m <- merge(ref, at, by = "id_anuncio", suffixes = c("_ref", "_ext"))
+eqna <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
+m$marca <- eqna(m$marca_clave_ref, m$marca_clave_ext)
+m$contenido <- eqna(m$contenido_valor_ref, m$contenido_valor_ext) |
+  (!is.na(m$contenido_valor_ref) & !is.na(m$contenido_valor_ext) &
+     abs(m$contenido_valor_ref - m$contenido_valor_ext) <= 0.01 * m$contenido_valor_ref)
+m$unidad <- eqna(m$contenido_unidad_ref, m$contenido_unidad_ext)
+m$unidades <- eqna(m$n_unidades_ref, m$n_unidades_ext)
+vn <- function(x) { x[is.na(x)] <- ""
+  vapply(x, function(v) paste(sort(unique(tokenizar_texto(normalizar_texto(v)))), collapse = " "), "") }
+m$vr <- vn(m$variante_ref); m$ve <- vn(m$variante_ext)
+m$variante_exacta <- m$vr == m$ve
+m$variante_compatible <- mapply(variantes_compatibles, m$vr, m$ve) &
+  mapply(function(a, b) grepl("kids", a) == grepl("kids", b), m$vr, m$ve)
+cols <- c("marca", "contenido", "unidad", "unidades", "variante_exacta", "variante_compatible")
+cols <- c("marca", "contenido", "unidad", "unidades", "variante_exacta", "variante_compatible")
+acc_todos <- sapply(m[, cols], mean)
+acc_ale <- sapply(m[m$muestra == "aleatoria", cols], mean)
+# --- metricas del buscador (se muestran en la seccion 9) ---
+ev <- read.csv("evaluacion_consultas.csv", stringsAsFactors = FALSE, colClasses = c(id_anuncio = "character"))
+ev <- merge(ev, qs[, c("id", "consulta")], by = "consulta", all.x = TRUE)
+ev <- ev[order(ev$id, ev$estrategia, ev$posicion), ]
+positivas <- setdiff(qs$id, c("Q08", "Q09"))
+metr <- do.call(rbind, lapply(split(ev, list(ev$id, ev$estrategia), drop = TRUE), function(g) {
+  data.frame(id = g$id[1], estrategia = g$estrategia[1], P5 = precision_at_k(g$relevante),
+             RR5 = rr_at_k(g$relevante), nDCG5 = ndcg_at_k(g$relevante), n = nrow(g)) }))
+etiq <- c(tfidf = "TF-IDF + coseno", bm25 = "BM25", hibrida = "Híbrida")
+medias <- do.call(rbind, lapply(names(etiq), function(e) {
+  s <- metr[metr$estrategia == e & metr$id %in% positivas, ]
+  data.frame(Estrategia = etiq[[e]], `Precision@5` = round(mean(s$P5), 3), `MRR@5` = round(mean(s$RR5), 3),
+             `nDCG@5` = round(mean(s$nDCG5), 3), check.names = FALSE) }))
+```
+
+Este documento amplía el comparador del Taller 2 con tres funcionalidades construidas **solo con el texto de los anuncios**: un buscador en lenguaje natural, un emparejamiento automático del mismo producto entre comercios y una agrupación de la categoría por temas. Todo el código vive en `texto.R` (funciones puras), `db.R` (SQL) y `construir_objetos.R` (un solo comando que reconstruye los objetos precalculados); este documento y la aplicación llaman a las **mismas funciones**, así que lo que se evalúa aquí es lo que se despliega.
+
+```{r resumen}
+#| echo: false
+emp <- q(con, "SELECT * FROM emparejamientos_auto")
+gr <- q(con, "SELECT g.id_grupo, COUNT(DISTINCT d.comercio) AS comercios, MAX(g.nuevo) AS nuevo
+              FROM grupos_auto g JOIN documentos_texto d USING (id_anuncio) GROUP BY g.id_grupo")
+```
+
+| Parte | Resultado principal |
+|---|---|
+| Corpus | `r nrow(idx$atributos)` anuncios en 3 comercios (+ `r sum(contar_excluidos_categoria(con)$excluidos)` excluidos por estar fuera de la categoría); ninguno trae descripción: se trabaja con el nombre |
+| Atributos con reglas | exactitud sobre 123 anuncios revisados a mano: marca `r pct(acc_todos[['marca']])`, contenido `r pct(acc_todos[['contenido']])`, unidad `r pct(acc_todos[['unidad']])`, n.º de unidades `r pct(acc_todos[['unidades']])`, variante compatible `r pct(acc_todos[['variante_compatible']])` (exacta `r pct(acc_todos[['variante_exacta']])`); optimista, ver 4.4 |
+| Buscador | 3 estrategias; Precision@5 = `r fmt(medias[['Precision@5']][1], 2)` (TF-IDF), `r fmt(medias[['Precision@5']][2], 2)` (BM25), `r fmt(medias[['Precision@5']][3], 2)` (híbrida); MRR@5 = `r fmt(medias[['MRR@5']][1], 2)`, `r fmt(medias[['MRR@5']][2], 2)`, `r fmt(medias[['MRR@5']][3], 2)` (ver 10); ~35 ms por búsqueda con matrices dispersas precalculadas |
+| Emparejamiento | `r nrow(emp)` pares propuestos; `r sum(gr$comercios >= 3)` productos validados en los 3 comercios (31 eran los comparables del Taller 2, `r sum(gr$comercios >= 3 & gr$nuevo == 1)` son nuevos) y `r sum(gr$comercios == 2)` en dos comercios |
+| Temas | `r tem$k` temas (LSA + K-means), silueta `r fmt(max(tem$silueta$silueta[tem$silueta$k == tem$k]), 2)`, comparados con las subcategorías |
+
+::: {.callout-warning}
+## Lo que hay que saber antes de leer las cifras
+1. **Las revisiones manuales las hizo Claude Code** (asistente de IA) leyendo los nombres de los anuncios: los 123 anuncios de `referencia_atributos.csv`, los pares de `pares_revisados.csv` y las marcas de `evaluacion_consultas.csv`. Están escritas para que el estudiante pueda **repetir y auditar una muestra** (durante la evaluación se repetirán consultas y pares). No son evidencia externa: ni EAN, ni SKU, ni INVIMA, ni fotos de los productos.
+2. Las reglas de extracción se afinaron mirando **el mismo corpus** (267 anuncios, sin conjunto aparte). Las exactitudes de la sección 4 son por eso optimistas: ver los límites en la sección 4.4.
+3. La referencia de comparables (31 productos) salió de reglas del Taller 2; por eso las métricas de la sección 8.2 son un piso de calidad, y la **estimación honesta de precisión** es la de los pares revisados fuera de esa referencia (8.4).
+:::
+
+# Corpus (enunciado §3)
+
+La unidad de análisis es el **anuncio** (comercio + URL): el texto de cada anuncio es el de su última observación. Los anuncios fuera de la categoría (`subcategoria` nula desde el Taller 2: detergentes) quedan fuera y se reportan. El texto original nunca se modifica: las versiones procesadas están en las tablas nuevas `documentos_texto` y `atributos_texto`.
+
+```{r corpus}
+corp <- leer_corpus_anuncios(con)
+docs <- q(con, "SELECT * FROM documentos_texto")
+tab <- merge(
+  data.frame(Comercio = names(table(corp$comercio)), Anuncios = as.integer(table(corp$comercio))),
+  setNames(contar_excluidos_categoria(con), c("Comercio", "Excluidos (fuera de categoría)")),
+  all.x = TRUE)
+tab[is.na(tab)] <- 0
+tab$Observaciones <- q(con, "SELECT comercio, COUNT(*) n FROM observaciones GROUP BY comercio ORDER BY comercio")$n[match(tab$Comercio, sort(unique(corp$comercio)))]
+tab <- rbind(tab, data.frame(Comercio = "Total", Anuncios = sum(tab$Anuncios),
+                             `Excluidos (fuera de categoría)` = sum(tab$`Excluidos (fuera de categoría)`),
+                             Observaciones = sum(tab$Observaciones), check.names = FALSE))
+knitr::kable(tab, caption = "Anuncios por comercio (documentos del corpus) y observaciones de precio de las que salen")
+```
+
+**Campos de texto.** Cada anuncio tiene `producto` (el nombre), `marca` (campo declarado, a veces vacío) y `texto_original` (nombre + marca + precio unitario + banda de oferta). **Ningún comercio trae descripción** (la descripción no se recolectó en los talleres 1-2; `tiene_descripcion = 0` en los `r nrow(docs)` documentos). El documento de cada anuncio es entonces **su nombre**; la marca declarada se usa solo como respaldo cuando el nombre no la trae (sección 4). No se inventa ningún texto faltante. El resto de `texto_original` (precio por unidad como «Ml a $ 140,00», «1ra. Compra App y Web») se descarta: repite el precio, que no es texto del producto, y contaminaría la similitud.
+
+```{r calidad}
+tiene <- function(rx, x) sum(grepl(rx, x, ignore.case = TRUE, perl = TRUE))
+todo <- paste(corp$producto, corp$texto_original)
+ingles <- "\\b(baby|wash|body|spray|lotion|kids|girl|boy|soft|edp|derma|care|natural|calm|vitamin|sensitive|creamy)\\b"
+calidad <- data.frame(
+  Aspecto = c("Anuncios sin descripción", "Texto muy corto (≤ 3 palabras tras procesar)",
+              "Con etiquetas HTML o entidades (&amp;, <b>...)", "Con emojis o símbolos (®, ™, ©)",
+              "Con palabras en inglés (baby, wash, kids, spray, ...)",
+              "Anuncios repetidos exactos (mismo comercio y texto normalizado)",
+              "Anuncios casi repetidos (misma marca, tipo, contenido y variante)"),
+  Anuncios = c(nrow(docs), sum(docs$n_tokens <= 3),
+               tiene("<[a-z/][^>]*>|&[a-z#0-9]+;", todo),
+               sum(grepl("[®™©☀-➿]|[\U0001F300-\U0001FAFF]", corp$producto, perl = TRUE)),
+               tiene(ingles, corp$producto),
+               sum(duplicated(paste(docs$comercio, docs$texto_norm))),
+               sum(!is.na(docs$duplicado_de)) - sum(duplicated(paste(docs$comercio, docs$texto_norm)))),
+  Tratamiento = c("se trabaja solo con el nombre; los textos cortos limitan los métodos (ver 6.1)",
+                  "se conservan (ver listado abajo)",
+                  "se limpian en `quitar_html()` (no hay en esta base; la función se prueba con un ejemplo)",
+                  "se eliminan en `normalizar_texto()` (los ® de Johnson's® aparecen en Jumbo)",
+                  "se conservan: son el nombre real; los sinónimos baby/bebé y shampoo/champú se unifican",
+                  "se marcan en `duplicado_de` y no se muestran dos veces ni se emparejan",
+                  "se tratan igual que los repetidos (mismo producto publicado con otro URL)"))
+knitr::kable(calidad, caption = "Calidad del texto del corpus")
+cortos <- docs[docs$n_tokens <= 4, c("comercio", "producto", "n_tokens")]
+if (nrow(cortos)) knitr::kable(head(cortos, 8), caption = "Los textos más cortos (≤ 4 tokens)")
+```
+
+```{r longitud}
+#| fig-height: 3.4
+#| fig-width: 8
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+hist(docs$n_tokens, breaks = 20, col = "#90CAF9", border = "white",
+     main = "Longitud del documento (tokens)", xlab = "tokens tras el procesamiento", ylab = "anuncios")
+abline(v = median(docs$n_tokens), lty = 2)
+nch <- nchar(docs$producto)
+hist(nch, breaks = 20, col = "#FFCC80", border = "white", main = "Longitud del nombre (caracteres)",
+     xlab = "caracteres", ylab = "anuncios")
+abline(v = median(nch), lty = 2)
+```
+
+La mediana es de `r median(docs$n_tokens)` tokens por anuncio (mínimo `r min(docs$n_tokens)`, máximo `r max(docs$n_tokens)`); el tamaño del vocabulario baja de **`r length(unique(unlist(strsplit(corp$producto, "\\s+"))))`** palabras crudas a **`r length(idx$vocab)`** términos del índice (la tabla de la sección 3.3 llega a 228 antes de unificar las marcas en un solo token, que es el paso que lo lleva a `r length(idx$vocab)`). Son textos **muy cortos**: la mayoría de las palabras aparecen una sola vez o en pocos anuncios, lo que condiciona los métodos (sección 6.1).
+
+# Procesamiento del texto (enunciado §4.1)
+
+## Decisiones y justificación
+
+`normalizar_texto()` aplica, en este orden:
+
+1. **HTML → texto plano** (`quitar_html()`): etiquetas y entidades (`&amp;`, `&nbsp;`).
+2. **Apostrofos fuera antes de Unicode NFKC**: `Johnson's`, `Johnson´s`, `Johnson’s` → `johnsons` (la tilde suelta `´` se expandiría a un espacio con NFKC, de ahí el orden). `JOHNSON S` (Éxito) → `johnsons`.
+3. **Minúsculas y sin tildes** (`Latin-ASCII`): los usuarios escriben «champu», y los comercios mezclan «Humectación»/«Humectacion».
+4. **Emojis y símbolos** (`®`, `™`) fuera.
+5. **Números colombianos**: `1.000 ml` → `1000 ml`, `1,5 L` → `1.5 l`. **Número y unidad se separan y se conservan** (`400ml` → `400 ml`; `x500ml` → `x 500 ml`): definen la presentación y no se pierden. `Ph5` se protege como una sola palabra.
+6. **Unidades canónicas**: `mililitros/mls` → `ml`, `litros/lts` → `l`, `gramos/gr/grs` → `g`, `unidades/und` → `und` (solo tras un número, para no tocar el artículo «un»), `tabletas/tabs` → `tab`.
+7. **Sinónimos** (`SINONIMOS_TOKEN` y `SINONIMOS_FRASE`): `shampoo`/`champú`, `baby`/`bebé`, `niños`/`kids`, `pelo`/`cabello`, `perfume`/`colonia`, `refil`/`repuesto`, `hidratación`/`humectación`, `no lágrimas` → `sin lágrimas`, `bloqueador solar` → `protector solar`. Son pares que de verdad aparecen escritos de las dos formas entre comercios.
+8. **Stopwords revisadas** (no ciegas, ver abajo), **palabras de envase** (`frasco`, `botella`, `bolsa`, `caja`, `tripack`...) y **stemming ligero** de plurales (`jabones` → `jabon`, `vitaminas` → `vitamina`), con excepciones (`kids`, `antes`, marcas).
+9. **n-gramas**: bigramas de palabras (`ngramas_palabras()`, solo para análisis) y **trigramas de caracteres con borde de palabra** (`#champu#`), que son la base de una de las estrategias del buscador.
+
+**Stopwords: lista revisada, no ciega.** Una lista genérica del español quita `sin`, `no`, `con`, `para`, `más`... Aquí algunas **cambian el producto** («sin lágrimas», «sin fragancia», «no irrita»). `STOPWORDS_REVISADAS` solo contiene artículos, preposiciones y conectores sin carga semántica (`de`, `la`, `y`, `con`, `para`, `x`...) y **conserva `sin`, `no`, `más`, `menos`**. En esta categoría `con` y `para` se eliminan porque son relleno («cabello claro **con** manzanilla» = «manzanilla cabello claro»).
+
+```{r stop}
+ej <- c("Shampoo Sin Lágrimas Rocío de Oro", "Jabón Baño Cremoso No Lagrimas",
+        "Detergente Ecotu ropa bebé sin fragancia", "Shampoo con fragancia para niños")
+d1 <- sapply(ej, function(t) paste(tokenizar_texto(normalizar_texto(t), stopwords = STOPWORDS_REVISADAS, stem = FALSE), collapse = " "))
+d2 <- sapply(ej, function(t) paste(tokenizar_texto(normalizar_texto(t), sinonimos = FALSE, stopwords = STOPWORDS_CIEGAS, stem = FALSE), collapse = " "))
+knitr::kable(data.frame(Anuncio = ej, `Lista revisada (la que se usa)` = d1,
+                        `Lista ciega (no se usa)` = d2, check.names = FALSE, row.names = NULL),
+             caption = "Con la lista ciega «sin lágrimas» y «con fragancia» pierden lo que los distingue")
+```
+
+## Ejemplos
+
+```{r ejemplos}
+set.seed(11)
+mu <- corp[sample(nrow(corp), 6), ]
+knitr::kable(data.frame(Original = mu$producto, Normalizado = normalizar_texto(mu$producto),
+                        Tokens = docs$tokens[match(mu$id_anuncio, docs$id_anuncio)],
+                        row.names = NULL))
+```
+
+## Efecto de cada paso sobre el vocabulario
+
+```{r vocab-pasos}
+nm <- normalizar_texto(corp$producto)
+v <- function(tk) length(unique(unlist(tk)))
+sp <- function(x) strsplit(x, "\\s+")
+tk_ <- function(sin = TRUE, stop = character(), stem = FALSE, env = FALSE)
+  lapply(nm, function(t) tokenizar_texto(t, sin, stop, stem, env))
+pasos <- data.frame(
+  Paso = c("Texto crudo (separado por espacios, con mayúsculas)", "+ minúsculas", "+ sin tildes",
+           "+ apóstrofos, puntuación, números y unidades normalizados",
+           "+ sinónimos (shampoo/champú, baby/bebé, ...)",
+           "+ stopwords revisadas", "(comparación) stopwords ciegas en lugar de las revisadas",
+           "+ palabras de envase", "+ stemming de plurales (vocabulario final)"),
+  Vocabulario = c(v(sp(corp$producto)), v(sp(tolower(corp$producto))),
+                  v(sp(stringi::stri_trans_general(tolower(corp$producto), "Latin-ASCII"))),
+                  v(sp(nm)), v(tk_()), v(tk_(stop = STOPWORDS_REVISADAS)),
+                  v(tk_(stop = STOPWORDS_CIEGAS)),
+                  v(tk_(stop = STOPWORDS_REVISADAS, env = TRUE)),
+                  v(tk_(stop = STOPWORDS_REVISADAS, stem = TRUE, env = TRUE))))
+V <- pasos$Vocabulario
+pasos$`Cambio` <- c(NA, V[2] - V[1], V[3] - V[2], V[4] - V[3], V[5] - V[4], V[6] - V[5],
+                    V[7] - V[6], V[8] - V[6], V[9] - V[8])   # la fila 7 es solo una comparación
+knitr::kable(pasos, caption = "Tamaño del vocabulario (palabras distintas) tras cada paso")
+```
+
+La mayor reducción la producen la **normalización** (tildes, apóstrofos, mayúsculas, unidades pegadas: `r pasos$Vocabulario[1]` → `r pasos$Vocabulario[4]`) y los **sinónimos**; stopwords, envase y stemming ajustan poco porque los nombres ya son cortos. La lista ciega apenas reduce más el vocabulario (`r abs(pasos$Cambio[7])` palabras) pero a cambio borra `sin`/`no`: el ahorro no justifica el daño.
+
+# Extracción de atributos con reglas (enunciado §4.2)
+
+## Sistema de reglas
+
+`procesar_anuncios()` combina expresiones regulares y un gazetteer de marcas construido **a partir del corpus**:
+
+* **Marca / gazetteer.** Candidatos: (a) los valores del campo `marca` del anuncio y (b) las palabras en MAYÚSCULAS dentro del nombre (Éxito escribe así la marca: `ARRURRU`, `PERSONAL CHOICE`, `MUSS`), sin sufijos genéricos (`baby`, `kids`, `natural care`). Las **variantes de escritura de una misma marca se unifican por distancia de Levenshtein**: dos candidatos son la misma marca si la distancia normalizada (sobre el texto sin espacios) es **≤ 0,2**, además de ≤ 2 ediciones absolutas y ≥ 5 letras (así `johnson` y `johnsons` se unen, pero `muss` y `mus` no se mezclan con otras). Al buscar la marca en un nombre, un token coincide con un patrón si es igual o, siendo de ≥ 6 letras, difiere en **una** edición. Si el nombre no trae la marca, se usa la del campo declarado; si tampoco, queda vacía. Se hizo una revisión manual del gazetteer automático (`ALIAS_MARCA`, `DISPLAY_MARCA`).
+* **Contenido y unidad** normalizados a mL, g o unidad (`l`→mL ×1000, `kg`→g ×1000, `oz`→mL; los líquidos anunciados en gramos, como «shampoo 750 gr», se tratan como mL).
+* **Paquetes múltiples**: `pack x 3 de 200 g` → 600 g y 3 unidades; `2 und de 400 g`, `2 x 500 ml`, `75 g caja x 3 und`; `tripack/sixpack/dúo/trío` declaran el número de unidades pero el contenido ya es el **total**; `caja x 30 tabletas` → 30 unidades; menciones repetidas («280 ml x 280 ml») no se suman dos veces.
+* **Variante**: las palabras que quedan tras quitar marca, tipo de producto, números, unidades y envase (sabor, línea, etapa, color, `kids`).
+* **Tipo de producto** (champú, jabón, loción, crema, aceite, colonia, acondicionador): el primer término que aparece. Es un atributo extra que usa el emparejamiento.
+
+```{r gaz}
+gaz <- read.csv("objetos/gazetteer_marcas.csv", stringsAsFactors = FALSE)
+g2 <- aggregate(patron ~ clave, gaz, function(x) paste(unique(x), collapse = ", "))
+g2$n_anuncios <- as.integer(table(idx$atributos$marca_clave)[g2$clave])
+g2$n_anuncios[is.na(g2$n_anuncios)] <- 0
+knitr::kable(g2[order(-g2$n_anuncios), ], row.names = FALSE,
+             caption = "Gazetteer de marcas (clave = forma unificada; patrón = variantes de escritura encontradas)")
+origen <- c(nombre = sum(!is.na(idx$atributos$marca_clave)), sin_marca = sum(is.na(idx$atributos$marca_clave)))
+```
+
+`r origen[["nombre"]]` anuncios (`r pct(origen[["nombre"]]/nrow(idx$atributos))`) quedan con marca y `r origen[["sin_marca"]]` sin marca (nombres genéricos de Éxito como «Aceite Corporal Bebé X250ml» o «Colonia Bebé X250ml», que no la traen).
+
+```{r lev}
+# variantes de escritura de "Johnson's" encontradas en el corpus y su distancia a la forma canónica
+rawj <- unlist(regmatches(corp$producto, gregexpr("(?i)johnson[^ ]*( s)?", corp$producto, perl = TRUE)))
+forms <- sort(table(rawj), decreasing = TRUE)
+knitr::kable(data.frame(`Escritura en el anuncio` = names(forms), Anuncios = as.integer(forms),
+        `Normalizada` = normalizar_texto(names(forms)),
+        `Distancia a "johnsons"` = as.integer(utils::adist(normalizar_texto(names(forms)), "johnsons")),
+        check.names = FALSE, row.names = NULL), caption = "Una misma marca, ocho formas de escribirla")
+```
+
+## Evaluación contra una referencia revisada a mano
+
+Referencia: `referencia_atributos.csv` con **123 anuncios**: los 93 de los 31 productos comparables y **30 no comparables elegidos al azar** (semilla 2026), cuyas etiquetas se escribieron leyendo solo el nombre, sin mirar la salida del extractor. Un acierto en marca es igualdad exacta de la marca unificada; en contenido, igualdad (±1 %) del total en mL/g/unidad; en unidades, igualdad (vacío = no declarado); en variante se reportan la **igualdad exacta** de palabras y la **compatibilidad** (una contenida en la otra o Jaccard ≥ 0,5, que es la regla que usa el emparejamiento).
+
+```{r eval-attr}
+res <- rbind(
+  data.frame(Muestra = "Comparables (93)", t(sapply(m[m$muestra == "comparable", cols], mean))),
+  data.frame(Muestra = "No comparables al azar (30)", t(sapply(m[m$muestra == "aleatoria", cols], mean))),
+  data.frame(Muestra = "Todos (123)", t(sapply(m[, cols], mean))))
+names(res) <- c("Muestra", "Marca", "Contenido", "Unidad", "N.º de unidades", "Variante (exacta)", "Variante (compatible)")
+res[, -1] <- lapply(res[, -1], function(x) paste0(fmt(100 * x, 1), " %"))
+knitr::kable(res, caption = "Exactitud de la extracción por atributo")
+```
+
+## Errores más frecuentes
+
+```{r errores-attr}
+e <- m[!(m$marca & m$contenido & m$unidad & m$unidades & m$variante_exacta), ]
+e$Error <- apply(e, 1, function(r) {
+  p <- c()
+  if (!as.logical(r["marca"])) p <- c(p, paste0("marca (ref ", r["marca_clave_ref"], " / ext ", r["marca_clave_ext"], ")"))
+  if (!as.logical(r["contenido"]) || !as.logical(r["unidad"])) p <- c(p, "contenido")
+  if (!as.logical(r["unidades"])) p <- c(p, "unidades")
+  if (!as.logical(r["variante_exacta"])) p <- c(p, paste0("variante (ref «", trimws(r["vr"]), "» / ext «", trimws(r["ve"]), "»)"))
+  paste(p, collapse = "; ") })
+knitr::kable(e[order(e$muestra), c("muestra", "producto", "Error")], row.names = FALSE,
+             caption = "Anuncios con algún atributo distinto de la referencia")
+```
+
+Lectura de los errores:
+
+* **Marca ausente en el nombre** (`Cerave Baby Wash…`, nombres genéricos de Éxito): el gazetteer solo reconoce marcas que aparecen declaradas en el campo `marca` o en MAYÚSCULAS en algún anuncio del corpus; una marca que solo aparece **una vez y con formato de título** no se aprende. Es el error más frecuente de marca y solo cuesta emparejar ese producto.
+* **Variante**: casi todos los desacuerdos exactos son **de forma, no de fondo**: la referencia dice «iron man kids marvel micelar» y la extracción añade «cosmo» (parte de la marca CMS Cosmos que el gazetteer reconoce solo con un patrón). Con la regla de *compatibilidad* la exactitud sube a `r pct(acc_todos[['variante_compatible']])`. La variante de los comparables en la referencia salió del identificador del Taller 2 (más corta: «manzanilla» en lugar de «claro manzanilla»), por lo que la igualdad exacta subestima y la compatibilidad es la medida relevante.
+* **Contenido**: los kits y los nombres sin tamaño (`Shampoo Niños Cosmos… x 1`) no tienen contenido: la extracción devuelve vacío, igual que la referencia, así que no cuenta como error. Los errores reales de contenido que aparecieron al desarrollar fueron `Ph5` leído como cantidad y `750 gr` en un shampoo; ambos se corrigieron con reglas.
+
+## Límites de esta evaluación {#sec-limites-attr}
+
+Las reglas se afinaron viendo los **mismos 267 anuncios** donde se evalúan; no hay conjunto de validación aparte, y la referencia de comparables es 100 % Johnson's (la marca más fácil). La muestra al azar de 30 anuncios (más marcas y formatos) es la más informativa: ahí la exactitud de marca baja a `r pct(acc_ale[['marca']])`, la de unidad a `r pct(acc_ale[['unidad']])` y la de variante exacta a `r pct(acc_ale[['variante_exacta']])` (compatible: `r pct(acc_ale[['variante_compatible']])`). Con anuncios nuevos de otras marcas esperaríamos peor desempeño en marca (gazetteer) que en contenido (regex).
+
+# Corrección de la consulta (enunciado §4.3)
+
+`corregir_consulta()` compara cada palabra de la consulta con el **vocabulario de superficie del corpus** (`r length(idx$vocab_sup)` palabras sin stemming + sinónimos canónicos + marcas) usando la **distancia de Levenshtein** (`adist`) más un chequeo de **transposición** de letras adyacentes:
+
+* distancia máxima **1** para palabras de 4–6 letras y **2** desde 7 letras;
+* entre candidatos a igual distancia gana el de mayor frecuencia de documento y se exige la **misma letra inicial** (evita «solr» → «sol»-algo);
+* **qué no se corrige**: palabras que ya están en el vocabulario, sinónimos conocidos (`champu`, `shampoo`, `bloqueador`), **marcas** del gazetteer, **cualquier token con dígitos** (`400`, `400ml`, `ph5`) y palabras de menos de 4 letras (`sin`, `con`, `aco`).
+
+La aplicación muestra «**se buscó: …**» con las correcciones y un enlace para **buscar el texto original** sin corregir.
+
+```{r correccion}
+qs <- c("champu antikaspa", "shampo johnsn manzanila 400ml", "protector solr", "jabon liquido dvoe",
+        "colonia arrururu", "crema hidratnte 800", "aceite johnson", "muss kids 400", "ph5 eucerin")
+co <- lapply(qs, function(x) corregir_consulta(x, idx$vocab_sup, idx$marcas))
+knitr::kable(data.frame(Consulta = qs, `Se buscó` = vapply(co, `[[`, "", "corregida"),
+  Cambios = vapply(co, function(z) if (nrow(z$cambios)) paste(paste0(z$cambios$de, "→", z$cambios$a), collapse = ", ") else "—", ""),
+  check.names = FALSE, row.names = NULL), caption = "Ejemplos de corrección")
+```
+
+«champu antikaspa» **no se corrige** (la palabra no existe en el corpus y no hay una cercana a distancia ≤ 2): la categoría no tiene champús anticaspa, y corregir a la fuerza mostraría resultados engañosos. «protector solr» tampoco: «solar» no está en el vocabulario.
+
+**Experimento.** Se toman 150 palabras del vocabulario (≥ 5 letras, al azar), se les introduce un error de digitación (una omisión, una sustitución o una transposición) y se mide si la corrección recupera la palabra; además se comprueba que **ninguna palabra válida del vocabulario ni ninguna marca ni número cambia**.
+
+```{r exp-correccion}
+set.seed(99)
+voc <- names(idx$vocab_sup)
+voc <- voc[nchar(voc) >= 5 & !grepl("[0-9]", voc)]
+w <- sample(voc, 150)
+dañar <- function(x) {
+  ch <- strsplit(x, "")[[1]]; i <- sample(2:(length(ch) - 1), 1); tipo <- sample(c("omision", "sustitucion", "transposicion"), 1)
+  if (tipo == "omision") ch <- ch[-i]
+  if (tipo == "sustitucion") ch[i] <- sample(setdiff(letters, ch[i]), 1)
+  if (tipo == "transposicion") ch[c(i, i + 1)] <- ch[c(i + 1, i)]
+  list(x = paste(ch, collapse = ""), tipo = tipo)
+}
+dd <- lapply(w, dañar)
+mal <- vapply(dd, `[[`, "", "x"); tipo <- vapply(dd, `[[`, "", "tipo")
+fix <- vapply(mal, corregir_palabra, "", vocab_sup = idx$vocab_sup, protegidas = idx$marcas)
+res_c <- data.frame(tipo = tipo, ok = fix == w, intacta = fix == mal)
+tt <- aggregate(cbind(ok, intacta) ~ tipo, res_c, mean)
+tt <- rbind(tt, data.frame(tipo = "TODOS", ok = mean(res_c$ok), intacta = mean(res_c$intacta)))
+names(tt) <- c("Tipo de error", "Recuperada", "Sin cambiar (no corrigió)")
+tt[, -1] <- lapply(tt[, -1], function(x) pct(x))
+knitr::kable(tt, caption = "Recuperación de la palabra original tras un error de digitación")
+validas <- vapply(voc, corregir_palabra, "", vocab_sup = idx$vocab_sup, protegidas = idx$marcas)
+cat("Palabras válidas del vocabulario alteradas por la corrección:", sum(validas != voc), "de", length(voc), "\n")
+cat("Marcas del gazetteer alteradas:", sum(vapply(idx$marcas, corregir_palabra, "", vocab_sup = idx$vocab_sup, protegidas = idx$marcas) != idx$marcas), "\n")
+cat("Números alterados:", sum(vapply(c("400", "750", "400ml", "3", "ph5"), corregir_palabra, "", vocab_sup = idx$vocab_sup) != c("400", "750", "400ml", "3", "ph5")), "\n")
+```
+
+# Representación vectorial (enunciado §5.1)
+
+Se construyen **tres representaciones dispersas** (`Matrix::dgCMatrix`; ninguna se convierte a densa):
+
+```{r repr}
+X <- idx$X; Xc <- idx$Xc; B <- idx$bm25$W
+nz <- function(M) length(M@x) / prod(dim(M))
+rep_tab <- data.frame(
+  Representación = c("TF-IDF de palabras (coseno)", "BM25 de palabras (k1 = 1,2; b = 0,75)",
+                     "TF-IDF de trigramas de caracteres"),
+  `Documentos` = nrow(X), `Dimensión (términos)` = c(ncol(X), ncol(B), ncol(Xc)),
+  `Filtro por frecuencia` = c("min_df = 1", "min_df = 1", "min_df = 1"),
+  `Entradas ≠ 0` = c(length(X@x), length(B@x), length(Xc@x)),
+  `Proporción ≠ 0` = c(pct(nz(X), 2), pct(nz(B), 2), pct(nz(Xc), 2)),
+  `Tamaño en memoria` = c(format(object.size(X), units = "Kb"), format(object.size(B), units = "Kb"),
+                          format(object.size(Xc), units = "Kb")),
+  check.names = FALSE)
+knitr::kable(rep_tab, caption = "Representaciones del corpus (anuncios × términos)")
+dfv <- Matrix::colSums(idx$conteos > 0)
+```
+
+* **TF-IDF**: frecuencia sublineal `1 + log(tf)` por `idf = log((N+1)/(df+1)) + 1` y filas normalizadas (norma L2), de modo que el producto punto entre dos filas es el coseno. **BM25**: pesos de documento `tf (k1+1) / (tf + k1 (1 − b + b·dl/avgdl))` por `idf = log(1 + (N − df + 0,5)/(df + 0,5))`; el puntaje se normaliza a [0, 1] dividiéndolo por el máximo posible para la consulta. **N-gramas**: trigramas de caracteres con borde de palabra.
+* **Filtrado por frecuencia**: con `r nrow(X)` documentos y nombres de `r median(docs$n_tokens)` palabras, **no se descarta nada** (`min_df = 1`): `r sum(dfv == 1)` de los `r length(dfv)` términos (`r pct(mean(dfv == 1), 0)`) aparecen en un solo anuncio y son justamente los que identifican un producto (una marca rara, un sabor). Para el análisis de temas sí se exige `min_df = 2` y se quitan números, unidades y marcas (sección 9).
+* **Vocabulario limitado de forma justificada**: ya es pequeño (`r ncol(X)` palabras) gracias a la normalización, los sinónimos y el stemming; el de n-gramas tiene `r ncol(Xc)`. Nada se acerca a los límites de memoria (todos los objetos juntos pesan < 1 MB).
+
+## Ventajas y limitaciones para textos cortos
+
+| Ventajas | Limitaciones |
+|---|---|
+| Cada palabra es informativa (no hay relleno): la marca, el sabor y el tamaño dominan. | Con ~7 palabras por documento, **un solo término cambia el producto** («400» vs «750») y el coseno lo castiga poco: 6 de 7 palabras iguales ya dan ~0,85. |
+| El `idf` da más peso a lo raro (marcas, variantes) que a lo común («shampoo», «bebe»). | El `tf` casi siempre es 1: **la frecuencia aporta poco**; BM25 y TF-IDF se parecen mucho. |
+| Los n-gramas de caracteres toleran errores y variantes («manzanila»). | Con pocos documentos el `idf` es ruidoso; sin descripción **no hay sinónimos aprendidos** (hace falta el diccionario de `SINONIMOS_TOKEN`). |
+| Matrices diminutas y búsqueda en milisegundos. | Un número es una palabra más: «3» coincide con «x 3 und» aunque la consulta hablara de otra cosa (se mitigó exigiendo una palabra de contenido). |
+
+# Buscador (enunciado §5.2 y §5.3)
+
+## Estrategias
+
+| Estrategia | Procesamiento | Representación | Medida / ranking |
+|---|---|---|---|
+| `tfidf` | palabras normalizadas, sinónimos y stemming | TF-IDF de palabras | coseno |
+| `bm25` | las mismas palabras | BM25 | suma de pesos de los términos de la consulta (normalizada) |
+| `hibrida` | palabras + trigramas de caracteres | TF-IDF de caracteres y de palabras | 0,5·coseno(caracteres) + 0,5·coseno(palabras) **+ refuerzos por atributos de la consulta**: +0,15 misma marca, +0,10 mismo tipo de producto, +0,15 mismo contenido (o el número suelto como contenido) |
+
+Las tres difieren en la representación y el mecanismo de ranking, y la tercera combina el puntaje textual con la coincidencia de los **atributos extraídos** (marca, contenido, unidad) como pide el enunciado. Todas son de las clases 22–23; **no se usan embeddings**.
+
+**Relevancia mínima.** Un resultado se muestra si su puntaje supera `UMBRAL_RELEVANCIA` (0,12 TF-IDF; 0,10 BM25; 0,22 híbrida) **y** es ≥ 30 % del mejor, y la consulta tiene **al menos una palabra de contenido (no número, no unidad) que exista en el vocabulario**. Así «pañales etapa 3» devuelve un mensaje en lugar de todos los anuncios que contienen un «3».
+
+## Integración en la aplicación
+
+La pestaña **Buscador** (`ui.R`/`server.R`) ofrece: campo de texto (Enter busca), **estrategia** a elegir y una segunda opcional para verlas **lado a lado**, **5, 10 o 20 resultados**, la casilla «aplicar los filtros del panel lateral» (comercio, subcategoría, marca, precio, fechas, ejecución, promociones, comparables) y un filtro por **tema**. La tabla muestra posición, puntaje, comercio, nombre original, marca y presentación extraídas, **último precio observado con su fecha**, **precio por unidad de contenido** (COP/mL, COP/g o COP/unidad) y enlace. Entre los resultados marca con ★ el **menor precio por unidad, por unidad de medida y sin mezclarlas**, y resume la mejor opción. Mensajes claros para consulta vacía, sin resultados y palabras desconocidas.
+
+```{r demo}
+b <- buscar_anuncios("shampo johnsn manzanila 400ml", idx, "hibrida", k = 5)
+det <- anuncios_por_id(con, b$resultados$id_anuncio)
+tb <- cbind(b$resultados, det[match(b$resultados$id_anuncio, det$id_anuncio), c("comercio", "producto", "marca", "precio_cop", "precio_unitario", "contenido_unidad")])
+tb$`COP por unidad` <- paste(fmt(tb$precio_unitario, 2), ifelse(tb$contenido_unidad == "unidad", "COP/und", paste0("COP/", tb$contenido_unidad)))
+cat("Consulta: «shampo johnsn manzanila 400ml»  →  se buscó:", b$consulta_usada, "\n")
+knitr::kable(tb[, c("posicion", "puntaje", "comercio", "producto", "marca", "precio_cop", "COP por unidad")], row.names = FALSE)
+```
+
+## Tiempo de respuesta y actualización de las representaciones
+
+```{r tiempo}
+tiempos <- sapply(names(ESTRATEGIAS), function(e) {
+  t <- replicate(60, system.time(buscar_anuncios("shampoo johnsons manzanilla 400 ml", idx, e, k = 10))[["elapsed"]])
+  c(mediana_ms = median(t) * 1000, p90_ms = quantile(t, .9) * 1000)
+})
+knitr::kable(round(t(tiempos), 1), col.names = c("Mediana (ms)", "Percentil 90 (ms)"),
+             caption = "Tiempo de una búsqueda (solo ranking; el precio se consulta aparte en SQL)")
+```
+
+* **Nada se reconstruye en cada búsqueda**: el vocabulario, los `idf` y las matrices se calculan con `Rscript construir_objetos.R` y se guardan en `objetos/indice_busqueda.rds` (≈ 70 KB comprimido); la aplicación lo lee una vez (`cargar_indice()`).
+* **Cuando la base recibe anuncios nuevos**: el botón «Actualizar precios» del Taller 2 ejecuta el scraper y, en la misma tarea en segundo plano, **`construir_objetos()`**, que recalcula documentos, atributos, índice, emparejamientos, grupos y temas (≈ 20 s con 267 anuncios) y vuelve a escribir las tablas nuevas y los `.rds`; al terminar la app relee el índice. Las revisiones manuales (`pares_revisados.csv`) **se conservan** porque cada reconstrucción las vuelve a leer. Un anuncio nuevo tiene un `id_anuncio` estable (id de su primera observación). Con miles de anuncios, la parte cara sería la matriz de pares (O(n²)); se resolvería comparando solo anuncios con la misma marca o tipo (*blocking*).
+
+# Emparejamiento automático entre comercios (enunciado §6)
+
+## Método
+
+Para cada anuncio y cada **otro** comercio el sistema propone el mejor candidato (`seleccionar_pares()`), combinando:
+
+1. **Similitud textual**: coseno sobre TF-IDF de palabras (los números y unidades cuentan).
+2. **Reglas sobre los atributos extraídos** (`reglas_pares()`): misma **marca** (o ambas vacías), mismo **tipo**, mismo **contenido** (±1 %) y misma **unidad**, mismo **número de unidades** (si ambos lo declaran), ambos o ninguno **kit**, y **variante compatible** (contenida una en otra o Jaccard ≥ 0,5; «original» se ignora; `kids` ≠ `baby`).
+
+El par se **acepta** si el coseno supera el umbral y cumple todas las reglas; se marca como **recíproco** si cada anuncio es además el mejor del otro. **No se usa ningún campo que ya contenga la respuesta**: ni EAN (esta base no tiene), ni SKU, ni INVIMA, ni `comparable`/`id_comun` como entrada. Esos campos solo sirven para construir la referencia y para decidir, a posteriori, si un grupo validado ya era un comparable del Taller 2 (para no duplicarlo en la canasta).
+
+## Evaluación contra la referencia
+
+La referencia son los **31 productos comparables** (3 comercios × 31 = 93 anuncios → **93 pares positivos**), que se revisaron nombre por nombre (`pares_revisados.csv`, origen `referencia_comparables`). Los anuncios repetidos se reemplazan por su representante. Se evalúa sobre los anuncios de la referencia; las métricas por umbral:
+
+```{r pares-eval}
+docs <- q(con, "SELECT d.id_anuncio, d.comercio, d.duplicado_de, v.id_comun FROM documentos_texto d
+                JOIN v_ultimo_precio v ON v.comercio = d.comercio AND v.url = d.url")
+rep_ <- function(id) { z <- docs$duplicado_de[match(id, docs$id_anuncio)]; ifelse(is.na(z), id, z) }
+ok <- docs[!is.na(docs$id_comun), ]
+ref_pares <- do.call(rbind, lapply(split(ok$id_anuncio, ok$id_comun), function(g) {
+  g <- unique(rep_(g)); if (length(g) < 2) return(NULL)
+  cb <- t(combn(g, 2)); data.frame(id_a = cb[, 1], id_b = cb[, 2]) }))
+ref_pares <- unique(ref_pares)
+universo <- unique(c(ref_pares$id_a, ref_pares$id_b))
+pc <- pares_candidatos(idx, idx$comercios)
+pc <- pc[!(idx$es_dup[pc$i] | idx$es_dup[pc$j]), ]
+umbrales <- c(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
+barrido <- do.call(rbind, lapply(umbrales, function(u) {
+  a <- seleccionar_pares(pc, u, idx$comercios, TRUE)
+  a_r <- a[a$reciproco, ]
+  b <- seleccionar_pares(pc, u, idx$comercios, FALSE)
+  rbind(cbind(umbral = u, metodo = "texto + reglas", metricas_pares(a, ref_pares, universo)),
+        cbind(umbral = u, metodo = "texto + reglas, solo recíprocos", metricas_pares(a_r, ref_pares, universo)),
+        cbind(umbral = u, metodo = "solo texto (sin reglas)", metricas_pares(b, ref_pares, universo)))
+}))
+knitr::kable(transform(barrido, precision = round(precision, 3), recall = round(recall, 3), f1 = round(f1, 3)),
+             row.names = FALSE, caption = "Precisión, exhaustividad y F1 según el umbral de coseno")
+```
+
+```{r pares-plot}
+#| fig-height: 3.8
+#| fig-width: 8
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+cl <- c("texto + reglas" = "#1565C0", "texto + reglas, solo recíprocos" = "#2E7D32", "solo texto (sin reglas)" = "#C62828")
+for (medida in c("f1", "precision")) {
+  plot(NA, xlim = c(0, 1), ylim = c(0.4, 1.02), xlab = "umbral de coseno", ylab = medida, main = toupper(medida))
+  for (mt in names(cl)) { s <- barrido[barrido$metodo == mt, ]; lines(s$umbral, s[[medida]], type = "b", pch = 19, col = cl[mt]) }
+  abline(v = 0.4, lty = 3)
+}
+legend("bottomleft", names(cl), col = cl, lty = 1, pch = 19, cex = .7, bty = "n")
+```
+
+**Umbral escogido: 0,40.** Con las reglas, la precisión es 1,00 en todo el rango y el **F1 es máximo (1,00) mientras el umbral sea ≤ 0,40**; al subirlo se pierden pares verdaderos (el par de menor coseno de la referencia es 0,46: *Crema Corporal Johnsons Manzanilla* vs. *Crema Hidratante Manzanilla… Para Uso Diario*, con redacciones muy distintas). Más abajo de 0,40 no cambia nada, así que se toma el valor **más alto de la meseta**, que deja un margen frente a pares de texto parecido pero producto distinto. Sin reglas (solo texto) la precisión cae a ~0,90 a cualquier umbral razonable porque el texto de «400 ml» y «750 ml» es casi idéntico: **las reglas son las que aportan la precisión**; el texto aporta la exhaustividad.
+
+::: {.callout-note}
+Esta evaluación es **favorable por construcción**: la referencia de comparables se obtuvo con reglas parecidas (misma marca, contenido y variante compatible) y es 100 % Johnson's. Que el método la recupere por completo muestra que es **consistente** con esas reglas, no que sea perfecto. La estimación de precisión que sí es independiente está en 8.4.
+:::
+
+## Aplicación a toda la categoría
+
+```{r pares-todo}
+e <- q(con, "SELECT e.*, a.producto pa, b.producto pb FROM emparejamientos_auto e
+             JOIN documentos_texto a ON a.id_anuncio = e.id_a JOIN documentos_texto b ON b.id_anuncio = e.id_b")
+ids_dup <- !is.na(docs$duplicado_de)
+cob <- cobertura_emparejamientos(con)
+# componentes sobre TODAS las propuestas no rechazadas (aunque no estén validadas)
+vivas <- e[e$estado != "rechazada", ]
+gg <- grupos_desde_pares(idx$ids, vivas$id_a, vivas$id_b)
+ti <- table(gg); mult <- names(ti)[ti > 1]
+ncom <- vapply(mult, function(k) length(unique(idx$comercios[gg == as.integer(k)])), 1)
+nun <- vapply(mult, function(k) !any(duplicated(idx$comercios[gg == as.integer(k)])), TRUE)
+knitr::kable(cob, caption = "Cobertura del emparejamiento automático")
+```
+
+* **`r sum(ncom == 3 & nun)` productos** quedan propuestos en los **tres comercios** (un anuncio por comercio) y **`r sum(ncom == 2)` en exactamente dos**, contando todas las propuestas que no fueron rechazadas.
+* De ellos, los **validados** en los tres comercios son `r cob$Valor[5]`: los 31 comparables del Taller 2 más **`r cob$Valor[6]` nuevos** (Johnson's cabello oscuro 750 mL; Muss Kids manzanilla 400 mL). La canasta pasa de 31 a **`r cob$Valor[5]` productos**.
+* Quedan `r cob$Valor[7]` productos validados en dos comercios (por ejemplo Dove líquido, cremas Johnson's de avena) que no pueden ir a la canasta porque falta un comercio, y los pares «ambiguos» sin decidir.
+
+## Revisión manual de pares fuera de la referencia
+
+`pares_revisados.csv` (mismo formato que la tabla `emparejamientos_auto`) recoge la **revisión a mano**: los 93 pares de referencia, **36 pares propuestos que no estaban en la referencia** (todos, porque son menos de 40; incluyen los de puntaje alto y los **cercanos al umbral**, 0,50–0,53) y los **30 pares de mayor coseno que las reglas descartaron**. No hay EAN en la base, así que no hubo pares «en desacuerdo con el EAN» que revisar.
+
+```{r revision}
+rev <- read.csv("pares_revisados.csv", stringsAsFactors = FALSE, colClasses = "character")
+rev$puntaje <- suppressWarnings(as.numeric(rev$puntaje))
+knitr::kable(as.data.frame.matrix(table(rev$origen, rev$decision)), caption = "Pares revisados por origen y decisión")
+B <- rev[rev$origen %in% c("propuesta_auto", "cercano_umbral"), ]
+v <- sum(B$decision == "validada"); r <- sum(B$decision == "rechazada"); a <- sum(B$decision == "ambigua")
+```
+
+De los **`r nrow(B)` pares propuestos fuera de la referencia**: `r v` validados, `r r` rechazados y `r a` ambiguos (el texto no permite decidir). La **precisión estimada** es de **`r pct(v/nrow(B), 0)`** si los ambiguos se cuentan como error y de **`r pct(v/(v + r), 0)`** si se excluyen. Sin ambiguos, el método acierta casi siempre; con ellos, la cifra honesta es la primera.
+
+```{r errores-pares}
+knitr::kable(B[B$decision != "validada", c("producto_a", "comercio_a", "producto_b", "comercio_b", "puntaje", "decision", "motivo")],
+             row.names = FALSE, caption = "Pares propuestos que no se validaron: dónde se equivoca o duda el método")
+```
+
+**¿Qué anuncios confunde?**
+
+1. **Variantes que el nombre de un comercio omite o agrega**: «Muss Baby *Manzanilla*» (Jumbo) frente a «Muss Baby Manzanilla *y Seda*» (Farmatodo, Éxito); «Baño líquido de la cabeza a los pies *Manzanilla*» frente a «cabeza a pies»: dos anuncios de Jumbo (630 y 654) compiten por el mismo equivalente y el texto no dice cuál es el mismo SKU. Es el error típico: **la regla de variante «contenida» deja pasar un adjetivo de más**.
+2. **Paquetes sin número de unidades**: Dove «3 unidades de 75 g» (Farmatodo, Jumbo) frente a «225 gr» (Éxito): 225 g = 3 × 75 g, pero Éxito no dice que sean tres jabones; puntaje bajo (0,50–0,53) y los tres quedaron *ambiguos* (por eso la barra Dove sensible no se valida en los 3 comercios).
+3. **Sinónimos de un solo comercio** (`Humectación` vs. `Hidratación Enriquecida`) se resolvieron con el diccionario; si aparecen otros nuevos fallaría la recuperación, no la precisión.
+4. Sin las reglas, el texto confunde **tamaños** (400/750 ml) y **líneas** (Muss Kids/Baby): ver la caída de precisión sin reglas en la tabla de umbrales.
+
+## Integración en la aplicación
+
+La pestaña **Equivalentes** permite elegir un anuncio y muestra sus equivalentes propuestos en los otros comercios con **puntaje, estado (propuesta/validada/rechazada), recíproco, precio, fecha y precio unitario**. Si su grupo está **validado en todos los comercios**, un botón lo **agrega a la canasta** del Taller 2: la canasta ahora toma los precios de la vista `v_canasta_precios` (comparables del Taller 2 + grupos automáticos validados y completos) y conserva todas sus reglas (misma ejecución, comercios incompletos, compra mínima).
+
+# Agrupación por temas (enunciado §7)
+
+**Método.** Se parte de la representación TF-IDF **temática**: palabras del nombre sin números, unidades ni marcas (la marca y el tamaño separan productos, no temas) y con `min_df = 2` (`r length(tem$vocab)` términos). Se reduce con **LSA** (SVD truncada aleatoria con solo productos dispersos, 12 dimensiones) y se agrupa con **K-means** (50 inicios) sobre los vectores normalizados. **No se usan las categorías de los sitios.**
+
+**Número de temas.** Se probó k = 5…12 con la **silueta (distancia coseno)**; la silueta sube con k porque los grupos pequeños son más compactos, así que se elige **el menor k cuya silueta alcanza el 90 % de la máxima** y se verificó que los temas fueran interpretables.
+
+```{r silueta}
+#| fig-height: 3.2
+#| fig-width: 5.5
+s <- tem$silueta
+par(mar = c(4, 4, 1, 1))
+plot(s$k, s$silueta, type = "b", pch = 19, xlab = "k (número de temas)", ylab = "silueta", col = "#1565C0")
+abline(h = 0.9 * max(s$silueta), lty = 3); points(tem$k, s$silueta[s$k == tem$k], pch = 19, cex = 2.2, col = "#E4002B")
+knitr::kable(transform(s, silueta = round(silueta, 3), inercia = round(inercia, 1)))
+```
+
+El umbral del 90 % de la silueta máxima (`r fmt(max(s$silueta), 3)`) es `r fmt(0.9 * max(s$silueta), 3)`; el menor k que lo supera es **`r tem$k`** (silueta `r fmt(s$silueta[s$k == tem$k], 3)`). Con k ≤ 7 las cremas, lociones y aceites corporales caen en un solo tema de unos 60 anuncios; con k ≥ 11 el tema de cremas se parte en «crema líquida de avena / antes de dormir» y «humectante / loción / spray» y el de jabones en dos, es decir, criterios más finos sin ganar interpretación (se exploró k = 7, 9 y 11 leyendo los términos y ejemplos de cada grupo).
+
+```{r temas-tabla}
+tt <- q(con, "SELECT t.id_tema, t.nombre, t.terminos, t.n_anuncios FROM temas t ORDER BY id_tema")
+ejs <- vapply(tt$id_tema, function(k) {
+  a <- q(con, "SELECT v.producto FROM temas_anuncios x JOIN v_anuncios_texto v USING (id_anuncio) WHERE x.id_tema = ? ORDER BY v.id_anuncio LIMIT 3", list(k))$producto
+  paste(substr(a, 1, 45), collapse = " · ") }, "")
+knitr::kable(data.frame(Tema = tt$id_tema, Nombre = tt$nombre, `Términos representativos` = tt$terminos,
+                        Anuncios = tt$n_anuncios, Ejemplos = ejs, check.names = FALSE),
+             caption = "Los temas: nombre automático (tres términos principales), términos y ejemplos")
+```
+
+**Nombres interpretados.** (1) champús Johnson's/Baby Soft «fuerza y vitamina», «gotas de brillo»; (2) cremas, lociones y humectantes corporales; (3) jabones y baños humectantes (Dove, barras Johnson's); (4) baño líquido «de la cabeza a los pies»; (5) línea **kids** y combos (champú-acondicionador, kits, gel de ducha); (6) champús por **color de cabello** (claro/oscuro); (7) colonias y perfumes; (8) champús de **manzanilla** (Muss, Johnson's manzanilla); (9) aceites corporales y de masaje.
+
+## Comparación con las subcategorías de los comercios
+
+```{r cruce}
+cr <- resumen_temas(con)
+cr$tema <- paste0(cr$id_tema, ". ", cr$nombre)
+ct <- as.data.frame.matrix(table(cr$tema, cr$subcategoria))
+knitr::kable(ct, caption = "Temas × subcategoría (n.º de anuncios)")
+cc <- as.data.frame.matrix(table(cr$tema, cr$comercio))
+knitr::kable(cc, caption = "Temas × comercio (n.º de anuncios)")
+```
+
+::: {.callout-important}
+**Qué es «la subcategoría del comercio» aquí.** La base no guarda las categorías propias de cada sitio (el scraper buscaba por término), solo la **subcategoría estandarizada** de los talleres 1–2, asignada con reglas sobre el nombre. La comparación es entonces **tema (texto) frente a subcategoría (reglas)**, aplicada a cada comercio por igual. No debe leerse como «cómo clasifica cada sitio»; para eso habría que recolectar el menú de categorías.
+:::
+
+* **Coinciden**: colonias (tema 7 = subcategoría Colonia, 23 de 23), aceites (tema 9 = Aceite, 14 de 15), champús (temas 1, 5, 6, 8 son casi puros de Champú) y jabones (temas 3 y 4). La estructura temática que descubre el texto **recupera las subcategorías** casi sin supervisión.
+* **No coinciden — un tema que cruza subcategorías**: el tema 2 junta **crema hidratante (36) y loción (9)**: el texto no distingue «crema» de «loción» (ambas «humectante, corporal»), mientras la subcategoría sí. El tema 5 (kids y combos) reúne 21 champús y 5 jabones: lo que los une es «kids» (y los kits), no el tipo de producto.
+* **No coinciden — una subcategoría que se parte en varios temas**: Champú se reparte en cinco temas (1, 4, 5, 6, 8), por línea, color de cabello o sabor: son *temas de uso* más finos que la subcategoría. En el tema 4 (baño líquido) hay **6 anuncios con subcategoría Champú** (por ejemplo «Shampoo y Baño Líquido…»), que el texto ubica con los baños y la regla ubicó con los champús.
+* **Por comercio**: Jumbo **no tiene ningún anuncio de colonia ni de loción** (0 en el tema 7) mientras Éxito aporta 16 de 23 anuncios del tema; el tema 5 (kids/combos) es casi exclusivo de Farmatodo (16) y Éxito (9) —Jumbo solo 1—; el tema 6 (color de cabello) lo cubre sobre todo Éxito (12).
+
+```{r jabon-temas}
+x <- cr[cr$id_tema == 4 & cr$subcategoria == "Champú", ]
+knitr::kable(q(con, "SELECT v.comercio, v.producto FROM temas_anuncios t JOIN v_anuncios_texto v USING (id_anuncio) WHERE t.id_tema = 4 AND v.subcategoria = 'Champú'"),
+             caption = "Anuncios del tema «baño líquido» que la subcategoría llama Champú")
+```
+
+En la aplicación, la pestaña **Temas** muestra la composición por comercio y el precio típico (mediana en COP o COP/mL) y la tabla cruzada, y el **Buscador** permite limitar la búsqueda a uno o más temas.
+
+# Evaluación del buscador (enunciado §8)
+
+**Criterio de relevancia y consultas** definidos *antes* de revisar los resultados (`consultas_evaluacion.csv`): un anuncio es relevante si cumple **todas** las condiciones de la columna `criterio_relevancia` (marca, producto, variante y presentación pedidos); un tamaño distinto es irrelevante cuando la consulta pide un tamaño. Son 12 consultas que cubren los 8 casos del enunciado.
+
+```{r consultas}
+qs <- read.csv("consultas_evaluacion.csv", stringsAsFactors = FALSE)
+knitr::kable(qs[, c("id", "tipo", "consulta", "criterio_relevancia")], row.names = FALSE)
+```
+
+Para cada consulta y estrategia se revisaron a mano los **5 primeros resultados** y se marcaron en `evaluacion_consultas.csv` (consulta, estrategia, posición, id del anuncio, relevante). Las consultas Q08 (fuera de categoría) y Q09 (producto inexistente) **no tienen ningún resultado relevante**, así que se analizan aparte (lo correcto en Q08 es no devolver nada).
+
+```{r metricas}
+knitr::kable(medias, caption = paste0("Promedio sobre las ", length(positivas), " consultas con resultados relevantes posibles"))
+pc_tab <- reshape(metr[metr$id %in% positivas, c("id", "estrategia", "P5")], idvar = "id", timevar = "estrategia", direction = "wide")
+names(pc_tab) <- sub("P5.", "P@5 ", names(pc_tab), fixed = TRUE)
+rr_tab <- reshape(metr[metr$id %in% positivas, c("id", "estrategia", "RR5")], idvar = "id", timevar = "estrategia", direction = "wide")
+names(rr_tab) <- sub("RR5.", "RR ", names(rr_tab), fixed = TRUE)
+pq <- merge(merge(qs[, c("id", "tipo", "consulta")], pc_tab), rr_tab)
+knitr::kable(pq, row.names = FALSE, caption = "Precision@5 y reciprocal rank por consulta y estrategia")
+neg <- ev[ev$id %in% c("Q08", "Q09"), ]
+knitr::kable(as.data.frame.matrix(table(neg$id, neg$estrategia)), caption = "Resultados devueltos en las consultas sin respuesta correcta (ideal: 0)")
+```
+
+## Comparación consulta por consulta
+
+* **Términos literales (Q01) y con errores de digitación (Q04).** El mejor anuncio sale primero en las tres estrategias (RR = 1), pero **TF-IDF y BM25 llenan las posiciones 2–5 con otros tamaños (200, 750 ml) o con Muss** (P@5 = 0,2), mientras la **híbrida** trae primero los de 400 mL de Jumbo y Éxito (P@5 = 0,6). Q04 da exactamente lo mismo que Q01: la corrección («shampo johnsn manzanila» → «shampoo johnson manzanilla») deja la consulta idéntica.
+* **Sinónimo champú/shampoo (Q02) y perfume/colonia (Q03).** Las tres aciertan (P@5 = 1): el diccionario de sinónimos se aplica antes de vectorizar, por lo que la consulta «champú» llega a anuncios que dicen «shampoo». Sin esa unificación no habría coincidencia de palabras (BM25/TF-IDF son léxicos).
+* **Presentación (Q05, Q10) y marca + tipo + tamaño (Q12).** Las consultas con tamaño dejan en los primeros puestos justo lo pedido; en Q12 sale un resultado de 400 mL en la posición 5 (el siguiente tras agotarse los de 200 mL). **Limitación con números parecidos (Q10):** tras los tres jabones Dove de 3 × 75 g, las tres estrategias traen en el puesto 4 o 5 un «Jabón de barra JIRAFA para ropa de bebé (750 gr)», que no es lo pedido: en la híbrida los n-gramas de caracteres de «750» comparten trigramas con «75», y el nombre no trae número de unidades que lo descarte. Es el mismo problema de los textos cortos con cifras que se discute en 6.1; una regla que exija igualdad exacta del contenido total (3 × 75 = 225 g) lo evitaría, pero no se incorporó para no cambiar el método ya evaluado.
+* **General (Q06).** «aceite para bebé»: los 5 primeros son aceites en las tres estrategias; BM25 favorece los nombres cortos («Aceite de masaje Mustela») y la híbrida los de Johnson's.
+* **Específica (Q07).** Los tres Muss Kids de manzanilla 400 mL salen primero (RR = 1), pero **a partir de la posición 4 las tres estrategias traen otros Muss** (Muss Baby, otro sabor): el texto no basta para separar las líneas *Baby* y *Kids* tras agotarse los exactos.
+* **Abreviatura (Q11).** «acondicionador kids 2 en 1» encuentra «**Aco** 2 en 1 Kids» de Éxito gracias a la tabla de sinónimos `aco → acondicionador`.
+* **Fuera de categoría (Q08).** Ninguna estrategia devuelve resultados (mensaje «ningún anuncio de la categoría contiene…»). **Antes de exigir una palabra de contenido en el vocabulario**, «pañales etapa 3» devolvía jabones «3 und» en las tres estrategias: ese error se corrigió después de verlo en la exploración.
+* **Producto que no existe (Q09, «champú anticaspa 400»).** Las tres estrategias devuelven 5 resultados, **todos irrelevantes**: «anticaspa» no está en el vocabulario, así que la consulta se reduce a «champú 400» y se muestran champús de 400 mL. Es la limitación de un buscador léxico: una palabra desconocida se ignora en lugar de invalidar la consulta.
+
+**¿Cuál funciona mejor?** Con 12 consultas la diferencia estadística es débil, pero consistente: la **híbrida** obtiene la mayor Precision@5 (`r fmt(medias[['Precision@5']][3], 2)` frente a `r fmt(medias[['Precision@5']][1], 2)` de TF-IDF y `r fmt(medias[['Precision@5']][2], 2)` de BM25) porque **refuerza lo que el usuario pide en forma de atributo** (marca, tipo y, sobre todo, el tamaño), que en un nombre de siete palabras es un solo token y apenas pesa en TF-IDF/BM25. El MRR es 1,0 en las tres porque en consultas con literal el primer resultado es casi siempre correcto. **TF-IDF y BM25 son casi idénticos** en textos tan cortos (el `tf` casi siempre es 1 y casi no hay diferencias de longitud); BM25 pierde un poco porque su `idf` favorece los términos raros como «400» sobre «champú».
+
+## Un resultado irrelevante en las primeras posiciones, en detalle
+
+**Q01 (`shampoo johnsons manzanilla 400 ml`), TF-IDF, posición 2: «Shampoo Johnson Baby Manzanilla x 200 ml» (Farmatodo), puntaje 0,71.** Comparte con la consulta *shampoo*, *johnson*, *manzanilla* y *ml* (cuatro de los cinco términos; solo difiere en 200 vs 400). En TF-IDF el único término que lo separa de la consulta es «400», que tiene `idf` bajo (aparece en 81 de los 267 anuncios, `idf` = 2,18, frente a 3,09 de «manzanilla»); en cambio, el anuncio correcto de Jumbo («Shampoo Bebé Johnson's Baby Manzanilla **Cabello Claro** 400 ml») queda en la posición 7 con 0,64 porque sus palabras extra («bebé», «cabello», «claro») **diluyen** el coseno. Es el fallo clásico de la similitud de coseno en textos cortos: un anuncio con **una palabra de menos y un número equivocado** puntúa más alto que uno con **dos palabras de más y el número correcto**. La estrategia híbrida lo corrige al sumar el refuerzo por *contenido igual* (+0,15) a los anuncios de 400 mL.
+
+# Pruebas, desempeño y reproducibilidad
+
+* **Pruebas** (`tests/test-texto.R`, testthat): normalización con HTML, tildes y mayúsculas; contenido en paquetes múltiples (`Pack x 3 de 200 g` → 600 g y 3 unidades); corrección de una palabra mal escrita sin tocar marcas ni números; en un corpus pequeño el documento con los términos queda primero (en las tres estrategias); el emparejamiento rechaza 400 ml vs 700 ml casi idénticos; métricas de ranking. Las **64 aserciones del Taller 2 siguen pasando** (114 en total). Usan datos pequeños de ejemplo, no la base de la entrega.
+* **Un comando**: `Rscript construir_objetos.R` (≈ 20 s) reconstruye tablas e índice; `Rscript crear_pares_revisados.R`, `crear_referencia_atributos.R` y `crear_evaluacion_consultas.R` son el **registro de las revisiones manuales** (no son necesarios para reconstruir).
+* **Cómputo**: ningún objeto supera 1 MB (los archivos grandes del repositorio son las copias crudas de `raw/` y el `renv.lock`); matrices dispersas; sin API de pago ni servicios externos.
+* **Dependencias**: no se agregó ningún paquete: solo `Matrix` y `stringi` (ya en `renv.lock`) además de las del Taller 2.
+
+# Hallazgos para el consumidor
+
+Ver el apartado «Hallazgos» del `README.md` (tres conclusiones verificables en la aplicación).
+
+# Declaración de uso de IA
+
+Este taller se construyó con **Claude Code (Anthropic, modelo Claude Sonnet 5.5)**, que escribió el código del módulo de texto, los scripts de reconstrucción, las pruebas, la integración en la aplicación Shiny y este documento, y **realizó las tres revisiones manuales** descritas arriba (referencia de atributos, pares y relevancia). El estudiante debe revisar una muestra de esas revisiones, ejecutar la aplicación y verificar las cifras antes de entregar, y es responsable del contenido entregado.

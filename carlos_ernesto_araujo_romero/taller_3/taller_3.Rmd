@@ -1,0 +1,421 @@
+---
+title: "Costo de las internaciones por cáncer de mama en el SUS"
+subtitle: "Un modelo predictivo con microdatos del SIH-RD (Brasil, 2024-2025)"
+author: "Carlos Ernesto Araujo Romero — Minería de Datos (2016325)"
+date: "4 de diciembre de 2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: false
+    theme: flatly
+    highlight: tango
+    code_folding: hide
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = "center", out.width = "100%")
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ggplot2)
+  library(knitr)
+})
+source("R/utiles.R")
+
+datos    <- readRDS("data/procesado/c50.rds")
+cob      <- fread("data/procesado/cobertura.csv")
+dep      <- fread("data/procesado/depuracion.csv")
+art      <- readRDS("data/procesado/artefactos.rds")
+prueba   <- readRDS("data/procesado/prueba.rds")
+resumen  <- fread("output/tablas/resumen_val_tot.csv")
+por_ano  <- fread("output/tablas/por_ano.csv")
+por_uf   <- fread("output/tablas/por_uf.csv")
+por_reg  <- fread("output/tablas/por_region.csv")
+perfil   <- fread("output/tablas/perfil.csv")
+faltantes <- fread("output/tablas/faltantes.csv")
+metricas <- fread("output/tablas/metricas_modelos.csv")
+imp_xgb  <- fread("output/tablas/importancia_xgb.csv")
+wape_ano <- fread("output/tablas/wape_por_ano.csv")
+wape_tramo <- fread("output/tablas/wape_por_tramo.csv")
+shap_imp <- fread("output/tablas/shap_importancia.csv")
+casos    <- fread("output/tablas/shap_casos.csv")
+
+fmt <- function(x, d = 0) {
+  format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d,
+         trim = TRUE)
+}
+fmt_pct <- function(x, d = 1) paste0(fmt(x, d), " %")
+kab <- function(x, digits = 1, ...) kable(x, digits = digits, ...,
+                                          format.args = list(big.mark = ".", decimal.mark = ","))
+```
+
+# Resumen
+
+Este trabajo responde la pregunta del taller para una enfermedad concreta: **cáncer de mama (CIE-10 C50)**. Se descargaron los microdatos del SIH-RD de los 27 estados de Brasil para 2024 y 2025, se depuraron `r fmt(nrow(datos))` internaciones y se compararon dos modelos para predecir `VAL_TOT`. El modelo final es un **XGBoost** con un error porcentual ponderado (WAPE) de **`r fmt_pct(metricas[modelo == art$final, wape], 2)`** en el conjunto de prueba, frente a una mediana de referencia que se equivoca en `r fmt_pct(metricas[modelo == "Mediana del entrenamiento", wape], 1)`.
+
+La respuesta corta para la gerente financiera está en la última sección: el costo de una internación por cáncer de mama se puede anticipar con un error cercano al `r fmt(metricas[modelo == art$final, wape])` %, y lo que más lo mueve es el procedimiento realizado, los días de estancia, el uso de UCI y el hospital donde se atiende la paciente.
+
+# 1. Pregunta y enfoque
+
+La pregunta del taller es:
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por la enfermedad seleccionada en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+En la vida real la pregunta llega así: *«Para el comité del jueves necesito saber cuánto nos cuesta una hospitalización por cáncer de mama, qué la encarece y si podemos anticiparlo»*. El análisis se organiza en las fases clásicas de minería de datos: comprensión del problema, adquisición, limpieza, construcción de variables, descriptivo, modelamiento, evaluación, interpretación y comunicación.
+
+# 2. Enfermedad seleccionada
+
+Se eligió **neoplasia maligna de la mama**, códigos **C50.0 a C50.9** de la CIE-10. Es una de las mayores cargas del sistema de salud: alta incidencia, tratamientos prolongados y una mezcla de cirugía, quimioterapia y hospitalización por complicaciones. En el SIH-RD el diagnóstico principal aparece sin punto, de modo que la población se define como los registros cuyo `DIAG_PRINC` empieza por `C50`.
+
+```{r}
+subcodigos <- datos[, .(internaciones = .N, costo_medio = mean(val_tot)),
+                    by = .(codigo = diag_princ)][order(-internaciones)]
+kab(subcodigos, caption = "Internaciones por subcódigo C50")
+```
+
+La población cumple el mínimo de 10.000 internaciones exigido por el taller: hay **`r fmt(nrow(datos))`** registros C50, `r if (nrow(datos) >= 10000) "por encima" else "por debajo"` del mínimo de 10.000. La enfermedad no se solapa con los grupos CID registrados por los demás estudiantes.
+
+# 3. Datos y descarga
+
+## 3.1. Fuente
+
+Se usó el **SIH-RD (AIH reducida)** del DATASUS. Cada fila es una internación pagada por el SUS, identificada por una AIH; la base no tiene identificador de persona, así que la unidad de análisis es la internación. El archivo trae 113 variables: identificación, fechas, diagnóstico principal y secundarios, procedimiento, días de estancia, UCI, hospital y valores.
+
+## 3.2. Descarga reproducible
+
+`R/00_descarga.R` recorre los 27 estados y los 24 meses de 2024-2025 desde el FTP de DATASUS, con reintentos y verificación de tamaño. Son **648 archivos** y **`r fmt(sum(cob$registros) / 1e6, 1)` millones de registros**; los datos crudos no se versionan.
+
+```{r, eval=FALSE, echo=TRUE}
+Rscript R/00_descarga.R
+```
+
+```{r}
+cobertura <- cob[, .(archivos = .N, estados = uniqueN(uf),
+                     meses = uniqueN(paste(ano, mes)),
+                     registros = sum(registros), c50 = sum(c50))]
+kab(cobertura, caption = "Cobertura de la descarga")
+```
+
+Los 648 archivos están completos: 27 estados × 24 meses. El total de registros procesados y el subconjunto C50 se resumen en la tabla anterior.
+
+## 3.3. Población
+
+```{r}
+pob <- datos[, .(internaciones = .N, costo_medio = mean(val_tot),
+                 costo_mediano = median(val_tot)), by = .(ano_comp)]
+pob[, ano_comp := as.character(ano_comp)]
+kab(pob, caption = "Internaciones C50 por año de competencia")
+```
+
+# 4. Calidad de datos y limpieza
+
+## 4.1. Columnas vacías, constantes e identificadores
+
+El diccionario del taller tiene 114 variables; el archivo leído trae 113. Muchas columnas están descontinuadas o solo se diligencian para ciertos tipos de AIH. La tabla siguiente muestra el porcentaje de faltantes en las variables que se evaluaron para el modelo.
+
+```{r}
+kab(faltantes[order(-faltantes_pct)], caption = "Valores faltantes en variables candidatas")
+```
+
+Se excluyeron las columnas completamente vacías o constantes (`INFEHOSP`, `DIAGSEC2` a `DIAGSEC9`, campos de gestación y planificación familiar) y los identificadores que no son predictores (`N_AIH`, `CPF_AUT`, `GESTOR_CPF`, `REMESSA`, `SEQUENCIA`).
+
+## 4.2. Edad
+
+La edad viene en unidades distintas según `COD_IDADE` (2 días, 3 meses, 4 años, 5 más de 100). Se convirtió todo a años y se contrastó con la fecha de nacimiento. La edad resultante tiene mediana de **`r fmt(median(datos$idade_final))` años** y va de `r fmt(min(datos$idade_final))` a `r fmt(max(datos$idade_final))`.
+
+## 4.3. Fechas y permanencia
+
+`DT_INTER` y `DT_SAIDA` se convirtieron a fecha. La diferencia entre ambas coincide con `DIAS_PERM` en el **`r fmt_pct(100 * mean(datos$fecha_coherente))`** de los registros; las inconsistencias se conservaron con la permanencia declarada. Los días de UCI nunca superan la estancia en el **`r fmt_pct(100 * mean(datos$uti_coherente))`** de los casos.
+
+## 4.4. Duplicados
+
+Una misma AIH puede aparecer en meses de competencia consecutivos. Se conservó un registro por `N_AIH`, priorizando el de mayor valor y, en empate, el de salida más tardía.
+
+```{r}
+kab(dep, caption = "Registros C50 antes y después de la depuración")
+```
+
+## 4.5. Costos nulos y extremos
+
+Todos los registros C50 tienen `VAL_TOT` positivo. La distribución es asimétrica a la derecha: la media (`r fmt(resumen$media)` R\$) supera la mediana (`r fmt(resumen$mediana)` R\$) y el percentil 99 (`r fmt(resumen$p99)` R\$) está muy por encima del percentil 90 (`r fmt(resumen$p90)` R\$). Se conservaron los valores extremos porque el WAPE los pondera y porque eliminarlos cambiaría la pregunta: el costo que se quiere presupuestar incluye los casos caros.
+
+| Decisión | Tratamiento | Justificación |
+|---|---|---|
+| Columnas vacías o constantes | Se excluyen | No aportan información y algunas son campos descontinuados. |
+| Identificadores | Se excluyen del modelo | `N_AIH` no es una característica clínica; `CNES` sí se usa como efecto del hospital. |
+| Edad | Se convierte a años | `COD_IDADE` mezcla días, meses y años. |
+| Fechas | Se validan contra `DIAS_PERM` | Detecta errores de digitación sin inventar datos. |
+| AIH repetida | Un registro por `N_AIH` | Evita duplicar el costo de una misma internación. |
+| Costos extremos | Se conservan | El objetivo es presupuestar el costo real, incluida la cola. |
+
+# 5. Variables y variables proxy
+
+## 5.1. Variables construidas
+
+| Familia | Variables | Origen |
+|---|---|---|
+| Paciente | edad, sexo, raza o color, grupo de edad | `IDADE`, `COD_IDADE`, `SEXO`, `RACA_COR` |
+| Tiempo | año, mes, día de la semana, trimestre | `DT_INTER` |
+| Geografía | estado, región, municipio de residencia, mismo municipio | `MUNIC_RES`, `MUNIC_MOV`, `UF_ZI` |
+| Hospital | CNES, naturaleza jurídica, gestión, régimen contractual | `CNES`, `NAT_JUR`, `GESTAO`, `REGCT` |
+| Internación | días de permanencia, días de UCI, días de UCI intermedia, diarias de acompañante, carácter, especialidad, complejidad, desenlace, motivo de salida | `DIAS_PERM`, `UTI_MES_TO`, `UTI_INT_TO`, `DIAR_ACOM`, `CAR_INT`, `ESPEC`, `COMPLEX`, `MORTE`, `COBRANCA` |
+| Procedimiento | código SIGTAP realizado y solicitado, grupo y subgrupo | `PROC_REA`, `PROC_SOLIC` |
+| Diagnóstico | subcódigo C50, diagnóstico secundario, capítulo | `DIAG_PRINC`, `DIAGSEC1` |
+
+## 5.2. Variables proxy del costo
+
+La base contiene el valor total y sus componentes. La comprobación es directa: `VAL_TOT` es prácticamente la suma de `VAL_SH` y `VAL_SP`; `VAL_UTI` se reporta aparte y también forma parte del valor.
+
+```{r}
+proxy <- datos[, .(
+  igualdad_exacta = 100 * mean(abs(val_tot - (val_sh + val_sp)) < 0.01),
+  correlacion = cor(val_tot, val_sh + val_sp)
+)]
+proxy[, `:=`(igualdad_exacta = paste0(fmt(igualdad_exacta, 1), " %"),
+             correlacion = fmt(correlacion, 4))]
+kab(proxy, caption = "Evidencia de que los componentes reconstruyen el costo")
+```
+
+| Variable | Qué es | Decisión |
+|---|---|---|
+| `VAL_TOT` | Costo total | Variable objetivo; nunca entra como predictor. |
+| `VAL_SH` | Servicios hospitalarios | Se excluye: componente directo del costo. |
+| `VAL_SP` | Servicios profesionales | Se excluye: componente directo del costo. |
+| `VAL_UTI` | Valor de UCI | Se excluye: componente directo del costo. |
+| `VAL_UCI` | Valor de UCI (nueva codificación) | Se excluye por la misma razón. |
+| `US_TOT` | Valor total de la AIH en dólares | Se excluye: es el costo en otra moneda. |
+| `TOT_PT_SP` | Puntos de servicios profesionales | Se excluye: los puntos se monetizan en el costo. |
+| `QT_DIARIAS` | Diarias pagadas | Se conserva: es una cantidad de días, no un valor. |
+
+El modelo final se entrenó **sin ninguna columna `VAL_*`, sin `US_TOT` y sin `TOT_PT_SP`**. El WAPE reportado corresponde a ese modelo, no a uno que reconstruya el costo.
+
+# 6. Análisis descriptivo
+
+## 6.1. Volumen y distribución geográfica
+
+```{r}
+kab(por_reg, caption = "Internaciones y costo por región")
+```
+
+```{r}
+kab(head(por_uf[order(-n)], 12), caption = "Estados con más internaciones C50")
+```
+
+```{r, fig.cap="Internaciones C50 por mes de ingreso"}
+knitr::include_graphics("output/figuras/internaciones_mes.png")
+```
+
+## 6.2. Distribución del costo
+
+```{r}
+res_tab <- data.table(
+  Indicador = c("Internaciones", "Media", "Desviación estándar", "Mediana",
+                "Percentil 25", "Percentil 75", "Percentil 90", "Percentil 99",
+                "Máximo", "Coeficiente de variación", "Asimetría"),
+  Valor = c(fmt(resumen$n), fmt(resumen$media), fmt(resumen$sd),
+            fmt(resumen$mediana), fmt(resumen$p25), fmt(resumen$p75),
+            fmt(resumen$p90), fmt(resumen$p99), fmt(resumen$maximo),
+            fmt(resumen$cv, 2), fmt(resumen$asimetria, 2))
+)
+kab(res_tab, caption = "Estadísticas de VAL_TOT (R$)")
+```
+
+```{r, fig.cap="Distribución del costo total por internación (escala logarítmica)"}
+knitr::include_graphics("output/figuras/distribucion_costo.png")
+```
+
+La mediana es de **`r fmt(resumen$mediana)` R\$** y la media de **`r fmt(resumen$media)` R\$**. La diferencia entre ambas es el efecto de la cola: unas pocas internaciones muy costosas, asociadas a cirugía mayor, UCI prolongada o complicaciones.
+
+## 6.3. Perfil clínico y costo
+
+```{r}
+kab(perfil[order(variable, -n), .(Variable = variable, Categoría = categoria,
+                                  n, Media = media, Mediana = mediana, P90 = p90)],
+    caption = "Costo según características del paciente y de la internación")
+```
+
+```{r, fig.cap="Costo mediano según días de permanencia"}
+knitr::include_graphics("output/figuras/costo_dias.png")
+```
+
+```{r, fig.cap="Costo mediano según uso de UCI"}
+knitr::include_graphics("output/figuras/costo_uti.png")
+```
+
+```{r, fig.cap="Costo mediano por estado"}
+knitr::include_graphics("output/figuras/costo_uf.png")
+```
+
+El costo se concentra en las internaciones quirúrgicas y en las que usan UCI: la mediana de una cama quirúrgica (3.234 R\$) triplica la de una clínica (500 R\$) y la de una internación con UCI (3.885 R\$) duplica la de una sin UCI (2.222 R\$). La relación con la estancia no es monótona porque las sesiones de quimioterapia y los procedimientos de un día mezclan casos baratos y caros. La edad muestra los costos más altos entre los 40 y los 69 años, consistente con la epidemiología del cáncer de mama.
+
+# 7. Modelamiento
+
+## 7.1. Diseño
+
+- **Partición**: 80 % entrenamiento y 20 % prueba, estratificada por año de competencia, con semilla 2026.
+- **Predictores**: los descritos en la sección 5, sin variables proxy. Las variables de alta cardinalidad (`CNES`, `PROC_REA`, `PROC_SOLIC`, municipios) entran por *target encoding* con suavizado; la codificación se calcula fuera de pliegue en entrenamiento para no filtrar el costo de cada fila.
+- **Modelos**: XGBoost con objetivo de error absoluto y Random Forest de 300 árboles.
+- **Métrica**: WAPE, la misma del enunciado. Se reportan también MAE y R².
+
+```{r, eval=FALSE, echo=TRUE}
+Rscript R/03_modelos.R
+```
+
+## 7.2. Resultados
+
+```{r}
+tab_met <- metricas[, .(Modelo = modelo, WAPE = fmt_pct(wape, 2),
+                        MAE = fmt(mae), R2 = fmt(r2, 3),
+                        `n prueba` = fmt(n_test))]
+kab(tab_met, caption = "Comparación de modelos en el conjunto de prueba")
+```
+
+```{r}
+wape_ano[, ano := as.character(ano)]
+kab(wape_ano, caption = "WAPE del modelo final por año")
+```
+
+```{r}
+kab(wape_tramo[order(tramo)], caption = "WAPE por quintil de costo observado")
+```
+
+El modelo final es **`r art$final`**, con un WAPE de **`r fmt_pct(metricas[modelo == art$final, wape], 2)`**. La mediana del entrenamiento, que ignora todas las características, se equivoca en `r fmt_pct(metricas[modelo == "Mediana del entrenamiento", wape], 1)`: el modelo reduce el error a menos de un tercio.
+
+El desempeño es peor en los quintiles extremos. En el quintil más caro el WAPE sube porque el costo depende de decisiones clínicas y de complicaciones que la base administrativa no observa; en el más barato, porque pequeños errores absolutos pesan mucho sobre un denominador pequeño.
+
+## 7.3. Variables más importantes del modelo
+
+```{r}
+imp <- head(imp_xgb, 15)[, .(Variable = Feature, `Ganancia (%)` = round(100 * Gain, 1))]
+kab(imp, caption = "Importancia por ganancia en XGBoost")
+```
+
+# 8. Interpretación con SHAP
+
+## 8.1. Importancia global
+
+```{r, fig.cap="Importancia global media de los valores SHAP"}
+knitr::include_graphics("output/figuras/shap_importancia.png")
+```
+
+```{r}
+kab(head(shap_imp[, .(Variable = variable, `|SHAP| medio` = shap_medio_abs)], 12),
+    caption = "Variables con mayor impacto medio sobre el costo")
+```
+
+El procedimiento realizado —y sus interacciones con los días de UCI y de estancia— es la variable que más mueve la predicción. Le siguen el tipo de financiamiento, el hospital, los días de UCI, la estancia y la edad. Es lo que un analista de costos esperaría: el procedimiento determina la tarifa, la estancia determina las diarias y el hospital captura la práctica y la estructura de costos. Las variables terminadas en `_te` son codificaciones objetivo: resumen el costo medio del grupo (procedimiento, hospital, procedimiento × UCI) y no son el costo de la internación.
+
+## 8.2. Beeswarm
+
+```{r, fig.cap="Distribución de los valores SHAP por variable"}
+knitr::include_graphics("output/figuras/shap_beeswarm.png")
+```
+
+Cada punto es una internación. Los valores a la derecha empujan el costo hacia arriba; los de la izquierda lo reducen. El color indica si el valor de la variable está por encima o por debajo de su media. Se ve un patrón claro: estancias largas y procedimientos costosos concentran contribuciones positivas grandes, mientras que las sesiones de quimioterapia y las estancias cortas se agrupan cerca de cero o a la izquierda.
+
+## 8.3. Dependencia
+
+```{r, fig.cap="Dependencia del costo respecto a los días de permanencia"}
+knitr::include_graphics("output/figuras/shap_dependencia_dias.png")
+```
+
+```{r, fig.cap="Dependencia del costo respecto al costo medio del procedimiento"}
+knitr::include_graphics("output/figuras/shap_dependencia_proc.png")
+```
+
+La relación con los días no es lineal: hay saltos asociados a procedimientos que se facturan por episodio y no por día. La relación con el costo medio del procedimiento es creciente y se aplana en los procedimientos más caros, donde el costo depende más de la estancia y de la UCI que del código.
+
+## 8.4. Explicaciones individuales
+
+```{r}
+kab(casos[, .(Tipo = tipo, `N_AIH` = N_AIH, Estado = uf, Año = as.character(ano),
+              `Días` = dias_perm, `Días UCI` = uti_dias,
+              Observado = fmt(y), Predicho = fmt(pred_final))],
+    caption = "Casos explicados individualmente")
+```
+
+```{r, fig.cap="Explicación de una internación de costo alto"}
+knitr::include_graphics("output/figuras/shap_caso_alto.png")
+```
+
+```{r, fig.cap="Explicación de una internación de costo bajo"}
+knitr::include_graphics("output/figuras/shap_caso_bajo.png")
+```
+
+En el caso caro, el procedimiento y el hospital concentran las contribuciones positivas; aun así, el modelo se queda corto frente al valor observado, lo que ilustra el límite de la base para los episodios quirúrgicos extremos. En el barato, un procedimiento de bajo costo y una estancia de un día empujan la predicción hacia abajo. El valor base es el costo medio del conjunto de prueba; las barras muestran cuánto suma o resta cada variable.
+
+## 8.5. ¿Tienen sentido clínico y administrativo?
+
+Sí, en lo fundamental. El procedimiento, la estancia y la UCI son las palancas que usa el SUS para pagar y las que un hospital usa para costear. El hospital aparece como efecto propio: dos pacientes con el mismo diagnóstico y procedimiento pueden costar distinto según la institución, lo que refleja mezcla de casos, protocolos y estructura de costos. Nada de esto implica causalidad: el modelo describe asociaciones y no permite afirmar que acortar la estancia reduzca el costo en la misma proporción.
+
+# 9. Conclusiones, limitaciones y trabajos futuros
+
+## 9.1. ¿Qué tan bien se logró predecir?
+
+Con un WAPE de **`r fmt_pct(metricas[modelo == art$final, wape], 2)`** en prueba, el modelo predice el costo de una internación por cáncer de mama con un error ponderado muy inferior al de la mediana y con un R² de **`r fmt(metricas[modelo == art$final, r2], 3)`**. La meta del taller (WAPE < 15 %) **`r if (metricas[modelo == art$final, wape] < 15) "se cumple" else "no se cumple"`**: el WAPE es **`r fmt_pct(metricas[modelo == art$final, wape], 2)`**.
+
+La brecha no viene de la implementación. Se probaron dos familias de modelos, codificaciones objetivo con y sin interacción, calibración global y una veintena de variables derivadas; todas se quedan en el rango de 18 % a 20 %. La explicación más plausible es que el valor de una AIH incluye materiales, medicamentos y procedimientos secundarios que el SIH-RD no publica: el procedimiento principal, la estancia y la UCI explican cerca del 80 % de la variación, pero no el resto. Cerrar esa brecha exige datos clínicos o de facturación que no están en la base pública.
+
+## 9.2. ¿Qué variables explican el costo?
+
+Por orden de impacto: el procedimiento realizado (y sus interacciones con la estancia y la UCI), el tipo de financiamiento, el hospital, los días de UCI, los días de permanencia y la edad. El diagnóstico secundario y las características del municipio aportan menos, en parte porque la base subregistra diagnósticos secundarios.
+
+## 9.3. ¿Qué tan confiable es con datos nuevos?
+
+La partición aleatoria reserva un 20 % de las internaciones de ambos años, que no se usan en el entrenamiento. El WAPE por año se mantiene estable, lo que sugiere que el modelo no depende de un artefacto de un solo período. Aun así, la base es administrativa y los costos se actualizan por tablas: un cambio de tarifas o de codificación puede degradar el desempeño.
+
+## 9.4. Variables proxy
+
+Se identificaron y excluyeron `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, `US_TOT` y `TOT_PT_SP`. Sin ellas, el modelo conserva un WAPE de **`r fmt_pct(metricas[modelo == art$final, wape], 2)`**, lo que confirma que la señal no viene de reconstruir el costo sino de las características clínicas y administrativas de la internación.
+
+## 9.5. Limitaciones
+
+- La unidad es la internación, no la persona: no se puede seguir a una paciente entre episodios.
+- El SIH-RD solo registra el procedimiento principal; los procedimientos secundarios y los materiales no se observan.
+- Los diagnósticos secundarios están subregistrados.
+- No hay variables clínicas de severidad (estadio, biomarcadores), que explicarían parte del costo.
+- El costo es el valor pagado por el SUS, no el costo real del hospital.
+- La UCI y la estancia se conocen al alta; el modelo es útil para presupuestar y auditar, no para decidir el ingreso.
+- La meta de WAPE < 15 % no se alcanza: el costo depende de insumos y procedimientos secundarios que no están en el SIH-RD.
+
+## 9.6. Trabajos futuros
+
+Integrar el CNES (camas, UCI, tipo de establecimiento) y el IBGE (población y nivel socioeconómico), construir un panel por paciente con un identificador seudonimizado y probar modelos por tipo de procedimiento (cirugía, quimioterapia, complicaciones).
+
+## 9.7. Un párrafo para la gerente financiera
+
+> Una internación por cáncer de mama nos cuesta en mediana alrededor de `r fmt(resumen$mediana)` R\$ y, en promedio, `r fmt(resumen$media)` R\$. Podemos anticipar ese costo con un error ponderado cercano al `r fmt(metricas[modelo == art$final, wape])` %, usando lo que ya sabemos al momento del alta: el procedimiento, los días de estancia, el uso de UCI y el hospital. Lo que más encarece el episodio es la cirugía mayor con estancia prolongada y UCI; las sesiones de quimioterapia son mucho más baratas y predecibles. Con este modelo se puede presupuestar por caso, detectar desvíos y priorizar la gestión de los episodios quirúrgicos.
+
+# 10. Reproducibilidad
+
+```text
+taller_3/
+├── R/00_descarga.R      # 648 archivos SIH-RD (27 UF × 24 meses)
+├── R/01_limpieza.R      # lectura, filtro C50, edad, fechas, duplicados
+├── R/02_descriptivo.R   # tablas y figuras descriptivas
+├── R/03_modelos.R       # XGBoost, Random Forest y métricas
+├── R/04_shap.R          # valores SHAP y explicaciones
+├── R/utiles.R           # funciones y estilo
+├── data/                # datos crudos y procesados (no versionados)
+├── output/              # figuras y tablas
+├── taller_3.Rmd         # este documento
+└── taller_3.html        # versión renderizada
+```
+
+```bash
+Rscript R/00_descarga.R
+Rscript R/01_limpieza.R
+Rscript R/02_descriptivo.R
+Rscript R/03_modelos.R
+Rscript R/04_shap.R
+Rscript -e 'rmarkdown::render("taller_3.Rmd")'
+```
+
+Las versiones de los paquetes están fijadas en `renv.lock`. Los datos crudos no se incluyen en el repositorio; el script de descarga los reconstruye.
+
+## Declaración de uso de inteligencia artificial
+
+Se usó un asistente de codificación (DeepSeek Harness) para escribir y depurar los scripts, y para proponer la estructura del informe. El estudiante revisó el código, ejecutó la descarga, verificó las cifras contra la base y es responsable de los resultados. El historial de Git conserva los cambios.

@@ -1,0 +1,11 @@
+# Archivos de instrucciones, referencias y reportes internos (no subir al PR)
+referencias/
+
+evaluacion_consultas_auxiliar.csv
+
+# Credenciales / metadatos de despliegue y archivos temporales de R
+rsconnect/
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/

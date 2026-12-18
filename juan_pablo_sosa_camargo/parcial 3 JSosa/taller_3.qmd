@@ -1,0 +1,613 @@
+---
+title: "¿Cuánto le cuesta al SUS una internación por dengue y qué la encarece?"
+subtitle: "Taller 3 · Minería de Datos (2016325) · Predicción de `VAL_TOT` con microdatos SIH-RD 2024–2025"
+author: "Juan Pablo Sosa Camargo"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Ver código"
+    theme: cosmo
+    fig-align: center
+    df-print: kable
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+library(data.table)
+library(knitr)
+tb  <- function(x) fread(file.path("output/tablas", paste0(x, ".csv")), encoding = "UTF-8")
+fg  <- function(x) knitr::include_graphics(file.path("output/figuras", paste0(x, ".png")))
+f0  <- function(x) format(round(x), big.mark = ".", decimal.mark = ",", scientific = FALSE)
+f1  <- function(x, d = 1) format(round(x, d), nsmall = d, big.mark = ".", decimal.mark = ",")
+rs  <- function(x, d = 0) paste0("R$ ", f1(x, d))
+cal <- readRDS("output/tablas/calidad.rds")
+res <- readRDS("output/modelos/resumen_modelos.rds")
+shp <- readRDS("output/modelos/shap_resumen.rds")
+vt  <- tb("resumen_val_tot")
+cmp <- tb("comparacion_modelos")
+prx <- tb("proxy_con_sin")
+exa <- tb("proxy_relaciones_exactas")
+una <- tb("proxy_modelos_una_variable")
+lg  <- tb("completitud_archivos")
+n_final <- vt$n
+seg <- tb("error_por_segmento")
+sesgo_total <- seg[segmento == "anio", 100 * (sum(costo_predicho) / sum(costo_real) - 1)]
+lin <- cmp[modelo == "Regresión lineal (log)"]; rf <- cmp[modelo == "Random Forest (log)"]
+xlog <- cmp[modelo == "XGBoost (log)"]; ref <- cmp[modelo == "Mediana por procedimiento"]
+pt  <- readRDS("output/modelos/predicciones_test.rds")
+pc  <- tb("perfil_categoricas")
+st  <- readRDS("output/tablas/stats_descriptivas.rds")
+ds  <- st$ds; a91 <- st$a91; ob <- st$ob
+PROC_NOMBRE <- c("0303010010" = "Tratamiento de dengue clásico",
+                 "0303010029" = "Tratamiento de dengue hemorrágico")
+nombre_proc <- function(x) fifelse(x %in% names(PROC_NOMBRE), PROC_NOMBRE[x], paste("Otro procedimiento", x))
+library(ggplot2)
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(),
+          plot.title.position = "plot", plot.title = element_text(face = "bold")))
+AZUL <- "#257de0"; NARANJA <- "#f47230"
+```
+
+# Resumen ejecutivo {.unnumbered}
+
+::: {.callout-note appearance="simple"}
+- **Qué se hizo.** Con los microdatos del SIH/DATASUS (27 estados × 24 meses, competencias de 2024 y 2025) se construyó la base de internaciones por dengue del SUS y un modelo que predice lo que el SUS pagó por cada una (`VAL_TOT`).
+- **Población.** `r f0(n_final)` internaciones por dengue (CIE-10 A90 y A91), sobre `r f0(cal$internaciones_sih_total / 1e6)` millones de internaciones de todas las causas. La internación típica cuesta una mediana de `r rs(vt$mediana)` (media de `r rs(vt$media)`), y el `r f1(100 * vt$n_extremos / vt$n, 0)` % de los casos más caros concentra el `r f1(vt$pct_costo_extremos, 0)` % del gasto.
+- **Qué encarece la internación.** El paso por **UCI** y cuántos días dura allí (más de la mitad de la importancia SHAP), el **hospital** donde se atiende (su nivel de costo habitual y si tiene camas de UCI) y los **días totales** de internación. El costo de un caso típico es casi fijo: lo define la tarifa SIGTAP del tratamiento del dengue.
+- **Qué tan bien se predice.** El modelo final (XGBoost con pérdida absoluta) alcanza un WAPE de **`r f1(res$wape_test)` %** en internaciones que nunca vio (meta del enunciado: < 15 %) y de `r f1(res$wape_temporal)` % al predecir 2025 con un modelo entrenado solo con 2024. En promedio, las predicciones individuales se desvían unos R$ `r f0(res$wape_test)` por cada R$ 100 pagados.
+- **Recomendación.** Para presupuestar el total conviene sumar un margen de ~`r f0(abs(sesgo_total))` % (el modelo apunta al caso típico y no a la cola de casos muy caros) y vigilar la temporada epidémica (febrero a mayo) y la proporción de casos que terminan en UCI: ahí está casi todo el riesgo de costo.
+
+La respuesta en un solo párrafo para la gerente financiera del enunciado está al final, en la sección de conclusiones.
+:::
+
+# Flujo del análisis {.unnumbered}
+
+El trabajo sigue las fases del proceso de minería de datos. Cada fase tiene su script, y este documento solo lee las salidas:
+
+| Fase | Script | Salida principal |
+|---|---|---|
+| Comprensión del problema | — | Sección 1 |
+| Adquisición | `01_descarga.R`, `01b_fuentes_adicionales.R` | 648 archivos SIH-RD filtrados, CNES, IBGE |
+| Calidad y limpieza | `02_limpieza.R` | `dengue_limpio.rds`, `calidad.rds` |
+| Construcción de variables | `02_limpieza.R`, `04_proxies.R` | Variables derivadas, `te_hosp` |
+| Variables proxy | `04_proxies.R` | Evidencia y decisión |
+| Descriptivo | `03_descriptivo.R` | Figuras y tablas |
+| Modelamiento y evaluación | `05_modelos.R` | Comparación, modelo final |
+| Interpretación | `06_shap.R` | Gráficos SHAP |
+
+# Definición del problema
+
+## Pregunta
+
+> ¿Qué tan bien se puede predecir el costo final (`VAL_TOT`) de una internación por **dengue** en el SUS a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+## Enfermedad y códigos CIE-10
+
+El dengue es una arbovirosis transmitida por *Aedes aegypti*. Brasil vivió en 2024 la mayor epidemia de su historia, así que el dengue es una de las causas infecciosas de internación con mayor peso presupuestario en el SUS. Según la CIE-10 de la OMS (versión 2019, capítulo I, bloque *A90–A99 Fiebres virales transmitidas por artrópodos y fiebres virales hemorrágicas*):
+
+| Código | Descripción CIE-10 |
+|---|---|
+| **A90** | Fiebre del dengue (dengue clásico) |
+| **A91** | Fiebre del dengue hemorrágico |
+
+La población de estudio son todas las AIH de Brasil con competencia entre 2024-01 y 2025-12 cuyo **diagnóstico principal** (`DIAG_PRINC`) empieza por A90 o A91. Ambos códigos son subcategorías de un mismo grupo clínico y no se solapan con otras enfermedades. La clasificación A97 (*dengue con/sin signos de alarma, dengue grave*), que existe en algunas modificaciones nacionales de la CIE-10, se buscó explícitamente en los datos y **no aparece**: el SIH codifica todo el dengue como A90 o A91.
+
+La selección cumple las condiciones del enunciado: los códigos están justificados con la CIE-10 de la OMS; la población final de **`r f0(n_final)` internaciones** supera holgadamente el mínimo de 10.000 de los dos años; y el dengue quedó registrado en la planilla compartida del curso (verificado antes de registrarlo, sin solapamiento con las enfermedades de los demás compañeros).
+
+```{r}
+cal$cid_descargados[order(-N)] |> setNames(c("Código (3 caracteres)", "Registros")) |> kable()
+```
+
+# Adquisición de los datos
+
+La descarga está en `R/01_descarga.R` y usa `microdatasus::fetch_datasus(information_system = "SIH-RD")`. Son **648 archivos** (27 UF × 24 meses) y unos **`r f0(cal$internaciones_sih_total / 1e6)` millones** de internaciones de todas las causas. El equipo de trabajo tenía 3,7 GB de RAM y menos de 4 GB libres en disco, así que se hizo así:
+
+1. Se baja **un archivo a la vez**, se filtra de inmediato `DIAG_PRINC ∈ {A90, A91, A97}` y se guarda solo ese subconjunto (en promedio menos del 2 % de las filas).
+2. Se registran en un log el total de filas y las de dengue de cada archivo, para verificar la completitud.
+3. El proceso **se puede reanudar** (omite lo ya descargado) y reintenta hasta 4 veces ante fallos del FTP.
+
+Como fuentes adicionales (`R/01b_fuentes_adicionales.R`) se integraron el **CNES** de junio de 2025 (camas totales, camas SUS, camas de UCI y tipo de unidad del establecimiento) y el **Censo 2022 del IBGE** (población del municipio de residencia y del municipio del hospital).
+
+```{r}
+#| label: tbl-completitud
+#| tbl-cap: "Completitud de la descarga: archivos por año y totales de filas"
+lg[, .(archivos = .N, ufs = uniqueN(uf), meses = uniqueN(mes),
+       internaciones_todas_causas = f0(sum(n_total)), internaciones_dengue = f0(sum(n_dengue))),
+   by = .(año = ano)] |> kable()
+```
+
+Se obtuvieron **`r cal$archivos_ok` de 648** archivos, con los 27 estados y los 24 meses completos.
+
+```{r}
+#| label: fig-heat
+#| fig-cap: "Internaciones por dengue por estado y mes (archivos SIH-RD). Ninguna celda vacía indica un archivo faltante."
+#| fig-height: 6
+library(ggplot2)
+h <- copy(lg)[, per := sprintf("%d-%02d", ano, mes)]
+ggplot(h, aes(per, reorder(uf, n_dengue, sum), fill = log10(n_dengue + 1))) +
+  geom_tile(color = "white", linewidth = .3) +
+  scale_fill_gradient(low = "#e8f1fc", high = "#0b4a95", name = "log10(n+1)") +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 9) +
+  theme(axis.text.x = element_text(angle = 90, vjust = .5), panel.grid = element_blank())
+```
+
+## Fuentes de documentación
+
+Estas fuentes se usaron para justificar la enfermedad, interpretar los códigos y documentar la construcción de las variables:
+
+- **DATASUS — transferencia de archivos y documentación del SIH-RD:** <https://datasus.saude.gov.br/transferencia-de-arquivos/> (descarga y layout del archivo RD).
+- **OMS — CIE-10:** <https://icd.who.int/browse10/2019/en> (códigos A90 y A91).
+- **SIGTAP — tabla de procedimientos del SUS:** <http://sigtap.datasus.gov.br> (tarifas y nombres de los procedimientos).
+- **microdatasus:** <https://github.com/rfsaldanha/microdatasus> (paquete de R usado en la descarga).
+- **PySUS:** <https://github.com/AlertaDengue/PySUS> (documentación alternativa del SIH; el trabajo usa `microdatasus`).
+
+# Calidad de datos y limpieza
+
+El código está en `R/02_limpieza.R`. Cada decisión se registra en `output/tablas/calidad.rds`.
+
+## Resumen: de los archivos descargados a la base de modelamiento
+
+```{r}
+#| label: tbl-embudo
+#| tbl-cap: "Registros en cada paso de la limpieza"
+data.table(
+  Paso = c("Internaciones en los 648 archivos (todas las causas)",
+           "Registros con diagnóstico principal A90/A91",
+           "Tras eliminar duplicados exactos y consolidar N_AIH repetidas",
+           "Tras eliminar fechas inválidas",
+           "Tras eliminar VAL_TOT nulo o cero (base final)"),
+  Registros = f0(c(cal$internaciones_sih_total, cal$filas_poblacion, cal$filas_tras_dedup,
+                   cal$filas_tras_dedup - cal$fechas_na - cal$salida_antes_ingreso, n_final))) |> kable()
+```
+
+La base es de buena calidad en los puntos críticos: casi no hay registros repetidos, fechas incoherentes ni costos nulos. Los problemas reales son estructurales: muchas columnas vacías, códigos que hay que decodificar, la edad en unidades mixtas y una cola de costos muy larga.
+
+## Columnas vacías, constantes e identificadores
+
+```{r}
+#| label: tbl-perfil
+#| tbl-cap: "Clasificación de las columnas del SIH-RD en la población de dengue"
+pf <- tb("perfil_columnas")
+pf[, .(n = .N, variables = paste(variable, collapse = ", ")), by = clasificacion] |> kable()
+```
+
+::: {.callout-tip collapse="true"}
+## Ver el perfil completo de las 113 columnas (% vacío, valores distintos, valor más frecuente)
+
+```{r}
+pf[, .(Variable = variable, Grupo = grupo, `% vacío` = f1(pct_vacio), Distintos = n_distintos,
+       `Más frecuente` = valor_mas_frecuente, Clasificación = clasificacion)] |> kable()
+```
+:::
+
+- **Vacías o constantes** (≥ 99 % vacío o cero): son campos descontinuados (`TOT_PT_SP`, `RUBRICA`, `NATUREZA`, `DIAG_SECUN`), de planificación familiar o gestación (`NUM_FILHOS`, `INSTRU`, `CONTRACEP1/2`, `CID_NOTIF`), de valores que no aplican al dengue (`VAL_SADT`, `VAL_ORTP`, `VAL_SANGUE`, `VAL_TRANSP`, etc.), detalles de UCI por mes (`UTI_MES_IN/AN/AL`, ya resumidos en `UTI_MES_TO`) y los diagnósticos secundarios 4 a 9, que casi nunca se diligencian. `FONTE_ORC` solo existe desde marzo de 2025. **Se descartan**, porque no aportan variación.
+- **Identificadores y campos de gestión** (`N_AIH`, `CGC_HOSP`, `CNPJ_MANT`, `CEP`, `SEQUENCIA`, `REMESSA`, `NUM_PROC`, `CPF_AUT`, `GESTOR_CPF`, `INSC_PN`, `SEQ_AIH5`, `AUD_JUST`, `SIS_JUST`): no describen la internación, y algunos (CPF, CEP) son datos casi personales que no deben entrar en un modelo. `N_AIH` se usa solo para deduplicar. `CNES` se conserva como llave para unir el catastro de hospitales y para la codificación del hospital.
+- **Informativas**: se decodifican y se usan para construir variables.
+
+## Decodificación de variables categóricas
+
+Con la documentación del SIH (layout RD) se decodificaron `SEXO` (1 masculino; 2 o 3 femenino), `RACA_COR`, `CAR_INT`, `ESPEC`, `COMPLEX`, `FINANC`, `GESTAO`, `NAT_JUR` (agrupada por el primer dígito de la tabla de naturaleza jurídica), `COBRANCA` (motivo de salida, agrupado en alta, transferencia, óbito, permanencia y cierre administrativo), los códigos de municipio (UF y región IBGE) y los procedimientos SIGTAP. Los diccionarios están en `R/00_utils.R`.
+
+## Edad
+
+`IDADE` viene en la unidad que indica `COD_IDADE` (2 = días, 3 = meses, 4 = años, 5 = años + 100). Usar `IDADE` sin convertir habría puesto, por ejemplo, a un bebé de 8 meses como si tuviera 8 años. Con eso se construyó `edad` en años (mediana: `r f1(ds$edad_med, 0)` años; el `r f1(ds$pct_ped)` % de las internaciones son de menores de 15 años):
+
+```{r}
+cal$cod_idade |> setNames(c("COD_IDADE", "Registros")) |> kable()
+```
+
+## Fechas y días de permanencia
+
+```{r}
+data.table(
+  Verificación = c("Fechas inválidas o faltantes", "Salida anterior al ingreso",
+                   "DIAS_PERM ≠ DT_SAIDA − DT_INTER", "Ingreso antes de 2024 (competencia 2024)"),
+  Registros = f0(c(cal$fechas_na, cal$salida_antes_ingreso, cal$dias_perm_difiere, cal$inter_antes_2024))) |> kable()
+```
+
+La población se define por **competencia** (mes de procesamiento de la AIH), que es como el DATASUS publica los archivos. Por eso hay internaciones que empezaron a finales de 2023 y se pagaron en 2024; se conservan porque son costos que el SUS pagó en el periodo. Se eliminan los registros con fechas inválidas o con salida anterior al ingreso. `DIAS_PERM` coincide con la diferencia de fechas en todos los registros menos `r f0(cal$dias_perm_difiere)`, así que se usa directamente.
+
+## Coherencia de los días de UCI
+
+`UTI_MES_TO` (días de UCI) es la fuente de `dias_uci`, y `MARCA_UTI` el tipo de UCI; los campos de la nueva codificación (`MARCA_UCI`, `VAL_UCI`) vienen vacíos en el periodo. De las `r f0(cal$uci_n)` internaciones con UCI, en `r f0(cal$uci_dias_mas1)` los días de UCI superan a los días de permanencia **en 1 día** (`r if (cal$uci_dias_mas2 == 0) "en ningún caso por más de uno" else paste0("y en ", f0(cal$uci_dias_mas2), " casos por más de uno")`). No es un error de la base: la diaria de UCI se cobra por día natural —cuenta el de entrada y el de salida—, mientras que `DIAS_PERM` es la diferencia entre las fechas. Por eso se conservan sin cambios. Los dos campos son además coherentes entre sí: `r if (cal$uci_sin_dias == 0) "toda internación con tipo de UCI marcado tiene al menos un día de UCI registrado." else paste0("hay ", f0(cal$uci_sin_dias), " internaciones con tipo de UCI marcado pero 0 días (UCI de menos de 24 horas), que uso_uci incluye.")`
+
+## Registros repetidos de `N_AIH`
+
+```{r}
+data.table(Indicador = c("Filas duplicadas exactas (eliminadas)", "N_AIH que aparecen en más de un registro",
+                         "Filas involucradas"),
+           Valor = f0(c(cal$duplicados_exactos, cal$aih_repetidas, cal$filas_aih_repetidas))) |> kable()
+```
+
+Una internación es un `N_AIH`. Cuando una AIH aparece en varias competencias (continuación por larga permanencia, `IDENT = 5`, o reprocesamiento con valores complementarios), el **costo final de la internación es la suma** de lo pagado en todos sus registros. Las demás características se toman del registro principal (`IDENT = 1`), la fecha de salida es la última y la estancia se recalcula con las fechas. Así la unidad de análisis queda bien definida y no se cuenta dos veces la misma internación. En dengue el problema es mínimo: solo `r cal$aih_repetidas` AIH apareció en `r cal$filas_aih_repetidas` registros (un `IDENT = 1` y dos continuaciones `IDENT = 5`), y se consolidó sumando sus valores.
+
+## Costos nulos y valores extremos
+
+```{r}
+vt[, .(n = f0(n), media = rs(media), mediana = rs(mediana), `desv. est.` = rs(desv_est),
+       p99 = rs(p99), máximo = rs(max), asimetría = f1(asimetria, 2),
+       `asimetría log` = f1(asimetria_log, 2))] |> kable()
+```
+
+Se eliminaron `r f0(cal$val_tot_cero)` internaciones con `VAL_TOT` nulo o igual a cero, porque no representan un pago. La distribución está tan concentrada en la tarifa fija (RIC de `r rs(vt$p25)` a `r rs(vt$p75)`) que el criterio de Tukey (Q3 + 3·RIC ≈ `r rs(vt$p75 + 3 * (vt$p75 - vt$p25))`) marca como extremas `r f0(vt$n_extremos)` internaciones (`r f1(100 * vt$n_extremos / vt$n)` %). Esas internaciones concentran el `r f1(vt$pct_costo_extremos)` % del gasto. **No se eliminaron**: son internaciones reales, con UCI o estancias largas, justamente las que más le importan al pagador. Para que no dominen el entrenamiento, se usan dos estrategias: modelar `log(VAL_TOT)` (regresión lineal, Random Forest y XGBoost log) o usar una pérdida absoluta (XGBoost final), que es robusta a los extremos porque apunta a la mediana y no a la media.
+
+# Construcción de variables
+
+| Grupo | Variables construidas |
+|---|---|
+| Paciente | `edad` (años), `grupo_edad`, `sexo`, `raza` |
+| Tiempo | `anio_cmpt`, `mes_inter`, `dia_semana`, `fin_semana` |
+| Geografía | `uf_hosp`, `region_hosp`, `fuera_mun` y `fuera_uf` (internación fuera del municipio o estado de residencia) |
+| Internación | `car_int`, `espec`, `cid4`, `proc_solic`, `cambio_proc` (procedimiento realizado ≠ solicitado), `dias_perm`, `dias_uci`, `uso_uci`, `diarias_acomp`, `desenlace`, `muerte`, `complejidad` |
+| Diagnóstico secundario | `tiene_diag_sec`, `n_diag_sec`, `cap_diag_sec` (capítulo CIE-10) |
+| Hospital (SIH) | `nat_jur`, `gestion`, `vol_hosp` (internaciones por dengue del hospital), `vol_hosp_mes` (presión de demanda en el mes), `te_hosp` (codificación del hospital por objetivo, fuera de pliegue) |
+| Hospital (CNES) | `camas_total`, `camas_uci`, `tipo_unidad` |
+| Municipio (IBGE) | `pob_mun_res`, `pob_mun_hosp` |
+
+Se descartaron como predictores, aunque se usan en el análisis, `grupo_edad` (redundante con `edad`), `fin_semana` (redundante con `dia_semana`) y `tiene_diag_sec` (redundante con `cap_diag_sec`). El modelo final usa **`r length(readRDS("output/tablas/variables_base.rds"))` variables**:
+
+```{r}
+paste0("`", readRDS("output/tablas/variables_base.rds"), "`", collapse = ", ") |> knitr::asis_output()
+```
+
+`te_hosp` es el log-costo medio del hospital en el **conjunto de entrenamiento**, calculado fuera de pliegue (5 folds) y suavizado hacia la media global. Resume el "nivel de costo" del hospital sin usar el costo de la propia internación, y no usa el conjunto de prueba.
+
+# Identificación de variables proxy
+
+El código está en `R/04_proxies.R`. Una variable es proxy si **contiene** el costo, lo **reconstruye** o lo **expresa en otra unidad**.
+
+## Evidencia 1: relaciones exactas
+
+```{r}
+exa[, .(Relación = relacion, `% de internaciones que la cumplen` = f1(pct_cumple, 2))] |> kable()
+```
+
+`VAL_TOT` es, prácticamente sin excepción, la suma de `VAL_SH` (servicios hospitalarios) y `VAL_SP` (servicios profesionales). `US_TOT` es el mismo valor convertido a dólares: dentro de cada mes, el cociente `VAL_TOT / US_TOT` es casi constante (la tasa de cambio). Los complementos `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES` y `VAL_UCI`/`VAL_UTI` también son partidas del pago.
+
+## Evidencia 2: correlaciones
+
+Se omiten los componentes que valen cero en todas las internaciones de dengue (`VAL_SADT`, `VAL_RN`, `VAL_ACOMP`, etc.).
+
+```{r}
+tb("proxy_correlaciones")[pct_no_cero > 0, .(variable, `% ≠ 0` = f1(pct_no_cero), Pearson = f1(pearson, 3),
+                              Spearman = f1(spearman, 3))] |> kable()
+```
+
+## Evidencia 3: modelo con y sin la variable
+
+Mismo XGBoost (300 árboles) y mismo conjunto de prueba; solo cambia la variable que se agrega a la base sin proxies:
+
+```{r}
+prx[, .(Conjunto = conjunto, `WAPE prueba (%)` = f1(wape_test, 2),
+        `Ganancia XGB de la variable` = fifelse(is.na(ganancia_xgb), "—", f1(ganancia_xgb, 3)))] |> kable()
+```
+
+## Decisión
+
+| Variable | ¿Proxy? | Decisión y justificación |
+|---|---|---|
+| `VAL_SH`, `VAL_SP`, `VAL_SADT` y demás `VAL_*` | Sí: **contienen** el costo | **Eliminar.** Son sumandos de `VAL_TOT`; con ellas el WAPE baja a niveles imposibles en la práctica. |
+| `VAL_UTI` / `VAL_UCI` | Sí: es una partida del costo | **Eliminar.** Se usa en su lugar la información clínica de uso (`dias_uci`, `uso_uci`). |
+| `US_TOT` | Sí: **expresa** el costo en otra unidad | **Eliminar.** Es `VAL_TOT` dividido por la tasa de cambio. |
+| `VAL_*_FED`, `VAL_*_GES` | Sí: complementos del pago | **Eliminar.** |
+| `PROC_REA` | Parcial: fija la tarifa SIGTAP base | **Eliminar.** Se conoce al cierre de la cuenta y es lo que se cobra; en su lugar se usa `PROC_SOLIC`, el procedimiento **solicitado al ingreso**, que aporta la misma información clínica sin ser parte del cobro. Como muestra la tabla, quitarla casi no cambia el desempeño. |
+| `QT_DIARIAS` | Parcial: unidades de cobro | **Eliminar.** Son las diarias facturadas; se usa `dias_perm`, una característica clínica de la estancia. |
+| `dias_perm`, `dias_uci` | No | **Conservar.** Describen la evolución de la internación, no el pago, y responden a la pregunta del taller ("características de la propia internación"). Limitación: solo se conocen al alta (ver conclusiones). |
+| `te_hosp` | No | **Conservar.** Usa costos de *otras* internaciones del mismo hospital en entrenamiento, nunca la propia ni la de prueba. |
+
+La meta de error se evalúa **solo** con el modelo final, que no tiene ninguna de las variables eliminadas.
+
+# Análisis descriptivo
+
+El código está en `R/03_descriptivo.R`.
+
+## Internaciones por año, mes, estado y región
+
+```{r}
+#| layout-ncol: 2
+tb("n_por_anio")[, .(Año = anio_cmpt, Internaciones = f0(N))] |> kable()
+tb("n_por_region")[, .(Región = region_hosp, Internaciones = f0(N), `%` = f1(pct),
+                       `Costo medio` = rs(costo_medio))] |> kable()
+```
+
+```{r}
+#| fig-cap: "Internaciones por dengue por mes de competencia"
+fg("n_por_mes")
+```
+
+La serie muestra la **estacionalidad del dengue**: picos entre febrero y mayo, la temporada de lluvias y calor. 2024 concentra el `r f1(ds$pct_2024)` % de las internaciones por la epidemia histórica de ese año, con un pico de más de 35.000 internaciones en abril. El Sudeste aporta casi la mitad de los casos.
+
+```{r}
+#| fig-cap: "Internaciones por estado del hospital"
+fg("n_por_uf")
+```
+
+## Distribución de `VAL_TOT`
+
+```{r}
+#| fig-cap: "Distribución del costo por internación (escala logarítmica)"
+fg("hist_val_tot")
+```
+
+En los dos años el SUS pagó **`r rs(ds$gasto_total / 1e6, 1)` millones** por internaciones de dengue. La distribución tiene una **masa enorme alrededor de la tarifa fija** del tratamiento clínico del dengue (procedimiento SIGTAP 03.03.01.001-0) y una **cola larga a la derecha** (asimetría de `r f1(vt$asimetria, 1)`). En escala log la asimetría baja a `r f1(vt$asimetria_log, 2)`.
+
+## Perfil de la población
+
+```{r}
+#| fig-cap: "Composición por carácter de la internación, especialidad de la cama, edad y raza o color"
+fg("composicion")
+```
+
+```{r}
+#| fig-cap: "Edad por sexo"
+fg("edad_sexo")
+```
+
+```{r}
+#| label: tbl-perfil-cat
+#| tbl-cap: "Distribución y costo por sexo, raza, carácter, especialidad, tipo de dengue, procedimiento, UCI y desenlace"
+vv <- c(sexo = "Sexo", raza = "Raza o color", car_int = "Carácter", espec = "Especialidad de la cama",
+        cid3 = "CIE-10", proc_rea = "Procedimiento realizado", uso_uci = "Uso de UCI",
+        desenlace = "Desenlace", fuera_mun = "Fuera del municipio de residencia")
+x <- pc[variable %in% names(vv) & pct >= 0.1]
+x[variable == "proc_rea", categoria := nombre_proc(categoria)]
+x[variable %in% c("uso_uci", "fuera_mun"), categoria := fifelse(categoria == "TRUE", "Sí", "No")]
+x[, .(Variable = vv[variable], Categoría = categoria, N = f0(N), `%` = f1(pct),
+      `Costo medio` = rs(costo_medio), `Costo mediano` = rs(costo_mediano))] |> kable()
+```
+
+Hallazgos principales del perfil:
+
+- **Sexo y edad:** el `r f1(ds$pct_fem)` % son mujeres. La edad cubre todo el ciclo de vida (mediana de `r f1(ds$edad_med, 0)` años), con un grupo importante de niños y adolescentes de 5 a 14 años.
+- **Raza o color:** predominan parda (51 %) y blanca (44 %). La proporción de raza negra (3,2 %) es bastante menor que en el Censo 2022 (~10 %), lo que puede reflejar diferencias entre la autodeclaración del censo y el registro administrativo del hospital. En 2024–2025 el campo viene siempre diligenciado.
+- **Carácter y especialidad:** casi todas las internaciones son de **urgencia** y en cama **clínica** o **pediátrica**, lo que corresponde a un manejo clínico de hidratación y vigilancia.
+- **Dengue hemorrágico (A91):** es solo el `r f1(100 * ds$n_a91 / n_final)` % de los casos, pero su costo medio (`r rs(a91["A91", media])`) duplica el del dengue clásico (`r rs(a91["A90", media])`), y el `r f1(a91["A91", uci])` % pasa por UCI.
+- **Movilidad:** el `r f1(ds$pct_fuera)` % se interna fuera de su municipio de residencia, lo que refleja la regionalización de la red hospitalaria.
+
+## Costo según estado, hospital, UCI, estancia y desenlace
+
+```{r}
+#| fig-cap: "Costo por estado del hospital"
+fg("costo_por_uf")
+```
+
+::: {layout-ncol="2"}
+```{r}
+#| fig-cap: "Costo según uso de UCI"
+fg("costo_uci")
+```
+
+```{r}
+#| fig-cap: "Costo según desenlace"
+fg("costo_desenlace")
+```
+:::
+
+- **UCI:** solo el `r f1(ds$pct_uci)` % de las internaciones usa UCI, pero concentra el **`r f1(ds$gasto_uci)` % del gasto**. Su costo mediano (`r rs(ds$med_uci)`) es unas `r f0(ds$med_uci / ds$med_no)` veces el de una internación sin UCI (`r rs(ds$med_no)`).
+- **Desenlace:** el `r f1(ds$pct_obito)` % termina en óbito, con un costo medio de `r rs(ob["Óbito", media])`, unas 5 veces el de un alta (`r rs(ob["Alta", media])`). Los casos que siguen internados ("permanencia", cuya AIH se cierra y continúa en otra) y los cierres administrativos también son caros, porque son estancias largas.
+- **Estado:** las medianas por estado son muy parecidas (la tarifa es nacional). Las diferencias están en la cola, según la oferta de UCI y la complejidad de cada red.
+
+```{r}
+#| fig-cap: "Costo mediano por días de permanencia"
+fg("costo_por_dias")
+```
+
+El costo es casi plano durante los primeros días, porque la tarifa del tratamiento cubre una estancia típica (mediana de `r f0(ds$dias_med)` días). A partir de la primera semana sube cada vez más rápido y su dispersión se dispara: las estancias largas suelen ir de la mano de UCI y complicaciones.
+
+```{r}
+#| fig-cap: "Costo medio por hospital frente a su volumen de casos"
+fg("costo_por_hospital")
+```
+
+```{r}
+#| label: tbl-hospitales
+#| tbl-cap: "Los 10 hospitales con más internaciones por dengue"
+tb("top_hospitales")[1:10, .(CNES = sprintf("%07d", CNES), Internaciones = f0(N), `Costo medio` = rs(costo_medio),
+                             `Costo mediano` = rs(costo_mediano), `% con UCI` = f1(pct_uci))] |> kable()
+```
+
+Entre hospitales hay una dispersión grande del costo medio, aun con volúmenes parecidos. Los hospitales que usan más UCI son mucho más caros por internación. Esa heterogeneidad justifica incluir las características del hospital en el modelo.
+
+## Valores faltantes
+
+```{r}
+#| fig-cap: "Porcentaje de faltantes en las variables candidatas"
+fg("faltantes")
+```
+
+La base casi no tiene faltantes en las variables usadas. Los únicos son las características del CNES (`camas_total`, `camas_uci`, `tipo_unidad`) en `r f1(max(tb("faltantes")$pct_faltante), 2)` % de las internaciones, de hospitales que no aparecen en el CNES de junio de 2025 (cerrados o recodificados). En la población, `raza` y el municipio están diligenciados en todos los registros. XGBoost trata los faltantes de forma nativa (aprende la dirección óptima de cada división); en la regresión lineal se imputan con la mediana.
+
+Hay una distinción importante: el **diagnóstico secundario** falta en el `r f1(pc[variable == "cap_diag_sec" & categoria == "Sin diagnóstico secundario", pct])` % de las internaciones, pero no es un faltante. Es una **ausencia estructural**, porque la mayoría de casos de dengue no tiene comorbilidad registrada. Por eso se modela como la categoría "Sin diagnóstico secundario" y no se imputa.
+
+# Modelamiento predictivo
+
+El código está en `R/05_modelos.R`.
+
+**Diseño de la evaluación:** partición aleatoria con semilla fija, **80 % entrenamiento / 20 % prueba**. Del entrenamiento se separa un 10 % de **validación** para escoger el modelo y detener temprano el boosting. El conjunto de prueba (`r f0(res$n_test)` internaciones) se usa una sola vez, al final.
+
+Tamaños: entrenamiento `r f0(res$n_train)`, validación `r f0(res$n_valid)` y prueba `r f0(res$n_test)` internaciones.
+
+Modelos comparados:
+
+1. **Referencia ingenua**: la mediana del costo por procedimiento solicitado.
+2. **Regresión lineal** sobre `log(VAL_TOT)` con todas las variables (categóricas como factores).
+3. **Random Forest** (`ranger`, 200 árboles; por memoria se entrena con una submuestra de `r f0(res$n_rf)` internaciones).
+4. **XGBoost** sobre `log(VAL_TOT)`, con detención temprana.
+5. **XGBoost con pérdida absoluta** sobre `VAL_TOT`, que optimiza directamente el numerador del WAPE.
+
+```{r}
+#| label: tbl-hiper
+#| tbl-cap: "Hiperparámetros de los modelos"
+data.table(
+  Modelo = c("Regresión lineal", "Random Forest", "XGBoost (log)", "XGBoost (pérdida absoluta)"),
+  Hiperparámetros = c("MCO sobre log(VAL_TOT); categorías con < 30 casos agrupadas en 'Otro'; término cuadrático de días",
+                      "200 árboles, profundidad máx. 20, min.node.size = 20, mtry = 2·√p, submuestra de 60.000",
+                      paste0("eta = 0,05; max_depth = 8; min_child_weight = 5; subsample = 0,8; colsample = 0,8; detención temprana (100 rondas sin mejora)"),
+                      paste0("Iguales al anterior, objetivo reg:absoluteerror; ", res$best_iter, " árboles (detención temprana)"))) |> kable()
+```
+
+Los hiperparámetros del boosting se fijaron con valores estándar para datos tabulares de este tamaño. Su número de árboles se eligió por detención temprana en validación. No se hizo una búsqueda exhaustiva: con 3,7 GB de RAM cada ajuste toma varios minutos, y la meta ya se cumple con margen.
+
+```{r}
+#| label: tbl-modelos
+#| tbl-cap: "Comparación de modelos (WAPE en validación y prueba; demás métricas en prueba)"
+cmp[, .(Modelo = modelo, `WAPE valid. (%)` = f1(wape_valid, 2), `WAPE prueba (%)` = f1(wape_test, 2),
+        MAE = rs(MAE, 1), RMSE = rs(RMSE, 1), R2 = f1(R2, 3), `MdAPE (%)` = f1(MdAPE, 1))] |> kable()
+```
+
+**Modelo final:** `r ifelse(res$final == "xgboost_log", "XGBoost sobre log(VAL_TOT)", "XGBoost con pérdida absoluta")`, elegido por tener el menor WAPE en validación. La pérdida absoluta apunta a la *mediana condicional*, que es justamente lo que minimiza el WAPE. Su **WAPE en prueba es `r f1(res$wape_test, 2)` %** (IC 95 % bootstrap: `r f1(res$ic95[1], 2)` %–`r f1(res$ic95[2], 2)` %), **por debajo de la meta del 15 %**.
+
+La regresión lineal tiene un R² de prueba muy bajo pese a un WAPE de ~21 %. El R² en escala original lo dominan unos pocos casos extremos, que el modelo lineal en log no puede reproducir, y la retransformación `exp()` los subestima. Por eso, además del WAPE, se reporta la MdAPE (error porcentual mediano), que muestra el error de la internación típica.
+
+```{r}
+#| label: fig-pred-real
+#| fig-cap: "Costo predicho frente a real en el conjunto de prueba (modelo final; escala log). La línea diagonal es la predicción perfecta."
+#| fig-height: 5
+ggplot(pt, aes(y, pred_final)) +
+  geom_point(alpha = .08, size = .6, color = AZUL) +
+  geom_abline(slope = 1, intercept = 0, color = NARANJA, linewidth = .7) +
+  scale_x_log10(labels = scales::label_dollar(prefix = "R$ ", big.mark = ".")) +
+  scale_y_log10(labels = scales::label_dollar(prefix = "R$ ", big.mark = ".")) +
+  labs(x = "Costo real (VAL_TOT)", y = "Costo predicho")
+```
+
+```{r}
+#| label: fig-calib
+#| fig-cap: "Calibración por deciles de predicción: costo medio real frente a costo medio predicho"
+#| fig-height: 4
+cal_dec <- pt[, .(real = mean(y), pred = mean(pred_final)),
+              by = .(decil = cut(rank(pred_final, ties.method = "first"), 10, labels = 1:10))]
+ggplot(melt(cal_dec, id.vars = "decil"), aes(decil, value, fill = variable)) +
+  geom_col(position = position_dodge(.8), width = .75) +
+  scale_fill_manual(values = c(real = NARANJA, pred = AZUL), labels = c("Real", "Predicho"), name = NULL) +
+  scale_y_continuous(labels = scales::label_dollar(prefix = "R$ ", big.mark = ".")) +
+  labs(x = "Decil de costo predicho", y = "Costo medio")
+```
+
+El modelo ordena bien las internaciones: el costo real crece de forma monótona con el decil predicho. En los deciles bajos y medios la predicción coincide casi exactamente. En el decil más alto el costo medio real supera al predicho, por la cola de casos muy caros que el modelo (que apunta a la mediana) no alcanza.
+
+## Confiabilidad fuera de la muestra
+
+```{r}
+seg <- tb("error_por_segmento")
+seg[, segmento := c(region = "Región", uci = "Uso de UCI", cid3 = "CIE-10", anio = "Año",
+                    tramo_costo = "Tramo de costo real")[segmento]]
+seg[nivel %in% c("TRUE", "FALSE"), nivel := fifelse(nivel == "TRUE", "Sí", "No")]
+seg[, .(Segmento = segmento, Nivel = nivel, N = f0(N), `WAPE (%)` = f1(wape, 1),
+        `Costo real` = rs(costo_real), `Costo predicho` = rs(costo_predicho))] |> kable()
+```
+
+- **Validación temporal:** al entrenar solo con 2024 y predecir 2025 (sin `te_hosp`, que depende de la partición), el WAPE es **`r f1(res$wape_temporal, 2)` %**. Esta prueba es más exigente que la aleatoria: mide si el modelo sirve para anticipar el año siguiente.
+- El error es parejo entre regiones, años, uso de UCI y tipo de dengue (todos entre ~7 % y ~12 %), así que el modelo no falla de forma sistemática en ningún subgrupo grande.
+- Donde más se equivoca es en el tramo p90–p99 (WAPE de `r f1(seg[segmento == "tramo_costo" & nivel == "p90-p99", wape])` %): internaciones algo más caras de lo normal por razones que la base no registra (complicaciones, procedimientos adicionales). En el 50 % más barato el error es de solo `r f1(seg[segmento == "tramo_costo" & nivel == "<= p50", wape])` %.
+- **Sesgo agregado:** la suma de las predicciones queda un `r f1(abs(sesgo_total))` % por debajo del gasto real. Es una consecuencia esperada de optimizar el WAPE (la mediana es menor que la media en una distribución con cola a la derecha). Para presupuestar el total conviene multiplicar por un factor de calibración o usar el XGBoost (log), que tiene un WAPE casi igual (`r f1(xlog$wape_test, 2)` %).
+
+# Interpretación con SHAP
+
+El código está en `R/06_shap.R`. Se calcularon valores SHAP exactos (TreeSHAP) para 5.000 internaciones del conjunto de prueba. Como el modelo final se entrenó sobre `VAL_TOT` en reales, los SHAP están **en reales**: un SHAP de +500 significa que esa característica sube la predicción de esa internación en R$ 500 frente al valor base (la predicción promedio, `r rs(shp$base)`).
+
+## Importancia global
+
+```{r}
+#| layout-ncol: 2
+#| fig-cap: ["Importancia global (media |SHAP|)", "Beeswarm"]
+fg("shap_importancia"); fg("shap_beeswarm")
+```
+
+```{r}
+tb("shap_importancia")[1:10, .(Variable = variable, `media |SHAP|` = f1(media_abs_shap, 3),
+                               `% del total` = f1(pct))] |> kable()
+```
+
+## Dependencia
+
+```{r}
+#| layout-ncol: 2
+#| fig-cap: "Gráficos de dependencia SHAP de las variables más importantes (el color indica la variable con la que más interactúa)"
+deps <- unique(c(shp$top, "dias_perm"))
+rutas <- sprintf("output/figuras/shap_dep_%s.png", deps)
+knitr::include_graphics(rutas[file.exists(rutas)])
+```
+
+- **`dias_uci`:** con cero días de UCI el efecto es ligeramente negativo (la mayoría de casos). Desde el primer día de UCI el efecto salta y crece casi linealmente con cada día adicional, porque cada diaria de UCI se paga.
+- **`uso_uci`:** separa dos poblaciones con un salto adicional al de los días. Como está muy correlacionada con `dias_uci`, SHAP reparte entre las dos el efecto de "haber pasado por UCI".
+- **`te_hosp`:** a mayor costo habitual del hospital, mayor predicción, con una relación creciente y suave. Resume diferencias de práctica y complejidad entre hospitales.
+- **`dias_perm`:** el efecto es casi nulo hasta unos 5–7 días y luego crece. Coincide con lo visto en el descriptivo: la tarifa cubre una estancia típica.
+- **`camas_uci`:** los hospitales con más camas de UCI tienen predicciones más altas incluso para pacientes sin UCI. Es un indicador de complejidad del establecimiento.
+
+## Explicaciones individuales
+
+```{r}
+shp$individuales[, .(Caso = caso, `Costo real` = rs(VAL_TOT), Predicción = rs(prediccion),
+                     `Días` = dias_perm, `Días UCI` = dias_uci, Procedimiento = proc_solic,
+                     Edad = edad, UF = uf)] |> kable()
+```
+
+```{r}
+#| layout-ncol: 2
+#| fig-cap: ["Internación de costo alto", "Internación de costo bajo"]
+fg("shap_waterfall_alto"); fg("shap_waterfall_bajo")
+```
+
+- **Costo alto:** paciente de `r shp$individuales$edad[1]` años con diagnóstico de dengue hemorrágico (A91), `r shp$individuales$dias_perm[1]` días de internación y `r shp$individuales$dias_uci[1]` diarias de UCI (una más que la estancia, por la convención de cobro descrita en la sección de calidad). En la base, el procedimiento realizado fue quirúrgico obstétrico (grupo SIGTAP 04.11) en cama quirúrgica, lo que sugiere una gestante con dengue grave. Los días de UCI explican la mayor parte de la diferencia frente al valor base, y el modelo acierta bastante (real `r rs(shp$individuales$VAL_TOT[1])`, predicho `r rs(shp$individuales$prediccion[1])`).
+- **Costo bajo:** se solicitó el tratamiento de dengue hemorrágico, pero el procedimiento finalmente realizado y cobrado fue otro más barato (`cambio_proc = 1`) y la estancia fue de 1 día. El modelo baja bien la predicción, pero no llega al valor real (R$ 44) porque, a propósito, no ve `PROC_REA` (la variable que fija esa tarifa y que se excluyó por ser casi un proxy). Este es el costo, en precisión, de no usar variables que reconstruyen el pago.
+
+## ¿Tienen sentido clínico y administrativo?
+
+- **Días y uso de UCI** (más del 50 % de la importancia total). Es el principal motor del costo. Tiene sentido administrativo, porque la diaria de UCI se paga aparte y vale varias veces una diaria de enfermería, y clínico, porque la UCI recibe el dengue grave (choque, sangrado, falla orgánica).
+- **Hospital (`te_hosp`, `camas_uci`, `camas_total`, volumen).** Los hospitales con camas de UCI y de mayor tamaño cobran más por internación de dengue, incluso sin UCI: atienden casos más complejos, hacen más procedimientos y exámenes, y reciben pacientes referidos de otros municipios. Es una **asociación**, no una causa: un hospital "caro" puede serlo porque recibe los casos más graves de la región.
+- **Procedimiento solicitado y cambio de procedimiento.** Separa el tratamiento del dengue clásico, el del dengue hemorrágico y las atenciones de urgencia u observación, que tienen tarifas SIGTAP distintas. Los casos codificados como observación o urgencia de corta duración son los más baratos.
+- **Días de permanencia.** El efecto crece con la estancia, pero de forma escalonada, no lineal: la tarifa SIGTAP cubre un número de días esperado y solo se paga más cuando se supera.
+- **Edad y desenlace.** Tienen efectos menores. El óbito y la transferencia se asocian a casos más graves, pero buena parte de ese efecto ya está recogido por la UCI.
+
+Ninguna de estas relaciones debe leerse como causal. El modelo dice *qué características acompañan* a una internación cara, no qué pasaría si se cambiara una de ellas.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se predijo el costo?** El modelo final alcanza un WAPE de **`r f1(res$wape_test, 2)` %** en el conjunto de prueba, mejor que la meta del 15 %, que la referencia ingenua (`r f1(ref$wape_test, 1)` %), que la regresión lineal (`r f1(lin$wape_test, 1)` %) y que el Random Forest (`r f1(rf$wape_test, 1)` %). La distancia frente a la regresión lineal muestra que el costo depende de no linealidades e interacciones: los días de UCI multiplican el costo y la tarifa solo sube cuando se supera la estancia esperada. Los árboles con boosting capturan esa estructura mucho mejor.
+
+**¿Qué variables explican el costo?** Los días y el uso de UCI (más de la mitad de la importancia SHAP), el hospital (nivel de costo, camas de UCI, tamaño), los días de permanencia y el procedimiento solicitado. Las características demográficas del paciente pesan poco una vez se conoce cómo evolucionó la internación.
+
+**¿Qué tan confiable es fuera de la muestra?** El intervalo bootstrap del WAPE es estrecho (`r f1(res$ic95[1], 1)`–`r f1(res$ic95[2], 1)` %) y la validación temporal 2024→2025 da `r f1(res$wape_temporal, 1)` %. El modelo es confiable para la internación típica y estable entre regiones y años, menos preciso en la cola de costos altos, y subestima el total en ~`r f0(abs(sesgo_total))` % (corregible con un factor de calibración).
+
+**Decisiones sobre proxies.** Se eliminaron todos los componentes monetarios (`VAL_*`), su versión en dólares (`US_TOT`), las diarias facturadas (`QT_DIARIAS`) y el procedimiento realizado (`PROC_REA`). Con ellos el WAPE caía a ~1–2 %, un resultado engañoso porque el modelo solo "sumaba la factura". Sin ellos, el desempeño baja pero sigue cumpliendo la meta, y el modelo responde a la pregunta de negocio.
+
+**Limitaciones.**
+
+- **Momento de la predicción:** `dias_perm` y `dias_uci` solo se conocen al alta. El modelo explica y audita el costo (y sirve para detectar cobros atípicos), pero no lo predice al ingreso. Un modelo de admisión, sin estancia ni UCI, tendría un error mayor.
+- `VAL_TOT` es lo que **paga el SUS** según la tabla SIGTAP, no el costo económico real del hospital. La tabla se actualiza de forma esporádica y el modelo no incorpora inflación, así que para años futuros habría que reajustar los valores.
+- La base es administrativa: el código CIE puede estar mal asignado (dengue frente a otras arbovirosis como chikungunya) y la gravedad clínica solo se observa de forma indirecta.
+- No hay identificador de persona, así que no se pueden ver reinternaciones del mismo paciente.
+- El CNES es de un solo mes de referencia y la población es la del Censo 2022.
+- 2024 fue un año epidémico atípico, y las relaciones pueden cambiar en años no epidémicos.
+
+**Trabajos futuros.**
+
+- Un modelo de **admisión** (solo variables conocidas al ingreso) y uno de **actualización diaria**.
+- Integrar las notificaciones del **SINAN** (casos de dengue por municipio y semana) como medida de presión epidémica, y la serotipo circulante.
+- Modelar la cola con regresión cuantílica o un modelo de dos partes (probabilidad de UCI × costo condicional).
+- Calibrar los intervalos de predicción (*conformal prediction*) para el uso presupuestario.
+- Hacer una búsqueda de hiperparámetros (bayesiana o en malla) con más recursos de cómputo, y entrenar el Random Forest con toda la muestra.
+- Agregar características del hospital que cambian en el tiempo (CNES mensual) y la tasa de ocupación durante la epidemia.
+
+**En un párrafo para la gerente financiera.** *Una internación por dengue le cuesta al SUS, en la mitad de los casos, menos de `r rs(vt$mediana)`, porque se paga con una tarifa casi fija. Lo que dispara el costo es que el paciente termine en UCI, el hospital donde se atiende y que se quede más días de lo previsto; esos casos son pocos pero concentran buena parte del gasto. Con la información de la internación podemos estimar su costo con un margen de error de alrededor del `r f0(res$wape_test)` %, suficiente para presupuestar (sumando un colchón de ~`r f0(abs(sesgo_total))` % para los casos muy caros) y para detectar cobros atípicos. Para anticiparnos, lo más útil es seguir de cerca la temporada epidémica (febrero a mayo) y la proporción de casos graves que necesitan UCI, e invertir en el control del vector y en la atención temprana que evita que un caso se agrave.*
+
+# Reproducibilidad {.unnumbered}
+
+Todo el análisis se reproduce con `Rscript R/run_all.R` desde la carpeta `parcial 3 JSosa/` (ver `README.md`). Las versiones de los paquetes están en `renv.lock`. La semilla aleatoria es 2026 en todos los scripts. Los datos descargados (`data/`) no se versionan; los scripts los generan.
+
+**Uso de inteligencia artificial:** este trabajo se desarrolló con apoyo de un asistente de IA (Claude) para escribir código y redactar. Las decisiones de análisis, los resultados y su interpretación fueron revisados por el autor.
+
+```{r}
+sessionInfo()
+```

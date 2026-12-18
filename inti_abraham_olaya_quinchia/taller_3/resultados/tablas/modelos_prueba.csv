@@ -1,0 +1,3 @@
+modelo,conjunto,WAPE,MAE,RMSE,R2,MedAPE,sesgo_pct,segundos
+0. Línea base (mediana proc. × UCI),prueba,39.76,569.08,2230.28,0.4341,6.87,-23.28,
+5. LightGBM (L1) - MODELO FINAL,prueba,7.94,113.63,451.19,0.9768,2.57,-2.78,214.3

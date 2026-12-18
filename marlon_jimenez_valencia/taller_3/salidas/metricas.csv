@@ -1,0 +1,9 @@
+modelo,variables,WAPE_%,MAE,RMSE,R2
+LightGBM,finales + proxies (NO válido),0.72,5.5,94.2,0.981
+Mediana por procedimiento,solo procedimiento,37.91,288.6,690.3,-0.046
+Media por procedimiento,solo procedimiento,47.12,358.7,643.7,0.09
+"Regresión lineal (Ridge, log)",finales,21.42,163.0,491.4,0.47
+Random Forest,finales,9.48,72.2,225.3,0.889
+LightGBM,solo al ingreso,11.71,89.1,452.8,0.55
+LightGBM,finales sin financiación ni régimen contractual,14.39,109.6,327.3,0.765
+LightGBM (modelo final),finales,8.71,66.3,252.9,0.859

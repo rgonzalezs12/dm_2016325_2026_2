@@ -1,0 +1,20 @@
+variable,n,pearson,spearman,pct_igual_a_VAL_TOT,cv_cociente,nota,mejora_wape_pp,sugerida_por_regla,decision_adoptada,justificacion
+VAL_SH,87966,0.447622050566233,0.8219387432699699,0.0,0.4616648962479818,,-0.8416077196037453,False,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_SP,87966,0.41676547267981595,0.8392639713855667,0.0,0.48244454782635277,,-1.4180920249965734,False,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_SADT,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_RN,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_ACOMP,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_ORTP,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_SANGUE,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_SADTSR,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_TRANSP,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_OBSANG,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_PED1AC,87966,,,,,constante o casi vacía,,True,True,Componente del valor pagado: VAL_TOT se obtiene sumando componentes como éste. Conocerlo equivale a conocer parte del costo.
+VAL_UTI,87966,0.0801010392717394,0.011614500748405414,0.0,0.7165143035624679,,-0.03641412843914971,False,True,"Costo de UCI incluido en VAL_TOT. Se conserva la información clínica (días de UCI), no su valor en reales."
+VAL_UCI,87965,0.02349208004570249,-0.004292764983108125,0.0,1.272225195820977,,-0.0,False,True,"Costo de UCI incluido en VAL_TOT. Se conserva la información clínica (días de UCI), no su valor en reales."
+US_TOT,87966,0.9929737545559206,0.8821912990327454,0.0,0.052449996597999364,,9.400714463077012,True,True,VAL_TOT expresado en dólares: el mismo costo en otra unidad (cociente = tipo de cambio del mes).
+TOT_PT_SP,87966,,,,,constante o casi vacía,,True,True,"Puntos de los servicios profesionales: se transforman en reales con una tarifa fija, es decir, reconstruyen VAL_SP."
+VAL_SH_FED,87965,0.9014921894104496,0.4867949333677561,0.0,0.5301141908637153,,7.830357796318677,True,True,Complemento federal de los servicios hospitalarios: parte del valor pagado.
+VAL_SP_FED,87965,0.8893172743168849,0.4774272073609544,0.0,0.486439210360772,,8.050324182644998,True,True,Complemento federal de los servicios profesionales: parte del valor pagado.
+VAL_SH_GES,87965,0.1696919708857339,0.1190729044924601,0.0,0.4321243688922485,,-0.00707925347886551,False,True,Complemento del gestor de los servicios hospitalarios: parte del valor pagado.
+VAL_SP_GES,87965,0.15438927197271893,0.11601465363984527,0.0,0.19040496377782976,,-0.007662066371459275,False,True,Complemento del gestor de los servicios profesionales: parte del valor pagado.

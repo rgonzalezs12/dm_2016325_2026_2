@@ -1,0 +1,7 @@
+# El informe se genera en docs/, la carpeta que se publica en GitHub Pages:
+#   quarto render
+project:
+  type: default
+  output-dir: docs
+  render:
+    - taller_4.qmd

@@ -1,0 +1,43 @@
+anuncio_a,anuncio_b,comercio_a,nombre_a,comercio_b,nombre_b,correcto,tipo_error,comentario
+179,5375,Locatel,Cortadora Pelo Recargable Guia Redondeada,Jumbo,Cortadora Pelo Recargable Guia Redondeada,1,,"Nombre y descripción idénticos; sin modelo en ninguno, mismo anuncio de marketplace"
+5512,5999,Jumbo,Cuchilla de Afeitar Gillette Venus área íntima Máquina Afeitar x1und,Carulla,Máquina De Afeitar Gillette VENUS Zona Íntima (1  und),1,,"Venus íntima/zona íntima, máquina reutilizable x1"
+5405,6262,Jumbo,Kit corte recargable Remington todo en 1 PG6125-F,Carulla,Kit De Corte Remington Pg6125 Negro,1,,Remington PG6125 en ambos
+5535,6083,Jumbo,Afeitadoras Desechables Venus Suave 4 Und,Carulla,Máquina De Afeitar Gillette VENUS Suave Sensitive 3 Hojas (4  und),0,variante distinta,Venus Suave vs Venus Suave Sensitive
+81,5505,Locatel,Repuesto Máquina Afeitar Schick Women Sensitive X 2 Unidades,Jumbo,Repuesto intuition sensitive x 2und,0,información insuficiente,Schick Women Sensitive x2 vs Intuition Sensitive x2 sin marca; no consta que sea la misma línea
+145,6098,Locatel,Repuestos de Afeitar Gillette Mach3 X 2Und,Carulla,Repuestos máquina de afeitar GILLETTE skinguard piel sensible (2  und),0,producto distinto,Mach3 vs Skinguard
+5521,5620,Jumbo,"Venus Suave Afeitadoras Desechables, 4 Uds + Afeitadora Venus Íntima, 1 Ud Venus Suave Afeitadoras Desechables 4 un + Afeitadora Venus Íntima 1 un",Carulla,Cuchilla de afeitar VENUS íntima (4  und),0,kit vs unidad,Combo Venus Suave x4 + Íntima x1 vs Venus íntima x4
+5399,7179,Jumbo,Afeitadora Corporal Inalambrica Vivitar PGV207 Portatil Funciona en seco y humedo Rosa,Carulla,Afeitadora Corporal Inalambrica Portatil Funciona En Seco Y Humedo Rosa,0,información insuficiente,Vivitar PGV207 en Jumbo; Carulla sin marca ni modelo (texto parecido)
+5465,5864,Jumbo,Maquina Gillette Mach3 Sensitive Aloe,Carulla,Gillette Mach3 Sensitive Mango De Afeitar Para Hombre + 5 Recambios,0,información insuficiente,Jumbo no indica repuestos; Carulla mango + 5 recambios (versión importada)
+220,9078,Locatel,Maquina Afeitadora Electrica Recargable 7 En 1,Carulla,Maquina Afeitadora Electrica Recargable 7 En 1,1,,Nombre y descripción idénticos (Gemei 7 en 1); sin modelo en ninguno
+106,5539,Locatel,Repuesto Maquina Afeitar Mach3 X 4Und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette con 3 hojas  (4  und),1,,Repuestos Mach3 x4
+164,5661,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),0,variante distinta,Locatel describe Prestobarba3 para mujer; Carulla la Comfortgel de hombre
+5418,5627,Jumbo,Máquina de Afeitar Gillette Prestobarba Ultragrip2 x3und,Carulla,Máquina de afeitar PRESTOBARBA 3 gillette ultragrip (3  und),0,variante distinta,Ultragrip2 (2 hojas) vs Prestobarba3 Ultragrip
+5393,9540,Jumbo,Maquina Para Corte De Cabello En Peluqueria O Barberia,Carulla,Maquina Patillera Barbera Maquina Peluquería Depilador Nariz,0,producto distinto,Máquina de corte vs patillera/cortador de nariz
+5467,6005,Jumbo,Maquina De Afeitar Groomen 300 + 2 Repuestos,Carulla,Rasuradora  GROOMEN Mango + 2 Cartuchos De 5 Cuchillas (1  und),0,variante distinta,Groomen 300 de 3 navajas vs Groomen de 5 cuchillas
+214,5921,Locatel,Combo Maquina y Patillera Para Corte de Cabello Wahl,Carulla,Patillera Wahl Mini Profesional 9307 Corte Cabello,0,kit vs unidad,Combo máquina + patillera Wahl vs solo patillera 9307
+152,6590,Locatel,Gel de Afeitar Gillette Satin Care Sensitive 200Ml,Carulla,Gel de afeitar SATIN CARE con un toque de aloe (200  ml),1,,Satin Care Sensitive 200 ml; la desc. de Carulla confirma piel sensible (con aloe)
+210,5366,Locatel,Cortadora De Cabello Metalica Con Peines Ajustables,Jumbo,Cortadora De Cabello Metalica Con Peines Ajustables,1,,Nombre y descripción idénticos; sin modelo en ninguno
+180,5372,Locatel,Cortadora Inalambrica Acero Diseño Exclusivo,Jumbo,Cortadora Inalambrica Acero Diseño Exclusivo,1,,Nombre y descripción idénticos; sin modelo en ninguno
+5426,5587,Jumbo,Espuma de afeitar Babaria aloe x300ml,Carulla,Espuma De Afeitar Babaria Aloe 300 Ml,1,,Babaria aloe 300 ml
+5343,9152,Jumbo,Afeitadora Rotativa Style Remington Series R3,Carulla,Afeitadora Rotativa Style R3 REMINGTON R3011,1,,"Remington Style R3 rotativa; Carulla precisa R3011, sin contradicción"
+221,9540,Locatel,Maquina Para Corte De Cabello En Peluqueria O Barberia,Carulla,Maquina Patillera Barbera Maquina Peluquería Depilador Nariz,0,producto distinto,Máquina de corte vs patillera/cortador de nariz
+169,5518,Locatel,Maquinas de Afeitar Desechables Venus Suave Sensitive X 2Und,Jumbo,Cuchilla de Afeitar Gillette Venus Suave 2 Uds Máquinas para afeitar Gillette Venus Simply3 Desechables x2und,0,variante distinta,Venus Suave Sensitive vs Venus Suave (Simply3)
+139,5477,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 4Und,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Und Repuestos de afeitar Gillette Mach3 Sensitive x4und,1,,Repuestos Mach3 Sensitive x4
+200,5377,Locatel,Patillera Trimmer Recortadora Tipo Detailer Inalambrica Modelo 10,Jumbo,Patillera Trimmer Recortadora Tipo Detailer Inalambrica Modelo 10,1,,"Idénticos, Modelo 10 en ambos"
+206,5386,Locatel,Kit De Aseo Personal Con Cortapelos Y Recortadora De Barba,Jumbo,Kit De Aseo Personal Con Cortapelos Y Recortadora De Barba,1,,Nombre y descripción idénticos; sin modelo en ninguno
+211,5365,Locatel,Maquina De Cortar Cabello Recargable Con Pantalla LCD,Jumbo,Maquina De Cortar Cabello Recargable Con Pantalla LCD,1,,Nombre y descripción idénticos; sin modelo en ninguno
+5365,6781,Jumbo,Maquina De Cortar Cabello Recargable Con Pantalla LCD,Carulla,Maquina De Afeitar Y Cortar Pelo Kit Recargable Usb,0,producto distinto,Cortadora con LCD vs kit de afeitar y cortar USB; descripciones distintas
+131,6131,Locatel,Maquina De Afeitar Gillette Mach3 Sensitive 1Und + 2 Repuestos,Carulla,Cuchilla de afeitar MACH 3 gillette sensitive (1  und),0,kit vs unidad,Mach3 Sensitive máquina + 2 repuestos vs máquina 1 und
+211,6781,Locatel,Maquina De Cortar Cabello Recargable Con Pantalla LCD,Carulla,Maquina De Afeitar Y Cortar Pelo Kit Recargable Usb,0,producto distinto,Cortadora con LCD vs kit de afeitar y cortar USB; descripciones distintas
+5406,9172,Jumbo,Afeitadora indestructible Remington r27a,Carulla,AFEITADORA ROTATIVA INDESTRUCT REMINGTON R27A(110)F,1,,Remington R27A en ambos
+209,6768,Locatel,Cortador Pelo Nariz Recargable y Lavable,Carulla,Cortador Pelo Nariz Recargable Y Lavable,1,,Nombre y descripción idénticos; sin modelo en ninguno
+5422,6101,Jumbo,Máquina de afeitar Gillette Mach3 aquagrip x1und+ repuesto,Carulla,Máquina de afeitar MACH 3 gillette sensitive aquagrip (1  und),0,variante distinta,Mach3 AquaGrip vs Mach3 Sensitive AquaGrip
+121,6002,Locatel,Maquina Afeitar Groomen 300 1 Mango + 1 Repuesto,Carulla,Máquina de afeitar GROOMEN 5 navajas + repuesto (1  und),0,variante distinta,Groomen 300 de 3 navajas vs Groomen 5 navajas
+194,6921,Locatel,Maquina Para Peluqueria Barberia Cortadora De Pelo Inalambrica Modelo 1,Carulla,Maquina Para Peluqueria Barberia Cortadora De Pelo Inalambrica,0,modelo distinto,Locatel 'Modelo 1'; Carulla sin modelo y con descripción distinta
+201,6925,Locatel,Patillera Trimmer Recortadora Tipo Detailer Inalambrica Modelo 6,Carulla,Patillera Trimmer Recortadora Tipo Detailer Inalambrica,0,modelo distinto,Locatel 'Modelo 6'; Carulla sin modelo y con descripción distinta
+5392,9079,Jumbo,Maquina Afeitadora Electrica Recargable 3 En 1,Carulla,Maquina Afeitadora Electrica Recargable 4 En 1,0,modelo distinto,3 en 1 vs 4 en 1
+221,5393,Locatel,Maquina Para Corte De Cabello En Peluqueria O Barberia,Jumbo,Maquina Para Corte De Cabello En Peluqueria O Barberia,1,,Nombre y descripción idénticos; sin modelo en ninguno
+5494,5540,Jumbo,"Cuchilla de Afeitar Gillette Prestobarba 3, 2 Uds Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar x2und",Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (2  und),0,variante distinta,Jumbo describe Prestobarba3 para mujer; Carulla la Comfortgel de hombre
+171,5535,Locatel,Máquina Afeitar Gillette Venus Extra Suave X 4 Und,Jumbo,Afeitadoras Desechables Venus Suave 4 Und,0,variante distinta,Venus Extra Suave vs Venus Suave
+80,5488,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Jumbo,Máquina de afeitar Gillette Prestobarba3 SenseCare Desechables x 4und,0,variante distinta,Prestobarba3 vs Prestobarba3 SenseCare
+5477,5659,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Und Repuestos de afeitar Gillette Mach3 Sensitive x4und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (4  und),1,,Repuestos Mach3 Sensitive x4

@@ -1,0 +1,7 @@
+escenario,n_variables,WAPE_prueba,R2_prueba
+A. Al ingreso (ex ante),44,50.72,0.1603
+B. Sin días de UCI ni estancia,50,33.97,0.5595
+C. Sin días de UCI (con estancia y tipo de UCI),52,19.18,0.8538
+D. Modelo final (sin proxies),55,7.94,0.9768
+E. Final + proxies de facturación,57,7.78,0.9768
+F. Final + proxies monetarias (NO válido),64,1.2,0.995

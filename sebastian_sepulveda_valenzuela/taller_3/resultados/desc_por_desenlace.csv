@@ -1,0 +1,3 @@
+categoria,n,pct_n,gasto_total_rs,pct_gasto,media,mediana,iqr,p95,pct_uci,tasa_obito_pct
+Alta / Vivo,417354,99.83,436724932.95,99.3,1046.41,747.97,629.97,2551.88,1.57,0
+Óbito,702,0.17,3073980.56,0.7,4378.89,2915.02,4725.26,13202.94,60.11,100

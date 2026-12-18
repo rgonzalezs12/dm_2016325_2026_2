@@ -1,0 +1,1362 @@
+---
+title: "Taller 3 — ¿Cuánto le cuesta al SUS una internación por hernia umbilical?"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia · 2026-2"
+author: "Marlon Jiménez Valencia"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+    fig-width: 8
+    fig-height: 4.5
+    include-in-header:
+      # que las figuras no queden más anchas que la columna del texto
+      text: "<style>img.figure-img { max-width: 100%; height: auto; }</style>"
+jupyter: python3
+execute:
+  warning: false
+---
+
+```{python}
+#| label: setup
+# Configuración. El documento no reentrena nada: lee los datos limpios (datos/) y las salidas
+# que dejan los scripts (salidas/). El orden para reproducirlo está en el README.
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from IPython.display import Markdown
+
+import limpieza
+import modelos
+
+SAL = Path("salidas")
+FIG = SAL / "figuras"
+plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False,
+                     "font.size": 10})
+sns.set_palette("deep")
+
+
+def miles(x):
+    """228840 -> '228.840'"""
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def dec(x, d=1):
+    """9.638 -> '9,6'"""
+    return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def tabla(df, d=1):
+    """Muestra un DataFrame como tabla de Markdown con números en formato colombiano."""
+    t = df.copy()
+    alinear = []
+    for c in t.columns:
+        if pd.api.types.is_integer_dtype(t[c]):
+            t[c] = t[c].map(miles)
+            alinear.append("right")
+        elif pd.api.types.is_float_dtype(t[c]):
+            t[c] = t[c].map(lambda v: dec(v, d) if pd.notna(v) else "")
+            alinear.append("right")
+        else:
+            alinear.append("left")
+    # disable_numparse: si no, tabulate vuelve a leer "228.840" como decimal y lo deja en 228.84
+    return Markdown(t.to_markdown(index=False, disable_numparse=True, colalign=alinear))
+
+
+def leer_json(nombre):
+    return json.loads((SAL / nombre).read_text(encoding="utf-8"))
+
+
+bruto = limpieza.cargar_bruto()
+datos = pd.read_parquet(limpieza.LIMPIO)
+cob = limpieza.cobertura()
+bitacora = pd.read_csv(SAL / "bitacora_limpieza.csv")
+metricas = pd.read_csv(SAL / "metricas.csv")
+precision = leer_json("precision_final.json")
+proxies = leer_json("proxies_resumen.json")
+robustez = pd.read_csv(SAL / "robustez_temporal.csv")
+importancia = pd.read_csv(SAL / "shap_importancia.csv")
+casos = pd.read_csv(SAL / "shap_casos.csv", dtype={"proc_rea": str})
+det = pd.read_csv(SAL / "shap_casos_detalle.csv").set_index("variable")  # SHAP de los 3 casos
+final = metricas[metricas["modelo"] == "LightGBM (modelo final)"].iloc[0]
+ingreso = metricas[metricas["variables"] == "solo al ingreso"].iloc[0]
+N = len(datos)
+```
+
+::: {.callout-note}
+## Resumen en un minuto
+
+- **Población:** `{python} miles(N)` internaciones por hernia umbilical (CID-10 K42) pagadas por el
+  SUS en las competencias de enero de 2024 a diciembre de 2025, en los 27 estados. Costo total:
+  R$ `{python} dec(datos["VAL_TOT"].sum() / 1e6, 1)` millones; costo mediano por internación:
+  R$ `{python} dec(datos["VAL_TOT"].median(), 2)`.
+- **Modelo final:** LightGBM sin variables proxy, con WAPE de **`{python} dec(final["WAPE_%"], 1)` %**
+  en un 20 % de internaciones que el modelo nunca vio (IC 95 %:
+  `{python} dec(precision["IC95_WAPE_%"][0], 1)`–`{python} dec(precision["IC95_WAPE_%"][1], 1)` %).
+  Cumple la meta de WAPE < 15 %. Solo con lo que se sabe al ingreso el WAPE es de
+  `{python} dec(ingreso["WAPE_%"], 1)` %.
+- **Qué explica el costo:** sobre todo *cómo se financia* la cirugía (si se paga por el FAEC, el
+  Fondo de Acciones Estratégicas y Compensación, que es la fuente federal de los programas de
+  cirugías electivas y añade un complemento sobre la tarifa SIGTAP), luego el procedimiento
+  realizado y *en qué hospital, estado y mes* se procesa. La UCI y los días de estancia pesan
+  mucho, pero solo en los pocos casos complicados; el paciente (edad, sexo, raza) pesa poco.
+- **Advertencia:** cuando el gobierno cambia las reglas del complemento (pasó en septiembre de
+  2025), el modelo entrenado con el pasado se equivoca más; hay que reentrenarlo cada mes.
+:::
+
+# El problema y la enfermedad elegida
+
+## La pregunta
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por la enfermedad
+> seleccionada en el SUS, a partir de las características del paciente, del hospital, del
+> municipio y de la propia internación, y qué factores explican ese costo?
+> — Enunciado del Taller 3, sección 2.1
+
+La variable objetivo es `VAL_TOT`, el valor total en reales que el SUS pagó por la internación.
+
+## Hernia umbilical (CID-10 K42)
+
+Una **hernia umbilical** es la salida de parte del contenido abdominal (grasa o intestino) por
+un punto débil de la pared del abdomen a la altura del ombligo. En adultos casi nunca se cierra
+sola y se trata con cirugía (*herniorrafia* o *hernioplastia umbilical*; en el SUS el
+procedimiento más común es la hernioplastia), por lo general programada. Si el contenido queda
+atrapado (obstrucción) o pierde irrigación (gangrena), se vuelve una urgencia.
+
+En la CIE-10 de la OMS, la hernia umbilical está en el capítulo XI (*Enfermedades del sistema
+digestivo*, K00–K93), bloque *Hernia* (K40–K46):
+
+| Código | Descripción (CIE-10, OMS) |
+|---|---|
+| K42 | Hernia umbilical (incluye la hernia paraumbilical; excluye el onfalocele, Q79.2) |
+| K42.0 | Hernia umbilical con obstrucción, sin gangrena |
+| K42.1 | Hernia umbilical con gangrena |
+| K42.9 | Hernia umbilical sin obstrucción ni gangrena |
+
+En el SIH los códigos van sin punto. Esto es lo que aparece en `DIAG_PRINC`:
+
+```{python}
+#| label: tbl-cid
+cid = bruto["DIAG_PRINC"].value_counts().rename_axis("DIAG_PRINC").reset_index(name="internaciones")
+cid["%"] = 100 * cid["internaciones"] / cid["internaciones"].sum()
+tabla(cid)
+```
+
+**Por qué esta enfermedad.** La hernioplastia umbilical es una de las cirugías electivas más
+frecuentes del SUS (más de `{python} miles(N // 1000 * 1000)` internaciones en dos años, muy por
+encima del mínimo de 10.000). Además, es justo el tipo de cirugía que el gobierno federal ha
+priorizado en sus programas para reducir las filas de cirugías electivas, así que su costo
+depende de decisiones de financiación que a una aseguradora o a una secretaría de salud le
+interesa entender. **Por qué no se solapa con nadie:** en la planilla del curso la hernia
+inguinal (K40) y la colelitiasis (K80) ya tienen dueño; K42 no se cruza con esos grupos. Se
+revisó en la planilla (5 de diciembre de 2026) que ningún otro estudiante tuviera la K42 y se
+registró allí.
+
+# Descarga de los datos
+
+## SIH-RD: 27 estados × 24 meses
+
+El script `descarga.py` baja con **PySUS** los archivos SIH-RD (AIH reducida) de los 27 estados
+para los 24 meses de 2024 y 2025: `pysus.sih(uf, [2024, 2025], 1..12, group="RD")`. Son
+**648 archivos** (`{python} dec(pd.read_csv(SAL / "descarga_log.csv")["bytes"].sum() / 1e9, 2)` GB
+en parquet) que quedan en la caché de PySUS, fuera del repositorio. Dos aprendizajes prácticos:
+PySUS 2.12 no baja directamente del FTP del DATASUS sino de su propio espejo en la nube (una copia
+del FTP que ya viene en parquet), y esa descarga falla a ratos (por eso hay reintentos); además,
+PySUS guarda un catálogo en SQLite
+que se bloquea si se lanzan varias descargas en paralelo, así que la descarga corre en serie
+(unos 10 minutos).
+
+**La "malicia indígena" para no llenar la memoria.** Los 648 archivos suman
+`{python} miles(cob["filas_total"].sum())` filas, que no caben cómodas en los 7 GB de RAM del
+portátil. `extraer.py` no carga ningún archivo completo: lee cada parquet con un **filtro de
+pyarrow sobre `DIAG_PRINC`** (solo las filas entre `"K42"` y `"K43"`), de modo que en memoria
+solo entran las `{python} miles(len(bruto))` internaciones K42. Todo el recorrido tarda cerca de un
+minuto. De paso, guarda en `salidas/cobertura.csv` cuántas filas tenía cada archivo.
+
+::: {.callout-important}
+## Los archivos son por *competencia*, no por fecha de internación
+Cada archivo SIH-RD reúne las AIH **procesadas** en un mes (la *competencia*, `ANO_CMPT` y
+`MES_CMPT`), no las internaciones que empezaron ese mes. Por eso la población de estudio son las
+internaciones K42 **pagadas** en las competencias de 2024 y 2025: incluye
+`{python} miles((datos["anio"] == 2023).sum())` internaciones que empezaron a finales de 2023 y no incluye
+las de finales de 2025 que se procesen en 2026. Para un análisis de costo (lo que se pagó en el
+periodo) esta es la definición natural.
+:::
+
+## Fuentes adicionales: CNES e IBGE
+
+`descarga_fuentes.py` baja con PySUS, también en serie:
+
+- **CNES-LT** (camas) y **CNES-ST** (establecimientos) de junio de 2025 para los 27 estados: de
+  ahí salen las camas totales, SUS, de UCI y quirúrgicas de cada hospital, y su tipo de
+  establecimiento. Se usa una sola "foto" del catastro (mitad del periodo) porque la estructura de
+  un hospital cambia poco de un mes a otro.
+- **IBGE-POPT** 2024 y 2025: población estimada de cada municipio.
+
+# Calidad de los datos y limpieza
+
+## ¿Están los 27 estados y los 24 meses?
+
+```{python}
+#| label: fig-cobertura
+#| fig-cap: "Internaciones K42 por estado y mes de competencia (escala logarítmica). Los 648 archivos tienen filas; las 4 celdas en blanco son meses de Roraima sin ninguna internación K42."
+cob["periodo"] = cob["anio"].astype(str) + "-" + cob["mes"].astype(str).str.zfill(2)
+mapa = cob.pivot(index="uf", columns="periodo", values="filas_k42")
+fig, ax = plt.subplots(figsize=(11, 7))
+sns.heatmap(mapa, cmap="viridis", ax=ax, cbar_kws={"label": "internaciones K42"},
+            norm=plt.matplotlib.colors.LogNorm())
+ax.set_xlabel("mes de competencia"); ax.set_ylabel("estado")
+plt.show()
+```
+
+```{python}
+#| label: tbl-cobertura
+resumen_cob = pd.DataFrame({
+    "chequeo": ["archivos descargados (UF × mes)", "estados distintos", "meses distintos",
+                "archivos sin filas", "archivos sin ninguna internación K42",
+                "filas leídas en total", "internaciones K42"],
+    "valor": [len(cob), cob["uf"].nunique(), cob["periodo"].nunique(),
+              int((cob["filas_total"] == 0).sum()), int((cob["filas_k42"] == 0).sum()),
+              int(cob["filas_total"].sum()), int(cob["filas_k42"].sum())]})
+tabla(resumen_cob)
+```
+
+Están los 648 archivos y ninguno vino vacío. Los únicos meses sin internaciones K42 son cuatro de
+Roraima (noviembre de 2024 y febrero, abril y octubre de 2025), un estado pequeño donde es normal
+que algún mes no se opere ninguna hernia umbilical; los archivos de esos meses sí tienen miles de
+internaciones por otras causas, así que no es un problema de descarga.
+
+## Columnas vacías, constantes, identificadores y proxies
+
+```{python}
+#| label: tbl-perfil
+perfil = limpieza.perfil_columnas(bruto)
+conteo = perfil["clase"].value_counts().rename_axis("clase").reset_index(name="columnas")
+tabla(conteo)
+```
+
+```{python}
+#| label: tbl-perfil-detalle
+detalle = (perfil[perfil["clase"].isin(["constante", "casi vacía (>99 %)", "identificador"])]
+           .groupby("clase")["variable"].apply(lambda s: ", ".join(s)).reset_index())
+tabla(detalle)
+```
+
+**Decisiones.**
+
+- Las **constantes** y **casi vacías** no aportan información y se descartan. Muchas son campos
+  descontinuados (por ejemplo `DIAG_SECUN`, `UTI_MES_IN`) o campos que solo se llenan en otros
+  tipos de internación (planificación familiar: `NUM_FILHOS`, `INSTRU`, `CONTRACEP1`). Ojo:
+  `DIAG_SECUN` está vacío, pero el diagnóstico secundario sí viene en `DIAGSEC1` a `DIAGSEC9`.
+  `DIAGSEC2` a `DIAGSEC9` salen casi vacías porque pocas internaciones tienen más de un diagnóstico
+  secundario, pero sí se usan: con ellas se cuentan los diagnósticos (`n_diag_sec`).
+- En `MORTE`, `MARCA_UTI`, `UTI_MES_TO` y `UTI_INT_TO` el cero no es un dato que falta sino un
+  "no" (no murió, no usó UCI, cero días), así que el perfil no las cuenta como vacías: de ellas
+  salen `desenlace`, `tipo_uci`, `dias_uci` y `dias_uci_intermedia`.
+- `VAL_SADT` y `VAL_RN` también están siempre en cero, pero se tratan con las proxies. Los campos
+  de gestación (`GESTRISCO`, `INSC_PN`) traen un valor de relleno en casi todas las filas, así que
+  el perfil los deja como candidatos; tampoco se usan.
+- Entre las candidatas tampoco se usan `NACIONAL` (el 99,8 % son brasileños), `UF_ZI` y
+  `GESTOR_TP` (repiten la gestión, que ya está en `gestion`), `GESTOR_COD` (motivo administrativo
+  de la autorización, `00000` en el 97 % de las AIH) y `TPDISEC1` (tipo del diagnóstico
+  secundario, que solo tiene valor cuando hay `DIAGSEC1`).
+- Los **identificadores** (`N_AIH`, `CNPJ`, `CEP`, `CPF`, fechas de nacimiento, números de remesa)
+  no se usan como variables: son únicos por registro o casi, no generalizan y algunos son datos
+  personales. Se usan solo para chequeos (`N_AIH` para duplicados, `NASC` para la edad).
+  `CNES` (el código del hospital) sí se usa, porque identifica al hospital, no a la persona, y el
+  hospital es una de las características que pide la pregunta.
+- Las **proxies del costo** se analizan en la sección [-@sec-proxies].
+
+## Decodificación de las variables categóricas
+
+Los códigos se tradujeron con el diccionario del curso, las tablas del SIH y las funciones
+`process_sih()` y `process_cnes()` del paquete **microdatasus** (que reproducen las tablas
+`.cnv` del TabWin). Al verificarlos encontramos un detalle: en estos archivos `GESTAO` viene
+como 1/2 (no como E/M); se comprobó que 2 corresponde siempre a un gestor estatal (`UF_ZI`
+termina en `0000`) y 1 a un gestor municipal.
+
+```{python}
+#| label: tbl-decodificacion
+decod = pd.DataFrame([
+    ("SEXO", "sexo", "1 masculino, 3 femenino"),
+    ("RACA_COR", "raza", "01 blanca, 02 negra, 03 parda, 04 amarilla, 05 indígena"),
+    ("CAR_INT", "caracter", "01 electiva, 02 urgencia, 03–06 accidentes"),
+    ("ESPEC", "especialidad", "01 quirúrgica, 03 clínica, 07 pediátrica, 09 hospital día…"),
+    ("COMPLEX", "complejidad", "02 media, 03 alta"),
+    ("FINANC", "financiacion", "04 FAEC, 06 media y alta complejidad (MAC)"),
+    ("FAEC_TP", "subtipo_faec", "subtipo del FAEC: 040080 es el 99,5 % de las FAEC; 'No es FAEC' en las MAC"),
+    ("GESTAO", "gestion", "1 municipal, 2 estatal"),
+    ("NAT_JUR", "nat_juridica_codigo", "4 dígitos CONCLA; 1xxx público, 2xxx empresa, 3xxx sin ánimo de lucro"),
+    ("REGCT", "regimen_contractual", "0000 sin regla; 71xx reglas de no generación de crédito"),
+    ("COBRANCA", "desenlace", "1x alta, 2x permanencia, 3x transferencia, 4x óbito, 5x cierre administrativo"),
+    ("MARCA_UTI", "tipo_uci", "00 sin UCI, 74–76 adulto, 77–79 pediátrica, 80–82 neonatal"),
+    ("PROC_REA, PROC_SOLIC", "proc_rea, proc_solic", "código SIGTAP de 10 dígitos (los principales, en la tabla siguiente)"),
+    ("PROC_REA (4 primeros dígitos)", "grupo_proc", "0407 cirugía del aparato digestivo y pared abdominal; 0415 cirugías múltiples; 0301 consultas y atención de urgencia"),
+    ("MUNIC_MOV", "uf, region", "dos primeros dígitos = estado; el primero = región"),
+    ("TP_UNID (CNES)", "tipo_unidad", "05 hospital general, 07 especializado, 62 hospital día…"),
+], columns=["variable original", "variable nueva", "códigos"])
+tabla(decod)
+```
+
+Los procedimientos se nombraron con la tabla SIGTAP (competencia 2026). Estos son los 11 más
+frecuentes:
+
+```{python}
+#| label: tbl-procedimientos
+NOMBRES_PROC = {
+    "0407040129": "Hernioplastia umbilical",
+    "0415010012": "Tratamiento con cirugías múltiples",
+    "0415020034": "Otros procedimientos con cirugías secuenciales",
+    "0301060070": "Diagnóstico y/o atención de urgencia en clínica quirúrgica",
+    "0407040102": "Hernioplastia inguinal / crural (unilateral)",
+    "0407040153": "Herniorrafia umbilical videolaparoscópica",
+    "0407040110": "Hernioplastia recidivante",
+    "0407040064": "Hernioplastia epigástrica",
+    "0407040145": "Herniorrafia sin resección intestinal (hernia estrangulada)",
+    "0407040080": "Hernioplastia incisional",
+    "0301060088": "Diagnóstico y/o atención de urgencia en clínica médica",
+}
+procs = datos.groupby("proc_rea").agg(internaciones=("VAL_TOT", "size"),
+                                      costo_mediano=("VAL_TOT", "median")).reset_index()
+procs = procs[procs["proc_rea"].isin(list(NOMBRES_PROC))].sort_values("internaciones", ascending=False)
+procs.insert(1, "nombre SIGTAP", procs["proc_rea"].map(NOMBRES_PROC))
+procs["%"] = 100 * procs["internaciones"] / N
+tabla(procs.rename(columns={"proc_rea": "código"}), 1)
+```
+
+Juntos cubren el `{python} dec(100 * datos["proc_rea"].isin(list(NOMBRES_PROC)).mean(), 1)` % de
+las internaciones. Llama la atención que el 2.º y el 3.º no son una cirugía de hernia sino
+**códigos de cirugías múltiples o secuenciales** (`0415…`): se usan cuando en la misma
+internación se hace más de una cirugía, y por eso cuestan más del doble. Los `0301…` son
+atenciones de urgencia sin cirugía.
+
+## Edad: `IDADE` y `COD_IDADE`
+
+```{python}
+#| label: tbl-edad
+t_edad, r_edad = limpieza.revisar_edad(bruto)
+tabla(t_edad)
+```
+
+`IDADE` viene en la unidad que indica `COD_IDADE` (2 = días, 3 = meses, 4 = años, 5 = años
+después de 100). Se convirtió todo a años (`edad_en_anios`). La edad calculada cuadra con la
+fecha de nacimiento (`NASC`) con un margen de ±1 año en el
+`{python} dec(r_edad["pct_edad_cuadra_con_NASC_(±1 año)"], 2)` % de los casos. Quedaron
+`{python} r_edad["edad_mayor_110"]` registros con edad mayor de 110 años, que son errores de
+digitación y se eliminan (son los únicos registros que quita la limpieza).
+
+## Fechas y días de permanencia
+
+```{python}
+#| label: tbl-fechas
+tabla(limpieza.revisar_fechas(bruto))
+```
+
+`DIAS_PERM` coincide exactamente con `DT_SAIDA − DT_INTER` en todas las internaciones, no hay
+fechas inválidas ni salidas antes de la entrada. También medimos el rezago entre la salida del
+paciente y la competencia en que se pagó la AIH:
+
+```{python}
+#| label: tbl-rezago
+tabla(limpieza.rezago_competencia(bruto))
+```
+
+La mayoría se procesa el mismo mes de la salida, pero hay AIH que se pagan hasta cinco meses
+después. Eso confirma que conviene definir la población por competencia.
+
+## ¿Una internación en más de un registro?
+
+```{python}
+#| label: tbl-duplicados
+tabla(limpieza.revisar_duplicados(bruto))
+```
+
+En los archivos K42 ningún `N_AIH` aparece dos veces y todas las AIH son principales
+(`IDENT = 1`). Tiene sentido: el SIH-RD solo trae AIH **aprobadas**, y las AIH de larga
+permanencia (`IDENT = 5`) son propias de internaciones psiquiátricas o crónicas, no de una
+cirugía de hernia que dura en promedio `{python} dec(datos["dias_perm"].mean(), 1)` días. Aun
+así, `limpiar()` deja la regla escrita (quedarse con la última competencia de cada AIH y solo con
+`IDENT = 1`), para que el código sirva igual si se corre con otra enfermedad.
+
+## Costos nulos y valores extremos
+
+```{python}
+#| label: tbl-extremos
+v = bruto["VAL_TOT"]
+ext = pd.DataFrame({"medida": ["costos nulos (NaN)", "costos = 0", "costos negativos", "mínimo",
+                               "percentil 1", "mediana", "percentil 99", "percentil 99,9", "máximo"],
+                    "valor": [v.isna().sum(), (v == 0).sum(), (v < 0).sum(), v.min(),
+                              v.quantile(0.01), v.median(), v.quantile(0.99), v.quantile(0.999),
+                              v.max()]})
+ext["valor"] = ext["valor"].astype(float)
+tabla(ext, 2)
+```
+
+```{python}
+#| label: tbl-top-costos
+top = datos.nlargest(6, "VAL_TOT")[["VAL_TOT", "proc_rea", "dias_perm", "dias_uci", "uf", "edad",
+                                    "caracter", "desenlace"]]
+tabla(top, 2)
+```
+
+No hay costos nulos, en cero ni negativos. Los valores muy altos **no son errores**: son
+internaciones largas, casi siempre urgencias con muchos días de UCI (el máximo, más de R$ 80 mil,
+tuvo más de 100 días de UCI). Por eso **no se eliminan ni se recortan**: son reales, el SUS sí los
+pagó y el WAPE, que pondera por el costo, justamente debe reflejarlos. El valor más bajo
+(R$ `{python} dec(v.min(), 2)`) corresponde a una atención clínica de urgencia sin cirugía
+(procedimiento 0301060070), que también es real.
+
+## Bitácora de la limpieza
+
+```{python}
+#| label: tbl-bitacora
+tabla(bitacora)
+```
+
+La base K42 resultó muy limpia: solo se eliminaron `{python} miles(len(bruto) - N)` registros.
+Los problemas que anuncia el enunciado sí existen, pero en esta base se manifiestan sobre todo
+como **columnas vacías, descontinuadas o que no aplican**, **códigos que hay que decodificar**,
+**edades en distintas unidades**, **la diferencia entre competencia y fecha de internación** y
+**variables que reconstruyen el costo**, más que como filas dañadas.
+
+# Construcción de variables
+
+```{python}
+#| label: tbl-variables
+variables = pd.DataFrame([
+    ("Paciente", "edad, grupo_edad", "IDADE + COD_IDADE en años; grupos <1, 1-4, 5-14, 15-39, 40-59, 60-74, 75+"),
+    ("Paciente", "sexo, raza", "decodificadas"),
+    ("Paciente / municipio", "fuera_municipio, fuera_estado", "MUNIC_RES ≠ MUNIC_MOV (se operó lejos de casa)"),
+    ("Municipio (IBGE)", "poblacion_mun_hosp, poblacion_mun_res", "población estimada 2024-2025 del municipio del hospital y del de residencia"),
+    ("Hospital", "uf, region", "a partir de MUNIC_MOV (region solo para el descriptivo)"),
+    ("Hospital", "cnes, volumen_hospital", "código del hospital y cuántas internaciones K42 atendió (solo con entrenamiento)"),
+    ("Hospital (CNES)", "camas_total, camas_sus, camas_uci, camas_cirugia, tipo_unidad", "del CNES-LT y CNES-ST de junio de 2025"),
+    ("Hospital", "gestion, nat_juridica_codigo, regimen_contractual", "decodificadas"),
+    ("Internación", "caracter, especialidad, complejidad", "decodificadas"),
+    ("Internación", "financiacion, subtipo_faec", "fuente de financiación del procedimiento (FAEC o MAC) y subtipo del FAEC"),
+    ("Internación", "proc_rea, proc_solic, grupo_proc, proc_cambio", "procedimiento SIGTAP realizado, solicitado, su grupo y si cambió"),
+    ("Internación", "diag_princ, tiene_diag_sec, capitulo_diag_sec, n_diag_sec", "subcódigo K42.x y diagnósticos secundarios (DIAGSEC1–9)"),
+    ("Internación", "dias_perm, dias_uci, uso_uci, tipo_uci, dias_uci_intermedia", "estancia y UCI"),
+    ("Internación", "muerte, desenlace", "MORTE y COBRANCA"),
+    ("Tiempo", "periodo, mes_inter, dia_semana", "mes de competencia (AAAAMM), mes y día de la semana de la internación"),
+], columns=["grupo", "variables", "cómo se construyó"])
+tabla(variables)
+```
+
+Notas sobre las decisiones:
+
+- **`volumen_hospital`** se recalcula en `modelos.py` solo con el conjunto de entrenamiento, para
+  que el modelo no "vea" cuántas internaciones hay en la prueba.
+- **CNES:** `{python} miles(datos["camas_total"].isna().sum())` internaciones son de hospitales que no
+  tienen camas registradas en el CNES-LT de junio de 2025 (casi todos tampoco aparecen en el
+  CNES-ST; quedan como faltantes y LightGBM los maneja de forma nativa). Las variables de camas y población describen **al hospital y al municipio**, no a la
+  internación, así que ninguna contiene el costo.
+- **`periodo`** (mes de competencia) se incluye porque las reglas de pago cambian en el tiempo
+  (sección [-@sec-descriptivo]).
+- No se usan `QT_DIARIAS` ni `DIAR_ACOM` (cantidades facturadas; ver sección [-@sec-proxies]).
+- **Qué no entra al modelo.** `grupo_edad`, `uso_uci` y `region` son para el análisis
+  descriptivo: el modelo usa `edad`, `dias_uci` y `uf`, que tienen la misma información con más
+  detalle. Tampoco entran `muerte` (es lo mismo que `desenlace` = Óbito) ni `subtipo_faec` (el
+  99,5 % de las FAEC tienen el mismo subtipo, así que repite a `financiacion`): cuando dos columnas
+  dicen lo mismo, SHAP reparte el efecto entre las dos y la importancia de cada una queda
+  subestimada. `grupo_proc` (los 4 primeros dígitos del procedimiento) sí se deja, porque agrupa
+  los procedimientos raros, que por sí solos tienen muy pocos casos.
+
+```{python}
+#| label: lista-finales
+Markdown(f"**Variables del modelo final ({len(modelos.FINALES)}):** "
+         + ", ".join(f"`{v}`" for v in modelos.FINALES) + ".")
+```
+
+# Variables proxy del costo {#sec-proxies}
+
+Una variable *proxy* contiene, reconstruye o expresa en otra unidad el costo. Si entra al modelo,
+el modelo "copia la respuesta" y su error baja artificialmente.
+
+## Evidencia
+
+**1. Relaciones exactas.** El valor total es la suma de sus componentes:
+
+- `VAL_TOT = VAL_SH + VAL_SP` en el `{python} dec(proxies["pct_VAL_TOT_igual_SH_mas_SP"], 1)` % de
+  las internaciones (las que no tienen complementos).
+- `VAL_TOT = VAL_SH + VAL_SP + VAL_SH_FED + VAL_SP_FED + VAL_SH_GES + VAL_SP_GES + VAL_UTI` en el
+  **`{python} dec(proxies["pct_VAL_TOT_igual_SH_SP_FED_GES_UTI"], 2)` %**.
+
+**2. Otra unidad.** `US_TOT` es el mismo valor en dólares: el cociente `VAL_TOT / US_TOT` tiene
+mediana `{python} dec(proxies["cociente_VAL_TOT_US_TOT_mediana"], 2)` y es casi constante dentro de
+cada mes (es el tipo de cambio del mes):
+
+```{python}
+#| label: tbl-cambio
+cambio = pd.read_csv(SAL / "proxies_tipo_cambio.csv").rename(
+    columns={"median": "reales por dólar (mediana)", "std": "desviación dentro del mes"})
+cambio["periodo"] = cambio["periodo"].astype(str)  # que no salga como 202.401
+tabla(cambio.head(6), 3)
+```
+
+**3. Correlación con `VAL_TOT`** (y % de internaciones donde la variable no es cero):
+
+```{python}
+#| label: tbl-proxies-corr
+ev = pd.read_csv(SAL / "proxies_evidencia.csv")
+tabla(ev, 3)
+```
+
+**4. El modelo con y sin las proxies, y su peso en SHAP.**
+
+```{python}
+#| label: tbl-proxies-modelo
+con = metricas[metricas["variables"].str.contains("proxies")].iloc[0]
+comp = metricas[metricas["modelo"].str.startswith("LightGBM")][["modelo", "variables", "WAPE_%", "R2"]]
+tabla(comp, 2)
+```
+
+```{python}
+#| label: fig-proxies-shap
+#| fig-cap: "Importancia SHAP (media de |SHAP|, R$) del LightGBM que sí incluye las proxies. Con ellas el modelo ignora casi todo lo demás."
+ps = pd.read_csv(SAL / "proxies_shap.csv").head(12).iloc[::-1]
+colores = ["#c44e52" if v in limpieza.PROXIES else "#4c72b0" for v in ps["variable"]]
+fig, ax = plt.subplots(figsize=(7, 4.5))
+ax.barh(ps["variable"], ps["media_abs_shap"], color=colores)
+ax.set_xlabel("media de |SHAP| (R$)"); ax.set_title("En rojo, variables proxy")
+plt.show()
+```
+
+## Decisión, variable por variable
+
+```{python}
+#| label: tbl-decision-proxies
+decision = pd.DataFrame([
+    ("VAL_SH, VAL_SP", "componentes del valor (servicios hospitalarios y profesionales)", "suma exacta, correlación 0,72–0,77", "Eliminar"),
+    ("VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES", "complementos federal y del gestor", "completan la suma exacta (99 %)", "Eliminar"),
+    ("VAL_UTI, VAL_UCI", "valor de la UCI", "parte de la suma", "Eliminar (los días de UCI sí se usan)"),
+    ("US_TOT", "el valor total en dólares", "cociente = tipo de cambio; correlación 0,997", "Eliminar"),
+    ("VAL_SADT, VAL_RN, VAL_ACOMP, VAL_ORTP, VAL_SANGUE, VAL_SADTSR, VAL_TRANSP, VAL_OBSANG, VAL_PED1AC, TOT_PT_SP", "valores descontinuados", "siempre 0", "Eliminar (vacías y proxy por definición)"),
+    ("QT_DIARIAS, DIAR_ACOM", "cantidad de diarias pagadas", "correlación con VAL_TOT ≈ 0,1; QT_DIARIAS ≈ DIAS_PERM (0,93)", "No son proxy, pero se excluyen: son cantidades facturadas y repiten DIAS_PERM"),
+    ("FINANC, REGCT", "cómo se financia la cirugía y regla contractual del hospital (si la AIH genera crédito)", "no contienen el valor: con FAEC el pago va de 1× a 6× la tarifa según estado y mes", "Conservar (administrativas, se conocen al autorizar la AIH)"),
+    ("FAEC_TP", "subtipo del FAEC", "tampoco contiene el valor; el 99,5 % de las FAEC tiene el mismo subtipo", "No es proxy, pero no entra: repite a FINANC"),
+    ("PROC_REA", "procedimiento realizado (SIGTAP)", "fija la tarifa base, pero no el complemento ni la UCI", "Conservar; escenario 'al ingreso' sin ella"),
+], columns=["variable", "qué es", "evidencia", "decisión"])
+tabla(decision)
+```
+
+Con las proxies el WAPE baja a `{python} dec(con["WAPE_%"], 2)` %, pero ese resultado **no es
+válido**: el modelo solo está sumando las partes de la factura. Las proxies se eliminan **antes**
+de entrenar el modelo final, y la meta se evalúa sin ellas.
+
+**Las dudosas, discutidas.**
+
+- **`FINANC` y `REGCT` se conservan** (`FAEC_TP` tampoco es proxy, pero no entra porque repite
+  a `FINANC`). Dicen *por qué vía* se paga la cirugía (por el
+  FAEC, el fondo federal con el que se pagan los programas de cirugías electivas, o por el techo
+  de media y alta complejidad, MAC), no
+  *cuánto*. Con solo saber que una hernioplastia es FAEC no se reconstruye el costo, porque el
+  complemento depende del estado, del hospital y del mes (sección [-@sec-descriptivo]). Además, la
+  vía de financiación se conoce cuando el gestor autoriza la AIH, antes de operar. Aun así, para
+  que la decisión sea transparente, se muestra el modelo **sin** ellas (tabla anterior).
+- **`PROC_REA` se conserva.** Es una característica clínica de la internación (qué cirugía se
+  hizo) y la pregunta del taller pide usar "la propia internación". Es cierto que fija la tarifa
+  base SIGTAP, pero no la reconstruye: la misma hernioplastia se pagó desde R$ 435 hasta más de
+  R$ 2.000 sin UCI. El escenario **"al ingreso"** (sin procedimiento realizado, días, UCI ni
+  desenlace) muestra cuánto se puede anticipar sin ella.
+
+# Análisis descriptivo {#sec-descriptivo}
+
+## ¿Cuántas internaciones, cuándo y dónde?
+
+```{python}
+#| label: tbl-anio
+por_anio = datos.groupby("anio_cmpt").agg(internaciones=("VAL_TOT", "size"),
+                                          costo_total_millones=("VAL_TOT", lambda s: s.sum() / 1e6),
+                                          costo_medio=("VAL_TOT", "mean"),
+                                          costo_mediano=("VAL_TOT", "median")).reset_index()
+por_anio = por_anio.rename(columns={"anio_cmpt": "año de competencia"})
+por_anio["año de competencia"] = por_anio["año de competencia"].astype(str)  # sin punto de miles
+tabla(por_anio, 1)
+```
+
+```{python}
+#| label: fig-mes
+#| fig-cap: "Internaciones K42 y costo medio por mes de competencia."
+mes = datos.groupby("periodo").agg(n=("VAL_TOT", "size"), costo_medio=("VAL_TOT", "mean"))
+etiquetas = [f"{p // 100}-{p % 100:02d}" for p in mes.index]
+fig, ax1 = plt.subplots(figsize=(10, 4))
+ax1.bar(etiquetas, mes["n"], color="#9db4d6")
+ax1.set_ylabel("internaciones"); ax1.tick_params(axis="x", rotation=90)
+ax2 = ax1.twinx(); ax2.plot(etiquetas, mes["costo_medio"], color="#c44e52", marker="o")
+ax2.set_ylabel("costo medio (R$)", color="#c44e52"); ax2.spines["right"].set_visible(True)
+plt.show()
+```
+
+```{python}
+#| label: fig-uf
+#| fig-cap: "Internaciones por estado y tasa por 100.000 habitantes (población IBGE 2024-2025)."
+poblacion_uf = limpieza.tabla_poblacion().groupby(lambda m: limpieza.UF_CODIGO.get(m[:2])).sum()
+por_uf = datos.groupby(["region", "uf"]).size().rename("internaciones").reset_index()
+por_uf["tasa_100mil_anual"] = 1e5 * por_uf["internaciones"] / 2 / por_uf["uf"].map(poblacion_uf)
+por_uf = por_uf.sort_values("internaciones")
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 6), sharey=True)
+a1.barh(por_uf["uf"], por_uf["internaciones"], color="#4c72b0"); a1.set_xlabel("internaciones")
+a2.barh(por_uf["uf"], por_uf["tasa_100mil_anual"], color="#55a868")
+a2.set_xlabel("internaciones por 100.000 hab. al año")
+plt.show()
+```
+
+```{python}
+#| label: tbl-region
+por_region = datos.groupby("region").agg(internaciones=("VAL_TOT", "size"),
+                                         costo_medio=("VAL_TOT", "mean"),
+                                         costo_mediano=("VAL_TOT", "median")).reset_index()
+por_region["%"] = 100 * por_region["internaciones"] / N
+tabla(por_region.sort_values("internaciones", ascending=False))
+```
+
+## Distribución del costo (`VAL_TOT`)
+
+```{python}
+#| label: tbl-val-tot
+v = datos["VAL_TOT"]
+estad = pd.DataFrame({"medida": ["media", "mediana", "moda (redondeada)", "desviación estándar",
+                                 "coeficiente de variación", "asimetría", "curtosis", "mínimo",
+                                 "percentil 5", "percentil 25", "percentil 75", "percentil 95",
+                                 "percentil 99", "máximo", "rango intercuartílico"],
+                      "valor": [v.mean(), v.median(), v.round(0).mode()[0], v.std(),
+                                v.std() / v.mean(), v.skew(), v.kurt(), v.min(), v.quantile(0.05),
+                                v.quantile(0.25), v.quantile(0.75), v.quantile(0.95),
+                                v.quantile(0.99), v.max(), v.quantile(0.75) - v.quantile(0.25)]})
+tabla(estad, 2)
+```
+
+```{python}
+#| label: fig-val-tot
+#| fig-cap: "Distribución de VAL_TOT (escala logarítmica). Los picos corresponden a la tarifa SIGTAP de la hernioplastia y a sus múltiplos."
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.hist(np.log10(v), bins=150, color="#4c72b0")
+marcas = [50, 100, 200, 450, 900, 1800, 5000, 20000, 80000]
+ax.set_xticks(np.log10(marcas)); ax.set_xticklabels([miles(m) for m in marcas])
+ax.set_xlabel("VAL_TOT (R$, escala log)"); ax.set_ylabel("internaciones")
+plt.show()
+```
+
+La distribución es **muy asimétrica a la derecha** (asimetría `{python} dec(v.skew(), 1)`,
+curtosis `{python} dec(v.kurt(), 0)`): la media (R$ `{python} dec(v.mean(), 0)`) está muy por
+encima de la mediana (R$ `{python} dec(v.median(), 0)`). Además es **multimodal**: hay picos
+cerca de R$ 450, R$ 900 y R$ 1.800. La explicación está en cómo se paga la cirugía.
+
+## Por qué la misma cirugía cuesta distinto: tarifa × complemento
+
+El `{python} dec(100 * (datos["proc_rea"] == "0407040129").mean(), 1)` % de las internaciones es
+la misma cirugía, la **hernioplastia umbilical (SIGTAP 0407040129)**, con una tarifa base de
+R$ 434,99 (servicios hospitalarios + profesionales). Esa es la base de casi la mitad de estas
+AIH; en las demás es algo mayor, como R$ 442,99 o R$ 536,99. Cuando la cirugía entra por el **FAEC** (el
+Fondo de Acciones Estratégicas y Compensación, con el que se pagan los programas federales de
+cirugías electivas: *Programa Nacional de Redução das Filas* desde 2023 y
+*Agora Tem Especialistas* desde junio de 2025, Portaria GM/MS n.º 7.266), el SUS paga además un
+**complemento federal o del gestor** que multiplica la tarifa. Los recursos de esos programas se
+reparten por estado y cada estado los pacta en su Comisión Intergestores Bipartite, por eso el
+multiplicador cambia por estado y por mes:
+
+```{python}
+#| label: fig-multiplicador
+#| fig-cap: "Multiplicador mediano del pago (VAL_TOT dividido entre la tarifa base VAL_SH + VAL_SP + VAL_UTI) de las hernioplastias umbilicales financiadas por FAEC, por estado y mes. Se usa solo para describir: estas variables no entran al modelo."
+h = datos[(datos["proc_rea"] == "0407040129") & (datos["financiacion"] == "FAEC")].copy()
+h["multiplicador"] = h["VAL_TOT"] / (h["VAL_SH"] + h["VAL_SP"] + h["VAL_UTI"].fillna(0))
+mult = h.pivot_table(index="uf", columns="periodo", values="multiplicador", aggfunc="median")
+mult.columns = [f"{p // 100}-{p % 100:02d}" for p in mult.columns]
+fig, ax = plt.subplots(figsize=(12, 7))
+sns.heatmap(mult, cmap="rocket_r", annot=True, fmt=".1f", annot_kws={"size": 6.5}, ax=ax,
+            cbar_kws={"label": "multiplicador mediano"})
+ax.set_xlabel("mes de competencia"); ax.set_ylabel("estado")
+plt.show()
+```
+
+```{python}
+#| label: tbl-fin
+fin = datos.groupby("financiacion").agg(internaciones=("VAL_TOT", "size"),
+                                        costo_mediano=("VAL_TOT", "median"),
+                                        costo_medio=("VAL_TOT", "mean"),
+                                        p95=("VAL_TOT", lambda s: s.quantile(0.95))).reset_index()
+fin["%"] = 100 * fin["internaciones"] / N
+tabla(fin)
+```
+
+Lectura: una hernioplastia MAC cuesta casi siempre la tarifa base; una FAEC cuesta entre 1 y 6
+veces esa tarifa, según el estado y el mes. Por ejemplo, São Paulo pagaba 2× hasta agosto de 2025
+y pasó a cerca de 4× desde septiembre de 2025, y Paraíba subió por escalones: 2× hasta junio,
+3× en julio y agosto, 4,9× en septiembre y casi 6× desde octubre. **Ese cambio de
+septiembre de 2025 es clave para entender la confiabilidad del modelo** (sección [-@sec-robustez]).
+
+## Perfil de los pacientes y de las internaciones
+
+```{python}
+#| label: tbl-perfil-pacientes
+def perfil_por(col):
+    t = datos.groupby(col, observed=True).agg(internaciones=("VAL_TOT", "size"),
+                                              costo_medio=("VAL_TOT", "mean"),
+                                              costo_mediano=("VAL_TOT", "median")).reset_index()
+    t["%"] = 100 * t["internaciones"] / N
+    t.insert(0, "variable", col)
+    return t.rename(columns={col: "categoría"})
+
+perfiles = pd.concat([perfil_por(c) for c in ["sexo", "grupo_edad", "raza", "caracter",
+                                               "especialidad"]])
+tabla(perfiles)
+```
+
+```{python}
+#| label: fig-edad
+#| fig-cap: "Distribución de la edad por sexo."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+for s, c in [("Masculino", "#4c72b0"), ("Femenino", "#dd8452")]:
+    ax.hist(datos.loc[datos["sexo"] == s, "edad"], bins=np.arange(0, 101, 2), alpha=0.6,
+            label=s, color=c)
+ax.set_xlabel("edad (años)"); ax.set_ylabel("internaciones"); ax.legend()
+plt.show()
+```
+
+El paciente típico es un adulto de `{python} dec(datos["edad"].median(), 0)` años (mediana), con
+proporciones parecidas de hombres y mujeres; hay un grupo pequeño de niños (la hernia umbilical
+infantil que no cierra sola). El `{python} dec(100 * (datos["caracter"] == "Electiva").mean(), 1)` %
+de las internaciones es **electiva** y la mayoría usa cama quirúrgica o de hospital día. Raza o
+color: predomina la población parda y blanca, en línea con la composición de Brasil.
+
+## Costo según estado, hospital, UCI, días de estancia y desenlace
+
+```{python}
+#| label: fig-costo-uf
+#| fig-cap: "Costo mediano y medio por estado."
+c_uf = datos.groupby("uf")["VAL_TOT"].agg(["median", "mean"]).sort_values("mean")
+fig, ax = plt.subplots(figsize=(10, 4))
+x = np.arange(len(c_uf))
+ax.bar(x - 0.2, c_uf["median"], 0.4, label="mediana", color="#4c72b0")
+ax.bar(x + 0.2, c_uf["mean"], 0.4, label="media", color="#dd8452")
+ax.set_xticks(x); ax.set_xticklabels(c_uf.index); ax.set_ylabel("R$"); ax.legend()
+plt.show()
+```
+
+```{python}
+#| label: fig-costo-hospital
+#| fig-cap: "Costo medio por hospital (hospitales con al menos 30 internaciones K42). Cada punto es un hospital."
+hosp = datos.groupby("cnes").agg(n=("VAL_TOT", "size"), costo_medio=("VAL_TOT", "mean"),
+                                 pct_faec=("financiacion", lambda s: 100 * (s == "FAEC").mean()))
+hosp = hosp[hosp["n"] >= 30]
+fig, ax = plt.subplots(figsize=(8, 4))
+sc = ax.scatter(hosp["n"], hosp["costo_medio"], c=hosp["pct_faec"], cmap="viridis", s=12, alpha=0.8)
+ax.set_xscale("log"); ax.set_xlabel("internaciones K42 del hospital (escala log)")
+ax.set_ylabel("costo medio (R$)"); plt.colorbar(sc, label="% de sus AIH con FAEC")
+plt.show()
+```
+
+```{python}
+#| label: tbl-hospital-varianza
+# ¿Qué tanto de la variación del costo se explica por el hospital? (R² de las medias por grupo)
+def r2_por(cols):
+    media = datos.groupby(cols)["VAL_TOT"].transform("mean")
+    return 1 - ((datos["VAL_TOT"] - media) ** 2).sum() / ((datos["VAL_TOT"] - datos["VAL_TOT"].mean()) ** 2).sum()
+
+var_exp = pd.DataFrame({"agrupación": ["procedimiento", "estado", "hospital",
+                                       "hospital × mes", "procedimiento × hospital × mes"],
+                        "R² (fracción de la varianza)": [r2_por(["proc_rea"]), r2_por(["uf"]),
+                                                         r2_por(["cnes"]), r2_por(["cnes", "periodo"]),
+                                                         r2_por(["proc_rea", "cnes", "periodo"])]})
+tabla(var_exp, 3)
+```
+
+Hay `{python} miles(datos["cnes"].nunique())` hospitales y su costo medio varía mucho: los
+hospitales que facturan la mayoría de sus cirugías por FAEC (puntos amarillos) cobran en promedio
+mucho más. El hospital por sí solo explica cerca de una quinta parte de la varianza del costo
+(R² = `{python} dec(var_exp.iloc[2, 1], 2)`), y el hospital en un mes dado bastante más
+(R² = `{python} dec(var_exp.iloc[3, 1], 2)`), porque es a ese nivel que se aplican las reglas del
+complemento. Esta última cifra está algo inflada: muchas combinaciones hospital × mes tienen una
+sola internación, y ahí la media del grupo es el propio costo.
+
+```{python}
+#| label: fig-uci-dias
+#| fig-cap: "Costo según uso de UCI, días de estancia y desenlace (escala log)."
+d = datos.copy()
+d["UCI"] = np.where(d["uso_uci"] == 1, "con UCI", "sin UCI")
+d["días de estancia"] = pd.cut(d["dias_perm"], [-1, 0, 1, 2, 4, 9, 1000],
+                               labels=["0", "1", "2", "3-4", "5-9", "10+"])
+fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
+sns.boxplot(data=d, x="UCI", y="VAL_TOT", ax=axes[0], showfliers=False, color="#9db4d6")
+sns.boxplot(data=d, x="días de estancia", y="VAL_TOT", ax=axes[1], showfliers=False, color="#9db4d6")
+sns.boxplot(data=d, x="desenlace", y="VAL_TOT", ax=axes[2], showfliers=False, color="#9db4d6")
+axes[2].tick_params(axis="x", rotation=45)
+for a in axes:
+    a.set_yscale("log"); a.set_ylabel("VAL_TOT (R$)")
+plt.show()
+```
+
+```{python}
+#| label: tbl-uci-desenlace
+grupo = pd.concat([perfil_por("uso_uci"), perfil_por("desenlace"), perfil_por("tipo_uci")])
+grupo["categoría"] = grupo["categoría"].astype(str)
+obitos = datos[datos["desenlace"] == "Óbito"]
+tabla(grupo)
+```
+
+Usar UCI multiplica el costo (la mediana con UCI es varias veces la mediana sin UCI) y el costo
+crece con los días de estancia, sobre todo después de 5 días. Los óbitos, las permanencias
+(cierre de la AIH) y los cierres administrativos son pocos pero caros. Los más caros son los
+óbitos (mediana de R$ `{python} miles(obitos["VAL_TOT"].median())`): el
+`{python} dec(100 * (obitos["caracter"] == "Urgencia").mean(), 0)` % son urgencias y el
+`{python} dec(100 * obitos["diag_princ"].isin(["K420", "K421"]).mean(), 0)` % tiene obstrucción o
+gangrena (K42.0 o K42.1). Las transferencias, en cambio, cuestan algo menos que una alta.
+
+## Valores faltantes
+
+```{python}
+#| label: tbl-faltantes
+faltan = datos.isna().mean().mul(100).rename("% faltante").reset_index().rename(columns={"index": "variable"})
+faltan = faltan[faltan["% faltante"] > 0].sort_values("% faltante", ascending=False)
+sin_info = pd.DataFrame({"variable": ["raza = sin información", "sexo = ignorado",
+                                      "tipo_unidad = sin dato en el CNES"],
+                         "% faltante": [100 * (datos["raza"] == "Sin información").mean(),
+                                        100 * (datos["sexo"] == "Ignorado").mean(),
+                                        100 * (datos["tipo_unidad"] == "Sin dato en el CNES").mean()]})
+tabla(pd.concat([faltan, sin_info]), 3)
+```
+
+En las variables que usa el modelo casi no hay faltantes. Los únicos son las camas de unos pocos
+hospitales que no tienen camas registradas en el CNES de junio de 2025. Los faltantes
+"estructurales" están en las columnas vacías o que no aplican (sección de
+perfil de columnas), que ya se descartaron. LightGBM y Random Forest manejan los faltantes de las
+camas de forma nativa; para la regresión Ridge se imputan con la mediana.
+
+# Modelamiento predictivo
+
+## Diseño de la evaluación
+
+- **Conjunto de prueba (oficial):** 20 % de las internaciones, elegido al azar y **estratificado
+  por mes de competencia** (todos los meses aparecen en entrenamiento y prueba). La prueba no se
+  usa para nada del entrenamiento: ni para escoger el número de árboles (se usa *early stopping*
+  con paciencia de 150 rondas sobre un 15 % interno del entrenamiento y un tope de 6.000 rondas;
+  en el modelo final el error de validación siguió bajando hasta el tope, así que quedaron
+  `{python} miles(precision["rondas"])` árboles), ni para calcular `volumen_hospital`.
+- **Por qué aleatoria:** la pregunta del taller es qué tan bien se predice el costo de una
+  internación *a partir de sus características* (paciente, hospital, municipio, internación y
+  mes). La partición aleatoria mide exactamente eso. Como el uso real es predecir el futuro,
+  además se hace una **prueba de robustez fuera del tiempo** (sección [-@sec-robustez]).
+- **Métrica:** WAPE = 100 · Σ|yᵢ − ŷᵢ| / Σyᵢ, más MAE, RMSE y R².
+- **Modelos comparados** (Ridge, Random Forest y LightGBM usan las mismas variables finales, sin
+  proxies; las referencias ingenuas usan solo el procedimiento; la tabla añade dos escenarios de
+  LightGBM con menos variables y, solo como contraste, el modelo con proxies marcado "NO válido"):
+  1. *Mediana* y *media por procedimiento*: referencias ingenuas.
+  2. *Regresión lineal Ridge* sobre log(VAL_TOT), con corrección de Duan al volver a reales.
+  3. *Random Forest* (200 árboles, cada uno con la mitad del entrenamiento).
+  4. *LightGBM* (boosting de árboles) con **pérdida L1**: minimizar el error absoluto es
+     exactamente minimizar el numerador del WAPE.
+
+## Comparación de modelos
+
+```{python}
+#| label: tbl-metricas
+mostrar = metricas.copy()
+w = metricas.set_index(["modelo", "variables"])["WAPE_%"]  # para citar en el texto
+r2 = metricas.set_index(["modelo", "variables"])["R2"]
+tabla(mostrar, 2)
+```
+
+```{python}
+#| label: fig-metricas
+#| fig-cap: "WAPE en la prueba por modelo (sin proxies). La línea marca la meta de 15 %."
+m = metricas[~metricas["variables"].str.contains("proxies")].copy()
+m["nombre"] = m["modelo"] + "\n(" + m["variables"] + ")"
+m = m.sort_values("WAPE_%")
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.barh(m["nombre"], m["WAPE_%"], color=np.where(m["WAPE_%"] < 15, "#55a868", "#c44e52"))
+ax.axvline(15, color="black", ls="--", lw=1); ax.invert_yaxis(); ax.set_xlabel("WAPE (%)")
+plt.show()
+```
+
+**El LightGBM final es el mejor modelo válido** (WAPE de `{python} dec(final["WAPE_%"], 1)` %),
+seguido del Random Forest (`{python} dec(w["Random Forest", "finales"], 1)` %) y, más lejos, de la
+regresión Ridge (`{python} dec(w["Regresión lineal (Ridge, log)", "finales"], 1)` %). Las
+referencias ingenuas se quedan en
+`{python} dec(w["Mediana por procedimiento", "solo procedimiento"], 1)` % (mediana por
+procedimiento) y `{python} dec(w["Media por procedimiento", "solo procedimiento"], 1)` % (media):
+saber qué cirugía se hizo no alcanza, porque la misma hernioplastia se paga a precios muy
+distintos según cómo se financió, dónde y cuándo.
+
+- **Ridge no llega a la meta.** Al modelar log(VAL_TOT) los efectos se multiplican, pero cada
+  variable aporta por su lado: el modelo no puede representar que el complemento FAEC dependa *a
+  la vez* del estado, del hospital y del mes. Además, los hospitales (y las demás categorías) con
+  menos de 30 internaciones en el entrenamiento quedan juntos en una sola categoría "poco
+  frecuente", y son más de un tercio de los `{python} miles(datos["cnes"].nunique())` hospitales.
+- **Random Forest sí capta esas interacciones**, pero minimiza el error cuadrático: persigue los
+  pocos casos muy caros (UCI, estancias largas) a costa de los típicos. LightGBM, con pérdida L1,
+  minimiza justo lo que mide el WAPE. Por eso el bosque tiene mejor R²
+  (`{python} dec(r2["Random Forest", "finales"], 2)` contra `{python} dec(final["R2"], 2)`) y peor
+  WAPE: el R² premia acertar los extremos, y el WAPE, acertar el dinero de todas las
+  internaciones juntas, que es lo que importa para presupuestar.
+- **Solo al ingreso** (WAPE `{python} dec(w["LightGBM", "solo al ingreso"], 1)` %): sin el
+  procedimiento realizado, los días, la UCI, los diagnósticos secundarios ni el desenlace, el modelo
+  **también cumple la meta**. Con lo que se sabe al autorizar la AIH (paciente, hospital, estado, mes
+  y vía de financiación) ya se anticipa bien el costo de la mayoría de las internaciones. Lo que no
+  se puede anticipar son las que terminan en UCI o con estancias largas: por eso su R² es solo
+  `{python} dec(r2["LightGBM", "solo al ingreso"], 2)`.
+- **Sin financiación ni régimen contractual** (WAPE
+  `{python} dec(w["LightGBM", "finales sin financiación ni régimen contractual"], 1)` %): el error
+  sube cerca de
+  `{python} dec(w["LightGBM", "finales sin financiación ni régimen contractual"] - final["WAPE_%"], 0)`
+  puntos, pero todavía cumple la meta, aunque por poco. La meta no depende de haber conservado
+  estas dos variables; con ellas el modelo es mejor porque sabe directamente si a la cirugía se le
+  paga el complemento, en lugar de deducirlo del hospital y del mes.
+
+## ¿Qué tan bueno es el modelo final?
+
+```{python}
+#| label: tbl-precision
+prec = pd.DataFrame({"indicador": ["WAPE en la prueba", "IC 95 % del WAPE (bootstrap, 1.000 réplicas)",
+                                   "internaciones con error ≤ 10 %", "internaciones con error ≤ 25 %",
+                                   "error relativo mediano por internación",
+                                   "costo total real de la prueba", "costo total predicho"],
+                     "valor": [f"{dec(precision['WAPE_%'], 2)} %",
+                               f"{dec(precision['IC95_WAPE_%'][0], 2)} – {dec(precision['IC95_WAPE_%'][1], 2)} %",
+                               f"{dec(precision['pct_internaciones_error_<=10%'], 1)} %",
+                               f"{dec(precision['pct_internaciones_error_<=25%'], 1)} %",
+                               f"{dec(precision['error_relativo_mediano_%'], 1)} %",
+                               f"R$ {miles(precision['costo_total_real'])}",
+                               f"R$ {miles(precision['costo_total_predicho'])}"]})
+tabla(prec)
+```
+
+![Costo observado contra predicho en la prueba.](salidas/figuras/observado_vs_predicho.png){width=60%}
+
+```{python}
+#| label: tbl-error-grupo
+eg = pd.read_csv(SAL / "error_por_grupo.csv", dtype={"grupo": str})
+eg = eg[eg["n"] >= 30]
+g = eg.set_index(["variable", "grupo"])["WAPE_%"]  # para citar en el texto
+tramos = eg[eg["variable"] == "tramo_costo"]
+sesgo = 100 * (precision["costo_total_predicho"] / precision["costo_total_real"] - 1)
+tabla(eg, 1)
+```
+
+- **El error es estable.** El intervalo de confianza del WAPE es angosto (de
+  `{python} dec(precision["IC95_WAPE_%"][0], 1)` % a `{python} dec(precision["IC95_WAPE_%"][1], 1)` %)
+  porque la prueba tiene `{python} miles(tramos["n"].sum())` internaciones.
+- **La mitad de las internaciones se predice con un error menor a
+  `{python} dec(precision["error_relativo_mediano_%"], 1)` %**, y el
+  `{python} dec(precision["pct_internaciones_error_<=10%"], 0)` % con un error de hasta 10 %. Son
+  sobre todo hernioplastias electivas: cuestan la tarifa, o la tarifa por un multiplicador que el
+  hospital repite mes a mes, y el modelo aprende ese valor casi exacto.
+- **En el total, el modelo se queda corto por `{python} dec(-sesgo, 1)` %**
+  (R$ `{python} dec(precision["costo_total_predicho"] / 1e6, 2)` millones predichos contra
+  R$ `{python} dec(precision["costo_total_real"] / 1e6, 2)` millones reales). Es lo esperado con la
+  pérdida L1: el modelo predice algo parecido a la *mediana* de cada tipo de internación, y como el
+  costo es asimétrico, la mediana queda por debajo de la media. Para un presupuesto agregado hay que
+  sumar ese porcentaje (o usar un modelo de la media).
+- **Dónde se equivoca más** (tabla anterior): en las urgencias
+  (`{python} dec(g["caracter", "Urgencia"], 1)` % contra `{python} dec(g["caracter", "Electiva"], 1)` %
+  de las electivas), en las internaciones con UCI (`{python} dec(g["uso_uci", "1"], 1)` %), en las
+  cirugías múltiples o secuenciales (grupo `0415`, `{python} dec(g["grupo_proc", "0415"], 1)` %) y en
+  el tramo de costo más alto (`{python} dec(tramos["WAPE_%"].iloc[-1], 1)` %). Son internaciones
+  menos frecuentes y muy variables: con UCI, el costo va de
+  R$ `{python} miles(datos.loc[datos["uso_uci"] == 1, "VAL_TOT"].quantile(0.05))` a
+  R$ `{python} miles(datos.loc[datos["uso_uci"] == 1, "VAL_TOT"].quantile(0.95))` (percentiles 5 y 95)
+  según los días y el tipo de UCI. El grupo `0301` (atención de urgencia sin cirugía) tiene un WAPE
+  muy alto, `{python} dec(g["grupo_proc", "0301"], 0)` %, pero sobre montos muy pequeños (mediana de
+  R$ `{python} miles(datos.loc[datos["grupo_proc"] == "0301", "VAL_TOT"].median())`): en reales pesa
+  poco.
+- **Los tramos de costo no tienen el mismo tamaño.** Son quintiles del costo observado, pero el
+  `{python} dec(100 * (datos["VAL_TOT"].round(2) == 434.99).mean(), 0)` % de las internaciones cuesta
+  exactamente R$ 434,99, así que el primer tramo se queda con todas ellas.
+- **Por año** el error es parecido (`{python} dec(g["anio_cmpt", "2024"], 1)` % en 2024 y
+  `{python} dec(g["anio_cmpt", "2025"], 1)` % en 2025).
+
+## Robustez fuera del tiempo {#sec-robustez}
+
+```{python}
+#| label: tbl-robustez
+tabla(robustez.rename(columns={"WAPE_modelo_fijo_%": "WAPE fijo (%)",
+                               "WAPE_reentrenado_cada_mes_%": "WAPE reentrenado (%)",
+                               "costo_real": "costo real (R$)"}), 2)
+```
+
+```{python}
+#| label: fig-robustez
+#| fig-cap: "WAPE mes a mes al predecir julio-diciembre de 2025 con un modelo entrenado hasta junio de 2025 (fijo) y con un modelo que se reentrena cada mes con todo lo anterior."
+r = robustez[robustez["periodo"] != "jul-dic 2025"]
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(r["periodo"].astype(str), r["WAPE_modelo_fijo_%"], marker="o", label="modelo fijo (entrenado hasta jun-2025)")
+ax.plot(r["periodo"].astype(str), r["WAPE_reentrenado_cada_mes_%"], marker="o", label="reentrenado cada mes")
+ax.axhline(15, color="black", ls="--", lw=1, label="meta 15 %")
+ax.axhline(final["WAPE_%"], color="grey", ls=":", lw=1, label="partición aleatoria")
+ax.set_xlabel("mes de competencia"); ax.set_ylabel("WAPE (%)"); ax.legend()
+plt.show()
+rob = robustez.astype({"periodo": str}).set_index("periodo")  # para citar en el texto
+fijo, reent = "WAPE_modelo_fijo_%", "WAPE_reentrenado_cada_mes_%"
+```
+
+Esta prueba simula el uso real: entrenar con lo que había hasta junio de 2025 y predecir los
+meses siguientes, que el modelo no conoce.
+
+- **En julio y agosto de 2025 el modelo fijo todavía cumple la meta** (WAPE de
+  `{python} dec(rob.loc["202507", fijo], 1)` % y `{python} dec(rob.loc["202508", fijo], 1)` %),
+  aunque ya se equivoca más que en la partición aleatoria.
+- **Desde septiembre de 2025 el error salta a cerca de `{python} dec(rob.loc["202509", fijo], 0)` %
+  y no vuelve a bajar.** Ese mes cambió el complemento FAEC en varios estados (figura del
+  multiplicador) y el modelo, entrenado con las reglas anteriores, sigue prediciendo los valores
+  viejos. El modelo no "se daña": cambian las reglas de pago que aprendió.
+- **Reentrenarlo cada mes corrige buena parte del problema.** En septiembre el modelo reentrenado
+  también falla (`{python} dec(rob.loc["202509", reent], 1)` %), porque aún no ha visto ninguna
+  internación con las reglas nuevas; desde octubre las va aprendiendo y en diciembre su error es de
+  `{python} dec(rob.loc["202512", reent], 1)` %. En el semestre completo el WAPE pasa de
+  `{python} dec(rob.loc["jul-dic 2025", fijo], 1)` % (fijo) a
+  `{python} dec(rob.loc["jul-dic 2025", reent], 1)` % (reentrenado).
+- **Qué significa.** En la partición aleatoria el modelo ve internaciones de todos los meses,
+  incluidos los posteriores al cambio; por eso su WAPE (`{python} dec(final["WAPE_%"], 1)` %) es el
+  error esperado *mientras las reglas de pago no cambien*. Para predecir el futuro hay que
+  reentrenarlo cada mes con la última competencia procesada y vigilar las portarias del Ministerio
+  de Salud y los acuerdos de cada estado, que son los que mueven el complemento.
+
+# Interpretación con SHAP
+
+Los valores SHAP reparten la predicción de cada internación entre sus variables: parten del costo
+promedio que predice el modelo (`E[f(X)]`) y suman o restan reales según el valor de cada
+variable. Se calcularon con `TreeExplainer` sobre 5.000 internaciones de la prueba.
+
+## Importancia global y beeswarm
+
+![Importancia global (media de |SHAP|, en reales).](salidas/figuras/shap_importancia.png){width=80%}
+
+![Beeswarm: cada punto es una internación; en las variables numéricas el color indica su valor (rojo alto, azul bajo); las categóricas (financiación, procedimiento, estado, hospital…) salen en gris.](salidas/figuras/shap_beeswarm.png){width=85%}
+
+Como varias variables cuentan casi lo mismo (estado y hospital, procedimiento y su grupo, mes de
+competencia y mes de internación), SHAP reparte el efecto entre ellas. Por eso conviene leer
+también la importancia **por grupos de variables** (suma de la media de |SHAP| de cada grupo; es
+una aproximación):
+
+```{python}
+#| label: tbl-shap-grupos
+GRUPOS_SHAP = {
+    "Cómo y cuándo se paga": ["financiacion", "regimen_contractual", "periodo", "mes_inter",
+                              "dia_semana"],
+    "Dónde se atiende (estado y hospital)": ["uf", "cnes", "gestion", "nat_juridica_codigo",
+                                             "tipo_unidad", "volumen_hospital", "camas_total",
+                                             "camas_sus", "camas_uci", "camas_cirugia",
+                                             "poblacion_mun_hosp"],
+    "Qué se hizo (procedimiento)": ["proc_rea", "proc_solic", "grupo_proc", "proc_cambio",
+                                    "especialidad", "complejidad"],
+    "Gravedad y evolución": ["caracter", "diag_princ", "capitulo_diag_sec", "tiene_diag_sec",
+                             "n_diag_sec", "dias_perm", "dias_uci", "dias_uci_intermedia",
+                             "tipo_uci", "desenlace"],
+    "Paciente y residencia": ["edad", "sexo", "raza", "fuera_municipio", "fuera_estado",
+                              "poblacion_mun_res"],
+}
+grupo_de = {v: g for g, vs in GRUPOS_SHAP.items() for v in vs}
+assert set(grupo_de) == set(importancia["variable"])  # cada variable del modelo en un grupo
+imp = importancia.set_index("variable")["media_abs_shap"]
+peso = imp.groupby(grupo_de).sum().sort_values(ascending=False)
+pct_grupo = 100 * peso / peso.sum()
+tabla(pd.DataFrame({"grupo de variables": peso.index, "importancia SHAP (R$)": peso.values,
+                    "% del total": pct_grupo.values}), 1)
+```
+
+**Lectura.** El modelo parte de un costo promedio predicho de
+R$ `{python} dec(casos["base"].iloc[0], 0)` (`E[f(X)]`). La variable que más mueve la predicción,
+de lejos, es la **financiación**: cambia la predicción en R$ `{python} dec(imp["financiacion"], 0)`
+en promedio, casi tres veces más que la siguiente, el **procedimiento realizado**
+(R$ `{python} dec(imp["proc_rea"], 0)`). Siguen el **hospital**
+(R$ `{python} dec(imp["cnes"], 0)`), el **estado** (R$ `{python} dec(imp["uf"], 0)`) y el **mes de
+competencia** (R$ `{python} dec(imp["periodo"], 0)`). Por grupos, *cómo y cuándo se paga* reúne el
+`{python} dec(pct_grupo["Cómo y cuándo se paga"], 0)` % de la importancia, *dónde se atiende* el
+`{python} dec(pct_grupo["Dónde se atiende (estado y hospital)"], 0)` % y *qué se hizo* el
+`{python} dec(pct_grupo["Qué se hizo (procedimiento)"], 0)` %; la *gravedad* (UCI, estancia,
+urgencia, desenlace) apenas el `{python} dec(pct_grupo["Gravedad y evolución"], 0)` % y el
+*paciente* el `{python} dec(pct_grupo["Paciente y residencia"], 0)` %.
+
+El beeswarm muestra por qué la gravedad pesa poco *en promedio* pero mucho en algunos casos: los
+días en UCI no mueven casi ninguna internación, porque casi ninguna usa UCI, pero en las pocas que
+sí la usan suman miles de reales (hasta R$ `{python} miles(det["alto"].max())` en la internación
+más cara de la muestra). La financiación, en cambio, mueve a todas: separa las internaciones en
+dos nubes, una que resta unos cientos de reales (en general las MAC) y otra que suma hasta cerca
+de R$ 1.000 (las FAEC). Las variables del paciente (edad, sexo, raza) quedan casi pegadas al cero.
+
+## Dependencia
+
+::: {layout-ncol=2}
+![Días en UCI](salidas/figuras/shap_dependencia_dias_uci.png)
+
+![Mes de competencia](salidas/figuras/shap_dependencia_periodo.png)
+
+![Días de estancia](salidas/figuras/shap_dependencia_dias_perm.png)
+
+![Edad](salidas/figuras/shap_dependencia_edad.png)
+:::
+
+::: {layout-ncol=2}
+![Estado (efecto promedio)](salidas/figuras/shap_dependencia_uf.png)
+
+![Procedimiento realizado (efecto promedio)](salidas/figuras/shap_dependencia_proc_rea.png)
+:::
+
+```{python}
+#| label: valores-dependencia
+# Cifras que se citan abajo
+s_uf = pd.read_csv(SAL / "shap_uf.csv").set_index("uf")["mean"]
+s_proc = pd.read_csv(SAL / "shap_proc_rea.csv", dtype={"proc_rea": str}).set_index("proc_rea")["mean"]
+mult_mes = h.groupby("periodo")["multiplicador"].mean()  # h: hernioplastias FAEC (figura del multiplicador)
+con_uci = datos[datos["uso_uci"] == 1]
+media_edad = datos.groupby("grupo_edad", observed=True)["VAL_TOT"].mean()
+uci_edad = 100 * datos.groupby("grupo_edad", observed=True)["uso_uci"].mean()
+video = datos[datos["proc_rea"] == "0407040153"]
+```
+
+- **Días en UCI.** La relación es casi lineal: 0 o 1 día no cambia nada y desde 2 días cada día
+  adicional suma unos cientos de reales, hasta R$ `{python} miles(det.loc["dias_uci", "alto"])` con
+  15 días. Casi todos los puntos con UCI son MAC: el
+  `{python} dec(100 * (con_uci["financiacion"] == "MAC").mean(), 0)` % de las internaciones con UCI
+  no entra por los programas de cirugía electiva, porque suelen ser urgencias o complicaciones.
+- **Mes de competencia.** El efecto está casi solo en las FAEC (las MAC quedan en cero) y sigue el
+  multiplicador del complemento: el multiplicador medio de las hernioplastias FAEC fue de
+  `{python} dec(mult_mes.loc[202401:202412].min(), 1)` a `{python} dec(mult_mes.loc[202401:202412].max(), 1)`
+  en 2024, bajó a `{python} dec(mult_mes.loc[202501:202508].min(), 1)`–`{python} dec(mult_mes.loc[202501:202508].max(), 1)`
+  entre enero y agosto de 2025 y volvió a `{python} dec(mult_mes.loc[202509:202512].min(), 1)`–`{python} dec(mult_mes.loc[202509:202512].max(), 1)`
+  desde septiembre (línea punteada). Por eso el SHAP es positivo en 2024, negativo en los primeros
+  ocho meses de 2025 y otra vez positivo al final. El modelo aprendió el calendario de las reglas
+  de pago, que es justo lo que no puede saber de antemano (sección [-@sec-robustez]).
+- **Días de estancia.** Hasta 2 días casi no cambia nada; desde 3 o 4 días el efecto sube, de unos
+  R$ 100 hasta más de R$ 1.000 en las estancias de varias semanas. También es casi todo MAC.
+- **Edad.** Pesa poco. En menores de 15 años el modelo resta algo (hasta unos R$ 200 en algunos
+  niños) y en adultos suma un poco (hasta unos R$ 100). Cuadra con el costo medio por edad (tabla
+  de perfil de los pacientes): R$ `{python} dec(media_edad["1-4"], 0)` y
+  R$ `{python} dec(media_edad["5-14"], 0)` en los niños de 1 a 4 y de 5 a 14 años, contra
+  R$ `{python} dec(media_edad["40-59"], 0)` y R$ `{python} dec(media_edad["60-74"], 0)` en los
+  adultos de 40 a 59 y de 60 a 74. Buena parte de esa diferencia es la UCI, que usa el
+  `{python} dec(uci_edad["60-74"], 1)` % de los pacientes de 60 a 74 años y el
+  `{python} dec(uci_edad["75+"], 1)` % de los de 75 o más, contra el
+  `{python} dec(uci_edad["40-59"], 1)` % de los de 40 a 59; como la UCI ya
+  está en otras variables, a la edad sola le queda poco.
+- **Estado (efecto promedio).** Paraíba (+R$ `{python} dec(s_uf["PB"], 0)`), el Distrito Federal
+  (+R$ `{python} dec(s_uf["DF"], 0)`), Santa Catarina (+R$ `{python} dec(s_uf["SC"], 0)`) y Sergipe
+  (+R$ `{python} dec(s_uf["SE"], 0)`) suben la predicción; Tocantins, Mato Grosso y Maranhão la bajan
+  cerca de R$ `{python} dec(-s_uf[["TO", "MT", "MA"]].mean(), 0)`. Cuadra con la figura del
+  multiplicador: Paraíba llega al multiplicador más alto (casi 6×) y los cuatro estados que suben la
+  predicción están entre los cinco con el multiplicador más alto en promedio de los 24 meses. Este es el
+  efecto del estado *además* del
+  hospital: parte de la diferencia entre estados ya la explica la variable del hospital.
+- **Procedimiento realizado** (nombres en la tabla de procedimientos). Las cirugías secuenciales
+  (`0415020034`, +R$ `{python} dec(s_proc["0415020034"], 0)`) y múltiples (`0415010012`,
+  +R$ `{python} dec(s_proc["0415010012"], 0)`) son las que más suben la predicción; la hernioplastia
+  inguinal o crural (`0407040102`) y la recidivante (`0407040110`) también suman. La hernioplastia
+  umbilical (`0407040129`), que es la mayoría, resta un poco
+  (R$ `{python} dec(-s_proc["0407040129"], 0)`), y la atención de urgencia sin cirugía
+  (`0301060070`) es la que más resta (R$ `{python} dec(-s_proc["0301060070"], 0)`). La herniorrafia
+  videolaparoscópica (`0407040153`) también resta: en estos datos el
+  `{python} dec(100 * (video["financiacion"] == "MAC").mean(), 0)` % va por MAC y su costo mediano
+  es de R$ `{python} miles(video["VAL_TOT"].median())`.
+
+## Explicación de internaciones individuales
+
+```{python}
+#| label: tbl-casos
+tabla(casos, 2)
+```
+
+![Internación de costo alto.](salidas/figuras/shap_caso_alto.png){width=85%}
+
+![Internación de costo bajo.](salidas/figuras/shap_caso_bajo.png){width=85%}
+
+![Internación típica (costo mediano de la muestra).](salidas/figuras/shap_caso_tipico.png){width=85%}
+
+```{python}
+#| label: valores-casos
+caso = casos.set_index("caso")
+error_caso = 100 * (caso["predicho"] / caso["observado"] - 1)  # error relativo de cada caso
+```
+
+Los tres casos son MAC; lo que los separa es la gravedad y el procedimiento.
+
+- **Costo alto** (R$ `{python} dec(caso.loc["alto", "observado"], 2)`): hernioplastia umbilical de
+  urgencia en Alagoas, con `{python} miles(caso.loc["alto", "dias_perm"])` días de estancia,
+  `{python} miles(caso.loc["alto", "dias_uci"])` en UCI adulto, y alta. Desde el promedio de
+  R$ `{python} dec(caso.loc["alto", "base"], 0)`, los días en UCI suman
+  R$ `{python} miles(det.loc["dias_uci", "alto"])`, el hospital R$ `{python} miles(det.loc["cnes", "alto"])`,
+  el tipo de UCI R$ `{python} miles(det.loc["tipo_uci", "alto"])` y la estancia
+  R$ `{python} miles(det.loc["dias_perm", "alto"])`. El modelo predice
+  R$ `{python} dec(caso.loc["alto", "predicho"], 2)`: se pasa en
+  `{python} dec(error_caso["alto"], 0)` %. Hay muy pocas internaciones con tantos días de UCI para
+  aprender exactamente cuánto se paga por ellas; es el tipo de caso donde el modelo es menos
+  preciso (tabla de error por grupos).
+- **Costo bajo** (R$ `{python} dec(caso.loc["bajo", "observado"], 2)`): atención de urgencia en
+  clínica quirúrgica sin cirugía (`0301060070`) en Pernambuco, sin estancia. Que sea MAC resta
+  R$ `{python} miles(-det.loc["financiacion", "bajo"])`, el procedimiento
+  R$ `{python} miles(-det.loc["proc_rea", "bajo"])` y su grupo
+  R$ `{python} miles(-det.loc["grupo_proc", "bajo"])`. Predice
+  R$ `{python} dec(caso.loc["bajo", "predicho"], 2)`: el error relativo es grande
+  (`{python} dec(-error_caso["bajo"], 0)` %), pero son
+  R$ `{python} dec(caso.loc["bajo", "observado"] - caso.loc["bajo", "predicho"], 0)`.
+- **Típico** (R$ `{python} dec(caso.loc["tipico", "observado"], 2)`, la mediana de la muestra):
+  hernioplastia umbilical electiva en Maranhão, de `{python} miles(caso.loc["tipico", "dias_perm"])` día.
+  Casi todo resta un poco desde el promedio: MAC
+  (R$ `{python} dec(-det.loc["financiacion", "tipico"], 0)`), el procedimiento
+  (R$ `{python} dec(-det.loc["proc_rea", "tipico"], 0)`), el estado
+  (R$ `{python} dec(-det.loc["uf", "tipico"], 0)`) y el hospital
+  (R$ `{python} dec(-det.loc["cnes", "tipico"], 0)`). Predice
+  R$ `{python} dec(caso.loc["tipico", "predicho"], 2)`, casi exacto. Así es la mayoría de las
+  internaciones: una cirugía programada que se paga por tabla.
+
+## ¿Tienen sentido clínico y administrativo?
+
+**Sí, y más administrativo que clínico.** `VAL_TOT` no es lo que gastó el hospital sino lo que el
+SUS le pagó, y el SUS paga por tabla: la tarifa SIGTAP del procedimiento, las diarias de UCI y, si
+la cirugía entra por un programa federal, el complemento FAEC. El modelo aprendió esas reglas.
+
+- **Administrativo.** La financiación, el hospital, el estado y el mes de competencia pesan mucho
+  porque el complemento se pacta por estado, se aplica a cada hospital y cambia con las portarias
+  del Ministerio de Salud. Es exactamente como se calcula el pago.
+- **Clínico.** El procedimiento (las cirugías múltiples o secuenciales cuestan más del doble que la
+  hernioplastia sola), los días y el tipo de UCI y los días de estancia suben el costo, como se
+  espera de una hernia complicada que necesita más cirugía y más cuidados.
+- **Lo que casi no pesa:** sexo, raza, población del municipio y camas del hospital. Es razonable:
+  no entran en la regla de pago, y su posible efecto clínico ya pasa por la gravedad (UCI,
+  estancia, urgencia), que está en otras variables.
+
+**Asociación no es causalidad.** SHAP explica al modelo, no al mundo:
+
+- Que el FAEC sume reales a la predicción no quiere decir que operar por FAEC gaste más recursos:
+  es la misma cirugía pagada con otra regla.
+- Un hospital con SHAP alto no es por eso ineficiente: puede atender casos más complejos o estar en
+  un estado con un complemento mayor.
+- Los días de UCI y el desenlace dependen de la gravedad del paciente, que la base no mide
+  directamente (casi no tiene diagnósticos secundarios). El modelo los usa como señales de
+  gravedad; no dicen que la UCI "cause" el costo de una internación que la necesitaba.
+- Las variables que dicen casi lo mismo se reparten el efecto (tabla por grupos), así que el
+  orden exacto entre, por ejemplo, el estado y el hospital no debe leerse al pie de la letra.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+```{python}
+#| label: valores-conclusiones
+# Cifras que se citan en las conclusiones
+mediana_mac = datos.loc[datos["financiacion"] == "MAC", "VAL_TOT"].median()
+mediana_faec = datos.loc[datos["financiacion"] == "FAEC", "VAL_TOT"].median()
+pct_uci = 100 * datos["uso_uci"].mean()
+pct_obito = 100 * (datos["desenlace"] == "Óbito").mean()
+w_ingreso = w["LightGBM", "solo al ingreso"]
+w_sin_programa = w["LightGBM", "finales sin financiación ni régimen contractual"]
+```
+
+**¿Qué tan bien se logró predecir el costo?** Bien. El LightGBM final tiene un WAPE de
+`{python} dec(final["WAPE_%"], 1)` % (IC 95 %: `{python} dec(precision["IC95_WAPE_%"][0], 1)`–`{python} dec(precision["IC95_WAPE_%"][1], 1)` %)
+en internaciones que no vio, así que cumple la meta de 15 % sin usar variables proxy. La mitad de
+las internaciones se predice con un error menor a `{python} dec(precision["error_relativo_mediano_%"], 1)` %.
+Supera con claridad a las referencias ingenuas y a la regresión Ridge, y por menos al Random Forest
+(`{python} dec(w["Random Forest", "finales"], 1)` %). Su punto débil es el total: se queda
+`{python} dec(-sesgo, 1)` % por debajo de lo real.
+
+**¿Qué variables explican en mayor medida el costo?** Las reglas de pago. La **financiación** (FAEC
+o MAC) es, de lejos, la más importante: sola reúne el
+`{python} dec(100 * imp["financiacion"] / imp.sum(), 0)` % de la importancia SHAP. Junto con el
+hospital, el estado y el mes, las variables de *cómo, cuándo y dónde se paga* suman cerca del
+`{python} dec(pct_grupo["Cómo y cuándo se paga"] + pct_grupo["Dónde se atiende (estado y hospital)"], 0)` %.
+Después viene el **procedimiento realizado** (las cirugías múltiples o secuenciales cuestan más) y,
+en los pocos casos complicados, los **días y el tipo de UCI** y los **días de estancia**. Las
+características del paciente explican muy poco
+(`{python} dec(pct_grupo["Paciente y residencia"], 0)` %).
+
+**¿Qué tan confiable es con datos que no usó para entrenar?** Depende de qué tan "nuevos" sean.
+
+- Con internaciones nuevas de los mismos meses, muy confiable: el intervalo del WAPE es angosto y
+  el error es parecido por año (`{python} dec(g["anio_cmpt", "2024"], 1)` % y
+  `{python} dec(g["anio_cmpt", "2025"], 1)` %) y por financiación (MAC
+  `{python} dec(g["financiacion", "MAC"], 1)` %, FAEC `{python} dec(g["financiacion", "FAEC"], 1)` %).
+  Por región va de `{python} dec(g.loc["region"].min(), 1)` % en el
+  `{python} g.loc["region"].idxmin()` a `{python} dec(g.loc["region"].max(), 1)` % en el
+  `{python} g.loc["region"].idxmax()`.
+- Es menos preciso en los casos raros: urgencias, UCI y cirugías múltiples (WAPE entre
+  `{python} dec(g["caracter", "Urgencia"], 0)` % y `{python} dec(g["uso_uci", "1"], 0)` %).
+- Hacia el futuro, es confiable mientras no cambien las reglas de pago. Cuando cambiaron, en
+  septiembre de 2025, el modelo entrenado con el pasado subió a cerca de
+  `{python} dec(rob.loc["202509", fijo], 0)` % de WAPE. Reentrenándolo cada mes, el error vuelve a
+  bajar (`{python} dec(rob.loc["202512", reent], 1)` % en diciembre).
+
+**¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron el desempeño?** Se
+eliminaron los componentes del valor (`VAL_SH`, `VAL_SP`, sus complementos federales y del
+gestor, `VAL_UTI`) y `US_TOT` (el mismo valor en dólares), porque reconstruyen `VAL_TOT`: con
+ellos el WAPE era de `{python} dec(con["WAPE_%"], 2)` %, un resultado que no vale. Se dejaron por
+fuera también las cantidades facturadas (`QT_DIARIAS`, `DIAR_ACOM`). Se conservaron `FINANC` y
+`REGCT` (dicen por qué vía se paga, no cuánto) y `PROC_REA` (qué cirugía se hizo). Sin las
+proxies el WAPE pasó a `{python} dec(final["WAPE_%"], 1)` %; los escenarios muestran cuánto aportan
+las que se conservaron: sin financiación ni régimen contractual el WAPE es
+`{python} dec(w_sin_programa, 1)` %, y con solo lo que se sabe al ingreso,
+`{python} dec(w_ingreso, 1)` %.
+
+**¿Qué limitaciones tienen la base de datos y la estrategia de modelamiento?**
+
+*De la base:*
+
+- `VAL_TOT` es lo que paga el SUS (tabla y complementos), no el costo real de la atención; no
+  incluye lo que se paga por fuera de la AIH, como las consultas y exámenes ambulatorios.
+- La unidad es la AIH, no el paciente: sin un identificador no se pueden unir reingresos.
+- Los archivos son por competencia, no por fecha de internación: una internación puede aparecer
+  en el archivo de un mes posterior, y las de diciembre de 2025 que se presenten tarde todavía no
+  están.
+- Casi no hay información clínica: solo el `{python} dec(100 * datos["tiene_diag_sec"].mean(), 0)` %
+  tiene un diagnóstico secundario, y no hay datos de comorbilidades, del tamaño de la hernia ni de
+  la técnica (con o sin malla).
+- Los casos complicados son pocos (UCI en el `{python} dec(pct_uci, 1)` % de las internaciones,
+  óbitos en el `{python} dec(pct_obito, 2)` %), y por eso son los que peor se predicen.
+- El CNES es de un solo mes (junio de 2025).
+
+*Del modelamiento:*
+
+- La partición aleatoria mide bien la pregunta del taller, pero es optimista para predecir el
+  futuro (sección [-@sec-robustez]).
+- El modelo aprende reglas de pago que cambian por decreto y no tiene ninguna variable que le
+  avise del cambio.
+- Los hospitales nuevos o con pocos casos se predicen peor (para el modelo son una categoría
+  desconocida).
+- La pérdida L1 hace que el total quede `{python} dec(-sesgo, 1)` % por debajo de lo real.
+- Los hiperparámetros quedaron fijos (solo se escogió el número de árboles) y el SHAP se calculó
+  sobre 5.000 internaciones de la prueba.
+
+**¿Qué mejoras podrían realizarse en un trabajo futuro?**
+
+- Agregar como variable el complemento vigente por estado y mes, tomado de las portarias y de las
+  resoluciones de cada Comisión Intergestores Bipartite. El modelo dejaría de tener que "adivinar"
+  los cambios de regla.
+- Escoger los hiperparámetros con validación por ventanas de tiempo y vigilar el error cada mes
+  (alerta si pasa de 15 %).
+- Dar intervalos de predicción (regresión cuantílica, p. ej. percentiles 10 y 90) y, para el
+  presupuesto, predecir directamente el total por hospital y mes.
+- Agregar años anteriores (2019-2023) para ver más cambios de reglas, el CNES de cada mes y los
+  datos ambulatorios del SIA.
+- Probar modelos jerárquicos que compartan información entre hospitales con pocos casos.
+
+**Si tuviera que responderle a la gerente financiera en un solo párrafo.**
+
+> Una internación por hernia umbilical le cuesta al SUS, en la mitad de los casos, menos de
+> R$ `{python} dec(datos["VAL_TOT"].median(), 0)`, prácticamente la tarifa de la cirugía; en
+> promedio cuesta R$ `{python} dec(datos["VAL_TOT"].mean(), 0)` y en 2024-2025 sumó
+> R$ `{python} dec(datos["VAL_TOT"].sum() / 1e6, 0)` millones. Lo que más la encarece no es el
+> paciente sino cómo se paga: si la cirugía entra por el programa federal de cirugías electivas
+> (FAEC), el SUS paga un complemento que multiplica la tarifa entre 1 y 6 veces según el estado y
+> el mes (mediana de R$ `{python} dec(mediana_faec, 0)` contra R$ `{python} dec(mediana_mac, 0)` por
+> la vía normal). Los casos complicados, con UCI o estancias largas, son pocos, pero pueden pasar
+> de R$ 10.000. Sí podemos anticiparlo: con lo que se sabe al autorizar la cirugía, el modelo se
+> equivoca en unos `{python} dec(w_ingreso, 0)` de cada 100 reales, y con los datos de la
+> internación completa, en unos `{python} dec(final["WAPE_%"], 0)`. Hay dos condiciones: sumarle
+> cerca de un `{python} dec(-sesgo, 0)` % al total que da el modelo, porque tiende a quedarse
+> corto, y reentrenarlo cada mes, porque cuando el gobierno cambia el complemento (como en
+> septiembre de 2025) el error pasa de 20 % hasta que el modelo aprende la regla nueva.
+
+# Reproducibilidad
+
+El paso a paso está en el `README.md`. En resumen:
+`descarga.py` → `descarga_fuentes.py` → `extraer.py` → `limpieza.py` → `modelos.py` →
+`quarto render taller_3.qmd`. Este documento no reentrena: lee `datos/k42_bruto.parquet` y
+`datos/k42_limpio.parquet`, la población del IBGE de la caché de PySUS
+(`~/pysus/downloads/ducklake/ibge/`) y las tablas y figuras de `salidas/`, que deja `modelos.py`.

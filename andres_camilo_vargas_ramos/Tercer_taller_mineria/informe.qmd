@@ -1,0 +1,369 @@
+---
+title: "Predicción e Interpretabilidad de Costos Hospitalarios por Gastroenteritis (CIE-10: A08–A09) en Brasil (SIH-RD 2024–2025)"
+subtitle: "Proyecto Final — Metodología CRISP-DM con Aprendizaje Automático y Valores SHAP"
+author: "Análisis de Datos Hospitalarios (SUS / DATASUS)"
+date: today
+lang: es
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    df-print: paged
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+library(dplyr)
+library(ggplot2)
+library(scales)
+library(tidyr)
+library(knitr)
+
+df <- readRDS("datos_procesados/sih_A08_A09_limpio.rds")
+```
+
+# Fase 1: Comprensión del Negocio 
+
+El Sistema Único de Salud (**SUS**) de Brasil consolida la información de hospitalizaciones financiadas con recursos públicos a través del Sistema de Información Hospitalaria (SIH-RD), cuya unidad de registro es la Autorización de Internación Hospitalaria (AIH). Las infecciones intestinales y gastroenteritis de presunto origen infeccioso (CIE-10: A08–A09) representan una de las causas más frecuentes de hospitalización aguda, con alta dispersión financiera asociada a la estancia hospitalaria y al requerimiento de cuidados intensivos.
+
+::: {.callout-note icon="false"}
+## Objetivo y Criterio de Éxito del Proyecto
+* **Objetivo Analítico:** Desarrollar un modelo predictivo para estimar el valor total facturado de cada internación (`VAL_TOT`, en reales brasileños $\text{R\$}$) a partir de variables demográficas, clínicas, temporales y administrativas.
+* **Meta Cuantitativa:** Alcanzar un Error Porcentual Absoluto Ponderado ($\text{WAPE}$) menor al 15 % en un conjunto de prueba independiente ($20\%$ de los datos), acompañado de interpretabilidad global y local mediante valores SHAP.
+:::
+
+---
+
+# Fase 2: Comprensión y Preparación de los Datos (*Data Understanding & Preparation*)
+
+## Limpieza, Ingeniería de Variables y Prevención de *Data Leakage*
+
+1. **Depuración estructural:** A partir de los microdatos mensuales SIH-RD de Brasil (2024–2025, CIE-10 A08–A09), se estandarizó la codificación UTF-8 y se eliminaron 31 columnas vacías o constantes.
+2. **Estandarización clínica y temporal:** Se unificó la edad en años (`EDAD_ANIOS`) a partir de `IDADE` y `COD_IDADE`, se validaron las fechas de ingreso y egreso (`DT_INTER`, `DT_SAIDA`), y se construyeron indicadores de estancia (`DIAS_PERM`, `QT_DIARIAS`, `DIAS_ACOMP`), soporte crítico (`USO_UCI`, `DIAS_UCI`, `USO_CUID_INTERM`), comorbilidades secundarias (`COMORB_DESHIDRATACION` E86–E87, `COMORB_SEPSIS` A40–A41) y agrupación de procedimientos principales (`PROC_PRINCIPAL_GRP`).
+3. **Eliminación de variables *proxy* monetarias:** Se identificaron y excluyeron las variables componentes de la factura (`VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, `US_TOT`, `VAL_SH_FED`, `VAL_SH_GES`, `VAL_SP_FED`, `VAL_SP_GES`) para evitar fuga de información (*data leakage*), conservando `r format(nrow(df), big.mark = ".")` internaciones** y **`r ncol(df)` variables limpias.
+4. Registros duplicados y valores extremos: Se verificó la unicidad de las Autorizaciones de Internación Hospitalaria (N_AIH), confirmando 0 registros duplicados. Asimismo, se analizaron los valores extremos (outliers) de costo (VAL_TOT) y estancia (DIAS_PERM), conservándolos en el modelado por corresponder a internaciones reales en UCI de alta complejidad (no errores de digitación).
+
+## Auditoría de Calidad y Valores Faltantes
+
+```{r auditoria-na}
+codigos_vacios <- c("", "NA", "99", "999", "9999", "0000", "Sin_informacion", "Otro_Ignorado", "Desconocida")
+
+audit_faltantes <- lapply(names(df), function(col) {
+  x <- df[[col]]
+  n_total <- length(x)
+  n_na <- sum(is.na(x))
+  n_cod_ign <- if (is.character(x) || is.factor(x)) {
+    sum(!is.na(x) & trimws(as.character(x)) %in% codigos_vacios)
+  } else {
+    0L
+  }
+  data.frame(
+    Variable        = col,
+    Tipo            = class(x)[1],
+    NA_Puros        = n_na,
+    Cod_Ignorados   = n_cod_ign,
+    Total_Faltantes = n_na + n_cod_ign,
+    Pct_Total_Falt  = round(100 * (n_na + n_cod_ign) / n_total, 2),
+    stringsAsFactors = FALSE
+  )
+}) %>%
+  bind_rows() %>%
+  arrange(desc(Total_Faltantes))
+
+kable(head(audit_faltantes, 10), caption = "Auditoría de Completitud (Top 10 variables por valores faltantes/ignorados)")
+```
+
+```{r fig-na}
+#| fig-height: 4.2
+faltantes_plot <- audit_faltantes %>% filter(Total_Faltantes > 0)
+if (nrow(faltantes_plot) > 0) {
+  ggplot(faltantes_plot, aes(x = reorder(Variable, Pct_Total_Falt), y = Pct_Total_Falt)) +
+    geom_col(fill = "#D95F02", width = 0.65) +
+    geom_text(aes(label = paste0(Pct_Total_Falt, "% (", format(Total_Faltantes, big.mark = "."), ")")),
+              hjust = -0.08, size = 3.2) +
+    coord_flip() +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.22))) +
+    labs(
+      title = "Porcentaje de Valores Faltantes o Ignorados por Variable",
+      subtitle = "Base limpia SIH-RD (CIE-10: A08–A09, N = 256.588)",
+      x = "Variable",
+      y = "Porcentaje Faltante / Ignorado (%)"
+    ) +
+    theme_minimal(base_size = 11)
+}
+```
+
+---
+
+# Fase 2B: Análisis Descriptivo y Exploratorio (EDA)
+
+## Distribución Temporal y Geográfica
+
+```{r eda-tiempo}
+res_anio <- df %>%
+  count(ANIO_INTER, name = "Internaciones") %>%
+  mutate(Porcentaje = round(100 * Internaciones / sum(Internaciones), 2))
+
+kable(res_anio, caption = "Distribución de Internaciones por Año de Ingreso")
+
+res_mes <- df %>%
+  count(MES_INTER, name = "Internaciones") %>%
+  mutate(Porcentaje = round(100 * Internaciones / sum(Internaciones), 2))
+
+ggplot(res_mes, aes(x = factor(MES_INTER), y = Internaciones)) +
+  geom_col(fill = "#2B5C8F", width = 0.68) +
+  geom_text(aes(label = paste0(Porcentaje, "%")), vjust = -0.35, size = 3.2) +
+  scale_y_continuous(labels = label_number(big.mark = "."), expand = expansion(mult = c(0, 0.15))) +
+  labs(
+    title = "Distribución Mensual de Internaciones por Gastroenteritis (2024–2025)",
+    x = "Mes de Ingreso",
+    y = "Número de Internaciones"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+```{r eda-region-estado}
+#| fig-height: 6.8
+internaciones_region <- df %>%
+  count(REGION, name = "Internaciones") %>%
+  arrange(desc(Internaciones)) %>%
+  mutate(
+    Ranking       = row_number(),
+    Pct_Nacional  = round(100 * Internaciones / sum(Internaciones), 2),
+    Pct_Acumulado = round(cumsum(Pct_Nacional), 2)
+  ) %>%
+  select(Ranking, REGION, Internaciones, Pct_Nacional, Pct_Acumulado)
+
+kable(internaciones_region, caption = "Distribución de Internaciones por Macro-Región de Brasil")
+
+internaciones_estado <- df %>%
+  count(REGION, UF_ARCHIVO, name = "Internaciones") %>%
+  arrange(desc(Internaciones)) %>%
+  mutate(
+    Ranking       = row_number(),
+    Pct_Nacional  = round(100 * Internaciones / sum(Internaciones), 2),
+    Pct_Acumulado = round(cumsum(Pct_Nacional), 2)
+  ) %>%
+  select(Ranking, UF_ARCHIVO, REGION, Internaciones, Pct_Nacional, Pct_Acumulado)
+
+ggplot(internaciones_estado, aes(x = reorder(UF_ARCHIVO, Internaciones), y = Internaciones, fill = REGION)) +
+  geom_col(alpha = 0.9) +
+  geom_text(aes(label = paste0(format(Internaciones, big.mark = "."), " (", Pct_Nacional, "%)")),
+            hjust = -0.08, size = 3.0, color = "gray20") +
+  coord_flip() +
+  scale_y_continuous(labels = label_number(big.mark = "."), expand = expansion(mult = c(0, 0.20))) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Cantidad de Internaciones por Estado (UF)",
+    subtitle = "Gastroenteritis y Diarrea Infecciosa (CIE-10: A08–A09), Brasil 2024–2025",
+    x = "Estado (UF)",
+    y = "Número de Internaciones",
+    fill = "Región"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+## Perfil Demográfico y Clínico de los Pacientes
+
+```{r eda-demografia}
+etiquetas_edad <- c(
+  "01_Lactante_menor_1"    = "Lactantes (< 1 año)",
+  "02_Preescolar_1_4"      = "Preescolares (1–4 años)",
+  "03_Escolar_Adol_5_17"   = "Escolares y Adol. (5–17 años)",
+  "04_Adulto_18_59"        = "Adultos (18–59 años)",
+  "05_Adulto_mayor_60_mas" = "Adultos mayores (60+ años)"
+)
+
+internaciones_edad <- df %>%
+  mutate(
+    GRUPO_EDAD_PLOT = ifelse(is.na(GRUPO_EDAD), "Sin información", etiquetas_edad[GRUPO_EDAD]),
+    ORDEN_EDAD      = ifelse(is.na(GRUPO_EDAD), "99", GRUPO_EDAD)
+  ) %>%
+  count(ORDEN_EDAD, GRUPO_EDAD_PLOT, name = "Internaciones") %>%
+  arrange(ORDEN_EDAD) %>%
+  mutate(
+    Pct_Nacional  = round(100 * Internaciones / sum(Internaciones), 2),
+    Pct_Acumulado = round(cumsum(Pct_Nacional), 2)
+  ) %>%
+  select(GRUPO_EDAD_PLOT, Internaciones, Pct_Nacional, Pct_Acumulado)
+
+kable(internaciones_edad, caption = "Distribución de Internaciones por Grupo Etario")
+
+ggplot(internaciones_edad, aes(x = factor(GRUPO_EDAD_PLOT, levels = GRUPO_EDAD_PLOT), y = Internaciones, fill = GRUPO_EDAD_PLOT)) +
+  geom_col(width = 0.62, alpha = 0.92) +
+  geom_text(aes(label = paste0(format(Internaciones, big.mark = "."), "\n(", Pct_Nacional, "%)")),
+            vjust = -0.35, size = 3.4, fontface = "bold", color = "gray20") +
+  scale_y_continuous(labels = label_number(big.mark = "."), expand = expansion(mult = c(0, 0.20))) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Distribución de Internaciones por Grupo Etario",
+    x = "Grupo de Edad",
+    y = "Número de Internaciones"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "none", panel.grid.major.x = element_blank(),
+        axis.text.x = element_text(angle = 12, hjust = 1))
+```
+
+```{r eda-sexo-espec}
+internaciones_sexo <- df %>%
+  mutate(SEXO_PLOT = ifelse(is.na(SEXO_DESC), "Sin información", SEXO_DESC)) %>%
+  count(SEXO_PLOT, name = "Internaciones") %>%
+  mutate(Porcentaje = round(100 * Internaciones / sum(Internaciones), 2))
+
+internaciones_espec <- df %>%
+  mutate(ESPECIALIDAD = ifelse(is.na(ESPEC_DESC), "Sin información", ESPEC_DESC)) %>%
+  count(ESPECIALIDAD, name = "Internaciones") %>%
+  arrange(desc(Internaciones)) %>%
+  mutate(Porcentaje = round(100 * Internaciones / sum(Internaciones), 2))
+
+kable(internaciones_sexo, caption = "Distribución por Sexo")
+kable(internaciones_espec, caption = "Distribución por Especialidad de la Cama")
+```
+
+## Análisis Descriptivo de Costos Hospitalarios (`VAL_TOT`)
+
+```{r eda-costos}
+resumir_costo <- function(data, grupo) {
+  data %>%
+    group_by(across(all_of(grupo))) %>%
+    summarise(
+      N         = n(),
+      Media_R   = round(mean(VAL_TOT, na.rm = TRUE), 2),
+      DE_R      = round(sd(VAL_TOT, na.rm = TRUE), 2),
+      Mediana_R = round(median(VAL_TOT, na.rm = TRUE), 2),
+      RIC_R     = round(IQR(VAL_TOT, na.rm = TRUE), 2),
+      P95_R     = round(quantile(VAL_TOT, 0.95, na.rm = TRUE), 2),
+      .groups   = "drop"
+    ) %>%
+    arrange(desc(Mediana_R))
+}
+
+costo_uci <- df %>%
+  mutate(UCI = ifelse(USO_UCI == 1, "Con UCI", "Sin UCI")) %>%
+  resumir_costo("UCI")
+
+costo_dias <- df %>%
+  mutate(TRAMO_DIAS = case_when(
+    DIAS_PERM <= 1 ~ "0–1 día",
+    DIAS_PERM <= 3 ~ "2–3 días",
+    DIAS_PERM <= 7 ~ "4–7 días",
+    TRUE           ~ "8+ días"
+  )) %>%
+  resumir_costo("TRAMO_DIAS")
+
+costo_desenlace <- resumir_costo(df, "DESENLACE")
+
+kable(costo_uci, caption = "Resumen de Costos (R$) según Uso de UCI")
+kable(costo_dias, caption = "Resumen de Costos (R$) según Tramo de Permanencia")
+kable(costo_desenlace, caption = "Resumen de Costos (R$) según Desenlace Clínico")
+```
+
+```{r fig-costos-eda}
+ggplot(df %>% filter(DIAS_PERM <= 20), aes(x = factor(DIAS_PERM), y = VAL_TOT)) +
+  geom_boxplot(outlier.shape = NA, fill = "#66C2A5") +
+  coord_cartesian(ylim = c(0, quantile(df$VAL_TOT, 0.95))) +
+  labs(
+    title = "Distribución del Costo Hospitalario según Días de Permanencia (0 a 20 días)",
+    subtitle = "Eje vertical recortado en el percentil 95 para visualización",
+    x = "Días de Permanencia (DIAS_PERM)",
+    y = "Costo Total Facturado (R$)"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+---
+
+# Fase 3 y 4: Modelado y Evaluación del Criterio de Negocio (WAPE < 15 %)
+
+Se dividió la base analítica en 80 % entrenamiento ($N = 205.270$) y 20 % prueba independiente ($N = 51.318$, costo medio real $\text{R\$ } 462,36$). Se evaluaron cuatro arquitecturas: Regresión Lineal (OLS), GLM Gamma (`identity`), Random Forest (`ranger`) y XGBoost.
+
+$$\text{WAPE} = 100 \cdot \frac{\sum_{i} \vert{}y_i - \hat{y}_i\vert{}}{\sum_{i} y_i}$$
+
+```{r tabla-modelos}
+if (file.exists("tablas_resultados/evaluacion_wape_modelos.csv")) {
+  wape_df <- read.csv("tablas_resultados/evaluacion_wape_modelos.csv")
+  kable(wape_df, digits = 2, caption = "Evaluación de Modelos en Conjunto de Prueba (Test 20%, N = 51.318) y Cumplimiento de Meta WAPE < 15%")
+}
+```
+
+::: {.callout-tip icon="false"}
+## Validación del Criterio de Éxito (WAPE < 15 %)
+* Modelo Ganador (XGBoost): Sobre un gasto medio real de $\text{R\$ } 462,36$, alcanzó un $\text{WAPE} = 13,24\%$ ($\text{MAE} = \text{R\$ } 61,20$; $\text{RMSE} = \text{R\$ } 251,17$; $R^2 = 0,9323$), seguido de Random Forest con $\text{WAPE} = 13,91\%$ ($\text{MAE} = \text{R\$ } 64,33$).
+* Brecha frente a Modelos Lineales: Tanto el GLM Gamma (`identity`, $\text{WAPE} = 16,17\%$) como la Regresión Lineal OLS ($\text{WAPE} = 18,50\%$) incumplieron el límite máximo del $15\%$, confirmando que las interacciones no lineales entre estancia hospitalaria, UCI y procedimientos requieren ensambles de árboles.
+:::
+
+---
+
+# Fase 4.6: Interpretabilidad del Modelo Final con Valores SHAP
+
+A partir de un costo base promedio de $\text{BIAS} = \text{R\$ } 457,69$, se calcularon los valores SHAP sobre una muestra representativa de $3.000$ internaciones del conjunto de prueba.
+
+## Importancia Global y Gráfico *Beeswarm*
+
+```{r tabla-shap}
+if (file.exists("tablas_resultados/importancia_shap_top15.csv")) {
+  imp_shap <- read.csv("tablas_resultados/importancia_shap_top15.csv")
+  kable(imp_shap, digits = 2, caption = "Top 15 Variables por Impacto Medio Absoluto SHAP (en R$)")
+}
+```
+
+::: {layout-ncol=1}
+```{r fig-shap-global}
+if (file.exists("figuras/shap_importancia_barras.png")) {
+  knitr::include_graphics("figuras/shap_importancia_barras.png")
+}
+if (file.exists("figuras/shap_global_xgboost.png")) {
+  knitr::include_graphics("figuras/shap_global_xgboost.png")
+}
+```
+:::
+
+## Gráficos de Dependencia SHAP
+
+```{r fig-shap-dep}
+if (file.exists("figuras/shap_dependencia_dias_uci.png")) {
+  knitr::include_graphics("figuras/shap_dependencia_dias_uci.png")
+}
+if (file.exists("figuras/shap_dependencia_dias_perm.png")) {
+  knitr::include_graphics("figuras/shap_dependencia_dias_perm.png")
+}
+```
+
+## Explicación Individual: Internaciones de Costo Alto y Costo Bajo
+
+```{r fig-shap-local}
+if (file.exists("figuras/shap_caso_individual.png")) {
+  knitr::include_graphics("figuras/shap_caso_individual.png")
+}
+if (file.exists("figuras/shap_caso_individual_bajo.png")) {
+  knitr::include_graphics("figuras/shap_caso_individual_bajo.png")
+}
+```
+
+## Discusión Clínica, Administrativa y Límite Causal
+
+Las variables más influyentes poseen pleno sustento clínico y administrativo dentro del SIH-RD: los días en UCI (`DIAS_UCI`, impacto medio $\text{R\$ } 119,77$), la **permanencia total (`DIAS_PERM`, $\text{R\$ } 48,89$)**, el **ingreso a UCI (`USO_UCI`, $\text{R\$ } 38,18$)** y el grupo de procedimiento principal (`PROC_PRINCIPAL_GRP0303010061`, $\text{R\$ } 29,87$) reflejan directamente el consumo de soporte vital, estancia hospitalaria y complejidad diagnóstica en casos severos de gastroenteritis infecciosa.
+
+::: {.callout-warning icon="false"}
+## Advertencia sobre Causalidad
+Las contribuciones SHAP cuantifican  asociaciones predictivas condicionadas al modelo y no relaciones causales. La aparición de variables sociodemográficas o territoriales (`RACA_COR_DESC`, `SEXO_DESC`, `REGION`) en desgloses individuales no implica causalidad biológica; actúan como *proxies* de determinantes estructurales no observados en la AIH (comorbilidades previas, oportunidad de acceso a atención primaria o capacidad instalada regional). En consecuencia, el modelo debe utilizarse para proyección presupuestaria y auditoría hospitalaria, evitando decisiones clínicas basadas en atributos demográficos.
+:::
+
+---
+
+# Fase 5: Despliegue, Recomendaciones y Limitaciones (*Deployment*)
+
+* **Integración Operativa:** Implementar el modelo XGBoost entrenado como módulo de auditoría preventiva de cuentas AIH y proyección presupuestaria trimestral por unidad hospitalaria y región.
+* **Gobernanza y Mantenimiento:** Recalibrar semestralmente el modelo ante actualizaciones de la tabla de procedimientos del SUS (SIGTAP) y monitorear trimestralmente el indicador $\text{WAPE}$ para asegurar su permanencia por debajo del umbral del $15\%$.
+
+Limitaciones y Trabajos Futuros: Dado que el SIH-RD es un sistema administrativo de reembolso (tabla SIGTAP), los costos reflejan valores facturados al SUS y no costos contables hospitalarios reales, además de carecer de parámetros clínicos de laboratorio. Como trabajo futuro, se propone incorporar variables de infraestructura hospitalaria (CNES) y evaluar modelos cuantílicos para estimar intervalos de predicción en casos extremos.

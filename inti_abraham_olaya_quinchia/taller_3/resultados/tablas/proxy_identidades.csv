@@ -1,0 +1,5 @@
+relacion,pct_registros_exactos,pct_dif_menor_1_real,R2
+VAL_TOT = VAL_SH + VAL_SP,99.952,99.952,0.999963
+VAL_TOT / US_TOT = tasa de cambio del mes (constante dentro de cada competencia),100.0,,0.996624
+VAL_UTI <= VAL_SH (la UCI está contenida en SH),97.758,,
+Participación de VAL_UTI en el gasto total (%),41.53,,

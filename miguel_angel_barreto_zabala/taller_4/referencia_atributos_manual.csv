@@ -1,0 +1,74 @@
+anuncio_id,comparable,comercio,nombre_original,presentacion,marca_extraida,marca_real,acierto_marca,contenido_valor_txt,contenido_unidad_txt,contenido_valor_real,contenido_unidad_real,acierto_contenido,num_unidades_txt,num_unidades_real,acierto_num_unidades,variante_extraida,variante_real,acierto_variante,observacion_manual
+2,1,Farmatodo,Optive Fusion Carboximetilcelulosa + Glicerina 0.9% Lágrimas Artificiales Abbvie Frasco x 15 ml,NA,Optive,Optive,1,15,mL,15,mL,1,1,1,1,fusion,fusion,1,Correcto
+4,1,Farmatodo,Systane Ultra Polietilenglicol + Propilenglicol Alcon Gotas Frasco x 10 ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+5,1,Farmatodo,Lagricel Ofteno   Hialuronato De Sodio 0.4% Gotas Sophia Frasco x 10ml,NA,Lagricel,Lagricel,1,10,mL,10,mL,1,1,1,1,0.4%,0.4%,1,Correcto
+7,0,Farmatodo,"Lagrigen Carboximetilcelulosa 0,5% Lágrimas Artificiales Procaps x 10 ml",NA,Lagrigen,Lagrigen,1,10,mL,10,mL,1,1,1,1,0.5%,0.5%,1,Correcto
+10,1,Farmatodo,"Systane HA Polietilenglicol + Propilenglicol 0,4%/0,4% Alcon Gotas Frasco x 10 ml",NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ha,ha,1,Correcto
+13,0,Farmatodo,Oferta Manzanilla Sophia   Fco X15ml X2und Sop Matricaria Chamomi Sp,NA,Manzanilla Sophia,Manzanilla Sophia,1,30,mL,30,mL,1,2,2,1,pack,pack,1,Correcto
+16,1,Farmatodo,Systane Complete Propilenglicol 0.6% Alcon Gotas Frasco x 10 ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,complete,complete,1,Correcto
+18,0,Farmatodo,Freegen Gel Carboximetilcelulosa Sódica 1% Ophtha Solución Oftálmica Frasco x 15 ml,NA,Freegen,Freegen,1,15,mL,15,mL,1,1,1,1,gel,gel,1,Correcto
+19,1,Farmatodo,Optive Fusion Carboximetilcelulosa + Glicerina 0.9% Lágrimas Artificiales Abbvie Frasco x 10 ml,NA,Optive,Optive,1,10,mL,10,mL,1,1,1,1,fusion,fusion,1,Correcto
+33,1,Farmatodo,Freegen Pf Carboximetilcelulosa Sódica 0.5% Ophtha Frasco x 10 ml,NA,Freegen,Freegen,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+35,1,Farmatodo,Systane Balance Propilenglicol 0.6% Alcon Frasco x 10 ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,balance,balance,1,Correcto
+37,1,Farmatodo,Cristaltears Plus Poem Carboximetilcelulosa Sódica + Glicerina 0.5%/0.9% Megalabs x 10 ml,NA,Cristaltears,Cristaltears,1,10,mL,10,mL,1,1,1,1,plus,plus,1,Correcto
+38,1,Farmatodo,Hialsoft Hialuronato   Sodico 0.15 Ilab Frasco x 10 ml,NA,Hialsoft,Hialsoft,1,10,mL,10,mL,1,1,1,1,estandar,0.15%,0,Error en variante: Farmatodo escribe '0.15' sin '%' y la regla asigna 'estandar' en lugar de '0.15%'
+39,1,Farmatodo,Solución Oftálmica Glicolub Ultra Frasco x 10 ml,NA,Glicolub,Glicolub,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+41,1,Farmatodo,Freegen Pf Carboximetilcelulosa Sódica 0.5% Ophtha Frasco x 15 ml,NA,Freegen,Freegen,1,15,mL,15,mL,1,1,1,1,pf,pf,1,Correcto
+48,0,Farmatodo,Hiprolub Hidroxipropilmetilcelulosa 0.3% Tecnoquímicas Solución Oftálmica Frasco x 15 ml,NA,Hiprolub,Hiprolub,1,15,mL,15,mL,1,1,1,1,0.3%,0.3%,1,Correcto
+72,0,Farmatodo,Panotil B Polimixina + Neomicina + Lidocaína 10000U/3.75mg/40mg Gotas Óticas Zambon Frasco x 8 ml,NA,Panotil B,Panotil B,1,8,mL,8,mL,1,1,1,1,otico,otico,1,Correcto
+73,0,Farmatodo,Fixamicin Dexacipro 3ml/1mg Tecnoquímicas Gotas Óticas Frasco x 7.5 ml,NA,Fixamicin,Fixamicin,1,7.5,mL,7.5,mL,1,1,1,1,dexacipro | otico,dexacipro | otico,1,Correcto
+76,0,Farmatodo,"Fixamicin Neomicina Asulfato + Hidrocortisona Acetato 5mg/0,5mg TQ Gotas Óticas Frasco x 15 ml",NA,Fixamicin,Fixamicin,1,15,mL,15,mL,1,1,1,1,neomicina+hidrocortisona | otico,neomicina+hidrocortisona | otico,1,Correcto
+82,1,Colsubsidio,Lagricel Ofteno 0.4% Solucion Oftalmica,FRASCO X 10 ML,Lagricel,Lagricel,1,10,mL,10,mL,1,1,1,1,0.4%,0.4%,1,Correcto
+84,1,Colsubsidio,HIALSOFT GOTAS HUMECTANTES SIN CONSERVANTES,FRASCO X 10 ML,Hialsoft,Hialsoft,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+87,1,Colsubsidio,Systane Ultra Solución Oftálmica,FRASCO X 10 ML,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+89,0,Colsubsidio,Oferta Hialtears 0.4 % Solución Oftálmica Gratis Frasco x 10 Ml,FRASCO X 15 ML,Hialtears,Hialtears,1,25,mL,25,mL,1,2,2,1,pack,pack,1,Correcto
+91,1,Colsubsidio,Systane Ha Gotas Lubricantes Oftálmicas,FRASCO X 10 ML,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ha,ha,1,Correcto
+92,0,Colsubsidio,Alcohol Polivinilico 1.4% Solución Oftálmica La Santé,FRASCO X 15 ML,La Sante,La Sante,1,15,mL,15,mL,1,1,1,1,1.4%,1.4%,1,Correcto
+93,0,Colsubsidio,Oferta Carmelub Tears Pague: 1un Lleve: 2und,FRASCO X 15 ML,Carmelub,Carmelub,1,30,mL,30,mL,1,2,2,1,pack,pack,1,Correcto
+96,0,Colsubsidio,Oferta Vital Vision Lágrimas Solución Oftálmica Pague 1 Lleve 2,FRASCO X 15 ML,Vital Vision,Vital Vision,1,30,mL,30,mL,1,2,2,1,pack,pack,1,Correcto
+98,1,Colsubsidio,Systane Complete Gotas Lubricantes,FRASCO X 10 ML,Systane,Systane,1,10,mL,10,mL,1,1,1,1,complete,complete,1,Correcto
+102,1,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 15 ML,Optive,Optive,1,15,mL,15,mL,1,1,1,1,fusion,fusion,1,Correcto
+108,0,Colsubsidio,Hylo Dual 20mg/Ml 0.5mg/Ml Gotas Oftálmicas,FRASCO X 10 ML,Hylo,Hylo,1,10,mL,10,mL,1,1,1,1,dual,dual,1,Correcto
+111,1,Colsubsidio,Glicolub Ultra 0.4% / 0.3% Solución Oftálmica,FRASCO X 10 ML,Glicolub,Glicolub,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+112,0,Colsubsidio,Hylo-Comod 1mg/Ml Gotas Oftálmicas,FRASCO X 10 ML,Hylo,Hylo,1,10,mL,10,mL,1,1,1,1,comod,comod,1,Correcto
+113,1,Colsubsidio,Cristaltears Plus 0.9% + 0.5% Solución Oftálmica,FRASCO X 10 ML,Cristaltears,Cristaltears,1,10,mL,10,mL,1,1,1,1,plus,plus,1,Correcto
+119,0,Colsubsidio,Labsoft 0.5 % Lubricante Ocular,FRASCO X 15 ML,Labsoft,Labsoft,1,15,mL,15,mL,1,1,1,1,0.5%,0.5%,1,Correcto
+123,1,Colsubsidio,Systane Balance 0.6 % Solución Oftálmica,FRASCO X 10 ML,Systane,Systane,1,10,mL,10,mL,1,1,1,1,balance,balance,1,Correcto
+124,1,Colsubsidio,Freegen Pf 0.5 % Solución Oftálmica,FRASCO X 10 ML,Freegen,Freegen,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+128,0,Colsubsidio,Hialtears Pf 0.4% Solución Oftálmica Estéril,FRASCO X 5 ML,Hialtears,Hialtears,1,5,mL,5,mL,1,1,1,1,pf,pf,1,Correcto
+134,1,Colsubsidio,Freegen Pf 0.5 % Solución Oftálmica,FRASCO X 15 ML,Freegen,Freegen,1,15,mL,15,mL,1,1,1,1,pf,pf,1,Correcto
+135,1,Colsubsidio,Optive Fusion Solución Oftálmica,FRASCO X 10 ML,Optive,Optive,1,10,mL,10,mL,1,1,1,1,fusion,fusion,1,Correcto
+148,0,Colsubsidio,Toptear P 0.2 % Solución Oftálmica,FRASCO X 10 ML,Toptear,Toptear,1,10,mL,10,mL,1,1,1,1,p 0.2%,p 0.2%,1,Correcto
+162,0,Colsubsidio,Lacril 14 % Solución Oftálmica,FRASCO X 15 ML,Lacril,Lacril,1,15,mL,15,mL,1,1,1,1,14%,14%,1,Correcto
+167,0,Colsubsidio,Sophia Manzanillavsolución Oftálmica,FRASCO X 15 ML,Manzanilla Sophia,Manzanilla Sophia,1,15,mL,15,mL,1,1,1,1,estandar,estandar,1,Correcto
+176,0,Colsubsidio,OFTALMOTRIFRESH 1.4% SOLUCIÓN OFTÁLMICA,FRASCO X 15 ML,Oftalmotrifresh,Oftalmotrifresh,1,15,mL,15,mL,1,1,1,1,1.4%,1.4%,1,Correcto
+183,0,Colsubsidio,Lagrimas Artificiales La Sante,FRASCO X 15 ML,La Sante,La Sante,1,15,mL,15,mL,1,1,1,1,estandar,estandar,1,Correcto
+188,0,Colsubsidio,Oferta Humylub Ofteno 0.18% /0.1% Solución Oftalmica,FRASCO X 15 ML,Humylub,Humylub,1,15,mL,15,mL,1,1,1,1,0.10%+0.18%,0.10%+0.18%,1,Correcto
+189,0,Colsubsidio,Oftalmotrimox 0.5% Solucion Gotas,FRASCO X 5 ML,Oftalmotrimox,Oftalmotrimox,1,5,mL,5,mL,1,1,1,1,0.5%,0.5%,1,Correcto
+194,0,Colsubsidio,Optive Liquigel 1%/0.9% Solución Oftálmica,FRASCO X 10 ML,Optive,Optive,1,10,mL,10,mL,1,1,1,1,liquigel,liquigel,1,Correcto
+200,0,Colsubsidio,Lagrimpro 0.3% Solución Oftálmica,FRASCO X5ML,Lagrimpro,Lagrimpro,1,5,mL,5,mL,1,1,1,1,0.3%,0.3%,1,Correcto
+203,0,Colsubsidio,Frexcur 0.5 % Solución Oftálmica,FRASCO X 10 ML,Frexcur,Frexcur,1,10,mL,10,mL,1,1,1,1,0.5%,0.5%,1,Correcto
+204,0,Colsubsidio,Oferta Eye-Zul 0.1% Solucion Gotas Oftalmicas Duopack Pop,NA,Eye Zul,Eye Zul,1,2,unidad,14,mL,0,2,2,1,pack,pack,1,Error en contenido: Colsubsidio omite '7 ml' en titulo/presentacion; se extrajo '2 unidad' en vez de '14 mL'
+207,1,Farmacias Pasteur,Cristaltears Plus Gotas Frasco 10 Ml,NA,Cristaltears,Cristaltears,1,10,mL,10,mL,1,1,1,1,plus,plus,1,Correcto
+208,0,Farmacias Pasteur,Duopack Lagrigen Solucion Oftalmica 5 Mg Frasco 10 Ml,NA,Lagrigen,Lagrigen,1,20,mL,20,mL,1,2,2,1,pack,pack,1,Correcto
+211,1,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 10 Ml,NA,Freegen,Freegen,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+212,1,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 15 Ml,NA,Freegen,Freegen,1,15,mL,15,mL,1,1,1,1,pf,pf,1,Correcto
+215,1,Farmacias Pasteur,Glicolub Ultra Gotas 0.4% / 0.3% Frasco 10 Ml,NA,Glicolub,Glicolub,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+218,1,Farmacias Pasteur,Hialsoft Solucion Oftalmica 0.15% Frasco Gotero 10 Ml,NA,Hialsoft,Hialsoft,1,10,mL,10,mL,1,1,1,1,0.15%,0.15%,1,Correcto
+220,0,Farmacias Pasteur,Hialtears Pf Solucion Oftalmica 0.4 % (Hialuronato Sodico) Frasco 10 Ml,NA,Hialtears,Hialtears,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+225,0,Farmacias Pasteur,Hiprolub Gotas Oftalmicas 0.3% Caja 15 Ml,NA,Hiprolub,Hiprolub,1,15,mL,15,mL,1,1,1,1,0.3%,0.3%,1,Correcto
+232,1,Farmacias Pasteur,Lagricel Ofteno Pf Solucion Oftalmica 0.4 % Frasco 10 Ml,NA,Lagricel,Lagricel,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto
+233,0,Farmacias Pasteur,Lagricel Ofteno Respulas 4 Mg Caja X 20 Unds,NA,Lagricel,Lagricel,1,20,unidad,20,unidad,1,20,20,1,unidosis,unidosis,1,Correcto
+238,0,Farmacias Pasteur,Manzanilla Gotas Oftalmicas Caja 15 Ml,NA,Manzanilla Sophia,Manzanilla Sophia,1,15,mL,15,mL,1,1,1,1,estandar,estandar,1,Correcto
+245,1,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas 0.5 % Caja 15 Ml,NA,Optive,Optive,1,15,mL,15,mL,1,1,1,1,fusion,fusion,1,Correcto
+246,1,Farmacias Pasteur,Optive Fusion Gotas Oftalmicas Caja 10 Ml,NA,Optive,Optive,1,10,mL,10,mL,1,1,1,1,fusion,fusion,1,Correcto
+248,0,Farmacias Pasteur,Optive Gotas Oftalmicas Caja 10 Ml,NA,Optive,Optive,1,10,mL,10,mL,1,1,1,1,estandar,estandar,1,Correcto
+249,0,Farmacias Pasteur,Optive Gotas Oftalmicas Caja 15 Ml,NA,Optive,Optive,1,15,mL,15,mL,1,1,1,1,estandar,estandar,1,Correcto
+255,1,Farmacias Pasteur,Systane Balance Lubricantes Gotas Frasco 10 Ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,balance,balance,1,Correcto
+256,1,Farmacias Pasteur,Systane Complete Gotas Oftalmicas 0.6 % Caja 10 Ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,complete,complete,1,Correcto
+257,1,Farmacias Pasteur,Systane Ha Gotas Oftalmicas Frasco 10 Ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ha,ha,1,Correcto
+261,1,Farmacias Pasteur,Systane Ultra Gotas Oftalmicas Frasco 10 Ml,NA,Systane,Systane,1,10,mL,10,mL,1,1,1,1,ultra,ultra,1,Correcto
+262,0,Farmacias Pasteur,Systane Ultra Vial Oftalmico Caja X 30 Unds,NA,Systane,Systane,1,30,unidad,30,unidad,1,30,30,1,ultra | unidosis,ultra | unidosis,1,Correcto
+270,0,Farmacias Pasteur,HYLO COMOD GOTAS OFTALMICAS 0.1% FRASCO 10 ML,Frasco,Hylo,Hylo,1,10,mL,10,mL,1,1,1,1,comod,comod,1,Correcto
+282,1,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 15 Ml,NA,Freegen,Freegen,1,15,mL,15,mL,1,1,1,1,pf,pf,1,Correcto
+286,1,Farmacias Pasteur,Freegen Pf Gotas Oftalmicas 0.5 % ( Carboximetilcelulosa ) Frasco 10 Ml,NA,Freegen,Freegen,1,10,mL,10,mL,1,1,1,1,pf,pf,1,Correcto

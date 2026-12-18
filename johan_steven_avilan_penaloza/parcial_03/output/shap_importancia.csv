@@ -1,0 +1,53 @@
+variable,mean_abs_shap,pct
+Costo típico del procedimiento (TE),290.384509691548,19.7
+Material OPME principal (SP),276.453023548371,18.7
+N.º cirugías distintas (SP),121.413938152444,8.2
+Procedimiento realizado,119.300055115895,8.1
+Índice de precio del hospital (TE),98.4733760841775,6.7
+Días en UCI,94.3355925193366,6.4
+Unidades de material OPME (SP),59.4688569666247,4
+Tipos de material OPME (SP),54.7634621961273,3.7
+N.º procedimientos/actos (SP),50.1058801129775,3.4
+Días de estancia,45.4977729957835,3.1
+Costo típico del hospital (TE),38.0656559164972,2.6
+Subcategoría CIE-10,31.8862310698857,2.2
+Estado del hospital,30.8965317902175,2.1
+Diarias de acompañante,20.6606821286617,1.4
+Volumen S82 del hospital,17.033546020657,1.2
+Diarias pagadas,14.5161378180448,1
+Camas del hospital,13.1409756005498,0.9
+Carácter de la internación,12.7145918607049,0.9
+Usó UCI,9.47929708523156,0.6
+Camas SUS del hospital,7.87549066583594,0.5
+Desenlace,7.84167121270242,0.5
+Financiación,7.12684253580524,0.5
+Camas UCI del hospital,6.57011556325764,0.4
+Población municipio hospital,5.94015310707627,0.4
+% quirúrgico del hospital,5.35958693834325,0.4
+Complejidad,4.90672175899355,0.3
+Naturaleza jurídica,3.62583129925106,0.2
+Subgrupo del procedimiento,3.58529573967131,0.2
+Mecanismo del trauma,2.919816321078,0.2
+Edad (años),2.7963022546116,0.2
+Año de ingreso,2.46872487901165,0.2
+Mes de ingreso,2.37504270312448,0.2
+Población municipio residencia,2.3514205533543,0.2
+Tipo de UCI,1.90122710222226,0.1
+Día de ingreso,1.36174002251979,0.1
+Región,1.28352000072306,0.1
+Sexo,1.06268464957577,0.1
+Gestión,0.99461816986992,0.1
+Procedimiento realizado ≠ solicitado,0.904485807330498,0.1
+Tipo de establecimiento,0.757040671858242,0.1
+Raza/color,0.736566699153073,0
+Ingreso en fin de semana,0.569619194804974,0
+Atendido fuera de su municipio,0.400459163303284,0
+Falleció,0.27910839065731,0
+N.º diagnósticos secundarios,0.228207151377585,0
+Procedimiento quirúrgico,0.189404634845673,0
+Otro traumatismo asociado,0.135918830724164,0
+Especialidad de la cama,0.117042386530101,0
+Capítulo diag. secundario,0.0757305300279204,0
+Atendido fuera de su estado,0.0539489097264415,0
+Días en unidad intermedia,0,0
+Tipo de AIH,0,0

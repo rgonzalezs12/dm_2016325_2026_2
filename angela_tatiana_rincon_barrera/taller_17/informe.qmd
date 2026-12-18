@@ -1,0 +1,320 @@
+---
+title: "Taller 17: máquinas de soporte vectorial y KNN"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: paquetes
+#| include: false
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown, display
+from sklearn.metrics import balanced_accuracy_score, recall_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+
+def f(x, d=2):
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def pct(x, d=1):
+    return f"{f(100 * x, d)} %"
+
+
+def tabla(df, d=3, indice=False):
+    salida = df.copy()
+    for c in salida.columns:
+        if pd.api.types.is_float_dtype(salida[c]):
+            salida[c] = salida[c].map(lambda v: f(v, d))
+    display(Markdown(salida.to_markdown(index=indice)))
+```
+
+# Ejercicio 1: calidad del agua (a mano)
+
+Una secretaría de salud departamental quiere clasificar el agua de cuatro municipios como apta ($+1$) o no apta ($-1$) con el pH ($x_1$) y la turbiedad en UNT ($x_2$), y predecir la clase de un municipio nuevo.
+
+```{python}
+#| label: datos-agua
+agua = pd.DataFrame({
+    "municipio": ["M1", "M2", "M3", "M4"],
+    "pH": [7.2, 6.1, 7.5, 5.8],
+    "turbiedad": [1.2, 8.5, 0.8, 12.0],
+    "clase": [1, -1, 1, -1],
+})
+nuevo = np.array([6.8, 3.5])
+Xa = agua[["pH", "turbiedad"]].to_numpy()
+ya = agua["clase"].to_numpy()
+```
+
+## a. SVM a mano
+
+**Estandarización.** Se usan las medias y las desviaciones estándar muestrales (con $n-1$) de M1 a M4:
+
+```{python}
+#| label: estandarizacion
+media = Xa.mean(axis=0)
+desv = Xa.std(axis=0, ddof=1)
+Z = (Xa - media) / desv
+z_nuevo = (nuevo - media) / desv
+agua[["z1", "z2"]] = Z
+tabla(agua, d=3)
+```
+
+$$\bar x_1 = 6{,}650,\quad s_1 = 0{,}827,\qquad \bar x_2 = 5{,}625,\quad s_2 = 5{,}531$$
+
+Por ejemplo, para M1: $z_1 = (7{,}2 - 6{,}65)/0{,}827 = 0{,}665$ y $z_2 = (1{,}2 - 5{,}625)/5{,}531 = -0{,}800$.
+
+**Par más cercano de clases opuestas.** Se comparan las cuatro parejas apta–no apta en la escala $z$:
+
+```{python}
+#| label: pares
+pares = pd.DataFrame(
+    [(agua.municipio[i], agua.municipio[j], np.linalg.norm(Z[i] - Z[j]))
+     for i in (0, 2) for j in (1, 3)],
+    columns=["Apta", "No apta", "Distancia en z"],
+).sort_values("Distancia en z")
+tabla(pares)
+```
+
+El par más cercano es **M1–M2**. Sus puntos son los candidatos a vectores de soporte.
+
+**Mediatriz.** La frontera es la mediatriz del segmento M1–M2. El vector $\mathbf{w}$ apunta de M2 hacia M1 y se escala para que $f(\mathbf{z}_{M1}) = +1$ y $f(\mathbf{z}_{M2}) = -1$:
+
+$$\mathbf{w} = \frac{2\,(\mathbf{z}_{M1} - \mathbf{z}_{M2})}{\lVert \mathbf{z}_{M1} - \mathbf{z}_{M2} \rVert^2}, \qquad b = -\,\mathbf{w}^\top \frac{\mathbf{z}_{M1} + \mathbf{z}_{M2}}{2}$$
+
+```{python}
+#| label: mediatriz
+d = Z[0] - Z[1]
+w = 2 * d / (d @ d)
+b = -w @ (Z[0] + Z[1]) / 2
+ancho = 2 / np.linalg.norm(w)
+margenes = ya * (Z @ w + b)
+tabla(pd.DataFrame({"Municipio": agua.municipio, "y·f(z)": margenes}))
+```
+
+Con $\mathbf{z}_{M1} - \mathbf{z}_{M2} = (1{,}331;\ -1{,}320)$ y $\lVert \mathbf{z}_{M1} - \mathbf{z}_{M2} \rVert^2 = 3{,}513$:
+
+$$\mathbf{w} = \frac{2}{3{,}513}\,(1{,}331;\ -1{,}320) = (0{,}758;\ -0{,}751), \qquad b = -0{,}105, \qquad \text{ancho} = \frac{2}{\lVert \mathbf{w} \rVert} = 1{,}874$$
+
+**Certificación.** Todos los municipios cumplen $y_i f(\mathbf{z}_i) \ge 1$: M1 y M2 quedan exactamente en 1 (son los vectores de soporte), y M3 (`{python} f(margenes[2], 3)`) y M4 (`{python} f(margenes[3], 3)`) quedan por fuera de la carretera. Como ningún otro punto entra en ella, la mediatriz es la frontera de margen máximo. El ancho coincide con la distancia entre M1 y M2 porque $\mathbf{w}$ es paralelo al segmento que los une.
+
+```{python}
+#| label: verificacion-sklearn
+svm_duro = SVC(kernel="linear", C=1e6).fit(Z, ya)
+print("w =", svm_duro.coef_[0].round(4), " b =", svm_duro.intercept_.round(4),
+      " soportes:", list(agua.municipio[svm_duro.support_]))
+```
+
+`scikit-learn`, con un $C$ muy grande (margen duro), obtiene el mismo $\mathbf{w}$, el mismo $b$ y los mismos vectores de soporte.
+
+El signo de $\mathbf{w}$ tiene sentido: un pH más alto aumenta $f$ (más cerca de "apta") y una turbiedad más alta la reduce.
+
+## b. Predicción y holgura
+
+```{python}
+#| label: prediccion-nuevo
+f_nuevo = z_nuevo @ w + b
+print("z del nuevo =", z_nuevo.round(3), "  f(z) =", round(f_nuevo, 3))
+```
+
+El municipio nuevo tiene $\mathbf{z} = \left(\frac{6{,}8 - 6{,}65}{0{,}827};\ \frac{3{,}5 - 5{,}625}{5{,}531}\right) = (0{,}181;\ -0{,}384)$ y
+
+$$f(\mathbf{z}) = 0{,}758 \cdot 0{,}181 - 0{,}751 \cdot (-0{,}384) - 0{,}105 = 0{,}321.$$
+
+El signo es positivo, así que el modelo lo clasifica como **apta**, pero $|f| = 0{,}321 < 1$: el punto queda **dentro de la carretera**, cerca de la frontera, donde el modelo tiene poca seguridad.
+
+**Qué le diría a la secretaría:** el resultado no es confiable y conviene tomar una nueva muestra antes de decidir. Además, la Resolución 2115 de 2007 exige una turbiedad máxima de 2 UNT, y este municipio tiene 3,5 UNT: según la norma, su agua **no es apta**. El modelo se equivoca porque aprendió con solo cuatro municipios, todos lejos del umbral real de turbiedad, y ubicó la frontera a mitad de camino entre 1,2 y 8,5 UNT.
+
+## c. KNN con K = 3
+
+```{python}
+#| label: knn
+dist_original = np.linalg.norm(Xa - nuevo, axis=1)
+dist_z = np.linalg.norm(Z - z_nuevo, axis=1)
+knn = pd.DataFrame({"municipio": agua.municipio, "clase": agua.clase,
+                    "Distancia sin escalar": dist_original, "Distancia en z": dist_z})
+knn["Orden sin escalar"] = knn["Distancia sin escalar"].rank().astype(int)
+knn["Orden en z"] = knn["Distancia en z"].rank().astype(int)
+tabla(knn.sort_values("Distancia sin escalar"))
+
+vecinos = lambda dist: agua.clase.to_numpy()[np.argsort(dist)[:3]]
+pred_original = np.sign(vecinos(dist_original).sum())
+pred_z = np.sign(vecinos(dist_z).sum())
+print("Predicción sin escalar:", int(pred_original), "  con z:", int(pred_z))
+```
+
+Por ejemplo, sin escalar la distancia a M1 es $\sqrt{(6{,}8-7{,}2)^2 + (3{,}5-1{,}2)^2} = \sqrt{0{,}16 + 5{,}29} = 2{,}33$.
+
+**El orden de los vecinos no cambia:** en las dos escalas es M1, M3, M2, M4. Las distancias sí cambian: sin escalar están dominadas por la turbiedad, que varía mucho más que el pH. Los tres vecinos son M1 (apta), M3 (apta) y M2 (no apta), así que **la predicción es apta (+1) en los dos casos**. Aquí el orden se mantiene por coincidencia; con otros datos, no escalar puede cambiar los vecinos.
+
+**Comparación con SVM.** Los dos modelos predicen apta. KNN lo hace por mayoría de 2 contra 1, y SVM lo ubica dentro del margen. Ninguno de los dos es confiable con cuatro observaciones. Recomendaría la **SVM**, porque además de la clase da una medida de seguridad ($|f| < 1$) que alerta sobre el caso dudoso. Con K = 3 y cuatro municipios, KNN usa casi todos los datos y su voto dice poco. En cualquier caso, ante un resultado dudoso debe primar la norma: con 3,5 UNT el agua no es apta.
+
+# Ejercicio 2: SVM para la deserción estudiantil
+
+Bienestar Universitario quiere identificar en la semana 6 del primer semestre a los estudiantes en riesgo de desertar, para ofrecerles tutorías. Los datos se generan con el código de la clase (versión de Python) y se guardan en `desercion.csv`. El mismo código está en `ejercicio_2.py`.
+
+```{python}
+#| label: simulacion
+rng = np.random.default_rng(2026)
+n = 800
+puntaje = np.round(rng.normal(650, 90, n))
+trabajo = np.round(np.maximum(0, rng.normal(12, 10, n)))
+distancia = np.round(rng.uniform(1, 35, n), 1)
+nota_c1 = np.round(np.clip(rng.normal(3.4, 0.6, n), 1, 5), 1)
+riesgo = (-3.4 - 0.010 * (puntaje - 650) - 1 * (nota_c1 > 4)
+          + 5 * ((trabajo > 20) & (nota_c1 < 3.2)) + 2.5 * (nota_c1 < 2.8))
+p = 1 / (1 + np.exp(-riesgo))
+deserta = np.where(rng.uniform(size=n) < p, 1, -1)
+pd.DataFrame(dict(puntaje=puntaje, trabajo=trabajo, distancia=distancia,
+                  nota_c1=nota_c1, deserta=deserta)).to_csv("desercion.csv", index=False)
+```
+
+## a. Exploración
+
+```{python}
+#| label: explorar
+datos = pd.read_csv("desercion.csv")
+X = datos.drop(columns="deserta")
+y = datos["deserta"]
+tasa = (y == 1).mean()
+X.describe().round(2)
+```
+
+`{python} int((y == 1).sum())` de los `{python} n` estudiantes desertan (`{python} pct(tasa)`). Las escalas son muy distintas: el puntaje de admisión va de cientos (desviación de `{python} f(X.puntaje.std(), 0)`), las horas de trabajo y la distancia de unidades a decenas, y la nota del primer corte de 1 a 5 (desviación de `{python} f(X.nota_c1.std())`). Sin escalar, el puntaje dominaría cualquier distancia.
+
+```{python}
+#| label: division
+X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=0.25, stratify=y, random_state=17)
+trivial = (y_pru == -1).mean()
+len(X_ent), len(X_pru), int((y_pru == 1).sum())
+```
+
+Un modelo que predice "continúa" para todos tiene una exactitud del **`{python} pct(trivial)`** en prueba sin detectar a ningún desertor, que son justamente los estudiantes que interesan. Por eso la exactitud no sirve para comparar modelos. Se usa la **exactitud balanceada**, el promedio de la sensibilidad (desertores detectados) y la especificidad (estudiantes que continúan bien clasificados); el modelo trivial obtiene 0,5.
+
+## b. Preparación
+
+La división es 75 % entrenamiento (`{python} len(X_ent)` estudiantes) y 25 % prueba (`{python} len(X_pru)`, con `{python} int((y_pru == 1).sum())` desertores), estratificada y con semilla 17. El escalado va dentro de un `Pipeline`, de modo que en cada pliegue de la validación cruzada se ajusta solo con los datos de entrenamiento de ese pliegue, y el conjunto de prueba se usa una sola vez al final.
+
+```{python}
+#| label: funciones
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=17)
+REJILLA_C = {"svm__C": [0.01, 0.1, 1, 10, 100]}
+REJILLA_RBF = {"svm__C": [0.01, 0.1, 1, 10, 100], "svm__gamma": [0.01, 0.1, 1, 10]}
+
+
+def ajustar(kernel, rejilla, pesos, columnas=None, escalar=True):
+    columnas = columnas or list(X.columns)
+    pasos = [("escala", StandardScaler())] if escalar else []
+    pasos.append(("svm", SVC(kernel=kernel, class_weight=pesos)))
+    busqueda = GridSearchCV(Pipeline(pasos), rejilla, cv=cv, scoring="balanced_accuracy")
+    return busqueda.fit(X_ent[columnas], y_ent)
+
+
+def evaluar(busqueda, nombre, columnas=None):
+    columnas = columnas or list(X.columns)
+    pred = busqueda.predict(X_pru[columnas])
+    parametros = ", ".join(f"{k.replace('svm__', '')} = {str(v).replace('.', ',')}" for k, v in busqueda.best_params_.items())
+    return {
+        "Modelo": nombre,
+        "Hiperparámetros": parametros,
+        "Exact. bal. (CV)": busqueda.best_score_,
+        "Exactitud": (pred == y_pru).mean(),
+        "Exact. bal.": balanced_accuracy_score(y_pru, pred),
+        "Sensibilidad": recall_score(y_pru, pred, pos_label=1),
+        "Especificidad": recall_score(y_pru, pred, pos_label=-1),
+        "Vectores de soporte": busqueda.best_estimator_[-1].n_support_.sum(),
+    }
+```
+
+## c. SVM lineal
+
+```{python}
+#| label: lineal
+lineal_sin_pesos = ajustar("linear", REJILLA_C, None)
+lineal = ajustar("linear", REJILLA_C, "balanced")
+res_c = pd.DataFrame([evaluar(lineal_sin_pesos, "Lineal sin pesos"),
+                      evaluar(lineal, "Lineal con pesos por clase")])
+tabla(res_c)
+```
+
+```{python}
+#| label: pesos-w
+w_z = pd.Series(lineal.best_estimator_[-1].coef_[0], index=X.columns)
+print(w_z.round(3).to_string())
+```
+
+```{python}
+#| label: valores-c
+#| include: false
+sp, cp = res_c.iloc[0], res_c.iloc[1]
+```
+
+**Sin pesos**, la SVM tiene una exactitud del `{python} pct(sp["Exactitud"])`, igual a la del modelo trivial, porque casi siempre predice "continúa": su sensibilidad es de `{python} f(sp["Sensibilidad"])` (detecta 1 de cada 8 desertores) y su exactitud balanceada de `{python} f(sp["Exact. bal."])`. **Con `class_weight = "balanced"`**, los errores en la clase minoritaria pesan más; el mejor $C$ es `{python} f(lineal.best_params_["svm__C"])` y la exactitud balanceada en prueba sube a `{python} f(cp["Exact. bal."])`, con sensibilidad de `{python} f(cp["Sensibilidad"])`. La exactitud baja a `{python} pct(cp["Exactitud"])` porque ahora el modelo alerta a más estudiantes que continúan, un costo aceptable si la tutoría es barata.
+
+**Pesos en escala $z$.** El puntaje (`{python} f(w_z["puntaje"])`) y la nota del primer corte (`{python} f(w_z["nota_c1"])`) reducen el riesgo, y las horas de trabajo (`{python} f(w_z["trabajo"])`) lo aumentan, como en el mecanismo que generó los datos. **La distancia parece no importar**: tiene el $|w|$ más pequeño (`{python} f(w_z["distancia"])`), y su peso distinto de cero es ruido muestral; en la simulación no interviene. Como las variables están en escala $z$, los pesos se pueden comparar entre sí.
+
+## d. SVM con kernel RBF
+
+```{python}
+#| label: rbf
+rbf = ajustar("rbf", REJILLA_RBF, "balanced")
+res_d = pd.DataFrame([evaluar(lineal, "Lineal con pesos"), evaluar(rbf, "RBF con pesos")])
+tabla(res_d)
+```
+
+```{python}
+#| label: valores-d
+#| include: false
+li, rb = res_d.iloc[0], res_d.iloc[1]
+n_pru_des = int((y_pru == 1).sum())
+```
+
+El mejor RBF usa $C$ = `{python} f(rbf.best_params_["svm__C"], 0)` y $\gamma$ = `{python} f(rbf.best_params_["svm__gamma"])`. En prueba, el lineal y el RBF quedan **prácticamente empatados**: exactitud balanceada de `{python} f(li["Exact. bal."], 3)` frente a `{python} f(rb["Exact. bal."], 3)`, la misma sensibilidad (`{python} f(rb["Sensibilidad"])`) y una especificidad parecida (`{python} f(li["Especificidad"])` y `{python} f(rb["Especificidad"])`). Con solo `{python} n_pru_des` desertores en prueba, cada uno vale cerca de 2 puntos de sensibilidad, así que una diferencia de un punto es ruido. La validación cruzada favorece levemente al RBF (`{python} f(rb["Exact. bal. (CV)"], 3)` frente a `{python} f(li["Exact. bal. (CV)"], 3)`), lo que tiene sentido: el mecanismo incluye una interacción no lineal entre trabajo y nota que una frontera recta no puede representar. Con $\gamma = 0{,}01$, sin embargo, el RBF es una frontera muy suave, casi lineal, y por eso la ganancia es pequeña.
+
+El RBF usa `{python} int(rb["Vectores de soporte"])` vectores de soporte y el lineal `{python} int(li["Vectores de soporte"])`, de `{python} len(X_ent)` estudiantes de entrenamiento. Más de la mitad de los datos son vectores de soporte, lo que indica mucho traslape entre las clases: muchos estudiantes quedan dentro de la carretera o del lado equivocado.
+
+## e. Decidir
+
+Como la validación cruzada favorece al RBF con pesos, se repite ese modelo sin escalar y sin la distancia.
+
+```{python}
+#| label: variantes
+sin_distancia = ["puntaje", "trabajo", "nota_c1"]
+rbf_sin_escalar = ajustar("rbf", REJILLA_RBF, "balanced", escalar=False)
+rbf_sin_distancia = ajustar("rbf", REJILLA_RBF, "balanced", columnas=sin_distancia)
+res_e = pd.DataFrame([
+    evaluar(rbf, "RBF (escalado, 4 variables)"),
+    evaluar(rbf_sin_escalar, "RBF sin escalar"),
+    evaluar(rbf_sin_distancia, "RBF sin distancia", sin_distancia),
+])
+tabla(res_e)
+```
+
+```{python}
+#| label: valores-e
+#| include: false
+se, sd = res_e.iloc[1], res_e.iloc[2]
+```
+
+- **Sin escalar**, la exactitud balanceada cae a `{python} f(se["Exact. bal."], 3)` y la sensibilidad a `{python} f(se["Sensibilidad"])`. El kernel RBF depende de distancias, y el puntaje, con valores de cientos, domina por completo a la nota del primer corte, que varía entre 1 y 5 y es la variable más importante. El modelo prácticamente deja de ver la nota y las horas de trabajo.
+- **Sin la distancia**, el modelo mejora levemente en validación cruzada (`{python} f(sd["Exact. bal. (CV)"], 3)`) y en prueba (`{python} f(sd["Exact. bal."], 3)`, con sensibilidad de `{python} f(sd["Sensibilidad"])`), y usa menos vectores de soporte (`{python} int(sd["Vectores de soporte"])`). Quitar una variable que no tiene efecto elimina ruido de las distancias, como se esperaba del mecanismo.
+
+## Recomendación
+
+Le recomendaría a Bienestar la **SVM con kernel RBF, pesos por clase, variables escaladas y sin la distancia**. Es la que mejor resultado tiene en validación cruzada y detecta a cerca de 9 de cada 10 desertores en prueba. El costo es alertar a cerca de una cuarta parte de los estudiantes que continúan, aceptable porque perder un desertor cuesta mucho más que ofrecer una tutoría de más. La SVM lineal con pesos es una alternativa casi igual de buena y más fácil de explicar.

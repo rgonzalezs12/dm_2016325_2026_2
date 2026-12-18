@@ -1,0 +1,7 @@
+paso,internaciones
+Internaciones K42 extraídas (27 UF x 24 meses),228845
+Después de quitar AIH repetidas (se deja la última competencia),228845
+Solo AIH principal (IDENT = 1),228845
+Con VAL_TOT > 0,228845
+Con fechas válidas y salida >= entrada,228845
+Con edad conocida (0 a 110 años),228840

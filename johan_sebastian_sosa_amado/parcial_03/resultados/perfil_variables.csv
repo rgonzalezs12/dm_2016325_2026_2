@@ -1,0 +1,115 @@
+variable,grupo,pct_vacio_o_relleno,valores_distintos,valor_mas_frecuente,pct_valor_mas_frecuente,clasificacion,se_conserva
+UF_ZI,Gestión,0.0,2045,290000,8.37,Candidata,True
+ANO_CMPT,Gestión,0.0,2,2025,51.86,Candidata,True
+MES_CMPT,Gestión,0.0,12,06,9.96,Candidata,True
+ESPEC,Internación,0.0,8,07,65.93,Candidata,True
+CGC_HOSP,Hospital,34.31,1976,,34.31,Identificador,False
+N_AIH,Internación,0.0,146420,1224100036412,0.0,Identificador,True
+IDENT,Internación,0.0,1,1,100.0,Constante o vacía,False
+CEP,Paciente,0.0,58873,46980000,1.3,Identificador,False
+MUNIC_RES,Paciente,0.0,4875,355030,5.42,Candidata,True
+NASC,Paciente,0.0,25350,20190528,0.04,Identificador,False
+SEXO,Paciente,0.0,2,1,50.07,Candidata,True
+UTI_MES_IN,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_MES_AN,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_MES_AL,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_MES_TO,UCI,92.75,59,0,92.75,Candidata,True
+MARCA_UTI,UCI,92.75,12,00,92.75,Candidata,True
+UTI_INT_IN,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_INT_AN,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_INT_AL,UCI,100.0,1,0,100.0,Constante o vacía,False
+UTI_INT_TO,UCI,100.0,5,0,100.0,"Casi vacía (99,5 % o más sin dato)",False
+DIAR_ACOM,Estancia,29.32,64,0,29.32,Proxy candidata (ver 04_proxies.py),True
+QT_DIARIAS,Estancia,0.38,86,2,30.41,Proxy candidata (ver 04_proxies.py),True
+PROC_SOLIC,Procedimientos,0.0,204,0303140046,88.44,Candidata,True
+PROC_REA,Procedimientos,0.0,127,0303140046,91.8,Candidata,True
+VAL_SH,Valores,0.0,18206,453.48,15.88,Proxy candidata (ver 04_proxies.py),True
+VAL_SP,Valores,0.0,1721,25.71,71.68,Proxy candidata (ver 04_proxies.py),True
+VAL_SADT,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_RN,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_ACOMP,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_ORTP,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_SANGUE,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_SADTSR,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_TRANSP,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_OBSANG,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_PED1AC,Valores,100.0,1,0.00,100.0,Constante o vacía,False
+VAL_TOT,Valores,0.0,18282,479.19,15.88,Variable objetivo,True
+VAL_UTI,Valores,92.75,217,0.00,92.75,Proxy candidata (ver 04_proxies.py),True
+US_TOT,Valores,0.0,19973,84.66,1.38,Proxy candidata (ver 04_proxies.py),True
+DT_INTER,Internación,0.0,836,20240305,0.25,Candidata,True
+DT_SAIDA,Internación,0.0,830,20240307,0.23,Candidata,True
+DIAG_PRINC,Diagnósticos,0.0,6,J459,81.89,Candidata,True
+DIAG_SECUN,Diagnósticos,100.0,1,0000,100.0,Constante o vacía,False
+COBRANCA,Internación,0.0,22,12,88.24,Candidata,True
+NATUREZA,Hospital,100.0,1,00,100.0,Constante o vacía,False
+NAT_JUR,Hospital,0.0,25,1244,28.12,Candidata,True
+GESTAO,Hospital,0.0,2,1,58.26,Candidata,True
+RUBRICA,Gestión,100.0,1,0,100.0,Constante o vacía,False
+IND_VDRL,Gestación,99.95,2,0,99.95,"Casi vacía (99,5 % o más sin dato)",False
+MUNIC_MOV,Hospital,0.0,2762,355030,5.47,Candidata,True
+COD_IDADE,Paciente,0.0,4,4,95.45,Candidata,True
+IDADE,Paciente,0.05,100,2,8.04,Candidata,True
+DIAS_PERM,Estancia,2.9,96,2,28.52,Candidata,True
+MORTE,Internación,99.35,2,0,99.35,Candidata,True
+NACIONAL,Paciente,0.0,52,010,99.72,"Casi constante (99,5 % o más un mismo valor)",False
+NUM_PROC,Gestión,100.0,1,,100.0,Constante o vacía,False
+CAR_INT,Internación,0.0,2,02,95.89,Candidata,True
+TOT_PT_SP,Valores,100.0,1,0,100.0,Proxy candidata (ver 04_proxies.py),True
+CPF_AUT,Gestión,100.0,1,,100.0,Identificador,False
+HOMONIMO,Paciente,99.98,2,0,99.98,"Casi vacía (99,5 % o más sin dato)",False
+NUM_FILHOS,Planificación familiar,100.0,2,0,100.0,"Casi vacía (99,5 % o más sin dato)",False
+INSTRU,Planificación familiar,100.0,2,0,100.0,"Casi vacía (99,5 % o más sin dato)",False
+CID_NOTIF,Diagnósticos,100.0,2,,100.0,"Casi vacía (99,5 % o más sin dato)",False
+CONTRACEP1,Planificación familiar,100.0,2,00,100.0,"Casi vacía (99,5 % o más sin dato)",False
+CONTRACEP2,Planificación familiar,100.0,2,00,100.0,"Casi vacía (99,5 % o más sin dato)",False
+GESTRISCO,Gestación,0.0,1,1,100.0,Constante o vacía,False
+INSC_PN,Gestación,100.0,4,000000000000,100.0,Identificador,False
+SEQ_AIH5,Internación,100.0,1,000,100.0,Identificador,False
+CBOR,Paciente,100.0,2,000000,100.0,"Casi vacía (99,5 % o más sin dato)",False
+CNAER,Paciente,100.0,2,000,100.0,"Casi vacía (99,5 % o más sin dato)",False
+VINCPREV,Paciente,100.0,2,0,100.0,"Casi vacía (99,5 % o más sin dato)",False
+GESTOR_COD,Gestión,95.05,16,00000,95.05,Candidata,True
+GESTOR_TP,Gestión,92.12,2,0,92.12,Candidata,True
+GESTOR_CPF,Gestión,92.12,1068,000000000000000,92.12,Identificador,False
+GESTOR_DT,Gestión,100.0,1,,100.0,Constante o vacía,False
+CNES,Hospital,0.0,3595,4026772,1.4,Identificador,True
+CNPJ_MANT,Hospital,41.03,1609,,41.03,Identificador,False
+INFEHOSP,Internación,100.0,1,,100.0,Constante o vacía,False
+CID_ASSO,Diagnósticos,100.0,1,0000,100.0,Constante o vacía,False
+CID_MORTE,Diagnósticos,100.0,1,0000,100.0,Constante o vacía,False
+COMPLEX,Procedimientos,0.0,2,02,99.98,"Casi constante (99,5 % o más un mismo valor)",False
+FINANC,Procedimientos,0.0,2,06,99.99,"Casi constante (99,5 % o más un mismo valor)",False
+FAEC_TP,Procedimientos,99.99,4,,99.99,"Casi vacía (99,5 % o más sin dato)",False
+REGCT,Hospital,79.05,7,0000,79.05,Candidata,True
+RACA_COR,Paciente,0.0,5,03,65.44,Candidata,True
+ETNIA,Paciente,99.57,97,0000,99.57,"Casi vacía (99,5 % o más sin dato)",False
+SEQUENCIA,Gestión,0.0,40075,20,0.16,Identificador,False
+REMESSA,Gestión,0.0,20807,HE35000001N202408.DTS,0.42,Identificador,False
+AUD_JUST,Gestión,99.51,205,,99.51,Texto libre,False
+SIS_JUST,Gestión,99.57,179,,99.57,Texto libre,False
+VAL_SH_FED,Valores,100.0,1,0.00,100.0,Proxy candidata (ver 04_proxies.py),True
+VAL_SP_FED,Valores,100.0,1,0.00,100.0,Proxy candidata (ver 04_proxies.py),True
+VAL_SH_GES,Valores,99.99,6,0.00,99.99,Proxy candidata (ver 04_proxies.py),True
+VAL_SP_GES,Valores,100.0,1,0.00,100.0,Proxy candidata (ver 04_proxies.py),True
+VAL_UCI,Valores,100.0,5,0.00,100.0,Proxy candidata (ver 04_proxies.py),True
+MARCA_UCI,UCI,100.0,3,00,100.0,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC1,Diagnósticos,91.35,794,,91.35,Candidata,True
+DIAGSEC2,Diagnósticos,98.34,422,,98.34,Candidata,True
+DIAGSEC3,Diagnósticos,99.38,244,,99.38,Candidata,True
+DIAGSEC4,Diagnósticos,99.81,146,,99.81,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC5,Diagnósticos,99.93,72,,99.93,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC6,Diagnósticos,99.98,32,,99.98,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC7,Diagnósticos,99.99,13,,99.99,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC8,Diagnósticos,100.0,4,,100.0,"Casi vacía (99,5 % o más sin dato)",False
+DIAGSEC9,Diagnósticos,100.0,1,,100.0,Constante o vacía,False
+TPDISEC1,Diagnósticos,91.35,3,0,91.35,Candidata,True
+TPDISEC2,Diagnósticos,98.34,3,0,98.34,Candidata,True
+TPDISEC3,Diagnósticos,99.38,3,0,99.38,Candidata,True
+TPDISEC4,Diagnósticos,99.81,3,0,99.81,"Casi vacía (99,5 % o más sin dato)",False
+TPDISEC5,Diagnósticos,99.93,3,0,99.93,"Casi vacía (99,5 % o más sin dato)",False
+TPDISEC6,Diagnósticos,99.98,3,0,99.98,"Casi vacía (99,5 % o más sin dato)",False
+TPDISEC7,Diagnósticos,99.99,3,0,99.99,"Casi vacía (99,5 % o más sin dato)",False
+TPDISEC8,Diagnósticos,100.0,2,0,100.0,"Casi vacía (99,5 % o más sin dato)",False
+TPDISEC9,Diagnósticos,100.0,1,0,100.0,Constante o vacía,False
+FONTE_ORC,Gestión,100.0,2,,54.3,"Casi vacía (99,5 % o más sin dato)",False

@@ -1,0 +1,12 @@
+# Secretos y entorno local (NUNCA subir a Git)
+.Renviron
+.Rprofile
+.RData
+.Rhistory
+.Rproj.user/
+rsconnect/
+renv/library/
+renv/local/
+renv/staging/
+*.log
+*_files/

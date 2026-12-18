@@ -1,0 +1,6 @@
+data/
+*.dbc
+*.dbf
+.Rhistory
+.RData
+.Rproj.user/

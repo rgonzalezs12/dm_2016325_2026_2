@@ -1,0 +1,1084 @@
+---
+title: "Costo de las internaciones por insuficiencia cardíaca (CID-10 I50) en el SUS de Brasil"
+subtitle: "Taller 3 · Minería de Datos (2016325)"
+author: "Nayibe Yesenia Arias Cortez"
+date: "2026-12-04"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-title: "Contenido"
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    fig-align: center
+    fig-width: 8
+    df-print: kable
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: configuracion
+# El informe NO recalcula nada pesado: lee las tablas y figuras que dejan los
+# scripts 01 a 06 en data/ y figuras/. Así, cada número de este documento sale
+# de ejecutar el código entregado (CLAUDE.md y sección 7 del enunciado).
+suppressPackageStartupMessages({
+  library(readr)
+  library(dplyr)
+  library(knitr)
+})
+
+leer <- function(ruta) readr::read_csv(ruta, show_col_types = FALSE, progress = FALSE)
+
+# Formato de números en español: punto de miles y coma decimal
+f0 <- function(x) formatC(round(x), format = "d", big.mark = ".", decimal.mark = ",")
+f1 <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+pct <- function(x, d = 1) paste0(f1(x, d), " %")
+rs <- function(x) paste0("R$ ", f0(x))
+
+# Valor de una tabla "medida, valor" o de cualquier tabla buscando por una columna
+val <- function(df, clave, col_clave = 1, col_valor = 2) {
+  df[[col_valor]][df[[col_clave]] == clave][1]
+}
+
+# Tabla con números formateados. `digitos` es el número de decimales por defecto;
+# `dig_col` permite fijarlo por columna, p. ej. list(Pearson = 3).
+# El signo $ se escapa para que "R$" no se lea como fórmula matemática.
+tabla <- function(df, digitos = 1, dig_col = list(), ...) {
+  df <- as.data.frame(df, check.names = FALSE)
+  for (j in seq_along(df)) {
+    if (is.numeric(df[[j]])) {
+      dj <- if (!is.null(dig_col[[names(df)[j]]])) dig_col[[names(df)[j]]] else digitos
+      es_entero <- all(is.na(df[[j]]) | df[[j]] == round(df[[j]]))
+      df[[j]] <- ifelse(is.na(df[[j]]), "",
+                        if (es_entero) f0(df[[j]]) else f1(df[[j]], dj))
+    } else {
+      df[[j]] <- ifelse(is.na(df[[j]]), "", as.character(df[[j]]))
+    }
+  }
+  alinear <- ifelse(sapply(df, function(z) all(grepl("^[-0-9.,% R$–]*$", z))), "r", "l")
+  names(df) <- gsub("$", "\\$", names(df), fixed = TRUE)
+  for (j in seq_along(df)) df[[j]] <- gsub("$", "\\$", df[[j]], fixed = TRUE)
+  knitr::kable(df, align = alinear, ...)
+}
+
+# Etiquetas legibles para las tablas por grupo
+etiqueta_grupo <- c(uso_uti = "Uso de UCI", proc_quirurgico = "Procedimiento quirúrgico",
+                    region = "Región", decil_costo_obs = "Decil del costo observado",
+                    cobranca_g = "Desenlace", grupo_edad = "Grupo de edad",
+                    larga_permanencia = "Larga permanencia")
+si_no <- function(x) dplyr::recode(as.character(x), "TRUE" = "Sí", "FALSE" = "No")
+
+fig <- function(nombre) knitr::include_graphics(file.path("figuras", nombre))
+
+# ---- Tablas de cada paso ----
+# Paso 2
+completitud <- leer("data/limpieza/completitud_uf_mes.csv")
+perfil_col  <- leer("data/limpieza/perfil_columnas.csv")
+flujo       <- leer("data/limpieza/flujo_registros.csv")
+fechas      <- leer("data/limpieza/coherencia_fechas.csv")
+control_ed  <- leer("data/limpieza/control_edad.csv")
+aih_rep     <- leer("data/limpieza/aih_repetidas.csv")
+# Paso 3
+particion   <- leer("data/variables/particion_resumen.csv")
+conjuntos   <- leer("data/variables/conjuntos_variables.csv")
+comorb      <- leer("data/variables/comorbilidades.csv")
+px_exactas  <- leer("data/variables/proxies_relaciones_exactas.csv")
+px_cor      <- leer("data/variables/proxies_correlaciones.csv")
+px_consin   <- leer("data/variables/proxies_modelo_con_sin.csv")
+px_decision <- leer("data/variables/proxies_decision.csv")
+px_tarifa   <- leer("data/variables/proxies_tarifa_uti.csv")
+falt_modelo <- leer("data/variables/faltantes_modelo.csv")
+# Paso 4
+d <- function(x) leer(file.path("data/descriptivo", paste0(x, ".csv")))
+int_anio   <- d("internaciones_anio");   int_region <- d("internaciones_region")
+int_uf     <- d("internaciones_uf");     estac      <- d("estacionalidad_2024")
+vt_est     <- d("val_tot_estadisticos"); vt_conc    <- d("val_tot_concentracion")
+vt_ext     <- d("val_tot_extremos");     vt_perf    <- d("val_tot_perfil_extremos")
+perfil_pob <- d("perfil_poblacion");     edad_res   <- d("edad_resumen")
+c_uti      <- d("costo_uso_uti");        c_tipo_uti <- d("costo_tipo_uti")
+c_dias     <- d("costo_dias_perm");      c_desenl   <- d("costo_desenlace")
+c_hosp     <- d("costo_hospital_resumen"); c_hosp_uti <- d("costo_hospital_tiene_uti")
+c_uf       <- d("costo_uf");             c_region   <- d("costo_region")
+c_otros    <- d("costo_otros_cortes");   perm_res   <- d("permanencia_resumen")
+f_crudas   <- d("faltantes_crudas_resumen"); f_disfr  <- d("faltantes_disfrazados")
+f_dsec_uf  <- d("faltantes_diag_sec_uf"); f_costo   <- d("faltantes_vs_costo")
+c_mes      <- d("costo_mes_competencia")
+# Paso 5
+m_test   <- leer("data/modelos/metricas_test.csv")
+m_val    <- leer("data/modelos/metricas_validacion.csv")
+rejilla  <- leer("data/modelos/rejilla_lightgbm.csv")
+hiper    <- leer("data/modelos/hiperparametros_finales.csv")
+w_grupo  <- leer("data/modelos/wape_por_grupo_test.csv")
+calib    <- leer("data/modelos/calibracion_deciles_test.csv")
+
+# Paso 6
+shap_imp  <- leer("data/shap/importancia_global.csv")
+shap_grp  <- leer("data/shap/importancia_grupos.csv")
+shap_pend <- leer("data/shap/uci_pendiente_por_dia.csv")
+shap_cas  <- leer("data/shap/casos_resumen.csv")
+shap_mues <- arrow::read_parquet("data/shap/shap_muestra.parquet", col_select = c("N_AIH", "base"))
+pred_test <- arrow::read_parquet("data/modelos/predicciones_test.parquet",
+                                 col_select = c("N_AIH", "VAL_TOT", "pred_final"))
+n_shap    <- nrow(shap_mues)
+shap_base <- shap_mues$base[1]
+wape_shap <- with(pred_test[pred_test$N_AIH %in% shap_mues$N_AIH, ],
+                  100 * sum(abs(VAL_TOT - pred_final)) / sum(VAL_TOT))
+g_pct  <- function(g) shap_grp$pct_importancia[shap_grp$grupo == g]
+v_imp  <- function(v) shap_imp$shap_abs_medio[shap_imp$variable == v]
+top4   <- sum(sort(shap_grp$pct_importancia, decreasing = TRUE)[1:4])
+pend_ii <- shap_pend$r_por_dia[shap_pend$tipo_uti == "UCI adulto tipo II"]
+c_alto <- shap_cas[shap_cas$caso == "alto", ]
+c_bajo <- shap_cas[shap_cas$caso == "bajo", ]
+caso_txt <- function(z) paste0(tolower(z$sexo), ", ", round(z$edad), " años, ", z$uf,
+                               ", ", tolower(z$desenlace), "; observado ", rs(z$VAL_TOT),
+                               ", predicho ", rs(z$predicho))
+
+final    <- m_test %>% filter(modelo_final)
+n_train  <- val(particion, "train", "particion", "n")
+n_test   <- val(particion, "test",  "particion", "n")
+n_aih    <- n_train + n_test
+wape_ing <- m_test %>% filter(conjunto == "ingreso") %>% pull(WAPE) %>% min()
+uti_si   <- c_uti %>% filter(uso_uti)
+uti_no   <- c_uti %>% filter(!uso_uti)
+```
+
+::: {.callout-note appearance="minimal"}
+**Pregunta del taller.** ¿Qué tan bien se puede predecir el costo final (`VAL_TOT`) de una
+internación por insuficiencia cardíaca en el SUS, a partir de las características del paciente,
+del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+:::
+
+# Resumen
+
+- **Población:** `r f0(n_aih)` internaciones (AIH) con diagnóstico principal de insuficiencia
+  cardíaca (CID-10 I50) cobradas al SUS entre enero de 2024 y diciembre de 2025, en los 27
+  estados (648 archivos UF-mes, todos verificados).
+- **Costo:** muy asimétrico. La mitad de las internaciones cuesta menos de
+  `r rs(val(vt_est, "Mediana"))`, pero el promedio es `r rs(val(vt_est, "Media"))`. El
+  `r pct(uti_si$pct_aih)` que pasa por UCI se lleva el `r pct(uti_si$pct_gasto)` del gasto.
+- **Predicción:** el modelo final (LightGBM con pérdida de error absoluto) alcanza un
+  **WAPE de `r pct(final$WAPE, 2)`** en el conjunto de prueba (IC 95 %
+  `r f1(final$WAPE_IC95_inf, 2)`–`r f1(final$WAPE_IC95_sup, 2)` %), por debajo de la meta del
+  15 %, **sin ninguna variable en dinero**.
+- **Qué lo explica (SHAP):** la UCI (`r pct(g_pct("UCI"), 0)` de la importancia), el hospital
+  (`r pct(g_pct("Hospital"), 0)`), el procedimiento realizado (cirugía frente a tratamiento
+  clínico, `r pct(g_pct("Procedimiento realizado"), 0)`) y los días de permanencia
+  (`r pct(g_pct("Permanencia"), 0)`). La edad, el sexo, las comorbilidades registradas o el
+  estado pesan poco.
+- **¿Se puede anticipar al ingreso?** No con precisión: con lo que se sabe al ingresar, el mejor
+  modelo queda en `r pct(wape_ing)` de WAPE. El modelo sirve para estimar y auditar el costo de
+  una internación cerrada.
+
+# Problema y población de estudio
+
+## La enfermedad y los códigos
+
+La **insuficiencia cardíaca** es la incapacidad del corazón para bombear la sangre que el cuerpo
+necesita. Es una de las principales causas de internación de adultos mayores y una condición
+crónica con descompensaciones repetidas, por lo que su costo hospitalario es relevante para
+cualquier pagador.
+
+En la CIE-10 corresponde a la categoría **I50** (I50.0 insuficiencia cardíaca congestiva, I50.1
+insuficiencia ventricular izquierda, I50.9 no especificada). En DATASUS los códigos vienen sin
+punto (`I500`, `I501`, `I509`). La población se define con `DIAG_PRINC` que empieza por `I50`.
+
+Siguiendo las exclusiones de la propia categoría I50 en la CIE-10, **no** se incluyen: I11.0
+(cardiopatía hipertensiva con insuficiencia cardíaca), I13.- (con enfermedad renal), I97.1
+(posterior a cirugía cardíaca), P29.0 (neonatal) y O75.4 (obstétrica). El filtro por prefijo ya
+las deja fuera. La población supera de lejos el mínimo de 10.000 internaciones.
+
+## Unidad de análisis y variable objetivo
+
+- La unidad es la **internación (AIH)**, no el paciente: la base no identifica personas.
+- El objetivo es `VAL_TOT`, el valor total en reales que pagó el SUS.
+- Los archivos van por **mes de competencia** (procesamiento del cobro), no por fecha de
+  internación. Por eso aparecen internaciones que empezaron en 2023 y faltan las de finales de
+  2025 que se cobren en 2026 (sección [-@sec-fechas]).
+
+# Datos y descarga
+
+`01_descarga.R` usa `microdatasus` para bajar el SIH-RD **un archivo UF-mes a la vez**, filtra de
+inmediato `DIAG_PRINC` que empieza por `I50` y guarda solo eso en Parquet
+(`data/raw_i50/`). Los archivos completos nunca se guardan. Cada intento queda en
+`data/log_descarga.csv`; si el proceso se corta, al volver a ejecutarlo salta lo ya descargado y
+reintenta lo que falló. Los textos que no son UTF-8 válido se convierten de latin1 antes de
+escribir el Parquet (fallaban 98 UF-mes por un solo carácter en campos de auditoría).
+
+```{r}
+#| label: completitud
+comp_ok <- completitud %>% summarise(
+  uf = n_distinct(uf), meses = n_distinct(paste(ano, mes)), archivos = n(),
+  coinciden = sum(coincide), filas_totales = sum(filas_totales), filas_i50 = sum(filas_i50))
+```
+
+**Completitud.** El log tiene varios intentos por archivo (reintentos), así que se toma el
+último intento de cada UF-mes y se cuentan las filas reales de cada Parquet:
+
+- `r comp_ok$uf` estados × `r comp_ok$meses` meses = **`r comp_ok$archivos` archivos**, todos
+  con estado "ok".
+- En `r comp_ok$coinciden` de `r comp_ok$archivos` el número de filas del Parquet coincide con
+  el registrado en el log.
+- Se revisaron **`r f0(comp_ok$filas_totales)` registros** del SIH-RD, de los cuales
+  **`r f0(comp_ok$filas_i50)`** son I50 (`r pct(100 * comp_ok$filas_i50 / comp_ok$filas_totales, 2)`).
+
+```{r}
+#| label: tbl-completitud
+#| tbl-cap: "Registros I50 por estado y año de competencia (24 meses por estado)"
+completitud %>%
+  group_by(UF = uf) %>%
+  summarise(Meses = n(), `I50 2024` = sum(filas_i50[ano == 2024]),
+            `I50 2025` = sum(filas_i50[ano == 2025]), `Total I50` = sum(filas_i50),
+            `Registros SIH-RD` = sum(filas_totales), .groups = "drop") %>%
+  arrange(desc(`Total I50`)) %>%
+  tabla()
+```
+
+# Calidad de datos y limpieza
+
+`02_limpieza.R` toma los 648 Parquet y deja una fila por AIH. Cada decisión, con su evidencia,
+está en `DECISIONES.md`.
+
+## Columnas: vacías, constantes e identificadores
+
+```{r}
+#| label: tbl-columnas
+#| tbl-cap: "Decisión sobre las 114 columnas del SIH-RD"
+perfil_col %>%
+  mutate(decision = sub(" \\(.*", "", decision)) %>%
+  count(Decisión = decision, name = "Columnas") %>%
+  arrange(desc(Columnas)) %>%
+  tabla()
+```
+
+- **Vacías o constantes (26):** entre ellas los 9 campos `VAL_*` descontinuados (valen 0 en todas
+  las filas), `UTI_MES_IN/AN/AL`, `UTI_INT_IN/AN/AL`, `DIAG_SECUN`, `CID_MORTE`, `INFEHOSP`.
+- **Casi constantes (11):** ≥ 99,9 % con el mismo valor (`IND_VDRL`, `INSTRU`, `CONTRACEP1`…);
+  no pueden explicar el costo.
+- **Identificadores o administrativos (11):** `CGC_HOSP`, `CNPJ_MANT`, `CPF_AUT`, `GESTOR_CPF`,
+  `SEQUENCIA`, `REMESSA`, `CEP`, `AUD_JUST`, `SIS_JUST`, `INSC_PN`, `NUM_PROC`. Permitirían
+  memorizar registros y no generalizan. `N_AIH` queda solo como llave.
+- **Candidatas a proxy (9):** se separan en otro archivo desde la limpieza para que no entren al
+  modelo por descuido (sección [-@sec-proxies]).
+- Los diagnósticos secundarios (`DIAGSEC1-9`, `TPDISEC1-9`) se conservan aunque estén casi vacíos,
+  porque con ellos se construyen las comorbilidades.
+
+## Decodificación
+
+Se decodifican `SEXO`, `RACA_COR`, `CAR_INT`, `ESPEC`, `COMPLEX`, `FINANC`, `GESTAO`,
+`MARCA_UTI`, `COBRANCA`, `REGCT`, `DIAG_PRINC` y `TPDISEC1-9` con las tablas de DATASUS (las
+mismas de `microdatasus::process_sih`). `COBRANCA` (motivo de salida) se agrupa en alta,
+permanencia, transferencia, óbito y cierre administrativo. El script informa cualquier código sin
+etiqueta: en la corrida final no quedó ninguno. Los registros con el CID de tres caracteres "I50"
+se dejan como categoría propia ("I50 sin subcategoría") porque pueden reflejar una práctica de
+codificación del hospital.
+
+## Edad en años
+
+`edad_anos` se calcula con `COD_IDADE`: 4 = años, 3 = meses (÷ 12), 2 = días (÷ 365,25) y
+5 = **centenas** (100 + `IDADE`). Este último punto es clave: sin él, las personas de más de 100
+años aparecerían como bebés. Como control, la edad se compara con la calculada a partir de `NASC`
+y `DT_INTER`:
+
+```{r}
+#| label: tbl-edad
+#| tbl-cap: "Diferencia entre la edad calculada y la edad según NASC"
+control_ed %>% rename(Diferencia = diferencia, AIH = n) %>% tabla()
+```
+
+## Fechas y días de permanencia {#sec-fechas}
+
+```{r}
+#| label: tbl-fechas
+#| tbl-cap: "Controles de coherencia entre DT_INTER, DT_SAIDA y DIAS_PERM"
+fechas %>% rename(Control = control, Filas = n) %>% tabla()
+```
+
+No hay fechas inválidas ni salidas anteriores al ingreso. `DIAS_PERM` = `DT_SAIDA` −
+`DT_INTER` en todas las AIH principales; las únicas filas que no cumplen son tramos de larga
+permanencia, que se resuelven al consolidarlas (siguiente sección). No se elimina ninguna fila por
+fechas.
+
+Las internaciones con `DT_INTER` de 2023 (`r pct(val(int_anio, 2023, "anio", "pct"))`) se
+**conservan** y se marcan: se cobraron en una competencia de 2024 y son parte del gasto de esos
+archivos.
+
+## AIH repetidas
+
+`r nrow(aih_rep)` AIH aparecen en más de un registro. No son duplicados exactos: son
+internaciones de **larga permanencia** que se cobran por tramos mensuales (`IDENT` = 5), cada uno
+con el valor y los días de un mes. Se consolidan en una fila: se suman valores, diarias y días de
+UCI; el ingreso es el más antiguo y la salida la última; paciente, hospital y procedimiento vienen
+del registro principal; el desenlace, del último tramo. Las AIH que solo tienen tramos de
+continuación (su registro principal es de 2023 y no está en la descarga) se excluyen porque su
+costo está incompleto.
+
+## Costos nulos y extremos
+
+No hay `VAL_TOT` nulos ni negativos. Se excluyen **3 AIH con costo cero** (no informan el costo
+que se quiere predecir). Los valores extremos **se conservan**: son pagos reales explicados por
+UCI, cirugía o estancias largas, y quitarlos dejaría al modelo ciego justo en los casos que más
+pesan en el WAPE (sección [-@sec-costo]).
+
+```{r}
+#| label: tbl-flujo
+#| tbl-cap: "Flujo de registros de la limpieza"
+flujo %>% transmute(Paso = paso, Filas = filas, AIH = aih, Nota = nota) %>%
+  mutate(Nota = ifelse(is.na(Nota), "", Nota)) %>% tabla()
+```
+
+# Construcción de variables
+
+`03_variables.R` construye las variables y fija la partición **antes** de cualquier ajuste.
+
+## Partición train/test
+
+80 % train / 20 % test, **estratificada por decil de `VAL_TOT`** y con semilla **2016325**. Se
+hace al comienzo del paso 3 porque el perfil del hospital y los modelos de evidencia de proxies
+ya usan los datos. El test no se usa para nada hasta la evaluación final.
+
+```{r}
+#| label: tbl-particion
+#| tbl-cap: "Partición train/test"
+particion %>% transmute(Partición = particion, AIH = n, `Media (R$)` = media,
+                        `Mediana (R$)` = mediana, `p99 (R$)` = p99, `Gasto (R$)` = suma) %>%
+  tabla(0)
+```
+
+## Variables nuevas
+
+| Grupo | Variables | Fuente |
+|---|---|---|
+| Paciente | `edad_anos`, `grupo_edad` (0-17, 18-39, 40-59, 60-69, 70-79, 80-89, 90+), sexo, raza o color, `extranjero` | SIH-RD |
+| Tiempo | año, mes, día de la semana y fin de semana de la internación | `DT_INTER` |
+| Lugar | estado y región, `fuera_municipio` (`MUNIC_RES` ≠ `MUNIC_MOV`), `fuera_uf` | SIH-RD |
+| Diagnóstico secundario | número, presencia, capítulo CIE-10 del primero, 9 comorbilidades, complicación adquirida (`TPDISEC` = 2) | `DIAGSEC1-9` |
+| Procedimiento | `proc_rea_g` y `proc_solic_g` (códigos con ≥ 200 AIH en train; el resto por grupo SIGTAP), quirúrgico, cambio de procedimiento | SIGTAP |
+| Hospital | volumen anual de AIH I50 y % de AIH con UCI (solo train), camas SUS, camas de UCI, tiene UCI, tipo de establecimiento | train + **CNES-LT** dic. 2024 |
+| Municipio | población del municipio de residencia y del hospital | **IBGE** 2024 |
+
+Las categorías con menos de 200 AIH en train se agrupan en "Otros", para que el modelo no vea en
+test un nivel que no vio al entrenar. El 92,8 % de las AIH tiene el mismo procedimiento,
+0303060212 (*tratamiento de la insuficiencia cardíaca*, clínico); los procedimientos quirúrgicos
+(grupo SIGTAP 04, sobre todo cirugía del aparato circulatorio, 04.06) son pocos pero muy caros.
+
+```{r}
+#| label: tbl-comorb
+#| tbl-cap: "Comorbilidades registradas y mediana del costo (train)"
+nombres_comorb <- c(
+  hipertension = "Hipertensión (I10-I15)", diabetes = "Diabetes (E10-E14)",
+  renal = "Enfermedad renal (N17-N19)", neumonia = "Neumonía (J12-J18)", epoc = "EPOC (J44)",
+  fibrilacion = "Fibrilación auricular (I48)", shock = "Choque (R57)",
+  insuf_respiratoria = "Insuficiencia respiratoria (J96)",
+  cardiopatia_isquemica = "Cardiopatía isquémica (I20-I25)",
+  adquirido = "Diagnóstico adquirido en la internación")
+comorb %>% transmute(Comorbilidad = unname(nombres_comorb[comorbilidad]), `% de AIH` = pct_aih,
+                     `Mediana con (R$)` = round(mediana_val_tot_con),
+                     `Mediana sin (R$)` = round(mediana_val_tot_sin)) %>%
+  arrange(desc(`Mediana con (R$)`)) %>% tabla(2)
+```
+
+Solo el 16,5 % de las AIH registra un diagnóstico secundario, así que "sin diagnóstico
+secundario" **no** significa "sin comorbilidad" (ver faltantes, sección [-@sec-faltantes]). Aun
+así, el choque y la falla renal se asocian a internaciones claramente más caras.
+
+## Dos conjuntos de predictores
+
+```{r}
+conj_n <- conjuntos %>% count(conjunto)
+n_ing  <- conj_n$n[conj_n$conjunto == "ingreso"]
+n_alta <- n_ing + conj_n$n[conj_n$conjunto == "alta"]
+```
+
+- **Al ingreso** (`r n_ing` variables): paciente, tiempo, lugar, diagnóstico principal,
+  procedimiento solicitado, comorbilidades, hospital y municipio. Responde *¿se puede anticipar
+  el costo?*
+- **Al alta** (`r n_alta` variables): lo anterior más permanencia, días y tipo de UCI,
+  procedimiento realizado, complejidad, financiamiento, desenlace y complicaciones. Es el
+  **conjunto del modelo final**.
+
+La pregunta del taller pide predecir el costo "a partir de las características … de la propia
+internación"; los días, la UCI, el procedimiento y el desenlace son esas características, y
+ninguna está en dinero. El precio es que el modelo estima el costo de una internación **ya
+cerrada** (para presupuestar, auditar o detectar cobros atípicos), no al momento del ingreso.
+
+# Variables proxy del costo {#sec-proxies}
+
+Una proxy contiene el costo, lo reconstruye o lo expresa en otra unidad. Para cada candidata se
+presenta la evidencia de tres formas: relación exacta, correlación y **modelo con y sin la
+variable** (regresión de log(`VAL_TOT`) evaluada en una validación dentro de train).
+
+```{r}
+#| label: tbl-exactas
+#| tbl-cap: "Relaciones exactas (porcentaje de AIH en que se cumplen)"
+px_exactas %>% rename(Relación = relacion, `% de AIH` = pct_aih) %>% tabla(2)
+```
+
+```{r}
+#| label: tbl-cor
+#| tbl-cap: "Correlación de cada candidata con VAL_TOT (train)"
+px_cor %>% transmute(Variable = variable, `% distinto de 0` = pct_distinto_de_0,
+                     Pearson = pearson, Spearman = spearman) %>%
+  tabla(3, dig_col = list(`% distinto de 0` = 2))
+```
+
+```{r}
+#| label: tbl-consin
+#| tbl-cap: "WAPE de validación al agregar cada candidata a un modelo base de ingreso"
+px_consin %>% transmute(Modelo = modelo, `WAPE validación (%)` = wape_validacion,
+                        `R² log` = r2_log_validacion, `Mejora vs. base (pp)` = mejora_wape_vs_base) %>%
+  tabla(2, dig_col = list(`R² log` = 3))
+```
+
+**Lectura.** Al agregar `US_TOT` o `VAL_SH` el WAPE cae de `r pct(val(px_consin, "Base: solo información de ingreso"), 1)`
+a `r pct(val(px_consin, "Base + US_TOT"), 1)`: el modelo deja de predecir y pasa a *leer la
+factura*. Con el conjunto al alta + `VAL_SH` + `VAL_SP` llega a
+`r pct(val(px_consin, "Al alta + VAL_SH + VAL_SP"), 2)`, un resultado que el enunciado declara
+inválido.
+
+```{r}
+#| label: tbl-decision
+#| tbl-cap: "Decisión final sobre cada candidata"
+px_decision %>% rename(Variable = variable, Tipo = tipo, Decisión = decision) %>% tabla()
+```
+
+- **En dinero (se excluyen todas):** `VAL_TOT = VAL_SH + VAL_SP` en el 99,86 % de las AIH,
+  `US_TOT` es el mismo costo en dólares (el cociente es la tasa de cambio en el 100 %) y
+  `VAL_UTI` es la parte de UCI dentro de `VAL_SH`. Las casi vacías (`VAL_UCI`, `VAL_*_FED`,
+  `VAL_*_GES`) no cambian el WAPE, pero se excluyen por la misma razón: son dinero.
+- **Cantidades facturadas (se excluyen):** `QT_DIARIAS` y `DIAR_ACOM` son diarias de cobro, no
+  clínicas, y son redundantes con `DIAS_PERM`.
+- **`MORTE` (se excluye):** es idéntica a `COBRANCA` = óbito en el 100 % de las AIH.
+- **Uso y desenlace (se conservan, solo al alta):** `DIAS_PERM`, `UTI_MES_TO`, tipo de UCI,
+  `PROC_REA`, `COMPLEX` y `COBRANCA`.
+
+## La UCI: una cantidad de atención con tarifa diaria {#sec-uci}
+
+`UTI_MES_TO` (días de UCI) es la variable conservada que más se acerca a una proxy, y merece una
+defensa explícita:
+
+```{r}
+#| label: tbl-tarifa
+#| tbl-cap: "Tarifa diaria de UCI más frecuente por tipo (R$ = VAL_UTI / UTI_MES_TO)"
+px_tarifa %>% rename(`Tipo de UCI` = MARCA_UTI, `Tarifa diaria (R$)` = tarifa) %>% tabla(2)
+```
+
+- **Lo que la acerca a una proxy:** `VAL_UTI` > 0 si y solo si `UTI_MES_TO` > 0, y en el
+  `r pct(val(px_exactas, "VAL_UTI = UTI_MES_TO x tarifa diaria modal del tipo de UCI (AIH con UCI)"), 0)`
+  de las AIH con UCI, `VAL_UTI` = días de UCI × la tarifa diaria del tipo de UCI. Con los días y
+  el tipo, el modelo puede aprender esa parte de la tabla de tarifas del SUS.
+- **Por qué no es una proxy:** es una **cantidad de atención** (cuántos días estuvo el paciente
+  en cuidado intensivo), no un valor en reales. No contiene el costo total: la UCI es solo una
+  parte de la factura (cerca del 40 % del gasto), y el resto depende de la permanencia en sala,
+  los procedimientos y el hospital. La evidencia lo confirma: agregar `UTI_MES_TO` y el tipo de
+  UCI al modelo base deja el WAPE en
+  `r pct(val(px_consin, "Base + UTI_MES_TO + tipo de UCI"), 1)`, lejos del
+  `r pct(val(px_consin, "Base + US_TOT"), 1)`–`r pct(val(px_consin, "Base + VAL_SH"), 1)` de las
+  proxies en dinero.
+- **Por qué es legítimo usarla:** la pregunta del taller incluye "las características de la
+  propia internación", y haber estado o no en UCI, y cuántos días, es la característica clínica
+  más importante de una internación cara. Que el SUS pague la UCI con una tarifa diaria es
+  precisamente *el mecanismo* que explica el costo, y eso es lo que se le pide al modelo
+  explicar. Excluirla sería como pedir el costo de un hotel sin saber cuántas noches se quedó el
+  huésped.
+- **Cómo se controla:** se reporta el modelo al ingreso (sin UCI ni días) como comparación, y el
+  peso de la UCI se muestra con SHAP (sección [-@sec-shap]).
+
+# Análisis descriptivo
+
+`04_descriptivo.R`. Los conteos, el perfil y los faltantes usan **toda la población**
+(`r f0(n_aih)` AIH); todo lo que usa `VAL_TOT` se calcula **solo con train**
+(`r f0(n_train)` AIH), para que mirar el costo del test no influya en decisiones de modelado.
+
+## Internaciones por año, mes, estado y región
+
+```{r}
+#| label: tbl-anio
+#| tbl-cap: "Internaciones por año, según el mes de competencia y según la fecha de internación"
+int_anio %>% mutate(anio = as.character(anio)) %>%
+  rename(Según = segun, Año = anio, AIH = n, `%` = pct) %>% tabla()
+```
+
+```{r}
+#| label: fig-serie
+#| fig-cap: "Internaciones por mes de competencia (cobro) y por mes de internación"
+fig("04_serie_mensual.png")
+```
+
+Por competencia, el número mensual es estable. Por fecha de internación aparecen casos de 2023 y
+los últimos meses de 2025 caen, porque muchas de esas internaciones se cobrarán en 2026: es un
+**efecto del corte de los datos**, no una baja real. Se ve estacionalidad de invierno (julio y
+agosto de 2024 están `r f1(max(estac$indice) - 100, 0)` % por encima del mes promedio).
+
+```{r}
+#| label: fig-uf
+#| fig-cap: "Internaciones y tasa por 100.000 habitantes por estado (UF del hospital)"
+fig("04_internaciones_uf.png")
+```
+
+```{r}
+#| label: tbl-region
+#| tbl-cap: "Internaciones y tasa anual por 100.000 habitantes por región"
+int_region %>% transmute(Región = region, AIH = n, `Población 2024` = poblacion, `%` = pct,
+                         `Tasa por 100.000/año` = tasa_100mil_anio) %>% tabla()
+```
+
+SP tiene más internaciones porque tiene más habitantes; la tasa permite comparar. El Sur casi
+duplica la tasa del Norte, lo que puede reflejar acceso a hospitales y no solo frecuencia de la
+enfermedad.
+
+## Perfil de los pacientes
+
+```{r}
+#| label: fig-perfil
+#| fig-cap: "Distribución por sexo, edad, raza o color, carácter de la internación y especialidad de la cama"
+fig("04_perfil_poblacion.png")
+```
+
+```{r}
+#| label: tbl-perfil
+#| tbl-cap: "Perfil de la población y costo por categoría"
+perfil_pob %>% transmute(Variable = variable, Categoría = categoria, AIH = n,
+                         `% población` = pct_poblacion, `Mediana (R$)` = mediana,
+                         `Media (R$)` = media, `% gasto` = pct_gasto) %>% tabla()
+```
+
+Edad mediana `r f0(edad_res$mediana[1])` años y `r pct(edad_res$pct_60_mas[1])` con 60 años o
+más. El costo **baja** con la edad (los jóvenes y niños usan más UCI y procedimientos) y casi no
+cambia por sexo o raza. El `r pct(c_otros$pct_aih[c_otros$categoria == "Urgencia"])` de las
+internaciones es de urgencia.
+
+```{r}
+#| label: fig-edad
+#| fig-cap: "Costo por grupo de edad y sexo (train)"
+fig("04_edad_sexo.png")
+```
+
+## Distribución de VAL_TOT {#sec-costo}
+
+```{r}
+#| label: tbl-valtot
+#| tbl-cap: "Estadísticos de VAL_TOT en train (R$)"
+vt_est %>%
+  mutate(valor = ifelse(medida == "n (train)", f0(valor), f1(valor, 2))) %>%
+  rename(Medida = medida, Valor = valor) %>% tabla()
+```
+
+```{r}
+#| label: fig-hist
+#| fig-cap: "Distribución de VAL_TOT en escala logarítmica (train)"
+fig("04_val_tot_histograma.png")
+```
+
+- **Tendencia central:** media `r rs(val(vt_est, "Media"))`, mediana
+  `r rs(val(vt_est, "Mediana"))`, moda cerca de `r rs(val(vt_est, "Moda aproximada (densidad)"))`.
+  Entre el p5 y el p25 el costo casi no cambia: es la **tarifa del tratamiento clínico**.
+- **Dispersión:** coeficiente de variación de `r pct(val(vt_est, "Coeficiente de variación (%)"), 0)`.
+- **Asimetría:** `r f1(val(vt_est, "Asimetría"))` en reales y
+  `r f1(val(vt_est, "Asimetría de log(VAL_TOT)"))` en log; por eso se grafica en log.
+- **Concentración:** el 1 % más caro se lleva el `r pct(val(vt_conc, 1), 0)` del gasto y el 10 %
+  más caro el `r pct(val(vt_conc, 10), 0)` (Gini `r f1(vt_conc$pct_gasto[which(vt_conc$nota == "Gini")], 2)`).
+
+```{r}
+#| label: fig-concentracion
+#| fig-cap: "Concentración del gasto (curva de Lorenz)"
+fig("04_concentracion_gasto.png")
+```
+
+**Extremos.** La valla de Tukey clásica en reales marcaría como atípico el
+`r pct(vt_ext$pct[3])` de las AIH, algo sin sentido en una distribución tan sesgada. En escala
+log (k = 3) se marcan `r f0(vt_ext$n[2])` extremos altos (> `r rs(vt_ext$umbral[2])`) y
+`r f0(vt_ext$n[1])` bajos (< `r rs(vt_ext$umbral[1])`).
+
+```{r}
+#| label: tbl-extremos
+#| tbl-cap: "Perfil de los extremos (train)"
+vt_perf %>% transmute(Cola = cola, AIH = n, `Mediana (R$)` = round(mediana_costo),
+                      `Mediana días` = mediana_dias, `% UCI` = pct_uti,
+                      `% quirúrgico` = pct_quirurgico, `% alta complejidad` = pct_alta_complejidad,
+                      `% óbito` = pct_obito, `% gasto` = pct_gasto) %>% tabla()
+```
+
+Los extremos altos son mayoritariamente quirúrgicos, de alta complejidad y con UCI: tienen
+explicación clínica y se conservan.
+
+## Costo según UCI, días, desenlace, estado y hospital
+
+```{r}
+#| label: fig-tipo-uti
+#| fig-cap: "Costo según el tipo de UCI (train)"
+fig("04_costo_tipo_uti.png")
+```
+
+El `r pct(uti_si$pct_aih)` de las AIH usa UCI y concentra el `r pct(uti_si$pct_gasto)` del
+gasto, con una mediana de `r rs(uti_si$mediana)` frente a `r rs(uti_no$mediana)` sin UCI.
+
+```{r}
+#| label: fig-perm-uti
+#| fig-cap: "Costo según días de permanencia, con y sin UCI (train)"
+fig("04_costo_permanencia_uti.png")
+```
+
+El costo crece con los días (Spearman `r f1(perm_res$spearman_costo, 2)`) y, dentro de cada
+tramo de días, la UCI lo multiplica: la pendiente cambia según la UCI, una **interacción** que un
+modelo lineal simple no captura.
+
+```{r}
+#| label: tbl-desenlace
+#| tbl-cap: "Costo según el desenlace (train)"
+c_desenl %>% transmute(Desenlace = cobranca_g, AIH = n, `% AIH` = pct_aih, `% gasto` = pct_gasto,
+                       `Mediana (R$)` = mediana, `p90 (R$)` = p90, `Mediana días` = mediana_dias,
+                       `% UCI` = pct_uti) %>% tabla()
+```
+
+```{r}
+#| label: fig-desenlace
+#| fig-cap: "Costo según el desenlace (train)"
+fig("04_costo_desenlace.png")
+```
+
+Las internaciones que terminan en óbito cuestan más (más UCI); las transferencias cuestan menos,
+porque el resto del costo queda en la AIH del hospital que recibe.
+
+```{r}
+#| label: fig-costo-uf
+#| fig-cap: "Costo por estado (train)"
+fig("04_costo_uf.png")
+```
+
+```{r}
+#| label: fig-hospital
+#| fig-cap: "Costo medio por hospital frente a su porcentaje de AIH con UCI (train)"
+fig("04_costo_hospital.png")
+```
+
+**El hospital pesa mucho más que el estado.** El hospital explica el
+`r pct(100 * val(c_hosp, "eta² de log(VAL_TOT) por hospital (>= 30 AIH)"), 0)` de la varianza
+del log del costo, contra cerca del 1 % del estado. El costo medio por hospital va de
+`r rs(val(c_hosp, "Percentil 10 del costo medio por hospital (>= 30 AIH)"))` (p10) a
+`r rs(val(c_hosp, "Percentil 90 del costo medio por hospital (>= 30 AIH)"))` (p90) y se
+correlaciona con su porcentaje de AIH con UCI (Spearman
+`r f1(val(c_hosp, "Correlación de Spearman: % UCI del hospital vs costo medio (>= 30 AIH)"), 2)`).
+Solo `r val(c_hosp, "Hospitales que concentran el 50 % del gasto")` hospitales concentran la mitad
+del gasto. Los hospitales sin camas de UCI en el CNES cobran casi siempre la tarifa básica.
+
+La mediana mensual del costo se mueve entre `r rs(min(c_mes$mediana))` y
+`r rs(max(c_mes$mediana))` en los 24 meses: no hubo un cambio de tarifa que obligue a separar los
+años.
+
+## Faltantes {#sec-faltantes}
+
+```{r}
+#| label: fig-faltantes
+#| fig-cap: "Faltantes en las columnas crudas y registro del diagnóstico secundario por estado"
+fig("04_faltantes.png")
+```
+
+```{r}
+#| label: tbl-faltantes
+#| tbl-cap: "Faltantes que importan para el análisis"
+f_disfr %>% rename(Variable = variable, AIH = n, `%` = pct) %>% tabla(2)
+```
+
+- De las 114 columnas crudas, `r f_crudas$columnas[1]` no tienen ningún vacío; las muy vacías
+  se eliminaron en la limpieza.
+- El diagnóstico secundario falta en el `r pct(f_disfr$pct[1])` de las AIH, pero el porcentaje
+  que lo registra va de `r pct(min(f_dsec_uf$pct_con_diag_sec))` a
+  `r pct(max(f_dsec_uf$pct_con_diag_sec))` según el estado: es una **práctica de registro**, no
+  ausencia de comorbilidades. Se deja como la categoría "sin diagnóstico secundario"; imputarlo
+  inventaría información.
+- Las camas del CNES faltan en `r f0(falt_modelo$n_na[1])` AIH (hospitales no encontrados en el
+  CNES); se dejan como NA porque el boosting las maneja.
+- **No se imputa nada.**
+
+# Modelamiento
+
+`05_modelos.R`.
+
+## Esquema de validación
+
+1. El **test** (`r f0(n_test)` AIH, 20 %) se separó en el paso 3 y se usa **una sola vez**, al
+   final.
+2. Train se divide al azar (semilla 2016325) en 80 % ajuste y 20 % validación. Con la validación
+   se eligen el modelo, los hiperparámetros, el número de iteraciones (*early stopping*) y la
+   retransformación.
+3. El modelo elegido se reentrena con todo train, con las mismas iteraciones, y se evalúa en test.
+
+**Hospital.** El `CNES` tiene unos 3.900 niveles; entra como *target encoding* (`te_hosp`): media
+de log(`VAL_TOT`) del hospital, encogida hacia la media general con 20 AIH ficticias y calculada
+**fuera de pliegue** (5 pliegues) solo con train, para que ninguna AIH "vea" su propio costo.
+
+## Modelos comparados
+
+| Modelo | Idea |
+|---|---|
+| Mediana global | Línea base sin variables |
+| Mediana por procedimiento × UCI | "Tabla de tarifas": cuánto se explica solo con procedimiento y UCI |
+| Regresión lineal de log(`VAL_TOT`) | Interpretable; con interacción días × UCI y conteos en log |
+| LightGBM log · L2 | Boosting de árboles, error cuadrático sobre el log |
+| **LightGBM L1** | Boosting con **error absoluto** directamente sobre `VAL_TOT` en reales |
+
+**¿Por qué error absoluto?** El WAPE es la suma de errores absolutos dividida por una constante
+(el gasto total), así que minimizar el WAPE es minimizar el error absoluto, cuyo mejor pronóstico
+es la **mediana** condicional. La pérdida L1 optimiza justo eso. Por la misma razón, en los
+modelos en log no se aplica la corrección de *smearing* (que empuja hacia la media y empeora el
+WAPE en validación).
+
+```{r}
+#| label: tbl-rejilla
+#| tbl-cap: "Rejilla de LightGBM L1 (validación)"
+rejilla %>% rename(Hojas = hojas, `Mín. AIH por hoja` = min_hoja,
+                   `WAPE validación (%)` = WAPE_validacion, Iteraciones = iteraciones) %>% tabla(2)
+```
+
+Las diferencias son de una décima: el resultado no depende de un ajuste fino. Se elige 127
+hojas, con `r f0(hiper$iteraciones[hiper$modelo_final])` iteraciones.
+
+## Resultados en test
+
+```{r}
+#| label: tbl-test
+#| tbl-cap: "Desempeño en el conjunto de prueba (y WAPE de validación para comparar)"
+m_test %>%
+  arrange(conjunto == "ingreso", desc(WAPE)) %>%
+  transmute(Modelo = ifelse(modelo_final, paste0("**", modelo, " (final)**"), modelo),
+            Conjunto = conjunto, `WAPE test (%)` = WAPE,
+            `IC 95 %` = paste0(f1(WAPE_IC95_inf, 2), "–", f1(WAPE_IC95_sup, 2)),
+            `WAPE val. (%)` = WAPE_validacion, `MAE (R$)` = MAE,
+            `Mediana error (R$)` = mediana_error_abs, `R²` = R2,
+            `Sesgo gasto total (%)` = sesgo_gasto_total_pct) %>%
+  tabla(2, dig_col = list(`MAE (R$)` = 0, `Mediana error (R$)` = 0, `R²` = 3))
+```
+
+```{r}
+#| label: fig-wape
+#| fig-cap: "WAPE en test por modelo, con la meta del 15 %"
+fig("05_wape_modelos.png")
+```
+
+**El modelo final cumple la meta:** WAPE de **`r pct(final$WAPE, 2)`** en test, con un intervalo
+bootstrap (1.000 remuestreos) que queda entero por debajo del 15 %. En promedio se equivoca en
+`r rs(final$MAE)` por internación, y la mitad de las internaciones tiene un error menor a
+`r rs(final$mediana_error_abs)`.
+
+- **Lo que aporta modelar:** la mediana global tiene un WAPE de
+  `r pct(m_test$WAPE[m_test$modelo == "Línea base: mediana global"])`; la "tabla de tarifas" por
+  procedimiento × UCI, `r pct(m_test$WAPE[grepl("procedimiento", m_test$modelo)])`. El boosting
+  recupera mucho más porque combina días, tipo de UCI, desenlace y hospital.
+- **Lineal frente a boosting:** la regresión lineal tiene un R² muy alto en log pero un WAPE de
+  `r pct(m_test$WAPE[m_test$modelo == "Regresión lineal log · exp(ŷ)"])` y un R² en reales
+  negativo: unas pocas predicciones extremas al volver de log a reales. El WAPE es mejor métrica
+  que el R² para esta distribución.
+- **Al ingreso:** el mejor modelo con lo que se sabe al ingresar queda en `r pct(wape_ing)`. Lo
+  que determina el costo (UCI, días, procedimiento realizado, desenlace) solo se conoce al cerrar
+  la AIH.
+
+```{r}
+#| label: fig-obs-pred
+#| fig-cap: "Costo observado frente a predicho en test (escala log)"
+fig("05_observado_vs_predicho.png")
+```
+
+## ¿Qué tan confiable es con datos nuevos?
+
+- El WAPE de validación (`r pct(final$WAPE_validacion, 2)`) y el de test
+  (`r pct(final$WAPE, 2)`) casi coinciden: no hay sobreajuste a la validación.
+- La calibración por decil de la predicción es buena: en cada decil, la mediana observada y la
+  predicha son casi iguales.
+
+```{r}
+#| label: fig-calib
+#| fig-cap: "Calibración por decil de la predicción (test)"
+fig("05_calibracion_deciles.png")
+```
+
+```{r}
+#| label: fig-grupo
+#| fig-cap: "WAPE en test por grupo"
+fig("05_wape_por_grupo.png")
+```
+
+```{r}
+#| label: tbl-grupo
+#| tbl-cap: "WAPE en test por grupo (selección)"
+w_grupo %>% filter(variable %in% c("uso_uti", "proc_quirurgico", "region", "decil_costo_obs")) %>%
+  transmute(Variable = etiqueta_grupo[variable], Nivel = si_no(nivel), AIH = n, `Gasto observado (R$)` = gasto_obs,
+            `Gasto predicho (R$)` = gasto_pred, `WAPE (%)` = WAPE) %>% tabla(1)
+```
+
+El error es parejo entre regiones. Es mayor en las cirugías (pocas y muy variables) y en los
+deciles 7-8 del costo observado: internaciones de R$ 1.000 a R$ 2.000 que el modelo confunde con
+la tarifa básica. El modelo de mediana subestima un poco el **gasto total**
+(`r pct(final$sesgo_gasto_total_pct)`); para presupuestar la suma convendría un modelo de la media.
+
+# Interpretación con SHAP {#sec-shap}
+
+`06_shap.R` calcula los valores SHAP exactos del modelo final con el algoritmo TreeSHAP que trae
+LightGBM (`predict(type = "contrib")`), sobre una **muestra aleatoria de
+`r f0(n_shap)` AIH de test** (semilla 2016325). Se usa una muestra porque TreeSHAP tarda unos
+0,1 s por internación con 4.442 árboles en un solo hilo; en la muestra, el WAPE del modelo es
+`r pct(wape_shap, 1)`, igual que en todo el test. Se explica el test, y no el train, porque
+interesa cómo se comporta el modelo con internaciones que no vio.
+
+**Cómo leer un valor SHAP.** Como el modelo predice directamente en reales, cada valor SHAP
+está **en reales**: cuánto sube o baja una variable la predicción de *esa* internación frente al
+valor base, que es la predicción promedio (`r rs(shap_base)`). Para cada AIH, valor base + suma
+de los SHAP = costo predicho (el script lo comprueba en las `r f0(n_shap)` AIH). Varias
+variables describen lo mismo (días, tipo y % de la estancia en UCI; camas, volumen y costo típico
+del hospital), así que también se suman por **grupo**: SHAP es aditivo y la suma de un grupo es su
+efecto conjunto.
+
+## Importancia global
+
+```{r}
+#| label: fig-shap-imp
+#| fig-cap: "Importancia global: media del valor absoluto de SHAP (R$ por internación)"
+fig("06_importancia_global.png")
+```
+
+```{r}
+#| label: fig-shap-grupos
+#| fig-cap: "Importancia por grupo de variables"
+fig("06_importancia_grupos.png")
+```
+
+```{r}
+#| label: tbl-shap-grupos
+#| tbl-cap: "Importancia SHAP por grupo de variables"
+shap_grp %>% transmute(Grupo = grupo, `Media de |SHAP| (R$)` = round(shap_abs_medio),
+                       `% de la importancia` = pct_importancia) %>% tabla(1)
+```
+
+- **La UCI es lo que más mueve el costo** (`r pct(g_pct("UCI"))` de la importancia): los días
+  en UCI son, por sí solos, la variable número uno, con un efecto promedio de
+  `r rs(v_imp("UTI_MES_TO"))` por internación.
+- Le siguen el **hospital** (`r pct(g_pct("Hospital"))`: camas de UCI, costo típico, % de AIH
+  con UCI), el **procedimiento realizado** (`r pct(g_pct("Procedimiento realizado"))`: la cirugía
+  y la alta complejidad) y la **permanencia** (`r pct(g_pct("Permanencia"))`).
+- Esos cuatro grupos suman el `r pct(top4)` de la importancia. El **paciente** (edad, sexo, raza)
+  pesa `r pct(g_pct("Paciente"))` y las **comorbilidades** `r pct(g_pct("Comorbilidades"))`; el
+  desenlace, `r pct(g_pct("Desenlace"))`, porque su efecto ya está en los días y la UCI.
+
+## Beeswarm
+
+```{r}
+#| label: fig-shap-bee
+#| fig-cap: "Beeswarm de las 15 variables más importantes"
+fig("06_beeswarm.png")
+```
+
+Cada punto es una internación. En los días de UCI, el bloque azul de la izquierda son el 80 %
+que no usó UCI (el modelo les baja unos R$ 500 a R$ 1.000 frente al promedio) y la cola roja de
+la derecha son las estancias largas en UCI, que suben la predicción hasta en más de R$ 10.000.
+Los días de permanencia hacen lo mismo con menor intensidad. En el procedimiento realizado, la
+complejidad y el financiamiento (FAEC), casi todas las AIH quedan levemente a la izquierda
+(tratamiento clínico) y un grupo pequeño queda muy a la derecha: las cirugías de alta complejidad.
+
+## Dependencia
+
+```{r}
+#| label: fig-shap-dep-uci
+#| fig-cap: "Dependencia de los días de UCI, por tipo de UCI"
+fig("06_dependencia_uci.png")
+```
+
+**La UCI y la tarifa diaria.** El efecto de la UCI crece de forma casi lineal con los días, y la
+pendiente depende del tipo de UCI, igual que la tarifa del SUS:
+
+```{r}
+#| label: tbl-shap-pend
+#| tbl-cap: "Aumento del SHAP de la UCI por cada día adicional, frente a la tarifa diaria"
+shap_pend %>% filter(!is.na(r_por_dia)) %>%
+  transmute(`Tipo de UCI` = tipo_uti, AIH = n, `R$ por día (SHAP)` = round(r_por_dia),
+            `R² de la recta` = r2, `Tarifa diaria (R$)` = tarifa_diaria,
+            `% de la tarifa` = 100 * r_por_dia / tarifa_diaria) %>%
+  tabla(1, dig_col = list(`R² de la recta` = 3))
+```
+
+Por cada día en UCI adulto tipo II, el modelo suma unos `r rs(pend_ii)`, el
+`r pct(100 * pend_ii / 600, 0)` de la tarifa de R$ 600; en la tipo III y en la coronaria la
+pendiente es mayor, en el mismo orden que las tarifas. Es la confirmación, con SHAP, de lo que se
+anticipó en la sección [-@sec-uci]: **el modelo aprendió la regla de pago de la UCI**. No es una
+fuga del costo: aprendió *cómo* paga el SUS a partir de cuántos días se usó la UCI, y la parte que
+no captura la UCI (el resto de la factura) la explican el procedimiento, el hospital y los días
+totales.
+
+```{r}
+#| label: fig-shap-dep-dias
+#| fig-cap: "Dependencia de los días de permanencia, con y sin UCI"
+fig("06_dependencia_dias.png")
+```
+
+**Días de permanencia.** Hasta unos 9 días el efecto es negativo (una estancia corta cuesta menos
+que el promedio); a partir de ahí sube de forma casi lineal. Con UCI, la pendiente es mayor: es la
+interacción días × UCI que se vio en el descriptivo y que el boosting captura sin especificarla.
+
+```{r}
+#| label: fig-shap-dep-hosp
+#| fig-cap: "Dependencia del hospital"
+fig("06_dependencia_hospital.png")
+```
+
+**Hospital.** Los hospitales sin UCI quedan siempre por debajo del promedio y su efecto casi no
+cambia; en los hospitales con UCI, el efecto crece con su costo típico y se dispersa mucho, porque
+es allí donde se atienden los casos complejos. Dentro del grupo, las variables del hospital se
+reparten el efecto entre sí (por ejemplo, el % de AIH con UCI del hospital aparece con signo
+contrario a las camas de UCI): por eso se interpretan juntas y no una por una.
+
+```{r}
+#| label: fig-shap-dep-edad
+#| fig-cap: "Dependencia de la edad"
+fig("06_dependencia_edad.png")
+```
+
+**Edad.** Su efecto es de decenas de reales: una vez se sabe si hubo UCI, cirugía y cuántos días,
+la edad casi no agrega. La diferencia de costo por edad del descriptivo (los jóvenes cuestan más)
+se explica por esas variables, no por la edad en sí.
+
+## Explicaciones individuales
+
+La regla para escogerlas se fijó antes de mirarlas: entre las AIH de la muestra con error menor
+al 5 %, la más cercana al percentil 99 del costo (caso alto) y al percentil 10 (caso bajo).
+
+```{r}
+#| label: fig-shap-alto
+#| fig-cap: "Explicación de una internación de costo alto"
+fig("06_caso_alto.png")
+```
+
+**Caso alto** (`r caso_txt(c_alto)`). No es caro por la UCI ni por los días (solo
+`r c_alto$dias` días, que de hecho *bajan* la predicción): es caro porque es una **cirugía
+cardiovascular de alta complejidad** (procedimiento `r c_alto$procedimiento`, grupo SIGTAP 04.06)
+en un hospital grande con muchas camas de UCI. El procedimiento realizado, la complejidad y el
+procedimiento solicitado suman cerca de R$ 13.600 sobre el valor base.
+
+```{r}
+#| label: fig-shap-bajo
+#| fig-cap: "Explicación de una internación de costo bajo"
+fig("06_caso_bajo.png")
+```
+
+**Caso bajo** (`r caso_txt(c_bajo)`). Es la internación típica: tratamiento clínico de la
+insuficiencia cardíaca (0303060212), `r c_bajo$dias` días, sin UCI, en un hospital pequeño sin
+camas de UCI y de costo típico bajo. Cada una de esas características baja la predicción, y
+termina prácticamente en la tarifa básica del tratamiento clínico.
+
+## ¿Tiene sentido clínico y administrativo?
+
+- **Sí, y en buena parte es administrativo.** El SUS paga la internación por procedimiento (una
+  tarifa por el tratamiento clínico o por la cirugía), más diarias de UCI y otros componentes. Las
+  variables que más pesan (UCI, procedimiento, complejidad, días) son justamente los componentes
+  de esa regla de pago. El modelo no descubre una "causa" del costo: reconstruye, a partir de lo
+  que pasó en la internación, cómo se liquida la factura.
+- **Clínicamente**, la UCI, la cirugía y las estancias largas son marcadores de gravedad: un
+  paciente descompensado que necesita cuidado intensivo o un procedimiento invasivo cuesta más.
+  Las comorbilidades registradas pesan poco, pero eso refleja sobre todo que se registran mal
+  (83 % sin diagnóstico secundario), no que no importen.
+- **El hospital** importa por dos razones que el modelo no puede separar: los hospitales grandes
+  con UCI reciben pacientes más graves (selección) y tienen más servicios habilitados para cobrar
+  (oferta). Un costo típico alto **no** prueba que el hospital sea ineficiente.
+- **Asociación no es causalidad.** Un SHAP positivo de los días de UCI dice que, *en estos
+  datos*, las internaciones con más días de UCI cuestan más; no dice cuánto se ahorraría
+  acortándolas, porque los pacientes que salen antes de la UCI son distintos de los que se quedan.
+  Para eso haría falta un diseño causal.
+
+# Conclusiones
+
+**¿Qué tan bien se predijo el costo?** Bien, una vez cerrada la internación: el error total del
+modelo final es de `r pct(final$WAPE, 1)` del gasto en internaciones que el modelo no vio, por
+debajo de la meta del 15 %, y sin usar ninguna variable en dinero.
+
+**¿Qué variables lo explican?** Según SHAP, el paso por UCI (cuántos días y de qué tipo,
+`r pct(g_pct("UCI"), 0)` de la importancia), el hospital (`r pct(g_pct("Hospital"), 0)`), el
+procedimiento realizado (`r pct(g_pct("Procedimiento realizado"), 0)`) y los días de
+permanencia (`r pct(g_pct("Permanencia"), 0)`). Esto coincide con el descriptivo: el
+`r pct(uti_si$pct_aih, 0)` de las internaciones que usa UCI se lleva el
+`r pct(uti_si$pct_gasto, 0)` del gasto. Edad, sexo, raza, comorbilidades registradas y estado
+pesan poco una vez se conocen esas variables. En buena parte el modelo reconstruye la regla de
+pago del SUS (tarifa por procedimiento más diarias de UCI). Son asociaciones, no causas: el
+hospital "caro", por ejemplo, puede reflejar que recibe pacientes más graves.
+
+**¿Qué tan confiable es con datos nuevos?** El error en test (`r pct(final$WAPE, 2)`) es casi
+igual al de validación (`r pct(final$WAPE_validacion, 2)`), el intervalo de confianza queda
+entero bajo el 15 %, el error es parejo entre regiones y la calibración es buena. Es menos
+preciso en cirugías y en internaciones de costo intermedio.
+
+**¿Qué pasó con las proxies?** Se excluyeron todas las variables en dinero (`VAL_SH`, `VAL_SP`,
+`VAL_UTI`, `US_TOT`…) y las diarias facturadas. Con ellas el WAPE habría bajado a
+`r pct(val(px_consin, "Al alta + VAL_SH + VAL_SP"), 1)`, un resultado inválido porque el modelo
+solo sumaría la factura. Sin ellas, el modelo tiene que aprender el costo a partir de lo que
+pasó en la internación. Se conservaron las cantidades de atención (días, días de UCI) y el
+desenlace, con la limitación de que el modelo aprende en parte la tabla de tarifas diarias de la
+UCI: SHAP muestra que suma unos `r rs(pend_ii)` por día de UCI adulto tipo II, frente a una
+tarifa de R$ 600 (secciones [-@sec-uci] y [-@sec-shap]).
+
+## Limitaciones
+
+- **El modelo es "al alta":** estima el costo de una internación cerrada. Al ingreso el WAPE
+  sube a `r pct(wape_ing, 0)`, así que no sirve para anticipar el costo de un paciente concreto.
+- **Corte por competencia:** faltan las internaciones de finales de 2025 que se cobren en 2026, y
+  entran algunas de 2023.
+- **Registro incompleto de comorbilidades:** el `r pct(f_disfr$pct[1], 0)` de las AIH no tiene
+  diagnóstico secundario, con grandes diferencias entre estados.
+- **CNES de un solo mes** (diciembre de 2024) como aproximación de las camas de dos años.
+- **El costo es lo que paga el SUS** según su tabla, no el costo real del hospital.
+- **SHAP sobre una muestra** de `r f0(n_shap)` AIH de test, no sobre las 83.899, por el tiempo
+  de cálculo.
+- **Modelo de mediana:** subestima un poco el gasto total; 112 AIH de test reciben el piso de
+  R$ 1 de la predicción (aportan menos del 0,2 % del error).
+- La unidad es la internación: un mismo paciente puede aparecer varias veces.
+
+## Trabajos futuros
+
+- Un modelo al ingreso más fuerte, con historia previa del paciente (reingresos) si se pudiera
+  enlazar, o un modelo en dos etapas: primero la probabilidad de UCI y los días esperados,
+  después el costo.
+- Un modelo de la media (Tweedie o log con *smearing*) para presupuestar el gasto agregado.
+- CNES mes a mes y datos de habilitación de servicios del hospital.
+- Validación temporal (entrenar con 2024 y probar con 2025) y monitoreo cuando cambien las
+  tarifas del SIGTAP.
+
+## Respuesta a la gerente financiera
+
+> Una hospitalización por insuficiencia cardíaca le cuesta al SUS, en la mitad de los casos,
+> menos de `r rs(val(vt_est, "Mediana"))`, que es casi la tarifa fija del tratamiento clínico;
+> pero el promedio es de `r rs(val(vt_est, "Media"))` porque unos pocos casos son muy caros: el
+> `r f0(uti_si$pct_aih)` % de las hospitalizaciones, las que pasan por cuidados intensivos, se lleva cerca del
+> `r f0(uti_si$pct_gasto)` % del gasto, y las cirugías, aunque son poco más del 1 % de los casos,
+> cuestan en promedio unas diez veces más. Lo que encarece una hospitalización es, sobre todo,
+> la UCI, el hospital donde se atiende, la cirugía y los días de estancia, mucho más que la edad,
+> el sexo o el estado. Con esa información, una vez terminada la hospitalización podemos estimar
+> su costo con un error total cercano al `r f0(final$WAPE)` %, lo que sirve para presupuestar por
+> tipo de caso y para detectar cobros fuera de lo normal; en cambio, al momento del ingreso no
+> podemos anticipar con precisión el costo de cada paciente, porque todavía no sabemos si
+> necesitará UCI o cuántos días se quedará, así que para planear conviene trabajar con promedios
+> por grupo y vigilar de cerca a los pacientes que entran a cuidados intensivos.
+
+# Reproducibilidad
+
+Todo se ejecuta desde la carpeta `taller_3/`, en orden; cada script lee lo que dejó el anterior
+en `data/` (que **no** se sube al repositorio). Las instrucciones completas están en
+`README.md` y cada decisión, con su evidencia, en `DECISIONES.md`.
+
+| Paso | Script | Salidas que usa este informe |
+|---|---|---|
+| 1 | `01_descarga.R` | `data/raw_i50/`, `data/log_descarga.csv` |
+| 2 | `02_limpieza.R` | `data/limpieza/*.csv` |
+| 3 | `03_variables.R` | `data/variables/*.csv` |
+| 4 | `04_descriptivo.R` | `data/descriptivo/*.csv`, `figuras/04_*.png` |
+| 5 | `05_modelos.R` | `data/modelos/*.csv`, `figuras/05_*.png` |
+| 6 | `06_shap.R` | `data/shap/*.csv`, `figuras/06_*.png` |
+| 7 | `taller_3.qmd` | este documento (`quarto render taller_3.qmd`) |
+
+Semilla: 2016325 en la partición, la validación interna, los pliegues del *target encoding*,
+LightGBM y el bootstrap.
+
+```{r}
+#| label: sesion
+#| echo: false
+cat("R", R.version$major, ".", R.version$minor, " · renderizado el ", format(Sys.time(), "%Y-%m-%d"), "\n", sep = "")
+```

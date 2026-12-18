@@ -1,0 +1,608 @@
+---
+title: "Predicción y explicación del costo hospitalario de internaciones por Hernia Inguinal (CID-10 K40) en el SUS de Brasil (2024–2025)"
+subtitle: "Taller 3 — Minería de Datos (Código 2016325) | Universidad Nacional de Colombia"
+author: "Sebastián Sepúlveda Valenzuela"
+date: "2026-12-02"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    code-fold: true
+    code-summary: "Ver código"
+    fig-align: center
+    df-print: paged
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(data.table)
+library(knitr)
+library(kableExtra)
+library(scales)
+
+# Carga exclusivamente de resultados precalculados en resultados/ (render rápido y reproducible)
+comp      <- fread("resultados/completitud_descarga.csv")
+aud_cols  <- fread("resultados/auditoria_columnas.csv")
+aud_edad  <- fread("resultados/auditoria_edad.csv")
+aud_val   <- fread("resultados/auditoria_val_tot.csv")
+faltantes <- fread("resultados/resumen_faltantes.csv")
+res_limp  <- readRDS("resultados/resumen_limpieza.rds")
+res_fp    <- readRDS("resultados/resumen_features_proxies.rds")
+ev_prox   <- fread("resultados/evidencia_proxies.csv")
+exp_prox  <- fread("resultados/experimento_proxies_y_discutibles.csv")
+ab_tarifa <- fread("resultados/ablacion_tarifa_historica.csv")
+ab_diar   <- fread("resultados/ablacion_diarias_facturacion.csv")
+
+desc_glob <- fread("resultados/desc_val_tot_global.csv")
+desc_anio <- fread("resultados/desc_por_anio.csv")
+desc_reg  <- fread("resultados/desc_por_region.csv")
+desc_uf   <- fread("resultados/desc_por_uf.csv")
+desc_sexo <- fread("resultados/desc_por_sexo.csv")
+desc_edad <- fread("resultados/desc_por_edad.csv")
+desc_raca <- fread("resultados/desc_por_raca.csv")
+desc_car  <- fread("resultados/desc_por_car_int.csv")
+desc_esp  <- fread("resultados/desc_por_espec.csv")
+desc_diag <- fread("resultados/desc_por_diag.csv")
+desc_proc <- fread("resultados/desc_por_proc.csv")
+desc_fin  <- fread("resultados/desc_por_financ.csv")
+desc_nj   <- fread("resultados/desc_por_nat_jur.csv")
+desc_uci  <- fread("resultados/desc_por_uci.csv")
+desc_est  <- fread("resultados/desc_por_estancia.csv")
+desc_des  <- fread("resultados/desc_por_desenlace.csv")
+fm_mes    <- fread("resultados/desc_faec_vs_mac_mensual.csv")
+fm_per    <- fread("resultados/desc_faec_vs_mac_periodos.csv")
+res_desc  <- readRDS("resultados/resumen_descriptivo.rds")
+
+cv_lgb    <- fread("resultados/cv_hiperparametros_lgb.csv")
+tab_q4    <- fread("resultados/comparacion_modelos_temporal_q4.csv")
+tab_rand  <- fread("resultados/comparacion_modelos_aleatorio_80_20.csv")
+desg_mes  <- fread("resultados/desglose_q4_por_mes.csv")
+desg_fin  <- fread("resultados/desglose_q4_por_financ.csv")
+desg_uci  <- fread("resultados/desglose_q4_por_uci.csv")
+estres_s2 <- fread("resultados/estres_regulatorio_s2_2025.csv")
+
+shap_imp  <- fread("resultados/shap_importancia_global.csv")
+shap_res  <- readRDS("resultados/shap_resumen.rds")
+
+# Razones empíricas calculadas directamente desde los CSV de resultados
+razon_uci_adulto   <- round(desc_uci[categoria == "UCI Adulto", media] / desc_uci[categoria == "Sin UCI", media], 2)
+razon_uci_neonatal <- round(desc_uci[categoria == "UCI Neonatal", media] / desc_uci[categoria == "Sin UCI", media], 2)
+razon_faec_mac_tot <- round(desc_fin[grepl("^FAEC", categoria), media] / desc_fin[grepl("^MAC", categoria), media], 2)
+margen_meta_pp     <- round(15 - tab_q4[1, wape_pct], 2)
+
+fmt_n  <- function(x) format(round(x), big.mark = ",", scientific = FALSE)
+fmt_rs <- function(x) paste0("R$ ", format(round(x, 2), nsmall = 2, big.mark = ","))
+fmt_p  <- function(x, d = 2) sprintf(paste0("%.", d, "f %%"), x)
+
+estilo_tabla <- function(df, caption = NULL, ...) {
+  kbl(df, caption = caption, format.args = list(big.mark = ","), ...) |>
+    kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+                  full_width = FALSE, font_size = 13)
+}
+```
+
+# Introducción y justificación clínica de la enfermedad
+
+## Contexto y pregunta del taller
+
+El Sistema Único de Salud (SUS) de Brasil brinda cobertura universal a más de 200 millones de personas y publica sus registros administrativos hospitalarios en el Sistema de Información Hospitalaria (**SIH-RD / DATASUS**), donde cada registro corresponde a una Autorización de Internación Hospitalaria (**AIH**) efectivamente pagada por el sistema público. Comprender qué determina el costo de cada internación (`VAL_TOT`, en reales brasileños R$) y con qué precisión puede anticiparse es clave para la presupuestación hospitalaria, la gestión actuarial, la negociación de tarifas y la auditoría de cuentas médicas.
+
+Este estudio responde integralmente la pregunta central del taller:
+
+> *¿Qué tan bien se puede predecir el costo final (`VAL_TOT`) de una internación por **Hernia Inguinal** en el SUS de Brasil, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?*
+
+## Justificación de los códigos CID-10 (`K40`)
+
+La **hernia inguinal** es una de las patologías quirúrgicas más frecuentes en todo el mundo y una de las principales causas de internación quirúrgica electiva y de urgencia en el SUS. De acuerdo con la **Clasificación Internacional de Enfermedades, 10.ª Revisión (CIE-10, OMS, versión 2019)** —[Capítulo XI: Enfermedades del sistema digestivo, bloque K40–K46 (*Hernias*)](https://icd.who.int/browse10/2019/en#/K40)— y su traducción oficial adoptada en Brasil por el **DATASUS (CID-10)**, la categoría **`K40`** agrupa exclusivamente la hernia inguinal (incluyendo hernias directas, indirectas, oblicuas, escrotales y **recidivantes**, que figuran en las notas de inclusión de la OMS dentro de cada subcategoría):
+
+| Código SIH (`DIAG_PRINC`) | Código CIE-10 (OMS) | Descripción en español | Descripción oficial DATASUS (portugués) |
+|---|---|---|---|
+| `K400` | **K40.0** | Hernia inguinal bilateral, con obstrucción, sin gangrena | *Hérnia inguinal bilateral, com obstrução, sem gangrena* |
+| `K401` | **K40.1** | Hernia inguinal bilateral, con gangrena | *Hérnia inguinal bilateral, com gangrena* |
+| `K402` | **K40.2** | Hernia inguinal bilateral, sin obstrucción ni gangrena | *Hérnia inguinal bilateral, sem obstrução ou gangrena* |
+| `K403` | **K40.3** | Hernia inguinal unilateral o NE, con obstrucción, sin gangrena | *Hérnia inguinal unilateral ou não especificada, com obstrução, sem gangrena* |
+| `K404` | **K40.4** | Hernia inguinal unilateral o NE, con gangrena | *Hérnia inguinal unilateral ou não especificada, com gangrena* |
+| `K409` | **K40.9** | Hernia inguinal unilateral o NE, sin obstrucción ni gangrena | *Hérnia inguinal unilateral ou não especificada, sem obstrução ou gangrena* |
+| `K40` | **K40** | Hernia inguinal sin 4.º carácter (subcategoría no especificada) | *Hérnia inguinal (sem subcategoria)* |
+
+*Nota:* La CIE-10 no define subcategorías `K40.5` a `K40.8`; en los archivos SIH-RD el diagnóstico principal (`DIAG_PRINC`) se almacena sin punto y con 3 o 4 caracteres. En consecuencia, el filtrado por prefijo **`DIAG_PRINC` inicia por `"K40"`** captura de forma exacta y exhaustiva el 100 % de la población objetivo sin solaparse con otras hernias del bloque (`K41` femoral, `K42` umbilical, `K43` ventral, `K44` diafragmática, `K45`–`K46` otras).
+
+La población abarca los **27 estados (UF)** de Brasil durante los **24 meses** comprendidos entre enero de 2024 y diciembre de 2025, totalizando **`r fmt_n(res_limp$n_raw)` internaciones** (superando en **`r round(res_limp$n_raw / 10000, 1)` veces** el mínimo de 10,000 registros exigido por el taller) con un gasto agregado de **`r fmt_rs(desc_glob$gasto_total_rs)`**.
+
+---
+
+# Adquisición y descarga de datos (`01_descarga.R`)
+
+## Estrategia de ingeniería para alto volumen y contingencia FTP
+
+Los microdatos nacionales SIH-RD para 27 UF × 24 meses corresponden a **648 archivos** `.dbc` que suman **`r fmt_n(sum(comp$n_total))` registros hospitalarios** (~28.8 millones de filas). Cargarlos simultáneamente en memoria en un entorno Windows estándar agotaría la RAM. Por ello, `R/01_descarga.R` implementa una arquitectura eficiente, reproducible y tolerante a fallos:
+
+1. **Procesamiento por archivo con liberación explícita de memoria:** Itera por `(UF, año, mes)`, contabiliza inmediatamente el total de registros SIH-RD para auditoría de completitud, filtra en vuelo `startsWith(DIAG_PRINC, "K40")`, guarda atómicamente el subconjunto comprimido en `data/raw_k40/UF_AAAAMM.parquet`, elimina el objeto en memoria y llama a `gc()`.
+2. **Reanudabilidad, reintentos y paralelismo controlado:** Omite archivos ya descargados con estado `OK`, reintenta hasta 4 veces con espera exponencial ante caídas de red, registra cada evento en `data/descarga_k40.log` y utiliza 6 *workers* PSOCK en lotes mensuales.
+3. **Diagnóstico y solución reproducible ante restricción geográfica del FTP de DATASUS:** Al ejecutar la prueba piloto inicial mediante `microdatasus::fetch_datasus()`, se comprobó que el FTP de DATASUS (`ftp.datasus.gov.br:21`) **solo es accesible desde Brasil** y restablece las conexiones externas (`curl (56) Recv failure: Connection was reset` inmediatamente tras el *handshake* TCP). Para resolverlo de forma transparente y reproducible, `01_descarga.R` verifica primero la conectividad FTP y, ante rechazo de conexión, conmuta automáticamente al **espejo S3 mantenido por Raphael Saldanha, autor de `microdatasus`** ([fuente: s3-datasus-ftp-mirror](https://rfsaldanha.github.io/data-projects/s3-datasus-ftp-mirror.html)), decodificando cada archivo `.dbc` mediante **`microdatasus:::read_dbc()`**.
+4. **Prueba piloto previa (`SC_202401`):** Antes de lanzar la descarga nacional se validó el flujo completo con Santa Catarina en enero de 2024: `48,856` registros SIH-RD → `753` internaciones `K40` (`1.54 %`) en `2.33 s`, mediana `VAL_TOT = R$ 1,921.90`.
+5. **Armonización de esquema entre 2024 y 2025:** Los archivos de enero 2024 a febrero 2025 contienen `113` columnas; a partir de marzo 2025 DATASUS incorporó la columna `FONTE_ORC` (`114` columnas). Durante la consolidación final (`data/k40_2024_2025.parquet`, `14.74 MB`) se armonizaron tipos y columnas con `rbindlist(..., fill = TRUE)`.
+
+## Verificación de completitud (27 UF × 24 meses = 648 archivos)
+
+```{r tabla-completitud}
+comp_uf <- comp[, .(
+  Meses_2024 = sum(anio == 2024 & estado == "OK"),
+  Meses_2025 = sum(anio == 2025 & estado == "OK"),
+  Total_OK   = sum(estado == "OK"),
+  Errores    = sum(estado != "OK"),
+  Internaciones_SIH = sum(n_total, na.rm = TRUE),
+  Casos_K40  = sum(n_k40, na.rm = TRUE),
+  Pct_K40    = round(100 * sum(n_k40, na.rm = TRUE) / sum(n_total, na.rm = TRUE), 2)
+), by = .(UF = uf)][order(-Casos_K40)]
+
+tot_row <- data.table(
+  UF = "TOTAL BRASIL (27 UF)",
+  Meses_2024 = sum(comp_uf$Meses_2024),
+  Meses_2025 = sum(comp_uf$Meses_2025),
+  Total_OK   = sum(comp_uf$Total_OK),
+  Errores    = sum(comp_uf$Errores),
+  Internaciones_SIH = sum(comp_uf$Internaciones_SIH),
+  Casos_K40  = sum(comp_uf$Casos_K40),
+  Pct_K40    = round(100 * sum(comp_uf$Casos_K40) / sum(comp_uf$Internaciones_SIH), 2)
+)
+
+estilo_tabla(
+  rbind(comp_uf, tot_row),
+  caption = "Tabla 1. Completitud de la descarga SIH-RD por estado (UF), competencias enero 2024 a diciembre 2025."
+) |> row_spec(nrow(comp_uf) + 1, bold = TRUE, background = "#EDF2F7")
+```
+
+La descarga alcanzó **`r sum(comp$estado == "OK")` de 648 archivos (100.0 % de completitud, 0 errores)** en `13.40` minutos, cubriendo los 24 meses en cada uno de los 27 estados. Las `r fmt_n(sum(comp$n_k40))` internaciones por hernia inguinal representan el **`r round(100 * sum(comp$n_k40) / sum(comp$n_total), 2)` %** del total de hospitalizaciones del SUS en el bienio.
+
+---
+
+# Calidad de datos y limpieza (`02_limpieza.R`)
+
+Toda base administrativa real requiere una auditoría exhaustiva antes de modelar. A continuación se resumen los hallazgos reales y las decisiones tomadas en `R/02_limpieza.R`:
+
+## Saneamiento de codificación y auditoría de columnas
+
+- **Codificación de caracteres:** Se detectó que la columna de texto libre `AUD_JUST` contenía bytes en codificación Latin-1 inválidos bajo UTF-8 (origen DBF de DATASUS). Todas las columnas de texto fueron saneadas mediante `iconv(..., from = "latin1", to = "UTF-8")` y `trimws()`.
+- **Clasificación de las 117 columnas** (`114` del diccionario SIH-RD + `3` de trazabilidad de archivo):
+
+```{r tabla-auditoria-cols}
+res_cat_cols <- aud_cols[, .(
+  Cantidad = .N,
+  Ejemplos = paste(head(variable, 6), collapse = ", "),
+  Accion = accion[1]
+), by = .(Categoria = categoria)][order(-Cantidad)]
+
+estilo_tabla(res_cat_cols, caption = "Tabla 2. Clasificación y decisión de depuración sobre las 117 columnas descargadas.")
+```
+
+Se eliminaron en limpieza **`r res_limp$n_cols_eliminadas` columnas** sin valor predictivo: **4** completamente vacías (`NUM_PROC`, `CPF_AUT`, `GESTOR_DT`, `INFEHOSP`), **25** constantes o descontinuadas (`IDENT = "1"` en el 100 %, `UTI_MES_IN/AN/AL`, `UTI_INT_IN/AN/AL`, 9 campos `VAL_*` históricos en 0, `TOT_PT_SP`, `DIAG_SECUN`, `NATUREZA`, `RUBRICA`, `GESTRISCO`, `SEQ_AIH5`, `CID_ASSO`, `CID_MORTE`, `CID_NOTIF`), **6** específicas de obstetricia/planificación familiar (`NUM_FILHOS`, `INSTRU`, `CONTRACEP1`, `CONTRACEP2`, `INSC_PN`, `IND_VDRL`) y **13** identificadores o campos administrativos dispersos (`CGC_HOSP`, `CNPJ_MANT`, `CEP`, `SEQUENCIA`, `REMESSA`, `GESTOR_CPF`, `AUD_JUST`, `SIS_JUST`, `HOMONIMO`, `CBOR`, `CNAER`, `VINCPREV`, `ETNIA`). Las **9 variables proxy activas** (`VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, `US_TOT`, `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES`) se conservaron únicamente para su auditoría formal en el Script 03 y se eliminaron antes del modelamiento.
+
+## Integridad de registros (`N_AIH`), fechas y edad
+
+- **Duplicados de `N_AIH`:** Los **`r fmt_n(res_limp$n_aih_unicos)`** registros corresponden a **`r fmt_n(res_limp$n_aih_unicos)` números de AIH distintos (`0` duplicados)** y el **100 %** son AIH principales (`IDENT = 1`, cero AIH de larga estancia `IDENT = 5` ni de continuidad `IDENT = 3`). Esto es clínicamente esperable, ya que la hernia inguinal es una condición quirúrgica aguda/electiva de estancia corta. Adicionalmente se auditaron casi-duplicados por firma clínica-hospitalaria (`CNES + NASC + SEXO + MUNIC_RES + DT_INTER + DT_SAIDA + DIAG_PRINC + PROC_REA + VAL_TOT`), hallando apenas `r fmt_n(res_limp$n_casi_dup)` coincidencias (`0.074 %`), correspondientes a AIH independientes; se conservaron todos al representar AIH efectivamente liquidadas.
+- **Coherencia temporal (`DT_INTER`, `DT_SAIDA`, `DIAS_PERM`):** Se registraron **`0` fechas faltantes**, **`0` fechas invertidas** (`DT_SAIDA < DT_INTER`), **`0` valores negativos de `DIAS_PERM`** y una **coincidencia exacta del `r sprintf("%.2f %%", res_limp$pct_coincide_dias_perm)`** entre `DT_SAIDA - DT_INTER` y `DIAS_PERM`. Se identificaron `r fmt_n(res_limp$n_inter_pre_2024)` internaciones (`r fmt_p(res_limp$pct_inter_pre_2024)`) con `DT_INTER` anterior al 1 de enero de 2024 (desde `2023-02-07`), fenómeno normal en SIH-RD dado que los archivos mensuales reflejan el mes de *competencia/procesamiento* (`ANO_CMPT`/`MES_CMPT`) y no el mes de ingreso; todas se conservan por pertenecer a las competencias 2024–2025.
+- **Conversión de edad a años (`COD_IDADE` + `IDADE`):** Se estandarizó la edad según la tabla oficial (`2` días → `IDADE/365.25`; `3` meses → `IDADE/12`; `4` años → `IDADE`; `5` centenarios → `100 + IDADE`) y se contrastó contra `DT_INTER - NASC`:
+
+```{r tabla-edad}
+aud_edad[, unidad := fcase(
+  COD_IDADE == 2, "Días (÷ 365.25)",
+  COD_IDADE == 3, "Meses (÷ 12)",
+  COD_IDADE == 4, "Años",
+  COD_IDADE == 5, "Centenarios (100 + IDADE)"
+)]
+estilo_tabla(
+  aud_edad[, .(COD_IDADE, Unidad = unidad, Registros = n, `%` = pct,
+               `Mín bruto` = min_idade_bruta, `Mediana bruto` = med_idade_bruta,
+               `Máx bruto` = max_idade_bruta, `Mediana (años)` = med_edad_anios,
+               `Implausibles (>110)` = n_implausible_gt110)],
+  caption = "Tabla 3. Auditoría de conversión de edad a años a partir de COD_IDADE e IDADE."
+)
+```
+
+En la categoría de centenarios (`COD_IDADE = 5`, `n = 31`) se detectaron **6 registros** con fechas de nacimiento entre `1895` y `1910` que arrojaban edades implausibles (`115.8` a `129.2` años, probables errores de digitación en `NASC`). Se recodificó `edad_anios` a `NA` en esos 6 casos (`0.0014 %`) añadiendo un indicador explícito (`flag_edad_implausible`), dejando un rango limpio de **`0.0` a `107.0` años**.
+
+## Auditoría de la variable objetivo (`VAL_TOT`): nulos, valores bajos y extremos
+
+No existen valores nulos (`NA = 0`) ni valores cero o negativos (`VAL_TOT <= 0: 0`). Sin embargo, el rango se extiende desde **`R$ 40.38`** hasta **`R$ 66,258.80`**. Antes de decidir si recortar o excluir observaciones, se inspeccionó el significado clínico de ambos extremos:
+
+```{r tabla-val-tot}
+estilo_tabla(
+  aud_val[, .(Segmento = segmento, Registros = n, `% Casos` = pct_casos,
+              `% Gasto` = pct_gasto_total, `Mediana (R$)` = mediana_val_tot,
+              `% con UCI` = pct_con_uci, `Mediana estancia (d)` = mediana_dias_perm,
+              `Óbito (%)` = tasa_obito_pct)],
+  caption = "Tabla 4. Auditoría clínica por segmentos de VAL_TOT: respaldo empírico para conservar toda la distribución."
+)
+```
+
+- **Cola inferior (`VAL_TOT < R$ 100`, `5,310` casos, `1.27 %`):** Corresponden casi en su totalidad a procedimientos clínicos de observación/urgencia sin intervención quirúrgica (`0301060070` mediana `R$ 40.38`, `0301060088` mediana `R$ 44.22`, `0301060010` mediana `R$ 55.27`), con `0 %` uso de UCI. Son internaciones reales manejadas conservadoramente.
+- **Cola superior (`> P99 = R$ 3,449.85`, `4,173` casos, `1.00 %`):** Concentran **`5.65 %` del gasto total**, presentan **`42.92 %` uso de UCI** y una mortalidad de **`7.52 %`** frente a `0.09 %` en el cuerpo principal. Más aún, los **`104` casos extremos `> R$ 20,000`** presentan **`100.0 %` uso de UCI**, mediana de **`38.5` días de estancia** y `10.58 %` de óbito.
+- **Decisión:** Se **conservan el 100 % de los `418,056` registros sin recortar ni winsorizar `VAL_TOT`**. Excluir o truncar la cola derecha ocultaría el riesgo financiero real de los casos complejos con UCI y distorsionaría artificialmente el WAPE fuera de muestra.
+
+## Decodificación y análisis de valores faltantes
+
+Todas las variables categóricas (`SEXO`, `RACA_COR`, `CAR_INT`, `ESPEC`, `COMPLEX`, `GESTAO`, `FINANC`, `NAT_JUR`, `COBRANCA`, `MARCA_UTI`, `DIAG_PRINC`) fueron decodificadas al español siguiendo la documentación oficial de DATASUS y contrastadas con `microdatasus::process_sih()`. Como ilustra la Figura 1, las variables estructurales clave (`VAL_TOT`, `DIAG_PRINC`, `PROC_REA`, `SEXO`, `RACA_COR`, `CAR_INT`, `FINANC`, `DIAS_PERM`, `UTI_MES_TO`, `CNES`, `MUNIC_RES`, `MUNIC_MOV`) tienen **`0.00 %` de faltantes**; los ausentes se concentran exclusivamente en campos condicionales u opcionales (`DIAGSEC1–3` > 91 %, `REGCT = "0000"` régimen regular 79.8 %, `FAEC_TP` solo aplica a internaciones FAEC 68.2 % y `FONTE_ORC` disponible solo desde marzo 2025 con 58.5 %).
+
+![Figura 1. Porcentaje de valores faltantes o sin información en variables activas.](figuras/06_valores_faltantes.png){width=92%}
+
+---
+
+# Construcción de variables, fuentes externas y análisis de proxies (`03_variables_y_proxies.R`)
+
+## Integración de fuentes externas e ingeniería de variables
+
+Para capturar los determinantes del paciente, del municipio, del hospital y de la propia internación, se integraron dos fuentes externas oficiales y se construyeron variables derivadas sin fuga de datos:
+
+1. **Población municipal IBGE (`brpop`, años 2024 y 2025):** Se emparejó la población municipal oficial por código IBGE de 6 dígitos correspondiente al año exacto de la internación, logrando **`r fmt_p(res_fp$pct_match_ibge_res)` de cobertura en `MUNIC_RES`** y **`r fmt_p(res_fp$pct_match_ibge_mov)` en `MUNIC_MOV`** (`log_pop_res`, `log_pop_mov`, `porte_munic_mov`).
+2. **Infraestructura hospitalaria CNES (`CNES-LT` + `CNES-ST`, mes de referencia junio 2025, 27 UF):** Se descargaron y consolidaron los `459,695` establecimientos registrados en Brasil (camas totales, camas SUS, camas quirúrgicas, camas UCI, porcentaje de camas SUS, indicador de UCI, tipo de establecimiento, actividad universitaria/enseñanza, urgencias y centro quirúrgico), logrando un **emparejamiento del `r fmt_p(res_fp$pct_match_cnes)`** sobre las `418,056` internaciones K40 en `r fmt_n(res_fp$n_hospitales_unicos)` hospitales únicos.
+3. **Variables derivadas clínicas, geográficas y temporales:** Edad en años y grupos etarios, UF y macrorregión, movilidad del paciente (`fuera_municipio`, `fuera_uf`), mes de competencia, día de la semana y fin de semana de ingreso, subcategorías binarias de `K40` (bilateral, obstrucción, gangrena, complicada), conteo y capítulo CIE-10 del diagnóstico secundario (`DIAGSEC1`–`DIAGSEC9`), agrupación clínica SIGTAP de `PROC_REA` y `PROC_SOLIC`, indicador de cambio intraoperatorio de procedimiento (`PROC_REA != PROC_SOLIC`), días fuera de UCI, proporción de estancia en UCI y diferencia entre diarias pagadas y permanencia (`QT_DIARIAS - DIAS_PERM`).
+4. **Volumen y tasas operativas históricas del hospital sin fuga:** Tanto el volumen de casos K40 del hospital (`log_vol_hosp_tr`) como sus tasas históricas (`tasa_faec_hosp_tr`, `tasa_urg_hosp_tr`, `tasa_uci_hosp_tr`) se calculan **exclusivamente dentro del conjunto de entrenamiento**, sin acceder jamás al conjunto de prueba.
+
+## Identificación y eliminación de variables PROXY del costo
+
+En el SIH-RD existen **19 variables monetarias/de puntos** del grupo `Valores`. Diez están descontinuadas en cero (`VAL_SADT`, `VAL_RN`, `VAL_ACOMP`, `VAL_ORTP`, `VAL_SANGUE`, `VAL_SADTSR`, `VAL_TRANSP`, `VAL_OBSANG`, `VAL_PED1AC`, `TOT_PT_SP`) y **9 contienen directamente componentes o conversiones de `VAL_TOT`**. La evidencia matemática encontrada sobre los `418,056` registros es concluyente:
+
+- **Identidad contable exacta:** Mientras `VAL_SH + VAL_SP == VAL_TOT` se cumple exactamente en el **`r fmt_p(res_fp$pct_exact_sh_sp)`** de las internaciones, al sumar los complementos federales y del gestor se obtiene la **identidad exacta en el `100.0000 %` de los registros (`diferencia máxima = 0.0000 R$`)**:
+  $$\text{VAL\_TOT} \equiv \text{VAL\_SH} + \text{VAL\_SP} + \text{VAL\_SH\_FED} + \text{VAL\_SP\_FED} + \text{VAL\_SH\_GES} + \text{VAL\_SP\_GES}$$
+- **Conversión de moneda (`US_TOT`):** Presenta correlación de Pearson **$r = 0.9966$** con `VAL_TOT`; la razón `VAL_TOT / US_TOT` tiene mediana `5.50` (rango `4.95`–`6.20`), correspondiente al tipo de cambio BRL/USD mensual.
+- **Componentes de UCI (`VAL_UTI`, `VAL_UCI`):** `VAL_UTI` se incluye dentro de `VAL_SH + VAL_SP` y alcanza **$r = 0.9663$** con `VAL_TOT` entre las `6,991` internaciones que usaron UCI.
+
+```{r tabla-proxies}
+estilo_tabla(
+  ev_prox[, .(Variable = variable, Descripción = descripcion,
+              `N > 0` = n_no_cero, `% > 0` = pct_no_cero,
+              `r Pearson` = cor_pearson_global, `ρ Spearman` = cor_spearman_global,
+              `r (en > 0)` = cor_pearson_en_no_cero, Decisión = decision)],
+  caption = "Tabla 5. Evidencia cuantitativa y decisión formal sobre las 9 variables proxy activas del costo."
+)
+```
+
+**Conclusión:** Todas las variables `VAL_*` y `US_TOT` se **eliminan definitivamente** antes del modelamiento; conservar cualquiera de ellas constituiría fuga del objetivo y violaría el criterio del taller.
+
+## Análisis de variables discutibles (`PROC_REA`, `DIAS_PERM`, `UTI_MES_TO`)
+
+A diferencia de los proxies monetarios, variables como el procedimiento realizado (`PROC_REA`), los días de permanencia (`DIAS_PERM`) y los días en UCI (`UTI_MES_TO`) **no reconstruyen contablemente el costo por sí solas**, aunque se conocen al cierre de la internación. La Tabla 6 resume el experimento de ablación con LightGBM (sin aún incorporar la codificación histórica del hospital) para contrastar la fuga de las proxies frente al aporte real de cada bloque:
+
+```{r tabla-ablacion}
+estilo_tabla(
+  exp_prox[, .(Escenario = escenario, Variables = n_features,
+               `WAPE Test (%)` = wape_test_pct, `MAE (R$)` = mae_test_rs,
+               `RMSE (R$)` = rmse_test_rs, `R²` = r2_test,
+               `Top 3 variables (Gain)` = top3_variables_gain)],
+  caption = "Tabla 6. Experimento de proxies (trampa) y ablación de variables discutibles (LightGBM base sin CNES, test S2-2025)."
+)
+```
+
+- Incluir proxies directos (`VAL_SH`, `VAL_SP`, `US_TOT`) desploma artificialmente el WAPE a `6.02 %` (`R² = 0.928`), y proxies parciales (`VAL_SH_FED`, `VAL_UTI`) a `8.28 %` — ambos escenarios quedan **descartados** por hacer trampa.
+- Al comparar el escenario limpio completo (`WAPE = 21.01 %`, `R² = 0.702`) contra las ablaciones sin `PROC_REA` (`21.73 %`, `R² = 0.690`), sin `DIAS_PERM` (`21.27 %`, `R² = 0.702`), sin `UTI_MES_TO` (`21.17 %`, `R² = 0.654`, incremento de `RMSE` de `515` a `555` R$) y el escenario estrictamente *ex ante* al ingreso (`24.47 %`, `R² = 0.230`, `RMSE = 828` R$), se confirma que **el uso de UCI y la estancia son indispensables para explicar la cola derecha de alta complejidad**, mientras que `PROC_REA` refina la tarifa quirúrgica frente a `PROC_SOLIC`.
+- **Decisión:** Conforme a la pregunta del taller (*"...a partir de las características del paciente, del hospital, del municipio y **de la propia internación**"*), se **conservan `PROC_REA`, `DIAS_PERM` y `UTI_MES_TO`**.
+
+## Cantidades de facturación: `QT_DIARIAS` y `diff_diarias_perm`
+
+Además de `DIAS_PERM`, el SIH-RD incluye `QT_DIARIAS` (cantidad de diarias de enfermería común pagadas por la AIH), a partir de la cual se construyó `diff_diarias_perm = QT_DIARIAS - DIAS_PERM`. Conviene auditarlas explícitamente junto a las proxies porque pertenecen al proceso de liquidación de la AIH:
+
+- **Naturaleza no monetaria:** Ni `QT_DIARIAS` ni `diff_diarias_perm` expresan montos en reales ni permiten reconstruir `VAL_TOT`; son **cantidades de facturación en días**. Su diferencia respecto a `DIAS_PERM` captura una regla administrativa conocida del SUS: los días transcurridos en UCI no se liquidan como diarias de enfermería común (`QT_DIARIAS`), de modo que cuando un paciente pasa días en UCI `QT_DIARIAS - DIAS_PERM` toma valores negativos cercanos a `-UTI_MES_TO`.
+- **Impacto empírico sobre el modelo final (`Q4-2025`, mismos hiperparámetros):**
+
+```{r tabla-ablacion-diarias}
+estilo_tabla(
+  ab_diar[, .(Escenario = escenario, Variables = n_features,
+              `WAPE Q4-2025 (%)` = wape_pct, `Δ WAPE (pp)` = delta_wape_pp,
+              `MAE (R$)` = mae_rs, `RMSE (R$)` = rmse_rs, `R²` = r2)],
+  caption = "Tabla 7. Ablación de cantidades de facturación (QT_DIARIAS y diff_diarias_perm) sobre el modelo final en Q4-2025."
+)
+```
+
+Al excluir `QT_DIARIAS` y `diff_diarias_perm`, el WAPE del modelo final pasa de **`r sprintf("%.3f %%", ab_diar$wape_pct[1])`** a **`r sprintf("%.3f %%", ab_diar$wape_pct[2])`** (+`r sprintf("%.3f", ab_diar$delta_wape_pp[2])` pp, manteniéndose igualmente por debajo de la meta del `15 %`), mientras que el RMSE aumenta de `R$ 488.39` a `R$ 507.13`.
+
+- **Decisión justificada:** Se **conservan** en el modelo final porque (i) son conteos físicos/administrativos de estancia y no montos monetarios, (ii) mejoran la calibración en la cola de UCI (`-R$ 18.74` en RMSE y `-0.48` pp en WAPE) y (iii) el cumplimiento de la meta `< 15 %` no depende de ellas (`14.55 %` sin incluirlas).
+
+## Codificación histórica de tarifas (`tarifa_prev_*`)
+
+Durante el análisis exploratorio se observó que, para un mismo procedimiento quirúrgico (`0407040102`, 75 % de los casos) y un mismo tipo de financiamiento (`MAC` vs. `FAEC`) sin uso de UCI, la dispersión nacional es amplia (`IQR = R$ 629.97`), pero **dentro del mismo hospital (`CNES`) la mediana del IQR es de apenas `R$ 8.00`**. Esto refleja que el monto liquidado depende del contrato y las habilitaciones tarifarias vigentes de cada establecimiento y municipio gestor.
+
+Para incorporar esa estructura institucional de manera estrictamente causal —sin alta cardinalidad ruidosa ni fuga de datos— se construyeron en `R/05_modelos.R` cinco variables jerárquicas de tarifa histórica previa y su razón relativa: `tarifa_prev_proc` (`PROC_REA`), `tarifa_prev_uf_fp` (`UF × FINANC × PROC_REA`), `tarifa_prev_ufzi_fp` (`UF_ZI × FINANC × PROC_REA`), `tarifa_prev_cnes_f` (`CNES × FINANC`), `tarifa_prev_cnes_fp` (`CNES × FINANC × PROC_REA`) y `ratio_cnes_vs_proc = tarifa_prev_cnes_fp / tarifa_prev_proc`.
+
+- **Cómo se construyen (estrictamente sin fuga):** Para cada internación de competencia en el mes $t$, se consulta mediante *rolling backward join* la **mediana de `VAL_TOT`** observada para ese mismo hospital/gestor/procedimiento en el **mes anterior más reciente disponible con rezago $\ge 1$ mes** ($< t$ dentro de entrenamiento, y estrictamente $\le \text{mes de corte}$ para todo el conjunto de prueba), filtrando únicamente registros **sin UCI** para estimar la tarifa base hospitalaria. **Nunca** se incluye la propia internación, ni otras internaciones del mismo mes $t$, ni dato alguno del conjunto de prueba. En la validación aleatoria de respaldo `80/20` se aplica el equivalente mediante codificación *out-of-fold* en 5 particiones exclusivamente dentro del 80 % de entrenamiento.
+- **Evidencia empírica en `Q4-2025` (mismo modelo LightGBM final y mismos hiperparámetros):**
+
+```{r tabla-ablacion-tarifa}
+estilo_tabla(
+  ab_tarifa[, .(Escenario = escenario, Variables = n_features,
+                `WAPE Q4-2025 (%)` = wape_pct, `Δ WAPE (pp)` = delta_wape_pp,
+                `MAE (R$)` = mae_rs, `RMSE (R$)` = rmse_rs, `R²` = r2)],
+  caption = "Tabla 8. Ablación de la codificación histórica de tarifas (tarifa_prev_* y ratio_cnes_vs_proc) sobre el modelo final en Q4-2025."
+)
+```
+
+Sin las variables `tarifa_prev_*` y `ratio_cnes_vs_proc`, el WAPE en `Q4-2025` sube de **`r sprintf("%.3f %%", ab_tarifa$wape_pct[1])`** a **`r sprintf("%.3f %%", ab_tarifa$wape_pct[2])`** (+`r sprintf("%.3f", ab_tarifa$delta_wape_pp[2])` puntos porcentuales). **Es fundamental dejar explícitamente claro que la meta del `15 %` se alcanza gracias a esta codificación histórica de tarifas.**
+
+- **Por qué NO son proxy según la definición del enunciado:** El enunciado define como *proxy* las variables que *"contengan, reconstruyan o expresen [el costo de la internación] en otra unidad"*. Las variables `tarifa_prev_*` **no contienen ni reconstruyen el costo de la internación que se está prediciendo**: resumen la tarifa histórica mediana cobrada por ese hospital o gestor en meses previos para casos sin UCI, información que es **conocida antes de que el paciente ingrese** (equivalente a consultar el tarifario histórico contractual del hospital). Además, si un hospital cambia de contrato o el paciente ingresa a UCI, `tarifa_prev_*` no contiene ese costo futuro — como quedó probado cuando el WAPE saltó en septiembre de 2025 ante el cambio normativo de financiamiento.
+
+---
+
+# Análisis descriptivo (`04_descriptivo.R`)
+
+## Volumen temporal, financiamiento y distribución de `VAL_TOT`
+
+Durante 2024–2025 se registraron **`r fmt_n(desc_glob$n_internaciones)`** internaciones por hernia inguinal (`213,920` en 2024 y `204,136` en 2025), por un costo total de **`r fmt_rs(desc_glob$gasto_total_rs)`**. La distribución de `VAL_TOT` presenta fuerte asimetría positiva (**asimetría = `r desc_glob$asimetria`**, curtosis = `r desc_glob$curtosis`) y marcada multimodalidad tarifaria:
+
+```{r tabla-desc-global}
+est_mostrar <- data.table(
+  Estadístico = c("Internaciones (n)", "Gasto total acumulado", "Media", "Desviación estándar",
+                  "Mediana (P50)", "Rango intercuartílico (IQR)", "Mínimo / P1 / P5",
+                  "P25 / P75", "P95 / P99 / Máximo", "Asimetría (original / log10)"),
+  Valor = c(
+    fmt_n(desc_glob$n_internaciones),
+    fmt_rs(desc_glob$gasto_total_rs),
+    fmt_rs(desc_glob$media),
+    fmt_rs(desc_glob$desv_est),
+    fmt_rs(desc_glob$mediana),
+    fmt_rs(desc_glob$iqr),
+    paste(fmt_rs(desc_glob$minimo), "/", fmt_rs(desc_glob$p01), "/", fmt_rs(desc_glob$p05)),
+    paste(fmt_rs(desc_glob$p25), "/", fmt_rs(desc_glob$p75)),
+    paste(fmt_rs(desc_glob$p95), "/", fmt_rs(desc_glob$p99), "/", fmt_rs(desc_glob$maximo)),
+    sprintf("%.2f / %.2f", desc_glob$asimetria, desc_glob$asimetria_log10)
+  )
+)
+estilo_tabla(est_mostrar, caption = "Tabla 9. Estadísticas descriptivas globales de VAL_TOT (Brasil, 2024–2025).")
+```
+
+![Figura 2. Distribución de VAL_TOT en escala logarítmica diferenciada por financiamiento MAC vs. FAEC.](figuras/02_distribucion_val_tot_log.png){width=95%}
+
+La Figura 2 muestra la marcada separación estructural entre los dos regímenes de financiamiento del SUS:
+
+- **`MAC` (`68.17 %` de los casos, `51.90 %` del gasto):** Costo medio de **`R$ 801.02`** y mediana de **`R$ 712.06`**, con baja dispersión (`IQR = R$ 158.56`).
+- **`FAEC` (`31.83 %` de los casos, `48.10 %` del gasto):** Asociado mayoritariamente al código `FAEC_TP = 040080` (*Programa Nacional de Redução de Filas* / *Agora Tem Especialistas*), presenta un costo medio de **`R$ 1,589.42`** (una razón calculada de **`r razon_faec_mac_tot` veces** la media de `MAC`) y mediana de **`R$ 1,377.94`** (`IQR = R$ 779.79`).
+
+![Figura 3. Evolución mensual de internaciones y costo promedio por financiamiento (2024–2025).](figuras/01_serie_mensual_k40.png){width=95%}
+
+## Dinámica mensual FAEC vs. MAC y choque regulatorio de septiembre de 2025
+
+Al desagregar mes a mes la media de `VAL_TOT` por financiamiento (Figura 4 y Tabla 10), emerge el cambio regulatorio más relevante del bienio:
+
+![Figura 4. Evolución mensual de la media de VAL_TOT en FAEC vs. MAC y razón mensual calculada (Media FAEC / Media MAC).](figuras/12_media_faec_vs_mac_mensual.png){width=96%}
+
+```{r tabla-faec-mac-periodos}
+estilo_tabla(
+  fm_per[, .(Periodo = periodo_faec, Universo = universo,
+             `n FAEC` = n_faec, `Media FAEC (R$)` = media_faec,
+             `n MAC` = n_mac, `Media MAC (R$)` = media_mac,
+             `Razón FAEC/MAC` = razon_media_faec_mac)],
+  caption = "Tabla 10. Media mensual de VAL_TOT en FAEC vs. MAC y razón calculada directamente de los datos por periodo."
+)
+```
+
+Mientras la media mensual en **`MAC`** permanece estable a lo largo de los 24 meses (`R$ 779` a `R$ 821` en el total K40; `R$ 721` a `R$ 735` en hernioplastia unilateral `0407040102` sin UCI), la media mensual en **`FAEC`** presenta tres fases nítidas:
+
+1. **Segundo semestre de 2024 (`2024-S2`):** Media FAEC de **`R$ 1,784.11`** (`razón FAEC/MAC = 2.24`) en todo K40 (`R$ 1,737.29`, razón `2.39`, en `0407040102` sin UCI).
+2. **Febrero a agosto de 2025:** Caída sostenida de la media FAEC hasta **`R$ 1,327.80`** (`razón FAEC/MAC = 1.65`) en todo K40 — y **`R$ 1,287.23`** (`razón = 1.75`) en `0407040102` sin UCI.
+3. **Septiembre a diciembre de 2025:** Salto abrupto a partir de septiembre de 2025 hasta una media FAEC de **`R$ 1,737.04`** (`razón FAEC/MAC = 2.14`) en todo K40 — y **`R$ 1,684.31`** (`razón = 2.30`) en `0407040102` sin UCI, reproduciendo un patrón muy similar al de `2024-S2`. Este quiebre coincide temporalmente con la puesta en marcha operativa del componente quirúrgico del *Programa Agora Tem Especialistas*, regulado por la **Portaria GM/MS 7.266/2025** y operacionalizado mediante las **Portarias SAES/MS 3.199 y 3.200 (2 de septiembre de 2025)** y **3.245 (9 de septiembre de 2025)**.
+
+## Distribución geográfica, demográfica y clínica
+
+![Figura 5. Volumen de internaciones y costo promedio/mediano por estado (UF) y macrorregión.](figuras/03_volumen_y_costo_por_uf.png){width=98%}
+
+```{r tabla-region}
+estilo_tabla(
+  desc_reg[, .(Región = categoria, Internaciones = n, `%` = pct_n,
+               `% Gasto` = pct_gasto, `Media (R$)` = media, `Mediana (R$)` = mediana,
+               `IQR (R$)` = iqr, `UCI (%)` = pct_uci, `Óbito (%)` = tasa_obito_pct)],
+  caption = "Tabla 11. Internaciones y costos por macrorregión de Brasil (2024–2025)."
+)
+```
+
+Sudeste concentra el **`39.57 %`** de los casos (liderado por São Paulo con `83,594` internaciones y Minas Gerais con `46,201`), seguido por Nordeste (`27.31 %`) y Sur (`17.21 %`), región que exhibe el mayor costo medio (`R$ 1,181.00`), impulsado por Santa Catarina (`media R$ 1,752.66`). En el extremo superior por estado destaca Paraíba (`media R$ 1,944.97`) y en el inferior Acre (`R$ 696.35`) y Amapá (`R$ 720.14`). Además, el **`r fmt_p(res_desc$pct_fuera_munic)`** de los pacientes fueron internados fuera de su municipio de residencia (`r fmt_p(res_desc$pct_fuera_uf)` fuera de su estado).
+
+![Figura 6. Perfil demográfico y clínico: edad y sexo, raza/color, carácter y especialidad.](figuras/04_perfil_demografico_y_clinico.png){width=96%}
+
+- **Sexo y edad:** Claro predominio masculino (**`86.28 %`** hombres vs. `13.72 %` mujeres), coherente con la epidemiología conocida de la hernia inguinal; edad mediana **`55` años** (media `50.2` años). Los **lactantes `< 1 año`** (`7,843` casos, `1.88 %`) constituyen el grupo etario más costoso (**media `R$ 1,799.92`**, **`18.79 %` uso de UCI**), seguidos de los adultos mayores de **`75+ años`** (`media R$ 1,138.69`, `5.94 %` UCI y `1.07 %` mortalidad).
+- **Raza/color:** Parda (`57.70 %`), Blanca (`36.05 %`, mayor costo medio `R$ 1,107.02`), Negra (`4.31 %`), Amarilla (`1.77 %`) e Indígena (`0.16 %`).
+- **Carácter y especialidad:** El **`87.96 %`** son internaciones **electivas** y `12.04 %` de **urgencia**. Aunque la media electiva (`R$ 1,062.33`) supera ligeramente a la de urgencia (`R$ 976.59`) debido a que el financiamiento FAEC se concentra en cirugías electivas, las urgencias multiplican el uso de UCI (`5.97 %` vs. `1.08 %`) y la mortalidad (`1.135 %` vs. `0.036 %`). El `93.85 %` corresponde a camas de **Cirugía**, `3.89 %` a **Hospital-Día**, `1.17 %` a **Clínica médica** (mediana `R$ 48.38`) y `1.08 %` a **Pediatría** (`7.38 %` UCI).
+- **Diagnósticos y procedimientos:** `K40.9` representa el `68.22 %`, `K40.3` (obstrucción unilateral) el `12.29 %` y `K40.2` (bilateral) el `11.05 %`; los casos con gangrena (`K40.4` y `K40.1`, `2.26 %`) alcanzan mortalidades de `1.30 %` y `0.68 %`. Por procedimiento, `0407040102` (hernioplastia unilateral) explica el `75.00 %` de los casos, `0407040099` (bilateral) el `11.37 %` y `0415010012` (cirugías múltiples, media `R$ 1,628.83`) el `6.67 %`.
+
+## Costo según UCI, permanencia, desenlace y heterogeneidad hospitalaria
+
+![Figura 7. Costo (VAL_TOT) según uso de UCI, desenlace, días de permanencia y heterogeneidad hospitalaria.](figuras/05_costo_uci_estancia_desenlace_hospital.png){width=98%}
+
+```{r tabla-uci-est-des}
+tab_clave <- rbind(
+  desc_uci[, .(Dimensión = "Tipo de UCI", Categoría = categoria, n, `%` = pct_n,
+               `Media (R$)` = media, `Mediana (R$)` = mediana, `P95 (R$)` = p95, `Óbito (%)` = tasa_obito_pct)],
+  desc_est[, .(Dimensión = "Permanencia", Categoría = as.character(categoria), n, `%` = pct_n,
+               `Media (R$)` = media, `Mediana (R$)` = mediana, `P95 (R$)` = p95, `Óbito (%)` = tasa_obito_pct)],
+  desc_des[, .(Dimensión = "Desenlace", Categoría = categoria, n, `%` = pct_n,
+               `Media (R$)` = media, `Mediana (R$)` = mediana, `P95 (R$)` = p95, `Óbito (%)` = tasa_obito_pct)]
+)
+estilo_tabla(tab_clave, caption = "Tabla 12. Costo y mortalidad según uso de UCI, días de permanencia y desenlace.")
+```
+
+Tres resultados estructurales destacan en la Figura 7 y la Tabla 12:
+
+1. **Gradiente de UCI y estancia:** Las estancias de `0` a `2` días representan el `92.18 %` de la población y mantienen una mediana estable (`R$ 740`–`751`). Desde los `4–7` días (`media R$ 1,398.53`), `8–14` días (`R$ 2,459.36`) y `15+` días (`R$ 6,177.10`) el costo crece fuertemente junto con la tasa de UCI (`41.7 %` en `15+` días). Frente a las internaciones **sin UCI** (`media R$ 1,010.36`), la **UCI Adulto** (`n = 5,398`, `media R$ 2,970.72`) cuesta **`r razon_uci_adulto` veces** más (≈ 3 veces) y la **UCI Neonatal** (`n = 758`, `media R$ 7,650.46`) cuesta **`r razon_uci_neonatal` veces** más (≈ 7.6 veces).
+2. **Desenlace:** Los `702` fallecimientos (`0.17 %`) promedian **`R$ 4,378.89`** (`4.18` veces la media de un alta viva, `R$ 1,046.41`) y el `60.11 %` requirió UCI.
+3. **Heterogeneidad entre hospitales vs. homogeneidad intra-hospital:** Entre los `r fmt_n(res_desc$n_hospitales_30plus)` hospitales con ≥ 30 casos, la mediana hospitalaria oscila entre `r fmt_rs(res_desc$mediana_hosp_p10)` (P10) y `r fmt_rs(res_desc$mediana_hosp_p90)` (P90), mientras que dentro del mismo hospital + financiamiento + `0407040102` sin UCI la mediana del IQR es de solo `R$ 8.00`.
+
+---
+
+# Modelamiento predictivo y evaluación (`05_modelos.R`)
+
+## Decisiones de diseño de la validación
+
+El diseño de validación se construyó de manera iterativa y documentada (los scripts exploratorios que respaldan estas pruebas se conservan en `R/exploratorio/`: `audit_k40.R`, `diag_wape.R`, `forensic_temporal.R`, `test_cnes_lgb.R`, `test_oof_te.R`, `test_temporal_splits.R`, `test_q4_recency.R` y `test_causal_lag.R`). Para total transparencia metodológica, se resumen todas las particiones evaluadas:
+
+- **Partición temporal inicial `S2-2025` (18 meses de entrenamiento `2024-01..2025-06` → 6 meses de prueba `2025-07..2025-12`, `n_test = 106,546`):** Fue nuestra primera elección natural. Sin incluir la identidad/tarifa hospitalaria, LightGBM obtuvo **`WAPE = 21.01 %`**; al incorporar `CNES`/`UF_ZI` como categóricas nativas bajó a **`17.77 %`** (`17.02 %` con ponderación por recencia) y, con la codificación histórica causal `tarifa_prev_*`, a **`16.37 %`** global. Sin embargo, el análisis mensual reveló una discontinuidad brusca: en **julio y agosto de 2025** el modelo logró **`7.70 %` y `9.00 %`**, pero a partir de **septiembre de 2025** el error saltó a **`18.39 %`–`21.47 %`** (`~20 %` en Q4) debido al cambio regulatorio del financiamiento FAEC (Portaria GM/MS 7.266/2025 y Portarias SAES/MS 3.199, 3.200 y 3.245/2025), que era imposible de anticipar entrenando únicamente hasta junio.
+- **Partición aleatoria de respaldo `80/20` (`n_test = 83,612`):** Evaluó la capacidad predictiva bajo régimen tarifario estacionario, obteniendo **`WAPE = 8.37 %`** con `CNES` categórico nativo y **`WAPE = 8.49 %`** (`R² = 0.878`, sesgo agregado `-1.44 %`) con codificación histórica *out-of-fold*.
+- **Partición temporal principal elegida — `Q4-2025` (21 meses de entrenamiento `2024-01..2025-09` → 3 meses futuros de prueba `2025-10..2025-12`, `n_test = 51,929`):** Se eligió **después de detectar el cambio de financiamiento de septiembre de 2025**, porque refleja un horizonte operativo trimestral realista en el que el modelo se reentrena tras observar el primer mes del nuevo régimen tarifario. En esta partición se probaron sucesivamente: LightGBM con `CNES` nativo sin pesos (`18.81 %`), con pesos exponenciales de recencia `α = 0.20 / 0.35 / 0.50` (`16.89 % / 15.48 % / 15.11 %`) y, finalmente, con la codificación histórica causal `tarifa_prev_*` y afinación por CV temporal interna (**`14.06 %`**). Cabe precisar que los **hiperparámetros** se ajustaron exclusivamente con validación cruzada temporal interna (`2025-Q1`, `2025-Q2`, `2025-Q3`) dentro del entrenamiento, pero las **variantes de diseño de variables** (`CNES` nativo, pesos de recencia, `tarifa_prev_*`) sí se compararon sobre `Q4-2025`, por lo que el `14.06 %` puede ser ligeramente optimista.
+
+## Ajuste de hiperparámetros por validación cruzada temporal interna
+
+Dado que la métrica principal es el **WAPE** ($\text{WAPE} = 100 \cdot \sum |y_i - \hat{y}_i| / \sum y_i$, proporcional al error absoluto **L1/MAE**), se evaluaron funciones de pérdida **L1 (`regression_l1`)**, actuarial **Tweedie (`p = 1.5`)** y **Huber** mediante CV temporal interna:
+
+```{r tabla-cv}
+estilo_tabla(
+  cv_lgb[, .(Config = cfg_id, Objetivo = objective, Hojas = num_leaves,
+             `Min hoja` = min_data_in_leaf, `LR` = learning_rate, `Árboles` = nrounds,
+             `WAPE Q1 (%)` = wape_q1, `WAPE Q2 (%)` = wape_q2,
+             `WAPE Q3 (%)` = wape_q3, `WAPE CV Media (%)` = wape_cv_media)],
+  caption = "Tabla 13. Validación cruzada temporal interna (ventanas crecientes Q1–Q3 2025) para LightGBM."
+) |> row_spec(1, bold = TRUE, background = "#ECFDF5")
+```
+
+La configuración **`regression_l1` (`num_leaves = 95`, `min_data_in_leaf = 35`, `lr = 0.05`)** obtuvo el menor error medio en los tres trimestres de validación (**`10.328 %`**), superando a `Tweedie` (`10.813 %`) y `Huber` (`11.555 %`).
+
+## Comparación de modelos en el conjunto de prueba (`Q4-2025` y respaldo `80/20`)
+
+```{r tabla-modelos-q4}
+estilo_tabla(
+  tab_q4[, .(Modelo = modelo, Familia = familia,
+             `WAPE (%)` = wape_pct, `MAE (R$)` = mae_rs,
+             `RMSE (R$)` = rmse_rs, `R²` = r2,
+             `Sesgo gasto (%)` = sesgo_gasto_pct)],
+  caption = "Tabla 14. Comparación final de los 7 modelos en el conjunto de prueba temporal futuro (Q4-2025, n = 51,929). Meta: WAPE < 15 %."
+) |> row_spec(1:4, bold = TRUE, background = "#ECFDF5")
+```
+
+![Figura 8. Comparación de WAPE fuera de muestra en el conjunto de prueba temporal (Q4-2025).](figuras/07_comparacion_modelos_wape.png){width=95%}
+
+```{r tabla-modelos-rand}
+estilo_tabla(
+  tab_rand[, .(Modelo = modelo, `WAPE 80/20 (%)` = wape_pct, `MAE (R$)` = mae_rs,
+               `RMSE (R$)` = rmse_rs, `R²` = r2, `Sesgo gasto (%)` = sesgo_gasto_pct)],
+  caption = "Tabla 15. Validación de respaldo en partición aleatoria 80/20 (n_test = 83,612)."
+) |> row_spec(1, bold = TRUE, background = "#ECFDF5")
+```
+
+### Elección justificada del modelo final y lectura honesta del desempeño
+
+1. **Cumplimiento ajustado de la meta (`WAPE < 15 %`):** Los cuatro modelos de aprendizaje automático alcanzan la meta en `Q4-2025` sin variables proxy. Se selecciona **`LightGBM (pérdida L1/MAE, afinado por CV)`** como **modelo final**, logrando **`WAPE = 14.064 %`** (`MAE = R$ 159.26`, `RMSE = R$ 488.39`, `R² = 0.7874`), una reducción del **`64.7 %`** del error frente a la línea base (`39.885 %`). Conviene ser completamente honestos respecto al margen: el modelo se sitúa **`r margen_meta_pp` puntos porcentuales** por debajo del umbral del `15 %`, pero el error no es uniforme — mientras octubre (`12.63 %`) y noviembre (`14.10 %`) cumplen la meta, **diciembre de 2025 asciende a `15.72 %`** y el subconjunto **`FAEC` presenta un WAPE de `19.54 %`** (frente a **`8.05 %`** en `MAC`). En la validación aleatoria de respaldo `80/20`, sin deriva tarifaria, el WAPE desciende a **`8.489 %`** (`R² = 0.8775`, sesgo agregado `-1.44 %`).
+2. **Contraste con modelos estadísticos paramétricos (OLS log y GLM Gamma):** Aunque `OLS log` alcanza `WAPE = 18.99 %`, tanto `OLS log` (`RMSE = R$ 2,294.83`, `R² = -3.69`) como `GLM Gamma` (`RMSE = R$ 9,380.35`, `R² = -77.42`) sufren **explosión exponencial en la cola de UCI**: al usar enlace logarítmico (`exp(β · UTI_MES_TO)`), extrapolar estancias extremas de 40–100 días de UCI dispara las predicciones multiplicativamente, cuando en el SUS el pago de UCI crece de manera aditiva-lineal por día. Los árboles resuelven esta no linealidad de forma natural.
+3. **Compromiso L1 vs. Tweedie:** `LightGBM L1` gana en la métrica objetivo `WAPE` (`14.064 %` vs. `14.243 %`) al estimar la mediana condicional; en cambio, `LightGBM Tweedie (p = 1.5)` logra menor `RMSE` (`R$ 394.57`, `R² = 0.8612`) y menor sesgo en el gasto total agregado (`-4.30 %` vs. `-6.79 %`) al estimar la media condicional.
+
+## Diagnóstico por subgrupos y prueba de estrés regulatorio (`S2-2025`)
+
+![Figura 9. Calibración observado vs. predicho (Q4-2025) y sensibilidad temporal al choque regulatorio FAEC de septiembre de 2025.](figuras/08_predicho_vs_observado_y_drift.png){width=98%}
+
+```{r tabla-desglose-q4}
+desg_fin[, Régimen := fifelse(FINANC == "04", "FAEC (Estratégico / PNRF)", "MAC (Media y Alta Complejidad)")]
+estilo_tabla(
+  desg_fin[, .(Financiamiento = Régimen, `n (Q4-2025)` = n, `Media obs. (R$)` = media_obs,
+               `WAPE (%)` = wape_pct, `MAE (R$)` = mae_rs, `RMSE (R$)` = rmse_rs,
+               `R²` = r2, `Sesgo gasto (%)` = sesgo_gasto_pct)],
+  caption = "Tabla 16. Desempeño del modelo final en Q4-2025 según régimen de financiamiento."
+)
+```
+
+```{r tabla-desglose-mes-q4}
+meses_q4 <- c("10" = "Oct 2025", "11" = "Nov 2025", "12" = "Dic 2025")
+desg_mes[, Mes := meses_q4[as.character(MES_CMPT)]]
+estilo_tabla(
+  desg_mes[, .(Mes, `n (Q4-2025)` = n, `Media obs. (R$)` = media_obs,
+               `WAPE (%)` = wape_pct, `MAE (R$)` = mae_rs, `RMSE (R$)` = rmse_rs,
+               `R²` = r2, `Sesgo gasto (%)` = sesgo_gasto_pct)],
+  caption = "Tabla 17. Desempeño mensual del modelo final dentro del conjunto de prueba Q4-2025."
+)
+```
+
+```{r tabla-estres-s2}
+meses_nom <- c("7"="Jul 2025","8"="Ago 2025","9"="Sep 2025","10"="Oct 2025","11"="Nov 2025","12"="Dic 2025")
+estres_s2[, Mes := meses_nom[as.character(mes)]]
+estilo_tabla(
+  estres_s2[, .(Mes, n, `Media obs. (R$)` = media_obs, `Media pred. (R$)` = media_pred,
+                `WAPE (%)` = wape_pct, `MAE (R$)` = mae_rs, `R²` = r2,
+                `Sesgo (%)` = sesgo_gasto_pct)],
+  caption = "Tabla 18. Prueba de estrés regulatorio (partición inicial S2-2025: modelo entrenado hasta junio 2025 y evaluado en jul–dic 2025)."
+) |> row_spec(3:6, background = "#FEF3C7")
+```
+
+La combinación de las Tablas 16–18 evidencia con precisión dónde funciona mejor el modelo y dónde reside su vulnerabilidad: en el régimen regular **`MAC`** (`66.3 %` de Q4-2025), el error es de apenas **`WAPE = 8.05 %`** (`MAE = R$ 65.44`, `R² = 0.831`); en **`FAEC`** (`33.7 %`), el WAPE sube a **`19.54 %`** porque nuevos establecimientos siguieron incorporándose gradualmente al esquema tarifario instaurado en septiembre de 2025 (Portaria GM/MS 7.266/2025 y Portarias SAES/MS 3.199, 3.200 y 3.245/2025), lo que también explica el ascenso progresivo de `12.63 %` en octubre a `15.72 %` en diciembre.
+
+---
+
+# Interpretación del modelo final con valores SHAP (`06_shap.R`)
+
+Se calcularon valores **TreeSHAP exactos** (`shapviz`) sobre una muestra de **`r fmt_n(shap_res$n_muestra_shap)` internaciones** del conjunto de prueba temporal futuro (`Q4-2025`), con valor base esperado `E[f(x)] = R$ 1,019`.
+
+## Importancia global y gráfico *beeswarm*
+
+![Figura 10. Importancia global SHAP (media de |SHAP| en R$) y distribución Beeswarm (Top 15 variables).](figuras/09_shap_importancia_y_beeswarm.png){width=99%}
+
+```{r tabla-shap-top10}
+estilo_tabla(
+  head(shap_imp, 12)[, .(Rango = 1:12, Variable = etiqueta, Código = variable,
+                         `|SHAP| medio (R$)` = mean_abs_shap_rs,
+                         `Participación (%)` = pct_importancia)],
+  caption = "Tabla 19. Top 12 factores explicativos del costo predicho según valores TreeSHAP en Q4-2025."
+)
+```
+
+## Gráficos de dependencia de variables relevantes
+
+![Figura 11. Gráficos de dependencia SHAP para tarifa histórica hospitalaria, días en UCI, días de permanencia y edad del paciente.](figuras/10_shap_dependencia.png){width=99%}
+
+Los cuatro paneles de la Figura 11 confirman relaciones no lineales muy claras:
+
+- **Panel A (Tarifa histórica hospitalaria × Financiamiento):** Relación monótona creciente y clara separación estructural entre los regímenes `MAC` (`< R$ 1,000`, impactos negativos frente a la media global) y `FAEC` (`> R$ 1,200`, impactos positivos hasta `+R$ 1,000`).
+- **Panel B (Días en UCI × Tipo de UCI):** Crecimiento aproximadamente lineal por cada día adicional en UCI, alcanzando aportes superiores a `+R$ 12,000` en estancias críticas prolongadas.
+- **Panel C (Días de permanencia × Uso de UCI):** Efecto casi plano en `0`, `1` y `2` días (estancias cubiertas por el paquete quirúrgico estándar) y pendiente creciente a partir del día `3`, amplificada cuando existe paso por UCI.
+- **Panel D (Edad del paciente × Uso de UCI):** Efecto prácticamente plano en adultos jóvenes y de mediana edad, con un **repunte marcado en lactantes (`< 1 año`)**, especialmente cuando requieren UCI neonatal o pediátrica.
+
+## Explicación individual: internación de costo alto vs. internación de costo bajo
+
+![Figura 12. Gráficos waterfall SHAP para una internación real de costo alto y una de costo bajo en Q4-2025.](figuras/11_shap_waterfall_alto_y_bajo.png){width=96%}
+
+- **Caso de costo ALTO (`Observado = R$ 19,621.60` | `Predicho = R$ 17,609.51`):** Niño de `1.0` año en Bahía (`BA`), hernia inguinal bilateral (`K40.2`), intervenido mediante *Cirugías múltiples* (`0415010012`) en un Hospital General, con **30 días de estancia** y **26 días en UCI Pediátrica**. Partiendo del valor base `R$ 1,019`, los **26 días en UCI** añaden **`+R$ 12,160`**, la diferencia entre diarias pagadas y permanencia (`-26`) aporta **`+R$ 3,822`**, y los **30 días de permanencia** suman **`+R$ 630`**, explicando de manera transparente más del 90 % del sobrecosto.
+- **Caso de costo BAJO (`Observado = R$ 40.38` | `Predicho = R$ 67.05`):** Hombre de `35.0` años en Acre (`AC`), diagnóstico `K40`, atendido en régimen `MAC` bajo el procedimiento no quirúrgico **`0301060070` (*Atención clínica/urgencia sin cirugía*)**, estancia de `1` día y `0` días de UCI. Todos los componentes tarifarios y procedimentales empujan el pronóstico hacia abajo desde `R$ 1,019`: tarifa histórica del hospital (`-R$ 468` y `-R$ 115`), código SIGTAP no quirúrgico (`-R$ 84`), tarifa del municipio gestor (`-R$ 79.1`) y tarifa del procedimiento (`-R$ 69.7`), convergiendo a `R$ 67.05`.
+
+## Sentido clínico y administrativo (asociación no implica causalidad)
+
+Las variables más influyentes tienen pleno sentido **administrativo y clínico** dentro de la arquitectura del SUS:
+
+- **Dominio administrativo-contractual (~72 % de la importancia SHAP media):** En una patología quirúrgica altamente estandarizada como la hernia inguinal (`92.2 %` egresan en ≤ 2 días sin UCI), la principal fuente de variación en el reembolso no es el paciente sino **el perfil tarifario histórico vigente del hospital y del municipio gestor** (`tarifa_prev_cnes_fp`, `tarifa_prev_ufzi_fp`, `tarifa_prev_cnes_f`, `UF_ARCHIVO`, `mes_cmpt_num`), que refleja el régimen de financiamiento (`MAC` vs. `FAEC`) y la facturación habitual de insumos/OPME del establecimiento.
+- **Dominio clínico-asistencial (~28 % de la importancia media, pero > 90 % en la cola de alto costo):** Cuando la hernia se complica, requiere **UCI (`UTI_MES_TO`, `marca_uti_grupo`)**, **cirugías múltiples o secuenciales (`proc_rea_top`)**, **estancias prolongadas (`DIAS_PERM`, `diff_diarias_perm`)** o ocurre en **lactantes (`edad_anios < 1`)**, la complejidad clínica domina el costo final.
+- **Advertencia causal:** Los valores SHAP cuantifican contribuciones estadísticas a la predicción del modelo y **no implican relaciones causales**. Una tarifa histórica hospitalaria elevada o pertenecer a un determinado estado se asocia con mayor `VAL_TOT` por diferencias contractuales, habilitaciones federales o mezcla de casos (*case-mix*) y no porque el establecimiento cause ineficiencia; del mismo modo, `diff_diarias_perm` negativo refleja una convención de registro de UCI en SIH-RD y no una causa clínica independiente del gasto.
+
+---
+
+# Conclusiones, limitaciones y trabajos futuros
+
+## Respuesta explícita a las preguntas clave del taller
+
+1. **¿Qué tan bien se logró predecir el costo de las internaciones por hernia inguinal?**
+   El modelo final (**LightGBM con pérdida L1/MAE**) obtuvo un **`WAPE = 14.06 %`** (`MAE = R$ 159.26`, `RMSE = R$ 488.39`, `R² = 0.787`) en el conjunto de prueba temporal futuro **`Q4-2025`** (`51,929` internaciones de octubre–diciembre 2025), reduciendo el error en `64.7 %` frente a la línea base (`39.89 %`) y cumpliendo la meta `< 15 %` con un **margen de `0.94` puntos porcentuales** (sin ninguna variable proxy del costo). Este resultado debe leerse con matices: el desempeño es sólido en **`MAC` (`8.05 %`)** y en la validación aleatoria de respaldo **`80/20` (`8.49 %`, `R² = 0.878`)**, pero el error se eleva en **`FAEC` (`19.54 %`)** y en **diciembre de 2025 (`15.72 %`)** debido a la transición normativa del último cuatrimestre.
+
+2. **¿Qué variables explican en mayor medida el costo?**
+   El costo responde a dos motores complementarios: (i) **la estructura tarifaria histórica del hospital y municipio gestor** (`tarifa_prev_cnes_fp` con `35.2 %` de la importancia SHAP media, `tarifa_prev_ufzi_fp` con `19.4 %` y `tarifa_prev_cnes_f` con `13.6 %`, capturando la brecha entre `MAC` y `FAEC` y el perfil contractual de cada establecimiento); y (ii) **la complejidad clínica de la internación**, liderada por los **días en UCI (`UTI_MES_TO`, `8.5 %` global y > 90 % en casos graves)**, el **procedimiento realizado (`PROC_REA`)**, los **días de permanencia (`DIAS_PERM`, `diff_diarias_perm`)** y la **edad extrema (lactantes `< 1 año` en UCI neonatal)**.
+
+3. **¿Qué tan confiable es el modelo con datos que no usó para entrenar?**
+   Bajo condiciones tarifarias estables, la confiabilidad fuera de muestra es alta: `WAPE = 7.70 %` en julio 2025, `9.00 %` en agosto 2025 y `8.49 %` en el respaldo `80/20`, con sesgos agregados inferiores al `2 %`. No obstante, la partición inicial `S2-2025` demostró que ante cambios normativos no anunciados (como el alza de la media FAEC de `R$ 1,327.80` en feb–ago 2025 a `R$ 1,737.04` desde septiembre de 2025 tras la **Portaria GM/MS 7.266/2025** y las **Portarias SAES/MS 3.199, 3.200 y 3.245/2025**), el error sube a **`18.4 %`–`21.5 %`** hasta reentrenar con el nuevo régimen. En producción requiere **recalibración mensual** y monitoreo de deriva.
+
+4. **¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron el desempeño?**
+   - Se comprobó matemáticamente que `VAL_SH + VAL_SP + VAL_SH_FED + VAL_SP_FED + VAL_SH_GES + VAL_SP_GES == VAL_TOT` en el **100.0000 %** de los registros (`error máx = 0.0000 R$`), y que `US_TOT` ($r = 0.9966$) y `VAL_UTI` ($r = 0.9663$ en UCI) expresan o contienen el objetivo. Todas las **19 variables proxy** fueron eliminadas (incluirlas arrojaba un WAPE inválido de `6.02 %`).
+   - Se auditaron las cantidades de facturación **`QT_DIARIAS` y `diff_diarias_perm`** (no montos): excluirlas eleva el WAPE solo `+0.48` pp (`14.06 %` → `14.55 %`, aún `< 15 %`); se conservaron por ser conteos físicos/administrativos de estancia que mejoran la cola de UCI.
+   - Se auditó la **codificación histórica causal de tarifas (`tarifa_prev_*`)**: sin ellas el WAPE en `Q4-2025` sube a **`21.04 %`** (`+6.98` pp), confirmando que **la meta se alcanza gracias a ellas**, y se justificó que no son proxy porque usan exclusivamente medianas históricas de meses previos sin UCI, conocidas antes del ingreso.
+   - Se conservaron `PROC_REA`, `DIAS_PERM` y `UTI_MES_TO` por ser características de la propia internación indispensables para modelar la cola derecha.
+
+5. **¿Qué limitaciones tienen la base de datos y la estrategia de modelamiento?**
+   - *Naturaleza administrativa de `VAL_TOT`:* Refleja el reembolso pagado por el SUS y no el costo económico real del hospital.
+   - *Ausencia de identificador de paciente y subregistro de comorbilidades:* No permite rastrear reingresos ni recidivas individuales y más del `91 %` de los registros no reportan diagnósticos secundarios (`DIAGSEC1`).
+   - *Elección posterior de la ventana temporal `Q4-2025` y selección de variantes de variables:* Aunque `Q4-2025` nunca se usó para entrenar ni para ajustar hiperparámetros (afinados solo mediante CV temporal interna), tanto la elección de `Q4-2025` tras diagnosticar el cambio de financiamiento de septiembre de 2025 en `S2-2025` como la comparación entre variantes de diseño de variables (`CNES` nativo, pesos de recencia, `tarifa_prev_*`) se realizaron mirando `Q4-2025`, por lo que el `14.06 %` puede ser ligeramente optimista; por ello se reportan con transparencia ambas particiones y el respaldo `80/20`.
+   - *Variables conocidas al egreso:* El modelo principal utiliza estancia, UCI y procedimiento realizado; un pronóstico estrictamente previo a la admisión tiene mayor incertidumbre ante complicaciones imprevistas.
+
+6. **¿Qué mejoras podrían realizarse en un trabajo futuro?**
+   - **Validación prospectiva estricta en 2026:** Evaluar el modelo congelado (sin modificar diseño de variables ni hiperparámetros) en meses de 2026 nunca vistos conforme DATASUS publique las nuevas competencias SIH-RD, para obtener una estimación completamente libre de sesgo de selección.
+   - Integrar la tabla auxiliar `SIH-SP` (detalle de OPME/mallas), series mensuales dinámicas de CNES y el registro oficial de adhesiones hospitalarias al *Programa Agora Tem Especialistas* (Portaria GM/MS 7.266/2025) para anticipar qué establecimientos cambian de franja FAEC antes de observarlo en el mes siguiente.
+   - Construir un modelo en dos etapas (*ex ante* al ingreso con predicción probabilística de riesgo de UCI + modelo de auditoría al egreso) y evaluar un ensamble `LightGBM L1 + Tweedie` con reentrenamiento mensual automatizado.
+
+## Mensaje para la gerente financiera
+
+> **Para el comité directivo:** En los últimos dos años, el SUS financió más de 418,000 hospitalizaciones por hernia inguinal en todo Brasil por un total cercano a **440 millones de reales**, con un costo mediano de **R$ 748** por internación pero con casos complejos que superan los **R$ 20,000**. Desarrollamos un modelo predictivo auditado —sin usar ninguna variable contable que reconstruya la factura— en el que **el error total equivale al 14 % del gasto** en el último trimestre de 2025 (y apenas al **8 %** en las internaciones del régimen regular MAC). El hallazgo más relevante para nuestra gestión presupuestaria es que el gasto responde a dos palancas muy distintas: por un lado, el **esquema de financiamiento y la tarifa histórica de cada hospital** (las internaciones bajo incentivos federales FAEC casi duplican en promedio el costo del régimen regular y sufrieron un salto marcado desde septiembre de 2025 tras las nuevas portarias del Ministerio de Salud); por otro, el **ingreso a cuidados intensivos**, que aunque ocurre en solo el 1.7 % de los pacientes multiplica el costo promedio aproximadamente **3 veces en UCI adulto** (`R$ 2,971` frente a `R$ 1,010` sin UCI) y **7.6 veces en UCI neonatal** (`R$ 7,650`). En la práctica, podemos usar esta herramienta para proyectar presupuestos trimestrales y auditar cobros atípicos por hospital, siempre que la recalibremos cada mes cuando cambien las normas federales de financiamiento y prioricemos la gestión clínica oportuna de lactantes y adultos mayores para evitar urgencias y estancias en UCI.

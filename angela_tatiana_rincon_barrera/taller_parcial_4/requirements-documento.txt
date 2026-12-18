@@ -1,0 +1,14 @@
+# Dependencias adicionales para renderizar taller_4.qmd con Quarto
+-r requirements.txt
+matplotlib==3.11.2
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.67.0
+kiwisolver==1.5.1
+pyparsing==3.3.3
+tabulate==0.10.0
+jupyter==1.1.1
+ipykernel==7.4.0
+nbclient==0.11.0
+nbformat==5.11.1
+ipython==9.18.1

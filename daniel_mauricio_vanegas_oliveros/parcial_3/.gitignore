@@ -1,0 +1,41 @@
+# --- Datos: nunca se suben (descargas de DATASUS, partes, malla y procesados) ---
+data/
+*.dbc
+*.dbf
+*.parquet
+
+# --- Credenciales: token de TabPFN / Prior Labs ---
+.Renviron
+.Renviron.*
+.env
+.env.*
+
+# --- Sesión de R / RStudio (el espacio de trabajo y el historial no se suben) ---
+.RData
+.Rhistory
+.Rproj.user/
+.Ruserdata
+renv/library/
+renv/staging/
+renv/local/
+
+# --- Modelos GAMLSS ya ajustados: SÍ se suben (tardan mucho en calcularse) ---
+!Modelo JSU Homocedastico.RData
+!Modelo Normal.RData
+
+# --- Quarto / knitr (archivos temporales del renderizado) ---
+/.quarto/
+parcial_3_informe_files/
+parcial_3_informe_cache/
+*_cache/
+*.knit.md
+*.utf8.md
+
+# --- Entorno de Python que crea reticulate dentro del proyecto ---
+.venv/
+__pycache__/
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini

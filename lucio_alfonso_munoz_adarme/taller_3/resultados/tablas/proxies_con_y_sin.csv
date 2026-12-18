@@ -1,0 +1,14 @@
+experimento,variables,wape_validacion,cambio_vs_final
+Modelo final (sin proxies),46,3.84,0.0
++ VAL_SH y VAL_SP,48,2.01,-1.83
++ US_TOT,47,1.04,-2.8
++ VAL_UTI,47,3.9,0.06
++ complementos (FED y GES),50,1.88,-1.96
++ QT_DIARIAS,47,3.87,0.03
++ DIAR_ACOM,47,3.88,0.04
+- dias_perm,45,4.04,0.2
+- dias_uti y uso_uti,44,4.88,1.04
+"- dias_perm, dias_uti y uso_uti",43,5.18,1.34
+- proc_rea (queda proc_solic),44,4.11,0.27
+- faec_tp y financ,44,7.41,3.57
+Solo variables conocidas al ingreso,27,9.61,5.77

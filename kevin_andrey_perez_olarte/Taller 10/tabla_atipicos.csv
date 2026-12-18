@@ -1,0 +1,41 @@
+,ciudad,estrato,area_m2,antiguedad,arriendo,razon_esperado,diagnostico
+57,Bogotá,5,120,4,4100000,1.3748065883241152,arriendo alto legítimo
+60,Medellín,6,178,23,5860000,1.4172068728969962,arriendo alto legítimo
+67,Bogotá,6,105,26,4880000,1.5022673723600075,arriendo alto legítimo
+106,Bogotá,6,114,25,3780000,1.1207068065401213,arriendo alto legítimo
+138,Bogotá,4,101,33,3730000,1.56685758047204,arriendo alto legítimo
+150,Bogotá,3,52,13,16400000,10.804605487318133,posible ERROR (cero de más)
+163,Bogotá,5,179,26,32500000,9.077115007635975,posible ERROR (cero de más)
+167,Medellín,6,94,29,5100000,1.651462290418043,arriendo alto legítimo
+265,Bogotá,6,113,25,3840000,1.1430906151359475,arriendo alto legítimo
+303,Bogotá,3,56,32,18200000,11.591065806068285,posible ERROR (cero de más)
+315,Bogotá,6,80,21,4390000,1.5303138171714679,arriendo alto legítimo
+337,Medellín,6,77,13,4260000,1.5111718529259912,arriendo alto legítimo
+376,Bogotá,6,54,34,4020000,1.6771621027609724,arriendo alto legítimo
+383,Bogotá,2,32,9,6700000,6.3807484273648285,posible ERROR (cero de más)
+384,Bogotá,6,292,12,5020000,0.9682110989100761,arriendo alto legítimo
+393,Bogotá,4,144,3,3960000,1.4144795621397102,arriendo alto legítimo
+433,Medellín,3,162,38,3940000,1.5440261793256758,arriendo alto legítimo
+451,Bogotá,4,124,15,4240000,1.6216411023656319,arriendo alto legítimo
+456,Medellín,5,101,37,3750000,1.3605385999548276,arriendo alto legítimo
+491,Medellín,6,234,22,4570000,0.9753148708511254,arriendo alto legítimo
+535,Medellín,6,64,27,4020000,1.5518295106431672,arriendo alto legítimo
+554,Bogotá,6,115,23,4010000,1.1841606755112992,arriendo alto legítimo
+561,Cali,5,137,6,3860000,1.4078301132030888,arriendo alto legítimo
+604,Bogotá,6,142,0,5570000,1.4936583550743854,arriendo alto legítimo
+606,Bogotá,5,82,36,4010000,1.6002914194365458,arriendo alto legítimo
+611,Bogotá,6,121,20,3950000,1.1396359566347534,arriendo alto legítimo
+623,Bogotá,5,189,12,4100000,1.1170064731116782,arriendo alto legítimo
+661,Medellín,6,175,8,5040000,1.228402797919459,arriendo alto legítimo
+685,Bogotá,6,211,22,4860000,1.0874417850202218,arriendo alto legítimo
+689,Bogotá,5,121,24,4220000,1.4096866594530828,arriendo alto legítimo
+719,Bogotá,6,107,9,29200000,8.91177463942503,posible ERROR (cero de más)
+780,Medellín,3,52,35,27400000,18.051596972714442,posible ERROR (cero de más)
+787,Medellín,4,78,31,3890000,1.8389683440112863,arriendo alto legítimo
+790,Medellín,6,206,31,3920000,0.886782455139685,arriendo alto legítimo
+840,Cali,6,128,35,5340000,1.7352168155968246,arriendo alto legítimo
+843,Bogotá,4,68,27,4370000,2.199608643814572,arriendo alto legítimo
+863,Bogotá,5,54,15,3800000,1.8355815140974219,arriendo alto legítimo
+877,Bogotá,4,61,36,3900000,2.062986042500748,arriendo alto legítimo
+886,Medellín,4,105,22,3830000,1.5805504744571384,arriendo alto legítimo
+892,Medellín,4,90,11,3750000,1.6605244907271925,arriendo alto legítimo

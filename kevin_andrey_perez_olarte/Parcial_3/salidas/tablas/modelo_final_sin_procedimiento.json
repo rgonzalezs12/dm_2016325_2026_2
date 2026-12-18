@@ -1,0 +1,20 @@
+{
+  "modelo": "LightGBM (regression_l1, 31 hojas)",
+  "objetivo": "regression_l1",
+  "hojas": 31,
+  "rondas": 45,
+  "test_WAPE_%": 15.950688495208448,
+  "test_MAE": 789.8398304296037,
+  "test_RMSE": 1711.5594275244891,
+  "test_R2": 0.16351323816787566,
+  "test_MdAPE_%": 6.5106566991745805,
+  "test_sesgo_%": -0.9296080828991372,
+  "test_WAPE_ic95_inf": 15.511416053815019,
+  "test_WAPE_ic95_sup": 16.401879612284624,
+  "n_train": 62446,
+  "n_val": 12974,
+  "n_test": 12546,
+  "meta_wape": 15.0,
+  "cumple_meta": false,
+  "incluye_procedimiento": false
+}

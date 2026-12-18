@@ -1,0 +1,82 @@
+---
+title: "Clase 14: árboles de decisión"
+author: "Thomas Felipe Matallana Fiquitiva"
+lang: es
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: true
+---
+
+## Datos y prevención de fuga (a–b)
+
+Se reproduce exactamente el generador R del enunciado. `retiro_registrado` se excluye porque documenta un retiro ya ocurrido, información posterior al momento de la predicción.
+
+```{r}
+source("generar_datos.R",encoding="UTF-8")
+library(rpart); library(rpart.plot)
+desercion$deserta <- factor(desercion$deserta,levels=c("No","Sí"))
+knitr::kable(data.frame(n=n,deserciones=sum(desercion$deserta=="Sí"),tasa=mean(desercion$deserta=="Sí"),accuracy_siempre_No=mean(desercion$deserta=="No")))
+d <- subset(desercion,select=-retiro_registrado)
+set.seed(2026); idx <- sample(nrow(d),.7*nrow(d))
+tr <- d[idx,]; te <- d[-idx,]
+stopifnot(length(intersect(idx,setdiff(seq_len(nrow(d)),idx)))==0)
+```
+
+## Árbol completo y poda por validación interna (c)
+
+Se reserva 30% como prueba. El CP minimiza el error de validación cruzada de 10 pliegues calculado únicamente en entrenamiento. El árbol completo permite hojas de un registro.
+
+```{r}
+set.seed(2026)
+completo <- rpart(deserta~.,tr,method="class",control=rpart.control(cp=0,minsplit=2,minbucket=1,xval=10))
+cp <- completo$cptable[which.min(completo$cptable[,"xerror"]),"CP"]
+podado <- prune(completo,cp=cp)
+metricas <- function(m,nombre) data.frame(modelo=nombre,hojas=sum(m$frame$var=="<leaf>"),accuracy_train=mean(predict(m,tr,type="class")==tr$deserta),accuracy_test=mean(predict(m,te,type="class")==te$deserta))
+knitr::kable(rbind(metricas(completo,"Completo"),metricas(podado,"Podado")),digits=3)
+cp
+plotcp(completo)
+rpart.plot(completo,extra=104,fallen.leaves=TRUE,cex=.25,main="Árbol completo: estructura sobreajustada")
+rpart.plot(podado,extra=104,main="Árbol podado")
+```
+
+## Reglas y cobertura (d–f)
+
+```{r}
+rpart.rules(podado,cover=TRUE,roundint=FALSE)
+vars <- function(m) unique(m$frame$var[m$frame$var!="<leaf>"])
+knitr::kable(data.frame(arbol=c("Completo","Podado"),usa_distancia=c("distancia_km" %in% vars(completo),"distancia_km" %in% vars(podado))))
+```
+
+La cobertura es la proporción de registros de entrenamiento que satisface cada regla. El riesgo en la hoja es una frecuencia observada, no la probabilidad exacta del generador. La división en PAPA y créditos recupera los grupos académicos principales. La rama de trabajo de al menos 24 horas con estrato bajo puede desaparecer con la poda: afecta un subconjunto menor y compite con divisiones de mayor mejora global. Los cortes 3,25 y 2,5 corresponden a PAPA menor que 3,3 y créditos de al menos 3 por la discretización de estas variables.
+
+La distancia fue generada sin intervenir en la probabilidad de deserción. Su aparición en un árbol grande captura asociaciones accidentales; no prueba un efecto causal. La poda reduce esa complejidad. Que una regla probabilística no se recupere exactamente no implica un error: hay ruido en las etiquetas y una muestra finita.
+
+## Sensibilidad y costos (g)
+
+Se fija antes de mirar prueba un costo de falso negativo triple al de falso positivo. En rpart las filas son clases reales y las columnas predichas, en orden No/Sí. Se mantiene el CP anterior para aislar el efecto del costo; no se optimiza usando prueba.
+
+```{r}
+set.seed(2026)
+costos <- rpart(deserta~.,tr,method="class",parms=list(loss=matrix(c(0,3,1,0),2)),control=rpart.control(cp=cp,minsplit=2,minbucket=1))
+evaluar <- function(m,nombre){
+ pred <- predict(m,te,type="class"); cm <- table(real=te$deserta,predicha=pred)
+ print(cm)
+ data.frame(modelo=nombre,accuracy=mean(pred==te$deserta),sensibilidad=cm[2,2]/sum(cm[2,]),especificidad=cm[1,1]/sum(cm[1,]),falsos_negativos=cm[2,1],falsos_positivos=cm[1,2])
+}
+res <- rbind(evaluar(podado,"Podado"),evaluar(costos,"Costo FN=3"))
+knitr::kable(res,digits=3)
+rpart.plot(costos,extra=104,main="Árbol con costos")
+dir.create("resultados",showWarnings=FALSE)
+write.csv(res,"resultados/metricas.csv",row.names=FALSE)
+```
+
+Para Bienestar, si perder un estudiante en riesgo cuesta tres veces más que contactarlo innecesariamente, recomendaría el modelo con costos como candidato para una validación posterior: aumenta la sensibilidad a cambio de más falsas alertas y carga de acompañamiento. La exactitud sola oculta los falsos negativos. Se trata de estudiantes simulados; estos resultados no validan decisiones reales ni acciones sancionatorias.
+
+## Código del generador y entorno
+
+```{r}
+cat(readLines("generar_datos.R",encoding="UTF-8"),sep="\n")
+sessionInfo()
+```

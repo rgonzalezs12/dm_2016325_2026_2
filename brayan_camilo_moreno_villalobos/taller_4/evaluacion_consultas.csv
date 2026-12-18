@@ -1,0 +1,121 @@
+consulta,estrategia,posicion,id_anuncio,relevante
+arena sanitaria gatos lavanda,tfidf_coseno,1,/arena-sanitaria-para-gatos-25k-20130753/p,0
+arena sanitaria gatos lavanda,tfidf_coseno,2,/arena-sanitaria-lavanda-calabaza-arena-sanitaria-lavanda-4500-gr-3188982/p,1
+arena sanitaria gatos lavanda,tfidf_coseno,3,/pala-arena-sanitaria-plastica-verde-371969/p,0
+arena sanitaria gatos lavanda,tfidf_coseno,4,/pala-arena-sanitaria-plastica-rosa-371978/p,0
+arena sanitaria gatos lavanda,tfidf_coseno,5,/arena-sanitaria-biocat-10kg-limon-garantizada-104876876-mp/p,0
+arena sanitaria gatos lavanda,bm25,1,/arena-sanitaria-lavanda-calabaza-arena-sanitaria-lavanda-4500-gr-3188982/p,1
+arena sanitaria gatos lavanda,bm25,2,/arena-sanitaria-para-gatos-25k-20130753/p,0
+arena sanitaria gatos lavanda,bm25,3,/pala-arena-sanitaria-plastica-rosa-371978/p,0
+arena sanitaria gatos lavanda,bm25,4,/pala-arena-sanitaria-plastica-verde-371969/p,0
+arena sanitaria gatos lavanda,bm25,5,/arena-sanitaria-biocat-10kg-limon-garantizada-104876876-mp/p,0
+arena sanitaria gatos lavanda,hibrido_bm25_atributos,1,/arena-sanitaria-lavanda-calabaza-arena-sanitaria-lavanda-4500-gr-3188982/p,1
+arena sanitaria gatos lavanda,hibrido_bm25_atributos,2,/arena-sanitaria-biocat-10kg-limon-garantizada-104876876-mp/p,0
+arena sanitaria gatos lavanda,hibrido_bm25_atributos,3,/arena-sanitaria-para-gatos-25k-20130753/p,0
+arena sanitaria gatos lavanda,hibrido_bm25_atributos,4,/arena-sanitaria-para-gatos-petra-4kg/p,0
+arena sanitaria gatos lavanda,hibrido_bm25_atributos,5,/arena-sanitaria-para-gatos-petra-9kg/p,0
+champu antipulgas perro,tfidf_coseno,1,/shampoo-canamor-antipulgas-x-230-ml/p,1
+champu antipulgas perro,tfidf_coseno,2,/nexgard-antipulgas-nexgard-de-4-a-10-kg-comprimido-masticable-para-perros-antipulgas-y-garrapatas-104740605-mp/p,0
+champu antipulgas perro,tfidf_coseno,3,/jabon-antipulgas-canamor-x-90-g/p,0
+champu antipulgas perro,tfidf_coseno,4,/collar-antipulgas-para-perros-y-gatos-duracion-8-meses-color-rosa-mascotas-104875586-mp/p,0
+champu antipulgas perro,tfidf_coseno,5,/advantage-antipulgas-perros-41-a-10kg-pipeta-1ml-1002416601/p,0
+champu antipulgas perro,bm25,1,/shampoo-canamor-antipulgas-x-230-ml/p,1
+champu antipulgas perro,bm25,2,/nexgard-antipulgas-nexgard-de-4-a-10-kg-comprimido-masticable-para-perros-antipulgas-y-garrapatas-104740605-mp/p,0
+champu antipulgas perro,bm25,3,/jabon-antipulgas-canamor-x-90-g/p,0
+champu antipulgas perro,bm25,4,/advantage-antipulgas-perros-41-a-10kg-pipeta-1ml-1002416601/p,0
+champu antipulgas perro,bm25,5,/antipulgas-simparica-trio-perro-20kg-40kg-103742817-mp/p,0
+champu antipulgas perro,hibrido_bm25_atributos,1,/shampoo-canamor-antipulgas-x-230-ml/p,1
+champu antipulgas perro,hibrido_bm25_atributos,2,/nexgard-antipulgas-nexgard-de-4-a-10-kg-comprimido-masticable-para-perros-antipulgas-y-garrapatas-104740605-mp/p,0
+champu antipulgas perro,hibrido_bm25_atributos,3,/advantage-antipulgas-perros-41-a-10kg-pipeta-1ml-1002416601/p,0
+champu antipulgas perro,hibrido_bm25_atributos,4,/antipulgas-simparica-trio-perro-20kg-40kg-103742817-mp/p,0
+champu antipulgas perro,hibrido_bm25_atributos,5,/antipulgas-simparica-trio-perro-5kg-10kg-103738455-mp/p,0
+alimento cachoro razas pequenas,tfidf_coseno,1,/dogs-cachorro-raza-241698/p,0
+alimento cachoro razas pequenas,tfidf_coseno,2,/dogs-puppy-raza-me-241637/p,0
+alimento cachoro razas pequenas,tfidf_coseno,3,/nupec-perros-cachorro-raza-peque%C3%B1a-2kg-1002416962/p,1
+alimento cachoro razas pequenas,tfidf_coseno,4,/nupec-perros-cachorro-raza-peque%C3%B1a-8kg-1002416963/p,1
+alimento cachoro razas pequenas,tfidf_coseno,5,/hills-puppy-small-bites-perros-cachorros-raza-peque%C3%B1a-4-5lb-1002416844/p,1
+alimento cachoro razas pequenas,bm25,1,/nupec-perros-cachorro-raza-peque%C3%B1a-2kg-1002416962/p,1
+alimento cachoro razas pequenas,bm25,2,/nupec-perros-cachorro-raza-peque%C3%B1a-8kg-1002416963/p,1
+alimento cachoro razas pequenas,bm25,3,/diamond-puppy-small-breed-cachorros-razas-peque%C3%B1as-18lb-1002416730/p,1
+alimento cachoro razas pequenas,bm25,4,/diamond-puppy-small-breed-cachorros-razas-peque%C3%B1as-40lb-1002416859/p,1
+alimento cachoro razas pequenas,bm25,5,/hills-puppy-small-bites-perros-cachorros-raza-peque%C3%B1a-4-5lb-1002416844/p,1
+alimento cachoro razas pequenas,hibrido_bm25_atributos,1,/nupec-perros-cachorro-raza-peque%C3%B1a-2kg-1002416962/p,1
+alimento cachoro razas pequenas,hibrido_bm25_atributos,2,/nupec-perros-cachorro-raza-peque%C3%B1a-8kg-1002416963/p,1
+alimento cachoro razas pequenas,hibrido_bm25_atributos,3,/diamond-puppy-small-breed-cachorros-razas-peque%C3%B1as-18lb-1002416730/p,1
+alimento cachoro razas pequenas,hibrido_bm25_atributos,4,/diamond-puppy-small-breed-cachorros-razas-peque%C3%B1as-40lb-1002416859/p,1
+alimento cachoro razas pequenas,hibrido_bm25_atributos,5,/hills-puppy-small-bites-perros-cachorros-raza-peque%C3%B1a-4-5lb-1002416844/p,1
+comida humeda gato 85 g,tfidf_coseno,1,/comida-humeda-para-perros-x7-sobres/p,0
+comida humeda gato 85 g,tfidf_coseno,2,/pedigree-comida-humeda-18-unid-100-g-1002416995/p,0
+comida humeda gato 85 g,tfidf_coseno,3,/comida-humeda-dingo-carne-400g-384069/p,0
+comida humeda gato 85 g,tfidf_coseno,4,/comida-humeda-para-gatos-purina-felix-x6-sobres/p,0
+comida humeda gato 85 g,tfidf_coseno,5,/comida-humeda-para-gatos-purina-felix-x8-sobres/p,0
+comida humeda gato 85 g,bm25,1,/pedigree-comida-humeda-18-unid-100-g-1002416995/p,0
+comida humeda gato 85 g,bm25,2,/alimento-humedo-gatitos-res-whiskas-85-gr-3084550/p,1
+comida humeda gato 85 g,bm25,3,/comida-humeda-dingo-carne-400g-384069/p,0
+comida humeda gato 85 g,bm25,4,/comida-humeda-dingo-pavo-400g-384063/p,0
+comida humeda gato 85 g,bm25,5,/comida-humeda-para-perros-x7-sobres/p,0
+comida humeda gato 85 g,hibrido_bm25_atributos,1,/alimento-humedo-gatitos-res-whiskas-85-gr-3084550/p,1
+comida humeda gato 85 g,hibrido_bm25_atributos,2,/aliment-masct-humed-adult-atun-whiskas-85-gr-3084548/p,1
+comida humeda gato 85 g,hibrido_bm25_atributos,3,/aliment-masc-humed-adult-salmn-whiskas-85-gr-3084546/p,1
+comida humeda gato 85 g,hibrido_bm25_atributos,4,/aliment-mascot-humed-adult-res-whiskas-85-gr-3084549/p,1
+comida humeda gato 85 g,hibrido_bm25_atributos,5,/aliment-masc-humed-adult-pollo-whiskas-85-gr-3084547/p,1
+snacks dentales para perros,tfidf_coseno,1,/dn-palitos-dental-10pk-944183/p,1
+snacks dentales para perros,tfidf_coseno,2,/cepillos-dentales-3-un-pets-fun-371944/p,0
+snacks dentales para perros,tfidf_coseno,3,/biberon-tetero-para-perro-gato-104222908-mp/p,0
+snacks dentales para perros,tfidf_coseno,4,/complemento-perro-peq-dentalif-purina-42-gr-3035019/p,1
+snacks dentales para perros,tfidf_coseno,5,/snack-para-perros-nutrocitos-200-g/p,0
+snacks dentales para perros,bm25,1,/dn-palitos-dental-10pk-944183/p,1
+snacks dentales para perros,bm25,2,/cepillos-dentales-3-un-pets-fun-371944/p,0
+snacks dentales para perros,bm25,3,/dingo-twists-3-sabores-dingo-27-gr-3180260/p,0
+snacks dentales para perros,bm25,4,/snack-para-perros-nutrocitos-200-g/p,0
+snacks dentales para perros,bm25,5,/snack-un-trocitos-200-gr-20130282/p,0
+snacks dentales para perros,hibrido_bm25_atributos,1,/dn-palitos-dental-10pk-944183/p,1
+snacks dentales para perros,hibrido_bm25_atributos,2,/dingo-twists-3-sabores-dingo-27-gr-3180260/p,0
+snacks dentales para perros,hibrido_bm25_atributos,3,/cepillos-dentales-3-un-pets-fun-371944/p,0
+snacks dentales para perros,hibrido_bm25_atributos,4,/snack-para-perros-nutrocitos-200-g/p,0
+snacks dentales para perros,hibrido_bm25_atributos,5,/snack-un-trocitos-200-gr-20130282/p,0
+dog chow adulto cordero 2 kg,tfidf_coseno,1,/alim-perro-dog-chow-adult-cord-2kg/p,1
+dog chow adulto cordero 2 kg,tfidf_coseno,2,/comida-seca-dog-chow-perro-adulto-cordero-x2-kg/p,1
+dog chow adulto cordero 2 kg,tfidf_coseno,3,/alim-perro-dog-chow-adult-nutr-2kg/p,0
+dog chow adulto cordero 2 kg,tfidf_coseno,4,/dog-chow-adulto-todos-tamanos-2kg-431159/p,0
+dog chow adulto cordero 2 kg,tfidf_coseno,5,/alim-perro-dog-chow-adult-cordero-85g/p,0
+dog chow adulto cordero 2 kg,bm25,1,/alim-perro-dog-chow-adult-cord-2kg/p,1
+dog chow adulto cordero 2 kg,bm25,2,/comida-seca-dog-chow-perro-adulto-cordero-x2-kg/p,1
+dog chow adulto cordero 2 kg,bm25,3,/dog-chow-adulto-todos-tamanos-2kg-431159/p,0
+dog chow adulto cordero 2 kg,bm25,4,/alim-perro-dog-chow-adult-nutr-2kg/p,0
+dog chow adulto cordero 2 kg,bm25,5,/alim-perro-dog-chow-tri-prot-adulto-2kg/p,0
+dog chow adulto cordero 2 kg,hibrido_bm25_atributos,1,/alim-perro-dog-chow-adult-cord-2kg/p,1
+dog chow adulto cordero 2 kg,hibrido_bm25_atributos,2,/comida-seca-dog-chow-perro-adulto-cordero-x2-kg/p,1
+dog chow adulto cordero 2 kg,hibrido_bm25_atributos,3,/dog-chow-adulto-todos-tamanos-2kg-431159/p,0
+dog chow adulto cordero 2 kg,hibrido_bm25_atributos,4,/alim-perro-dog-chow-adult-nutr-2kg/p,0
+dog chow adulto cordero 2 kg,hibrido_bm25_atributos,5,/alim-perro-dog-chow-tri-prot-adulto-2kg/p,0
+detergente liquido ropa aroma lavanda,tfidf_coseno,1,/arena-unikat-aroma-lavanda-4kg-290042/p,0
+detergente liquido ropa aroma lavanda,tfidf_coseno,2,/arena-sanitaria-para-gato-calabaza-aroma-a-rosas-de-45-kg-104739421-mp/p,0
+detergente liquido ropa aroma lavanda,tfidf_coseno,3,/arena--lavanda--x-241631/p,0
+detergente liquido ropa aroma lavanda,tfidf_coseno,4,/limpiad-liq-ajax-mascotas-1l-/p,0
+detergente liquido ropa aroma lavanda,tfidf_coseno,5,/arena-scoopable-gato-sin-aroma-x10kg-20129651/p,0
+detergente liquido ropa aroma lavanda,bm25,1,/arena-unikat-aroma-lavanda-4kg-290042/p,0
+detergente liquido ropa aroma lavanda,bm25,2,/arena-sanitaria-para-gato-calabaza-aroma-a-rosas-de-45-kg-104739421-mp/p,0
+detergente liquido ropa aroma lavanda,bm25,3,/arena--lavanda--x-241631/p,0
+detergente liquido ropa aroma lavanda,bm25,4,/limpiad-liq-ajax-mascotas-1l-/p,0
+detergente liquido ropa aroma lavanda,bm25,5,/pa%C3%B1os-humedos-petys-lavanda-x50-un/p,0
+detergente liquido ropa aroma lavanda,hibrido_bm25_atributos,1,/arena-unikat-aroma-lavanda-4kg-290042/p,0
+detergente liquido ropa aroma lavanda,hibrido_bm25_atributos,2,/arena-sanitaria-para-gato-calabaza-aroma-a-rosas-de-45-kg-104739421-mp/p,0
+detergente liquido ropa aroma lavanda,hibrido_bm25_atributos,3,/arena--lavanda--x-241631/p,0
+detergente liquido ropa aroma lavanda,hibrido_bm25_atributos,4,/pa%C3%B1os-humedos-petys-lavanda-x50-un/p,0
+detergente liquido ropa aroma lavanda,hibrido_bm25_atributos,5,/pa-os-hum-petys-lavanda-50-un/p,0
+comida perro sin granos,tfidf_coseno,1,/alimento-seco-gato-don-kat-1-kg-3044706/p,0
+comida perro sin granos,tfidf_coseno,2,/arena-scoopable-gato-sin-aroma-x10kg-20129651/p,0
+comida perro sin granos,tfidf_coseno,3,/dogyurt-deli-dog-chunky-160-gr-3152128/p,0
+comida perro sin granos,tfidf_coseno,4,/dogyurt-nutri-bar-chunky-160-gr-3152129/p,0
+comida perro sin granos,tfidf_coseno,5,/aspiradora-recogedor-pelo-manual-para-mascota-sin-maltrato-102244483-mp/p,0
+comida perro sin granos,bm25,1,/alimento-seco-gato-don-kat-1-kg-3044706/p,0
+comida perro sin granos,bm25,2,/dogyurt-deli-dog-chunky-160-gr-3152128/p,0
+comida perro sin granos,bm25,3,/dogyurt-nutri-bar-chunky-160-gr-3152129/p,0
+comida perro sin granos,bm25,4,/arena-scoopable-gato-sin-aroma-x10kg-20129651/p,0
+comida perro sin granos,bm25,5,/bandeja-sanitaria-sin-borde-371902/p,0
+comida perro sin granos,hibrido_bm25_atributos,1,/bandeja-sanitaria-sin-borde-371902/p,0
+comida perro sin granos,hibrido_bm25_atributos,2,/aspiradora-recogedor-pelo-manual-para-mascota-sin-maltrato-102244483-mp/p,0
+comida perro sin granos,hibrido_bm25_atributos,3,/alimento-seco-gato-don-kat-1-kg-3044706/p,0
+comida perro sin granos,hibrido_bm25_atributos,4,/dogyurt-deli-dog-chunky-160-gr-3152128/p,0
+comida perro sin granos,hibrido_bm25_atributos,5,/dogyurt-nutri-bar-chunky-160-gr-3152129/p,0

@@ -1,0 +1,10 @@
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+rsconnect/
+respaldos/
+.DS_Store
+Thumbs.db

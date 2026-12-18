@@ -1,0 +1,541 @@
+---
+title: "Taller 4 · Minería de Texto, Recuperación de Información y Emparejamiento Automático"
+subtitle: "Comparador de Precios de la Categoría Mascotas (Éxito, Jumbo y Olímpica) · Minería de Datos (2016325)"
+author: "Brayan Camilo Moreno Villalobos"
+date: "2026-12-16"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    code-summary: "Mostrar código R"
+    embed-resources: true
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(DBI)
+  library(RSQLite)
+  library(Matrix)
+  library(dplyr)
+  library(tidyr)
+  library(stringr)
+  library(ggplot2)
+  library(knitr)
+})
+
+source("db.R")
+source("texto.R")
+
+indice          <- readRDS("indice_buscador.rds")
+modelo_corr     <- readRDS("modelo_corrector.rds")
+modelo_temas    <- readRDS("modelo_temas.rds")
+ref_auditada    <- readRDS("referencia_comparables_auditada.rds")
+val_attr_manual <- read.csv("validacion_atributos_manual.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+pares_manual    <- read.csv("pares_revisados_manual.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+eval_consultas  <- read.csv("evaluacion_consultas.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+```
+
+## Introducción y Punto de Partida
+
+En los talleres 1 y 2 se construyó un comparador de precios sobre la categoría **Mascotas** en tres cadenas de supermercados en Colombia (**Éxito**, **Jumbo** y **Olímpica**), almacenado en `comparador_precios.sqlite`. Sin embargo, la comparación directa entre comercios dependía de reglas manuales rígidas que solo lograban cruzar un subconjunto reducido de referencias y obligaban al usuario a conocer las palabras exactas con que cada tienda titula sus productos.
+
+En este trabajo se amplía la plataforma aplicando técnicas de procesamiento de lenguaje natural y recuperación de información (Clases 22 y 23), reutilizando sin duplicar código las funciones centralizadas en `texto.R` y `db.R`:
+
+1. **Buscador en lenguaje natural:** tolera errores ortográficos mediante distancia de edición de Levenshtein, indexa el corpus en matrices dispersas (`dgCMatrix`), compara tres estrategias de ranking (**TF-IDF + coseno**, **Okapi BM25** e **Híbrida BM25 + atributos**) y resalta la opción con menor precio por unidad de contenido (`COP/g`, `COP/mL` o `COP/unidad`) sin mezclar unidades incompatibles.
+2. **Emparejamiento automático entre comercios:** propone y evalúa anuncios equivalentes entre supermercados combinando similitud textual y compatibilidad estricta de atributos extraídos, **sin emplear EAN, SKU, INVIMA ni identificadores homologados previos como entrada**.
+3. **Agrupación temática no supervisada:** descubre la estructura interna del catálogo mediante **Análisis Semántico Latente (LSA con SVD truncada) + K-means esférico (distancia coseno)** sin usar subcategorías de los sitios, rescatando cientos de anuncios que carecían de clasificación.
+
+### Correcciones estructurales integradas desde la retroalimentación (Talleres 1 y 2)
+
+Antes de construir los modelos de texto, se integraron de forma aditiva las mejoras técnicas derivadas de la retroalimentación previa sobre `comparador_precios.sqlite` y la aplicación Shiny, preservando intactos los textos crudos (`anuncios.texto_original`) y las 12 pruebas originales:
+
+- **Trazabilidad de corridas y rechazos:** se crearon y poblaron las tablas `ejecuciones` (35 corridas históricas: 13 completas y 22 parciales) y `rechazos` (conectada con `validacion.R` y `scraper.R`).
+- **Integridad e indexación:** se añadieron 11 índices B-tree/UNIQUE y el disparador `trg_precios_no_duplicados` para impedir duplicados futuros `(id_anuncio, id_ejecucion)`.
+- **Cobertura completa y disponibilidad:** se creó la vista `v_ultimo_precio_todos` (2.370 filas, una por anuncio) con indicadores explícitos de `estado_disponibilidad` (`Disponible`, `No observado`, `Agotado según sitio`) y `en_promocion` (baja de precio verificable respecto a la observación inmediata anterior u oferta multicompras explícita en el título), manteniendo intacta `v_ultimo_precio` para no regresión.
+- **Modo sin conexión liviano (`raw/`):** se conservaron únicamente 18 archivos `.html.gz` correspondientes a las dos últimas fechas (`2026-11-14` y `2026-11-15`, 15,94 MB en total frente a 351 MB crudos).
+
+---
+
+## Caracterización del Corpus y Control Anti-Fuga
+
+### Unidad de análisis, filtrado de infiltrados y campos utilizados
+
+La unidad de análisis del corpus es el **anuncio único** (`anuncios.id_anuncio`), independientemente de cuántas veces se haya observado su precio en `precios_historial` (31.034 observaciones históricas). En nuestra base, el único campo de texto libre recolectado desde las tarjetas de producto es `anuncios.texto_original` (nombre comercial del anuncio); ninguno de los tres sitios expone descripciones largas ni fichas técnicas en las páginas de listado.
+
+```{r caracterizacion-corpus}
+car_corpus <- caracterizar_corpus("comparador_precios.sqlite")
+
+kable(
+  car_corpus$resumen_por_comercio,
+  col.names = c(
+    "Comercio", "Anuncios válidos", "Excluidos", "Sin desc. larga",
+    "Cortos (<20 car.)", "Cortos (<=3 pal.)", "Mín. car.",
+    "Mediana car.", "Media car.", "Máx. car.", "Mediana tokens", "Media tokens"
+  ),
+  caption = "Tabla 1. Caracterización del corpus de anuncios por comercio (N válido = 2.342; excluidos = 28)."
+)
+```
+
+De los **2.370 anuncios** almacenados en `anuncios`, las reglas de auditoría sobre `texto_original` identificaron **28 anuncios infiltrados ajenos a la categoría Mascotas** (`excluido_corpus = 1` en `atributos_texto`: 5 en Éxito, 20 en Jumbo y 3 en Olímpica), correspondientes a 15 disfraces infantiles humanos (*K-Pop*, *Vegeta*, *Astronauta*, *Policía*), 4 alimentos humanos (*Colanta*, *Saltín Noel*, *Avena*, *Pollo crudo*), 7 artículos de hogar/aseo humano (*filtro de nevera Whirlpool*, *máquina de afeitar*, *limpiavidrios*, *protectores de sofá*, *ambientadores*) y 2 rodillos quitamotas de ropa sin mención de mascota. El corpus válido queda conformado exactamente por **2.342 anuncios**.
+
+```{r grafico-longitud-titulos, fig.width=8.5, fig.height=4.2}
+df_meta_plot <- indice$metadatos %>%
+  mutate(n_caracteres = nchar(texto_original))
+
+ggplot(df_meta_plot, aes(x = n_caracteres, fill = comercio)) +
+  geom_histogram(binwidth = 5, color = "white", alpha = 0.9) +
+  facet_wrap(~comercio, ncol = 3, scales = "free_y") +
+  scale_fill_manual(values = PALETA_COMERCIOS) +
+  labs(
+    title = "Distribución de la longitud de los nombres de anuncios por supermercado",
+    subtitle = "Textos cortos (mediana global = 45 caracteres; 7 tokens normalizados por anuncio)",
+    x = "Longitud de texto_original (caracteres)",
+    y = "Número de anuncios"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "none", strip.text = element_text(face = "bold"))
+```
+
+### Diagnóstico de ruido, textos cortos y barrera contra fuga de datos
+
+- **Presencia de ruido e idioma:** sobre los 2.342 anuncios válidos se encontraron `r car_corpus$ruido$html_tags` etiquetas HTML crudas, `r car_corpus$ruido$html_entidades` entidades HTML, `r car_corpus$ruido$emojis` emojis pictográficos, **`r car_corpus$ruido$simbolos_especiales` anuncios con símbolos comerciales especiales** (`®`, `×`, espacios de no separación `\u00A0`, `#`, `|`) y **`r car_corpus$ruido$textos_con_ingles` anuncios con términos en inglés** (*Puppy*, *Kitten*, *Grain Free*, *Indoor*, *Beef*, *Turkey*, *Small Bites*). Existen **`r car_corpus$ruido$grupos_texto_repetido` grupos de títulos exactamente repetidos** (`r car_corpus$ruido$anuncios_en_repetidos` anuncios involucrados: `r car_corpus$ruido$grupos_repetidos_mismo_comercio` dentro del mismo comercio por variantes de SKU/talla y `r car_corpus$ruido$grupos_repetidos_entre_comercios` entre comercios distintos).
+- **Tratamiento de textos muy cortos:** hay 51 anuncios con menos de 20 caracteres y 45 con tres palabras o menos (concentrados en Jumbo, p. ej., *Dogs Cachorro Raza*, *Alimento Seco Gati* o *Arena Lavanda X*). No se inventa texto faltante: en la búsqueda se penaliza la sobre-normalización de coseno usando BM25 ($b = 0,75$) y atributos extraídos, y en la agrupación temática los títulos ultra-cortos sin términos específicos se proyectan mediante similitud coseno sobre el espacio TF-IDF completo.
+- **Control estricto anti-fuga (*Data Leakage*):** la auditoría reveló que `anuncios.id_anuncio` contiene *slugs* URL con SKUs internos y 32 códigos EAN-13 incrustados en Olímpica (`0` en Éxito y `0` en Jumbo), mientras que `anuncios.marca` presenta ruido severo (`459` `"OTRA/SIN MARCA"` en Éxito y `342` vendedores de marketplace como `"PROVIPETS MARKET"` y `"PERDUOUTLET"` en Olímpica). Por ello, `texto.R` prohíbe usar `id_anuncio`, `id_homologado` o `Producto` como entrada en extracción, búsqueda, emparejamiento o clustering.
+
+---
+
+## Procesamiento del Texto, Atributos y Corrección de Consultas (Clase 22)
+
+### Diseño justificado de la normalización y efecto sobre el vocabulario
+
+Cada operación de `normalizar_texto()` y `tokenizar_corpus()` en `texto.R` responde a las particularidades de los títulos comerciales de mascotas:
+
+1. **Limpieza de HTML y símbolos (`®`, `™`, `×`, `\u00A0`):** separa marcas pegadas al símbolo registrado (`Dog Chow®Adulto` $\to$ `Dog Chow Adulto`) y convierte `×` en `x` para no romper paquetes múltiples.
+2. **Minúsculas y normalización Unicode sin tildes:** unifica `SALMÓN`, `Salmón` y `salmon`, o `Húmedo` y `Humedo` (que en el Taller 2 habían fragmentado las subcategorías).
+3. **Preservación y estandarización de números y unidades:** elimina puntos de miles (`1.000 ml` $\to$ `1000ml`), convierte comas decimales a punto (`1,5 kg` $\to$ `1.5kg`) y compacta número + unidad (`200 g` $\to$ `200g`, `x 3` $\to$ `x3`) antes de retirar puntuación general, evitando perder la presentación del producto.
+4. **Lista depurada de *stopwords*:** elimina artículos y preposiciones vacías (`de`, `el`, `la`, `en`, `y`), pero **conserva explícitamente modificadores que alteran el producto** (`sin`, `con`, `para`, `no`, `anti`, `libre`, `free`, `pro`, `sobre`, `lata`, `pack`).
+5. **Unificación morfológica / *stemming* ligero de dominio:** en lugar de un *stemmer* agresivo tipo Porter (que truncaría marcas o confundiría `gatos`/`gaticos` con raíces ambiguas), expande abreviaturas reales de retail (`alim` $\to$ `alimento`, `adul`/`adt` $\to$ `adulto`, `peq` $\to$ `pequeno`, `salm` $\to$ `salmon`, `cord` $\to$ `cordero`, `shampoo` $\to$ `champu`, `tab` $\to$ `tableta`, `puppy` $\to$ `cachorro`) y singulariza plurales regulares protegiendo todas las marcas del *gazetteer* y los tokens numéricos.
+6. **Construcción de bigramas frecuentes (`DF >= 3`):** captura unidades semánticas compuestas críticas como `raza_pequeno`, `arena_sanitaria`, `grain_free`, `control_peso` o `perro_cachorro`.
+
+```{r tabla-impacto-vocabulario}
+kable(
+  car_corpus$impacto_vocabulario,
+  col.names = c(
+    "Paso de procesamiento", "Tamaño vocabulario", "Cambio paso (%)",
+    "Cambio acum. (%)", "Tokens totales", "Promedio tokens/anuncio"
+  ),
+  caption = "Tabla 2. Efecto paso a paso de la cadena de normalización y n-gramas sobre el vocabulario (N = 2.342)."
+)
+```
+
+Los pasos 1 a 6 reducen el vocabulario unigrama un **30,38 %** (`2.541` $\to$ `1.769` términos), eliminando variabilidad ortográfica y morfológica espuria; la incorporación controlada de bigramas con `DF >= 3` añade 1.044 pares léxicos informativos (`2.813` términos antes del filtrado vectorial).
+
+### Extracción de atributos con reglas, *gazetteer* Levenshtein y evaluación manual
+
+El extractor (`extraer_atributos_corpus()`) genera la tabla `atributos_texto` aplicando:
+
+- **Marca (`marca_extraida`):** búsqueda *longest-first* (n-gramas de 4 a 1 palabras) sobre un *gazetteer* canónico construido a partir del corpus + unificación difusa mediante **distancia de edición de Levenshtein normalizada $\le 0,20$** para palabras de longitud $\ge 5$ (unificando variantes como `Royal Cannin` $\to$ `ROYAL CANIN`, `Pedigre` $\to$ `PEDIGREE`, `Dogurmet` $\to$ `DOGOURMET`, `Proplan` $\to$ `PRO PLAN`, `Can Amor` $\to$ `CANAMOR`, `Ohmaigat` $\to$ `OH MAI GAT`). `anuncios.marca` solo se usa como respaldo secundario tras filtrar una lista negra de genéricos y vendedores (`OTRA/SIN MARCA`, `PROVIPETS MARKET`, `PERDUOUTLET`, `GENERICO`).
+- **Contenido, unidad y paquetes múltiples:** expresiones regulares jerárquicas que detectan primero estructuras multipack (`"Pack x 3 de 200 g"` $\to$ `contenido = 600`, `unidad = "g"`, `num_unidades = 3`; `"Caja x 30 tabletas"` $\to$ `30 unidad`, `30` unidades) y normalizan toda masa a **`g`** (`kg` $\times 1000$, `lb` $\times 453,592$, `oz` $\times 28,3495$), todo volumen a **`mL`** (`L` $\times 1000$) y conteos discretos a **`unidad`**, excluyendo rangos de peso corporal de la mascota (p. ej., `"Perros de 4 a 10 kg"` en antipulgas).
+- **Variante (`variante`):** consolida `especie`, `etapa`/tamaño de raza, `sublinea` comercial o clínica, `sabor_fragancia` y `talla_color`.
+
+La extracción se evaluó contra `validacion_atributos_manual.csv` (**143 anuncios revisados a mano**: los 107 anuncios de `v_comparables` más una muestra aleatoria estratificada con semilla fija `2016325` de 36 anuncios no comparables, 12 por comercio):
+
+```{r evaluacion-atributos}
+calc_acc_bloque <- function(df_b, etiqueta) {
+  data.frame(
+    Subconjunto = etiqueta,
+    N = nrow(df_b),
+    Marca_pct = round(100 * mean(df_b$marca_correcta_0_1 == 1), 2),
+    Contenido_pct = round(100 * mean(df_b$contenido_correcto_0_1 == 1), 2),
+    Unidad_pct = round(100 * mean(df_b$unidad_correcta_0_1 == 1), 2),
+    Num_Unidades_pct = round(100 * mean(df_b$num_unidades_correcto_0_1 == 1), 2),
+    Variante_Inicial_pct = round(100 * mean(df_b$variante_correcta_0_1 == 1), 2),
+    stringsAsFactors = FALSE
+  )
+}
+
+tabla_acc_attr <- bind_rows(
+  calc_acc_bloque(val_attr_manual, "Total muestra validada"),
+  calc_acc_bloque(filter(val_attr_manual, tipo_muestra == "comparable"), "Comparables (v_comparables)"),
+  calc_acc_bloque(filter(val_attr_manual, tipo_muestra != "comparable"), "Muestra aleatoria no comparable")
+)
+
+kable(
+  tabla_acc_attr,
+  col.names = c("Subconjunto", "N", "Marca (%)", "Contenido (%)", "Unidad (%)", "Núm. Unid. (%)", "Variante inicial (%)"),
+  caption = "Tabla 3. Exactitud de extracción de atributos frente a la revisión manual (N = 143)."
+)
+```
+
+**Análisis de errores frecuentes y refinamiento de reglas:** mientras que `marca`, `contenido`, `unidad` y `num_unidades` alcanzaron **100,0 %** desde la primera versión, la `variante` inicial obtuvo **54,55 % (78/143)** debido a 65 omisiones documentadas en `observaciones_manual`: (a) tallas de raza sin la conjunción `"y"` (*Medianos Grandes*, *Minis Pequeños*), (b) redundancia `"Senior Adulto"` en frases `"adultos mayores a 7 años"`, (c) omisión de sublíneas comerciales y fórmulas veterinarias (*Hogareños*, *Triple Proteína*, *Control de Peso*, *Leche*, *3 Cereales*, *Megamix*, *Urinary*, *OM Obesidad*, razas específicas), (d) especie implícita en marcas mono-especie (*Dogourmet* $\to$ `Perro`), y (e) tallas físicas en accesorios (`S/M/L`, dimensiones `cm`/`m`) y duplicación `"carne + res"` para *Beef*. Tras incorporar estas cinco mejoras focalizadas en `texto.R` y regenerar `atributos_texto`, las **65/65 filas con error quedaron corregidas** (verificación *in-sample* sobre los 143 anuncios revisados; su generalización sobre anuncios no vistos se evalúa de manera independiente en la validación fuera de muestra de §5.3), alcanzando en el corpus válido (`N = 2.342`) una cobertura de **87,1 %** con marca (`2.041`), **78,1 %** con contenido/unidad (`1.828`: `1.577` en `g`, `119` en `mL`, `132` en `unidad`) y **86,8 %** con variante estructurada (`2.034`).
+
+### Corrección ortográfica de consultas
+
+La función `corregir_consulta()` compara cada token de la consulta contra `modelo_corrector.rds` (vocabulario limpio del corpus con `DF >= 2`, libre de erratas conocidas del propio catálogo) usando distancia de Levenshtein con umbral adaptativo ($\text{dist} \le 1$ para longitud 4–5; $\text{dist} \le 2$ y razón $\le 0,34$ para longitud $\ge 6$), priorizando menor distancia, coincidencia de letra inicial y frecuencia documental. Para evitar sobre-correcciones dañinas aplica cuatro reglas explícitas de protección: **(1)** ignora cualquier token con dígitos (`400`, `400ml`, `1.5kg`, `x3`), **(2)** ignora tokens $\le 3$ caracteres y *stopwords*/modificadores válidos, **(3)** protege todas las marcas del *gazetteer*, y **(4)** no altera palabras ya presentes en el vocabulario (ni sus plurales regulares).
+
+```{r demo-corrector}
+ejemplos_corr <- c(
+  "alimento cachoro razas pequenas",
+  "champu antikaspa chunky 400",
+  "arena sanitria gatos lavnda 10kg",
+  "dog chow salmon 1500g"
+)
+df_demo_corr <- do.call(rbind, lapply(ejemplos_corr, function(q) {
+  r <- corregir_consulta(q, modelo_corr)
+  data.frame(
+    Consulta_Original = r$consulta_original,
+    Hubo_Correccion = ifelse(r$hubo_correccion, "Sí", "No"),
+    Consulta_Corregida = r$consulta_corregida,
+    stringsAsFactors = FALSE
+  )
+}))
+kable(df_demo_corr, col.names = c("Consulta ingresada", "¿Corregida?", "Salida del corrector"),
+      caption = "Tabla 4. Comportamiento del corrector ortográfico ante erratas, marcas válidas y cantidades.")
+```
+
+---
+
+## Representación Vectorial Dispersa y Buscador (Clase 23)
+
+### Estructura de la matriz dispersa y limitaciones en textos cortos
+
+Sobre los **2.342 anuncios válidos** se construyó `indice_buscador.rds` manteniendo todas las matrices (`M_tf`, `W_tfidf` y `W_bm25`) estrictamente en formato disperso comprimido por columnas (`Matrix::dgCMatrix`), sin convertir matrices completas a denso:
+
+```{r metricas-matriz-dispersa}
+m_idx <- indice$metricas
+df_m_idx <- data.frame(
+  Indicador = c(
+    "Documentos indexados (anuncios válidos)",
+    "Vocabulario crudo (unigramas + expansión numérica + bigramas DF >= 3)",
+    "Vocabulario filtrado (min_df = 2, max_doc_prop = 0,90)",
+    "Bigramas conservados en el vocabulario final",
+    "Dimensión de las matrices dispersas (M_tf, W_tfidf, W_bm25)",
+    "Entradas distintas de cero (nnz)",
+    "Proporción de entradas distintas de cero (%)",
+    "Dispersidad / Sparsity (%)",
+    "Longitud media de documento (avgdl, tokens indexados)",
+    "Tamaño del archivo precalculado indice_buscador.rds"
+  ),
+  Valor = c(
+    format(m_idx$n_documentos, big.mark = "."),
+    format(m_idx$n_vocab_crudo, big.mark = "."),
+    format(m_idx$n_vocab_filtrado, big.mark = "."),
+    format(m_idx$n_bigramas_incluidos, big.mark = "."),
+    sprintf("%s × %s", format(m_idx$n_documentos, big.mark = "."), format(m_idx$n_vocab_filtrado, big.mark = ".")),
+    format(m_idx$entradas_no_cero, big.mark = "."),
+    sprintf("%.4f %%", m_idx$porcentaje_no_cero),
+    sprintf("%.4f %%", m_idx$porcentaje_dispersidad),
+    sprintf("%.2f tokens", m_idx$avgdl_tokens),
+    sprintf("%.3f MB", file.info("indice_buscador.rds")$size / (1024^2))
+  ),
+  stringsAsFactors = FALSE
+)
+kable(df_m_idx, caption = "Tabla 5. Propiedades de la representación vectorial dispersa del buscador.")
+```
+
+**Ventajas y limitaciones en nombres de productos cortos:** la representación dispersa con unigramas + bigramas y expansión numérica (`1.5kg` $\to$ `1.5kg`, `1500g`, `1500`) ocupa menos de `0,65 MB` en disco y permite producto matriz-vector en milisegundos. No obstante, al trabajar solo con nombres cortos (`avgdl = 11,86` tokens, sin descripción), ocurren tres limitaciones estructurales: (i) **brecha léxica o bilingüe** cuando el consumidor escribe en español (`"sin granos"`) y el catálogo rotula en inglés (`"Grain Free"`), (ii) **sesgo por longitud en similitud coseno**, donde títulos truncados de 3 palabras (*Dogs Cachorro Raza*) alcanzan norma $L_2$ pequeña y coseno artificialmente alto, y (iii) **indiferenciación numérica en modelos puramente léxicos**, donde un término raro como `"humeda"` pesa casi igual que el gramaje `"85g"`, mezclando sobres de 85 g con cajas o latas de 400 g.
+
+### Estrategias de recuperación implementadas y tiempos de respuesta
+
+En `buscar_anuncios()` se implementaron tres estrategias comparables sobre el mismo índice disperso:
+
+1. **`tfidf_coseno` (TF-IDF sublineal + similitud coseno):** pondera cada término con $w_{d,t} = (1 + \ln \text{tf}_{d,t}) \cdot [\ln((N+1)/(\text{df}_t+1)) + 1]$, normaliza cada fila en norma $L_2$ (`W_tfidf`) y calcula $\mathbf{s} = \mathbf{W}_{\text{tfidf}} \mathbf{q}$.
+2. **`bm25` (Okapi BM25 probabilístico disperso, $k_1 = 1,2$, $b = 0,75$):** precalcula los pesos por documento-término saturando frecuencias repetidas y suavizando el castigo por longitud mediante $|\mathbf{d}| / \text{avgdl}$.
+3. **`hibrido_bm25_atributos` (Léxico BM25 + alineación estructurada de atributos):** combina el puntaje BM25 normalizado al máximo de la consulta ($70\,\%$) con un bono/penalización acotado ($30\,\%$) por coincidencia exacta de `marca_extraida`, `contenido` + `unidad` (tolerancia $\le 2\,\%$), `especie`, `etapa`, `sabor_fragancia` y `sublinea` extraídos en tiempo real sobre la consulta.
+
+En la aplicación Shiny y en `reconstruir_objetos.R`, las matrices nunca se recalculan por búsqueda: se leen una sola vez al iniciar el servidor (con tiempos promedio medidos sobre 200 ejecuciones de **`42,7 ms`** en `bm25`, **`50,4 ms`** en `tfidf_coseno` y **`85,4 ms`** en `hibrido_bm25_atributos`), y cuando el botón de actualización del Taller 2 detecta anuncios nuevos en SQLite, invoca automáticamente `actualizar_objetos_texto()` para regenerar tablas e índices.
+
+---
+
+## Emparejamiento Automático de Productos entre Comercios
+
+### Método híbrido sin identificadores y auditoría de la referencia
+
+Para detectar presentaciones equivalentes entre cadenas distintas (`comercio_1 != comercio_2`) sin usar EAN, SKU ni `id_homologado`, `emparejar_anuncios_comercios()` combina:
+
+- **Bloqueo y reglas duras sobre `atributos_texto`:** exige coincidencia exacta en `marca_extraida`, `unidad` (`g`, `mL` o `unidad`) y `num_unidades`, diferencia relativa de `contenido` $\le 1,5\,\%$ (para absorber redondeos `lb` $\to$ `g`) y compatibilidad estricta de `variante` (`son_variantes_compatibles()`: sin contradicción en especie, etapa Cachorro/Adulto/Senior/Esterilizado, talla de raza, sublínea ni conjunto de sabores).
+- **Puntaje combinado de similitud textual:** dentro de cada bloque calcula el producto cruzado disperso coseno TF-IDF (`sim_tfidf`), la similitud de Jaccard sobre tokens distintivos (`sim_jaccard`) y la completitud de atributos compartidos (`sim_atributos`), ponderando:
+  $$\text{Puntaje}(i, j) = 0,50 \cdot \text{sim\_tfidf}(i,j) + 0,30 \cdot \text{sim\_jaccard}(i,j) + 0,20 \cdot \text{sim\_atributos}(i,j).$$
+
+**Auditoría previa de los pares de referencia (`v_comparables`):** antes de evaluar el método, se revisaron manualmente los 107 anuncios de `v_comparables` (atendiendo también la ausencia de EAN inter-comercio, pues solo 32 URLs de Olímpica incluyen EAN-13 frente a 0 en Éxito y Jumbo). La llave heurística del Taller 2 generaba 173 pares inter-comercio ingenuos, pero contenía **102 falsos positivos** causados por la etiqueta genérica `MIXTO_ND` (que agrupaba *Dog Chow Minis y Pequeños* con *Medianos y Grandes*, *Control de Peso* con *Triple Proteína*, *Dogourmet Leche* con *3 Cereales* y *Ringo Original* con *+Pro*) y omitía **9 pares verdaderos** separados en llaves invertidas (*Felix Megamix 1,5 kg* y *Felix Triple Delicious Mar 1,5 kg*). El conjunto de referencia depurado (`referencia_comparables_auditada.rds`) quedó integrado por **80 pares positivos reales** que cubren **17 productos exactos presentes en los 3 comercios** (superando ampliamente el mínimo de 8 productos / 24 pares).
+
+### Selección del umbral óptimo y cobertura sobre toda la categoría
+
+```{r curva-umbrales-f3, fig.width=8, fig.height=4}
+pares_sin_umbral <- emparejar_anuncios_comercios(indice, umbral = 0.25)
+universo_ref_ids <- indice$metadatos$id_anuncio[indice$metadatos$es_comparable_t2 == 1]
+pares_ref_pos    <- if (is.data.frame(ref_auditada)) ref_auditada else ref_auditada$pares_positivos
+curva_u <- evaluar_umbrales_emparejamiento(
+  pares_candidatos_sin_umbral = pares_sin_umbral,
+  pares_referencia_positivos  = pares_ref_pos,
+  universo_ids_evaluacion     = universo_ref_ids,
+  umbrales                    = seq(0.30, 0.85, by = 0.05)
+)
+
+kable(
+  curva_u,
+  col.names = c("Umbral", "Pares predichos (ref.)", "TP", "FP", "FN", "Precisión", "Recall", "F1"),
+  caption = "Tabla 6. Desempeño del emparejador automático sobre el conjunto de referencia auditado (80 pares positivos)."
+)
+
+curva_long <- curva_u %>%
+  select(umbral, Precisión = precision, Recall = recall, F1 = F1) %>%
+  pivot_longer(-umbral, names_to = "Metrica", values_to = "Valor")
+
+ggplot(curva_long, aes(x = umbral, y = Valor, color = Metrica)) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 2.4) +
+  geom_vline(xintercept = 0.45, linetype = "dashed", color = "#1E3A5F") +
+  annotate("text", x = 0.465, y = 0.35, label = "Umbral óptimo = 0,45\n(F1 = 0,9877)", hjust = 0, size = 3.4, fontface = "bold") +
+  scale_color_manual(values = c("Precisión" = "#2A9D8F", "Recall" = "#F5B700", "F1" = "#D62828")) +
+  scale_y_continuous(limits = c(0.1, 1.02)) +
+  labs(
+    title = "Curva Precisión, Exhaustividad (Recall) y F1 según umbral de similitud",
+    x = "Umbral mínimo de puntaje híbrido",
+    y = "Valor de la métrica",
+    color = "Métrica"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+Se seleccionó el **umbral óptimo `0,45`**, que maximiza **F1 = 0,9877** con **Recall = 100,0 % (80/80)** y **Precisión = 97,56 % (80/82)** (los únicos 2 falsos positivos provienen del título ultra-abreviado de Olímpica `ALIM PERRO DOG CHOW ADULT NUTR 2KG`, que omite talla/sublínea; elevar el umbral a `0,50` hace caer el Recall a `95,0 %` al descartar abreviaturas legítimas). Al aplicar el método con umbral `0,45` a los **2.342 anuncios válidos** (`emparejamientos_auto`):
+
+- Se identifican **453 pares inter-comercio** que agrupan **211 productos equivalentes disponibles en al menos 2 comercios** (**47 en los 3 comercios** y **164 en 2 comercios**).
+- Fuera de la referencia previa `v_comparables`, el método descubre **181 productos NUEVOS en al menos 2 comercios**, de los cuales **29 productos nuevos están disponibles simultáneamente en los 3 comercios** y **152 en 2 comercios**.
+
+### Validación manual fuera de muestra y análisis de errores
+
+Se revisó a mano una muestra estratificada reproducible (semilla `2016325`) de **36 pares propuestos fuera de `v_comparables`** (`pares_revisados_manual.csv`), dividida en los tres terciles de puntaje (`alto`, `intermedio` y `cercano_al_umbral`), actualizando sus estados en `emparejamientos_auto`:
+
+```{r tabla-revision-pares}
+por_estrato_f3 <- pares_manual %>%
+  mutate(decision_manual = tolower(trimws(decision_manual))) %>%
+  group_by(estrato_puntaje) %>%
+  summarise(
+    n_revisados = n(),
+    validadas = sum(decision_manual == "validada"),
+    rechazadas = sum(decision_manual == "rechazada"),
+    precision = round(validadas / n_revisados, 4),
+    puntaje_min = round(min(puntaje), 4),
+    puntaje_max = round(max(puntaje), 4),
+    .groups = "drop"
+  )
+prec_muestral_f3 <- mean(tolower(trimws(pares_manual$decision_manual)) == "validada")
+prec_estrat_f3   <- mean(por_estrato_f3$precision)
+
+kable(
+  por_estrato_f3,
+  col.names = c("Estrato de puntaje", "Pares revisados", "Validadas", "Rechazadas", "Precisión", "Puntaje mín.", "Puntaje máx."),
+  caption = sprintf(
+    "Tabla 7. Precisión manual fuera de muestra por estrato (Total muestral: %d/%d = %.2f%%; Estimador estratificado: %.2f%%).",
+    sum(por_estrato_f3$validadas), nrow(pares_manual),
+    100 * prec_muestral_f3, 100 * prec_estrat_f3
+  )
+)
+```
+
+- **Precisión y comportamiento por nivel de similitud:** en el tercil superior (`puntaje >= 0,71`) la precisión alcanza **92,86 % (13/14)**, confirmando equivalencias exactas incluso entre escrituras muy distintas (*Ohmaigat Gatitos Juguetones 1,5kg* vs. *1.5 Kg*, *Diamond Naturals Indoor Cat 18 Lbs* vs. *Gatos De Interiores 18lb*, *CAN AMOR talco 100 gr* vs. *Canamor x100g*). En los estratos intermedio y cercano al umbral la precisión es **54,55 % (6/11)**, arrojando una precisión global fuera de muestra de **69,44 % (25/36)** (`67,32 %` ponderada por terciles).
+- **Qué tipo de anuncios confunde el método (11 pares rechazados):**
+  1. *Sublíneas o dietas veterinarias no incluidas en el diccionario (5 casos):* línea estándar vs. sublínea *Wild Complete* en *BR For Cat* (`id_par` 133 y 287), mantenimiento vs. *Performance* en *Nutra Nuggets* (`453`), *Mini Adulto* vs. dieta clínica *Gastro High Fibre* (`450`) y *Royal Canin Mini Adulto* (perro sin palabra `"perro"` en Éxito) vs. *Royal Canin Gato Persian Adulto* (`246`).
+  2. *Sabores colapsados o poco frecuentes (3 casos):* *Felix Atún* vs. *Félix Pescado Blanco 85 g* (`451`, `452`, ambos normalizados bajo el macro-sabor `pescado`) y sabor *Conejo* no extraído en *BR For Cat Castrados 3 kg* (`242`).
+  3. *Variantes cosméticas/dermatológicas en higiene con `variante = NA` (2 casos):* *Shampoo Canamor Antipulgas* y *Pelo Oscuro* frente a *Piel Sensible 230 mL* (`311`, `363`).
+  4. *Etapa omitida en el título de un comercio (1 caso):* *Whiskas húmedo res 85 g* en Éxito (cuya URL corresponde a gatitos pero cuyo título visible omitió la etapa) emparejado con *Whiskas gato adulto res 85 g* en Jumbo (`286`).
+
+Tras actualizar la base (`105` pares `validada`, `11` `rechazada` y `337` `propuesta`), quedan **17 productos con emparejamientos `validada` en los 3 comercios** (`VAL3C_01` a `VAL3C_17`) habilitados en el simulador de Canasta de Shiny: comprar 1 unidad de los 17 productos cuesta **\$463.686 en Jumbo** (el supermercado único más económico, ganador en 12 de los 17 ítems), **\$546.197 en Éxito** y **\$667.024 en Olímpica**, mientras que la **canasta óptima fragmentada cuesta \$458.454** (ahorro de **\$208.570 [31,27 %]** frente al comercio más costoso).
+
+---
+
+## Agrupación de la Categoría por Temas: LSA + K-means Esférico
+
+### Elección objetiva del número de grupos $k$
+
+Para descubrir la estructura temática de los 2.342 anuncios válidos **sin emplear subcategorías ni `productos_homologados.categoria`**, `construir_matriz_tematica_dispersa()` filtra tokens numéricos de gramaje, conectores funcionales, plantillas editoriales (`comida`/`alimento`/`concentrado`), marcas del *gazetteer* y los dos términos ubicuos con $\text{DF} > 0,25 N$ (`perro` y `gato` como unigramas sueltos), obteniendo una matriz TF-IDF temática dispersa de `2.342 × 998` (`10.115` entradas no nulas). Sobre ella se calculó una **SVD truncada de 18 dimensiones (`irlba`, LSA)** normalizada a la esfera unitaria y se evaluó **K-means esférico (distancia coseno)** para $k \in \{4, \dots, 10\}$:
+
+```{r evaluacion-k-temas, fig.width=8, fig.height=3.8}
+kable(
+  modelo_temas$evaluacion_k,
+  col.names = c("k", "Disimilitud coseno intra", "Similitud media centroide", "Silueta coseno", "Coherencia NPMI", "Tam. mín.", "Tam. máx.", "Índice compuesto"),
+  caption = "Tabla 8. Métricas objetivas para la selección del número de temas k en LSA + K-means esférico."
+)
+
+df_k_plot <- modelo_temas$evaluacion_k %>%
+  select(k, `Silueta coseno` = silueta_coseno, `Coherencia NPMI` = coherencia_npmi) %>%
+  pivot_longer(-k, names_to = "Criterio", values_to = "Valor")
+
+ggplot(df_k_plot, aes(x = k, y = Valor, color = Criterio)) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 2.6) +
+  geom_vline(xintercept = 10, linetype = "dashed", color = "#1E3A5F") +
+  scale_x_continuous(breaks = 4:10) +
+  scale_color_manual(values = c("Silueta coseno" = "#2A9D8F", "Coherencia NPMI" = "#D62828")) +
+  labs(
+    title = "Evolución de la Silueta Coseno y la Coherencia Léxica NPMI según k",
+    subtitle = "k = 10 maximiza la silueta coseno (0,4539) y el índice compuesto (0,9907) con tamaños equilibrados",
+    x = "Número de grupos temáticos (k)",
+    y = "Valor"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+Se eligió **$k = 10$**, donde la silueta coseno alcanza **`0,4539`** y el índice compuesto silueta + coherencia NPMI llega a su máximo (**`0,9907`**, manteniendo la coherencia NPMI en `0,2089`, prácticamente idéntica al pico `0,2108` de $k=9$), logrando separar con nitidez los sobres de alimento húmedo económico (`T07`, mediana \$4.516) de las recetas marinas/esterilizados (`T05`, mediana \$13.840) y de las dietas clínicas de alto valor (`T02`, mediana \$185.900). Los 60 títulos ultra-cortos sin términos en la submatriz temática se asignaron por máxima similitud coseno en `W_tfidf` completo.
+
+### Interpretación de los 10 temas y composición por comercio
+
+```{r tabla-temas-descubiertos}
+kable(
+  modelo_temas$resumen_temas %>%
+    select(codigo_tema, nombre_corto, n_anuncios, pct_corpus, n_exito, n_jumbo, n_olimpica, precio_mediano, terminos_representativos),
+  col.names = c("Cód.", "Nombre del tema", "Anuncios", "%", "Éxito", "Jumbo", "Olímpica", "Mediana ($)", "Términos más representativos"),
+  caption = "Tabla 9. Descripción, composición por comercio y precio mediano de los 10 temas descubiertos."
+)
+
+kable(
+  modelo_temas$resumen_temas %>%
+    mutate(ejemplos_fmt = gsub(" \\|\\| ", " · ", ejemplos_anuncios)) %>%
+    select(codigo_tema, nombre_corto, ejemplos_fmt),
+  col.names = c("Cód.", "Nombre del tema", "Ejemplos reales de anuncios prototipo (más cercanos al centroide LSA)"),
+  caption = "Tabla 9b. Anuncios reales representativos por cada tema descubierto."
+)
+```
+
+```{r grafico-temas-comercio, fig.width=9, fig.height=4.8}
+df_tem_com <- indice$metadatos %>%
+  count(tema_nombre, comercio) %>%
+  group_by(tema_nombre) %>%
+  mutate(total_t = sum(n)) %>%
+  ungroup() %>%
+  mutate(tema_ord = reorder(tema_nombre, total_t))
+
+ggplot(df_tem_com, aes(x = tema_ord, y = n, fill = comercio)) +
+  geom_col(width = 0.72) +
+  coord_flip() +
+  scale_fill_manual(values = PALETA_COMERCIOS) +
+  labs(
+    title = "Composición de los 10 temas descubiertos por supermercado (Paleta fija)",
+    subtitle = "Éxito y Jumbo lideran accesorios y snacks; Olímpica concentra dietas clínicas/especializadas de marketplace",
+    x = NULL,
+    y = "Número de anuncios válidos",
+    fill = "Comercio"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+### Tabla cruzada frente a la clasificación previa y análisis de divergencias
+
+La inspección directa de los archivos `.html.gz` en `Parcial_02/raw/` confirmó que ninguno de los tres supermercados incluye subcategorías nativas por producto dentro del DOM ni en los bloques JSON (`__NEXT_DATA__` / JSON-LD `ItemList`), exponiendo únicamente la categoría raíz *Mascotas* / *Para tu mascota*. Por ello, la agrupación descubierta se cruza contra la clasificación heurística `productos_homologados.categoria` del Taller 2:
+
+```{r tabla-cruzada-temas}
+kable(
+  modelo_temas$tabla_cruzada_categoria_t2,
+  caption = "Tabla 10. Tabla cruzada entre los 10 temas LSA + K-means esférico y productos_homologados.categoria."
+)
+```
+
+1. **Reubicación de los anuncios `Sin categoria` (`552` en el corpus válido; `578` en total sumando 26 infiltrados excluidos):** en el Taller 2, el **45,2 % del catálogo de Olímpica** (`341/754`) había quedado sin categoría debido a nombres en inglés y marcas clínicas vendidas por terceros. El clustering rescata esos 552 anuncios ubicando **143 en `T02 · Dietas Especializadas y Razas Pequeñas`** (*Royal Canin*, *Virbac HPM*, *Nupec*, mediana **\$185.900**), **139 en `T01 · Camas, Juguetes, Comederos e Higiene`** y **100 en `T04 · Recetas de Pollo, Razas Mini y Masticables`** (*Farmina N&D*, *Evolve Grain Free*).
+2. **Reconciliación de `Alimento Humedo` (175) y `Alimento Húmedo` (125):** la normalización Unicode y LSA unifican ambas etiquetas ortográficas concentrando `137` sobres/patés cárnicos en **`T07 · Alimento Húmedo (Sobres, Salsa y Patés)`** y `65` pouches marinos en **`T05`**. Al mismo tiempo, `T07` revela un caso instructivo de polisemia léxica: `23` anuncios de *pañitos húmedos* higiénicos ingresan a ese grupo por compartir el núcleo léxico `humedo`.
+3. **Coincidencia de `Arena` y separación funcional de `Accesorios`:** las **50/50 arenas sanitarias** quedan reunidas al 100 % en **`T09`**, mientras que los `410` accesorios generales del Taller 2 se dividen funcionalmente entre artículos de hogar/descanso/comedero/baño (**`T01`**, `275` anuncios) y elementos de sujeción/paseo como collares, arneses y traíllas (**`T09`**, `84` anuncios).
+
+---
+
+## Evaluación del Buscador
+
+### Criterio binario de relevancia y consultas por escenario
+
+Antes de calificar los resultados se estableció el siguiente **criterio binario (`0` o `1`)**: un resultado recibe **`relevante = 1`** si pertenece a Mascotas y cumple el tipo de producto junto con **todos los atributos restrictivos explícitos** de la consulta (especie, marca, etapa/variante y presentación equivalente como `2 kg = 2000 g` o `champu = shampoo`); recibe **`relevante = 0`** si incumple cualquiera de esas restricciones (p. ej., devolver una pala plástica cuando se busca arena, un cepillo dental plástico cuando se buscan snacks comestibles, o 400 g cuando se pidió 85 g), o si la consulta solicita un producto ajeno a Mascotas (Escenario 7).
+
+```{r consultas-evaluacion}
+spec_f5 <- obtener_criterio_y_consultas_fase5()
+kable(
+  spec_f5$consultas,
+  col.names = c("#", "Escenario evaluado", "Consulta ejecutada", "Condición de relevancia (1)"),
+  caption = "Tabla 11. Conjunto de 8 consultas diseñadas a priori para cubrir los 8 escenarios de evaluación."
+)
+```
+
+### Resultados de `Precision@5`, `MRR@5` y `nDCG@5`
+
+Se calificaron manualmente los primeros 5 resultados de cada consulta en las tres estrategias (`8 × 3 × 5 = 120` filas en `evaluacion_consultas.csv`: **35 relevantes** y **85 no relevantes**):
+
+```{r metricas-fase5}
+met_global <- calcular_metricas_evaluacion_buscador(eval_consultas, k = 5L)
+met_incat  <- calcular_metricas_evaluacion_buscador(
+  filter(eval_consultas, consulta != "detergente liquido ropa aroma lavanda"),
+  k = 5L
+)
+
+tabla_res_f5 <- met_global$por_estrategia %>%
+  rename(P5_8q = mean_precision_at_k, MRR5_8q = mrr_at_k, nDCG5_8q = mean_ndcg_at_k) %>%
+  left_join(
+    met_incat$por_estrategia %>%
+      select(estrategia, P5_7q = mean_precision_at_k, MRR5_7q = mrr_at_k, nDCG5_7q = mean_ndcg_at_k),
+    by = "estrategia"
+  ) %>%
+  arrange(desc(MRR5_8q), desc(P5_8q))
+
+kable(
+  tabla_res_f5,
+  col.names = c(
+    "Estrategia", "Consultas", "Precision@5 (8q)", "MRR@5 (8q)", "nDCG@5 (8q)",
+    "Precision@5 (7q en cat.)", "MRR@5 (7q en cat.)", "nDCG@5 (7q en cat.)"
+  ),
+  caption = "Tabla 12. Desempeño global (8 consultas) y dentro de la categoría Mascotas (7 consultas) por estrategia."
+)
+```
+
+```{r tabla-por-consulta-f5, fig.width=8.8, fig.height=4.3}
+tabla_q_wide <- met_global$por_consulta %>%
+  mutate(resumen = sprintf("P@5=%.2f | RR=%.2f", precision_at_k, rr_at_k)) %>%
+  select(consulta, estrategia, resumen) %>%
+  pivot_wider(names_from = estrategia, values_from = resumen)
+
+kable(
+  tabla_q_wide[, c("consulta", "tfidf_coseno", "bm25", "hibrido_bm25_atributos")],
+  col.names = c("Consulta", "TF-IDF + Coseno", "Okapi BM25", "Híbrido (BM25 + Atributos)"),
+  caption = "Tabla 13. Comparación consulta por consulta de Precision@5 y Reciprocal Rank (RR@5)."
+)
+
+ggplot(met_global$por_consulta, aes(x = reorder(consulta, precision_at_k), y = precision_at_k, fill = estrategia)) +
+  geom_col(position = position_dodge(width = 0.78), width = 0.7) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c("tfidf_coseno" = "#94A3B8", "bm25" = "#4A6FA5", "hibrido_bm25_atributos" = "#198754"),
+    labels = c("bm25" = "Okapi BM25", "hibrido_bm25_atributos" = "Híbrido BM25 + Atributos", "tfidf_coseno" = "TF-IDF + Coseno")
+  ) +
+  labs(
+    title = "Comparación de Precision@5 por consulta entre las tres estrategias",
+    x = NULL,
+    y = "Precision@5",
+    fill = "Estrategia"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+### Comparación entre estrategias y análisis detallado de errores en primeras posiciones
+
+La estrategia **`hibrido_bm25_atributos` obtiene el mejor desempeño en todas las métricas**: globalmente alcanza **`Precision@5 = 0,3750`** y **`MRR@5 = 0,7500`** (`+66,7 %` en `P@5` y `+56,5 %` en `MRR@5` frente a `tfidf_coseno`), y sobre las 7 consultas dentro de Mascotas alcanza **`Precision@5 = 0,4286`** y **`MRR@5 = 0,8571`** (ubicando un anuncio relevante en la **posición #1 en 6 de las 7 consultas**). La ganancia más dramática ocurre en **`comida humeda gato 85 g`**: `tfidf_coseno` obtiene `P@5 = 0,00` (devuelve cajas para perro x7 sobres, 18×100 g y latas de 400 g), `bm25` solo rescata 1 sobre en posición #2 (`P@5 = 0,20`, `RR = 0,50`), mientras que `hibrido_bm25_atributos` logra **`P@5 = 1,00` (5/5 sobres Whiskas gato de 85 g)** al premiar explícitamente `contenido = 85`, `unidad = "g"` y `especie = "Gato"`.
+
+Al examinar los resultados irrelevantes que ocuparon primeras posiciones destacan cuatro mecanismos de falla:
+
+1. **Cascada de sobre-corrección, brecha bilingüe y modificador `sin` (`comida perro sin granos`, `P@5 = 0,00` en las 3 estrategias):** en el catálogo todos los concentrados libres de grano usan la etiqueta en inglés *"Grain Free"* (*Taste of the Wild*, *Evolve*, *Nulo*), por lo que la palabra española `"granos"` tiene frecuencia `0` en el vocabulario. El corrector ortográfico encontró `"gatos"` a distancia de edición 2 (`2/6 = 0,333 <= 0,34`, misma inicial `g`) y reescribió la consulta como `"comida perro sin gatos"`. A continuación, el token preservado `"sin"` (de alto IDF) impulsó al top 5 anuncios como *Bandeja Sanitaria Sin Borde* (#1 en híbrido), *Comida para gatos DON KAT seco sin colorantes* (#1 en TF-IDF y BM25) y *Arena Scoopable Gato Sin Aroma*. En la aplicación Shiny esto se mitiga mostrando el aviso *"Se buscó: comida perro sin gatos"* con enlace para forzar la búsqueda literal.
+2. **Polisemia de atributo con alto IDF (`Cepillos Dentales 3 un Pets Fun` en posición #2/#3 de `snacks dentales para perros`):** el adjetivo `"dental"` aparece en muy pocos anuncios del corpus (alto IDF), otorgando un peso léxico tan elevado a los cepillos plásticos que supera al sustantivo `"snack"` frente a snacks genéricos que no repiten la palabra `"dental"` (como *Nutrocitos*).
+3. **Sesgo de títulos truncados en coseno TF-IDF (`Dogs Cachorro Raza` y `Dogs Puppy Raza Me` en posiciones #1 y #2 de `alimento cachoro razas pequenas`):** tras corregir exitosamente `cachoro` $\to$ `cachorro`, `tfidf_coseno` asigna `0,5311` a dos títulos truncados de 3 palabras de Jumbo que ni siquiera especifican si la raza es pequeña o mediana, porque la normalización $L_2$ divide entre una norma minúscula. `bm25` y `hibrido_bm25_atributos` corrigen por completo este fallo (`P@5 = 1,00`, `RR = 1,00`), posicionando *Nupec Cachorro Raza Pequeña* en #1 y #2.
+4. **Consulta fuera de categoría (`detergente liquido ropa aroma lavanda`):** al no existir clasificador previo de rechazo fuera de dominio y sustituirse `"ropa"` (baja frecuencia tras excluir prendas humanas) por `"rosa"` (distancia 1), el ranking recupera arenas sanitarias con aroma lavanda/rosas y limpiapisos para mascotas por coincidencia parcial en `"liquido"`, `"aroma"` y `"lavanda"`, todos correctamente calificados con `relevante = 0`.
+
+---
+
+## Arquitectura Reproducible, Pruebas Automáticas y Límites Computacionales
+
+- **Unificación de código y reconstrucción con un comando:** tanto este documento como la aplicación Shiny (`ui.R` / `server.R`) importan directamente `db.R` y `texto.R`. El script `reconstruir_objetos.R` regenera desde `comparador_precios.sqlite` todas las tablas derivadas (`atributos_texto`, `temas_anuncios`, `emparejamientos_auto`) y archivos `.rds` en ~1 minuto (58,7 s) con `Rscript reconstruir_objetos.R`, reaplicando automáticamente las validaciones manuales.
+- **Suite de pruebas (`tests/`):** conserva las 12 pruebas originales del Taller 2 (`test_comparador.R`) y añade 61 expectativas nuevas sobre corpus sintéticos pequeños (`test_texto_fase1.R`, `test_texto_fases2_3.R` y `test_texto_fases4_5.R`), verificando normalización HTML/tildes/unidades, paquetes múltiples (`"Pack x 3 de 200 g"` $\to$ `600 g` y `3` unidades), corrección ortográfica con protección de marcas y números, ranking top-1 en las tres estrategias, rechazo estricto de `400 mL` vs. `700 mL` en emparejamiento, clustering LSA sintético y métricas `Precision@5` / `MRR@5`.
+- **Eficiencia en memoria y despliegue (< 100 MB):** todas las matrices término-documento permanecen en clase dispersa `dgCMatrix`; la base SQLite completa pesa ~11,7 MB, los objetos `.rds` precalculados suman menos de `0,70 MB` y la caché `raw/` liviana pesa `15,94 MB`, operando holgadamente en equipos de 16 GB de RAM y en `shinyapps.io` sin APIs externas ni credenciales expuestas.

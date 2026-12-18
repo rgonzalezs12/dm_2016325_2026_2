@@ -1,0 +1,475 @@
+---
+title: "Taller 3 - Costo de las internaciones por trastornos del humor (CIE-10 F30-F39) en el SUS"
+author: "[Daniel Santiago Guzmán Villanueva]"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  echo: false
+  warning: false
+  message: false
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+```{r}
+#| label: setup
+library(knitr)
+# Este documento NO reentrena nada: lee las tablas y figuras que producen los
+# scripts de la carpeta scripts/ (ver README.md para el orden de ejecución).
+leer <- function(...) read.csv(file.path("salidas", ...), check.names = FALSE)
+fig  <- function(...) {
+  p <- file.path("salidas", ...)
+  if (file.exists(p)) include_graphics(p) else cat("*(falta el archivo", p, ")*")
+}
+```
+
+# Definición del problema
+
+**Pregunta de negocio.** Una gerente financiera necesita saber cuánto
+cuesta una hospitalización por una enfermedad, qué la encarece y si se
+puede anticipar. Aquí se responde para los **trastornos del humor
+(afectivos)**, bloque F30-F39 del capítulo V de la CIE-10 (diagnóstico
+principal, `DIAG_PRINC`):
+
+| Código | Descripción                            |
+|--------|----------------------------------------|
+| F30    | Episodio maníaco                       |
+| F31    | Trastorno afectivo bipolar             |
+| F32    | Episodio depresivo                     |
+| F33    | Trastorno depresivo recurrente         |
+| F34    | Trastornos del humor persistentes      |
+| F38    | Otros trastornos del humor             |
+| F39    | Trastorno del humor sin especificación |
+
+Fuente para justificar los códigos: CIE-10 de la OMS
+(https://icd.who.int/browse10/2019/en).
+
+**Población.** Todas las internaciones del SUS en Brasil con diagnóstico
+principal F30-F39 en los archivos SIH-RD de 2024 y 2025. Tras consolidar
+las facturas mensuales por internación quedan 143.905 (mínimo exigido:
+10.000).
+
+**Pregunta del taller.** ¿Qué tan bien se puede predecir el costo final
+de una internación por estos trastornos, y qué factores lo explican?
+"Costo" es `VAL_TOT`: lo que el SUS **pagó** por la internación (no el
+costo real del hospital).
+
+# Datos y descarga
+
+Los archivos SIH-RD de los 27 estados y los 24 meses de 2024-2025 (648
+archivos) se descargan con `microdatasus::fetch_datasus()` en
+`scripts/01_descarga.R`. El script:
+
+- baja un archivo por estado y mes y **filtra de inmediato**
+  `DIAG_PRINC` que empiece por F30-F39, para no acumular decenas de
+  millones de filas en memoria;
+- guarda cada pieza en disco, de modo que si se interrumpe puede
+  reanudarse;
+- verifica al final que los 648 archivos estén presentes;
+- no incluye los datos en el repositorio.
+
+Resultado: **169.535 filas** (facturas mensuales de AIH):
+
+| Diagnóstico |  Filas |
+|-------------|-------:|
+| F30         |  3.189 |
+| F31         | 71.484 |
+| F32         | 73.435 |
+| F33         | 18.280 |
+| F34         |    628 |
+| F38         |    468 |
+| F39         |  2.051 |
+
+# Calidad de datos
+
+Los diagnósticos y decisiones, con su justificación (scripts `02`, `03`
+y `04`):
+
+**Columnas.** De 117 columnas se descartaron 46: las que están (casi)
+vacías, las constantes y los identificadores administrativos o textos
+libres. `N_AIH` se conserva solo como llave de agrupación.
+
+```{r}
+kable(leer("columnas_descartadas.csv") |>
+        dplyr::count(motivo, name = "columnas"))
+```
+
+**Codificación.** Algunos campos de texto traen caracteres en latin1 que
+R rechaza como UTF-8; se convirtieron solo los valores inválidos. Solo
+una columna, AUD_JUST (justificación de auditoría, texto libre), traía
+texto con codificación inválida (Latin-1 leído como UTF-8). Se convirtió
+con iconv() para poder procesarla y luego se descartó en la limpieza
+(ver columnas_descartadas.csv).
+
+**Edad.** La edad viene en cuatro unidades (`COD_IDADE`: días, meses,
+años, más de 100). Casi todos (169.518 de 169.535) están en años; el
+resto se convirtió a años. Los 9 registros de "más de 100 años" tienen
+fechas de nacimiento centinela (1899-12-30, 1900-xx-xx) y edades
+imposibles de hasta 125 años: se trataron como error y la edad quedó en
+NA. Seis internaciones de menores de un año se excluyeron por ser
+clínicamente inconsistentes con el diagnóstico.
+
+**Fechas y días.** Todas las fechas son interpretables y ninguna salida
+precede al ingreso. `DIAS_PERM` coincide con salida menos ingreso solo
+en el 85,2 % de las filas, y la razón es estructural (ver abajo).
+
+**Una fila no es una internación.** Las internaciones largas se facturan
+por mes: el ingreso es una fila con `IDENT = 1` y cada mes siguiente una
+fila `IDENT = 5` con el mismo `N_AIH`. Hay 169.535 filas pero solo
+144.844 `N_AIH` distintos. En las 15.696 internaciones con varios
+tramos, la suma de `DIAS_PERM` coincide con el intervalo calendario en
+el 99,3 % de los casos, y sexo, hospital y diagnóstico no cambian entre
+tramos. **Decisión:** consolidar por `N_AIH` (suma de costo y días;
+atributos de la fila de ingreso). Se excluyeron 939 `N_AIH` sin fila de
+ingreso (su primer tramo es anterior a 2024). Las 103 internaciones con
+días incoherentes se conservaron marcadas.
+
+**Costos nulos.** El 17,1 % de las internaciones tiene `VAL_TOT = 0`, y
+**todas** son de la especialidad de cama 87 ("Leito de Saúde Mental" en
+hospital general): ninguna otra especialidad tiene ceros. Un cero aquí
+significa que el costo **no se observa** en la AIH, no que la
+internación fuera gratuita. **Decisión:** excluirlas del modelamiento
+(24.611) y declararlo como limitación; sí se describen en el análisis
+descriptivo.
+
+**Internaciones incompletas.** 2.816 internaciones terminan con un
+motivo de salida de "permanencia" (`COBRANCA` 21-25), lo que indica que
+continuaron en otro registro: su costo es parcial. Se excluyeron.
+
+**Valores extremos.** El costo máximo es R\$ 38.810 (mediana R\$ 447).
+Se conservaron: parecen costos reales de estancias largas o con UCI y el
+WAPE los pondera por su peso en el costo.
+
+**Valores faltantes.** Solo los diagnósticos secundarios (92-99,7 %
+vacíos, que significa "no tiene") y 5 edades.
+
+**Flujo de datos:**
+
+```{r}
+kable(rbind(leer("flujo_datos.csv"), leer("flujo_modelo.csv")[-1, ]),
+      format.args = list(big.mark = "."), col.names = c("Paso", "Internaciones"))
+```
+
+**Decodificación de variables categóricas.** Sexo (1 = masculino, 3 =
+femenino), raza o color (01-05), carácter de la internación (01 =
+electivo, 02 = urgencia) y estado/región (código IBGE del municipio del
+hospital) se decodificaron con la documentación de DATASUS. La
+especialidad de cama se interpreta así: 05 = psiquiatría, 03 = clínico,
+87 = salud mental en hospital general, 07 = pediátrico, 02 = obstétrico.
+
+```{r}
+#| echo: false
+#| results: asis
+for (v in c("ESPEC", "COBRANCA", "NAT_JUR", "GESTAO")) {
+  cat("\n\n**", v, "**\n\n", sep = "")
+  print(knitr::kable(head(read.csv(paste0("salidas/tablas/decod_", v, ".csv")), 12)))
+}
+```
+
+# Construcción de variables
+
+Todas se construyen en `scripts/05_variables_proxies.R`:
+
+- **Paciente:** edad en años y grupos (\<12, 12-17, 18-29, 30-44, 45-59,
+  60+), sexo, raza o color.
+- **Lugar:** estado y región del hospital (a partir del código IBGE del
+  municipio del establecimiento), hospital (`CNES`).
+- **Tiempo:** mes, día de la semana y fin de semana del ingreso.
+- **Desplazamiento:** internación fuera del municipio y fuera del estado
+  de residencia.
+- **Diagnóstico:** diagnóstico principal a tres caracteres, número de
+  diagnósticos secundarios y letra del primero.
+- **Estancia y UCI:** días totales de la internación, días de UCI e
+  indicador de uso de UCI.
+
+# Variables proxy del costo
+
+Se buscaron variables que contengan el costo, lo reconstruyan o lo
+expresen en otra unidad.
+
+```{r}
+kable(leer("proxies_evidencia.csv"), digits = 4,
+      col.names = c("Variable", "Correlación con VAL_TOT"))
+```
+
+| Variable | Evidencia | Decisión |
+|------------------------|------------------------|------------------------|
+| `VAL_SH`, `VAL_SP` | `VAL_TOT = VAL_SH + VAL_SP` en el 99,95 % de las filas; r = 1,00 y 0,995 | Eliminar: contienen el costo |
+| `US_TOT` | r = 0,998; el cociente `US_TOT/VAL_TOT` está entre 0,16 y 0,20 y es casi constante dentro de cada mes (tipo de cambio) | Eliminar: es el mismo costo en dólares |
+| `VAL_UTI`, `VAL_*_FED`, `VAL_*_GES` | Son pagos en reales; `VAL_UTI` está incluido en `VAL_SH` | Eliminar: son componentes monetarios |
+| `QT_DIARIAS` | r = 0,937; son las diarias pagadas, la unidad de facturación | Eliminar |
+| `PROC_REA` | Identifica la tarifa SIGTAP; sin ella el WAPE pasa de 6,2 % a 7,6 % (XGBoost, escenario con días) | Eliminar por prudencia: casi no cuesta |
+| `DIAS_PERM` (`dias_total`), `UTI_MES_TO` | r = 0,92 y 0,19; **no** son dinero ni otra unidad del costo; las tarifas por día varían entre hospitales (R\$ 26 a R\$ 82) | Conservar, con sensibilidad (abajo) |
+
+**Sobre los días de permanencia.** El SUS paga por día: la mediana del
+costo por día es R\$ 57,00 y el costo es casi tarifa × días. Por eso los
+días son el factor dominante. Se conservan porque son una característica
+de la internación (no una expresión del costo) y las tarifas por
+hospital impiden reconstruirlo solo con días; pero como su inclusión
+decide si se alcanza la meta, el análisis de sensibilidad **sin días**
+se reporta junto al modelo final (sección de modelamiento). Esta es una
+decisión de criterio y se discute en las limitaciones.
+
+# Análisis descriptivo
+
+```{r}
+kable(leer(file.path("tablas", "n_por_anio.csv")), col.names = c("Año de ingreso", "Internaciones"),
+      format.args = list(big.mark = "."))
+kable(leer(file.path("tablas", "n_por_region.csv")), col.names = c("Región", "Internaciones"),
+      format.args = list(big.mark = "."))
+```
+
+Las 3.623 internaciones con ingreso en 2023 provienen de archivos
+procesados en 2024 (los archivos son por mes de procesamiento). El Sur y
+el Sudeste concentran el 73 % de las internaciones.
+
+```{r}
+fig("figuras", "internaciones_por_mes.png")
+```
+
+## Distribución del costo
+
+```{r}
+kable(t(leer(file.path("tablas", "resumen_val_tot.csv"))), digits = 2, col.names = "Valor")
+fig("figuras", "hist_val_tot_log.png")
+```
+
+El costo es muy asimétrico (asimetría 3,85; media R\$ 903 frente a
+mediana R\$ 447). El 7,5 % de las internaciones son valores extremos
+según la regla del IQR, pero el 1 % más caro suma solo el 8,9 % del
+costo total.
+
+## Por características de la población y del costo
+
+```{r}
+#| results: asis
+for (v in c("sexo", "grupo_edad", "raza", "CAR_INT", "ESPEC", "diag3", "uso_uci")) {
+  cat("\n\n**Costo según ", v, "**\n\n", sep = "")
+  print(kable(leer(file.path("tablas", paste0("costo_por_", v, ".csv"))), digits = 1,
+              format.args = list(big.mark = ".", decimal.mark = ",")))
+}
+```
+
+Puntos destacables: el 65 % de las internaciones son de mujeres, con
+costos similares a los de los hombres; la cama psiquiátrica (05) es el
+61 % de las internaciones pero cerca del 86 % del costo; las
+internaciones electivas cuestan casi el doble que las de urgencia (media
+R\$ 1.539 frente a R\$ 804); F31 (bipolar) es el 39,5 % de las
+internaciones y el 55 % del costo. El grupo indígena tiene solo 115
+internaciones: sus cifras deben leerse con cautela.
+
+```{r}
+fig("figuras", "costo_por_estado.png")
+fig("figuras", "costo_por_uci.png")
+fig("figuras", "costo_vs_dias.png")
+```
+
+La correlación de Spearman entre costo y días es 0,91. Las internaciones
+con 0 días no aparecen en el gráfico de escala logarítmica. Los costos
+varían mucho entre estados (de unos R\$ 110 de media en AM, AP y TO a
+más de R\$ 2.000 en AL y MA) y entre hospitales (costo por día de R\$ 26
+a R\$ 82 entre los 15 mayores). Solo 164 internaciones usaron UCI (0,14
+%, 0,8 % del costo total).
+
+# Modelamiento
+
+**Diseño.** Partición aleatoria 80/20 con semilla 4027: 93.178
+internaciones de entrenamiento y 23.294 de prueba, que no se usan para
+entrenar ni para elegir hiperparámetros. Se comparan dos modelos
+distintos:
+
+1.  **GLM Gamma con enlace logarítmico:** modelo estadístico de
+    referencia (la relación costo-días se modela con log(días)).
+2.  **XGBoost:** aprendizaje automático, con función objetivo de error
+    absoluto (que es el numerador del WAPE); profundidad (4 o 7) y
+    número de árboles se eligen por validación cruzada de 3 pliegues
+    dentro del entrenamiento.
+
+La métrica es el WAPE = 100 · Σ\|y - ŷ\| / Σy, con meta **\< 15 %** en
+prueba. Tres escenarios de variables, todos sin los proxies de la
+sección anterior: **S1** con días de estancia, de UCI e indicador de
+UCI; **S2** sin días y con indicador de UCI; **S3** sin días ni UCI.
+
+```{r}
+kable(leer("resultados_modelos.csv"), digits = 2,
+      col.names = c("Escenario", "Modelo", "WAPE (%)", "MAE (R$)", "RMSE (R$)", "R2"))
+```
+
+**Efecto de `PROC_REA`** (corrida con la variable incluida, para la
+evidencia de proxies):
+
+| Escenario               | XGBoost con | XGBoost sin | GLM con | GLM sin |
+|-------------------------|------------:|------------:|--------:|--------:|
+| S1: con días            |      6,18 % |      7,62 % |  11,7 % |  13,1 % |
+| S2: sin días, UCI sí/no |      49,9 % |      51,4 % |  55,9 % |  58,1 % |
+| S3: sin días ni UCI     |      50,7 % |      51,6 % |  56,4 % |  59,0 % |
+
+**Modelo final: XGBoost del escenario S1 sin `PROC_REA`, con WAPE de
+7,62 % (R² = 0,968) en el conjunto de prueba.** Cumple la meta; el GLM
+también (13,1 %). Sin días de estancia, en cambio, ningún modelo se
+acerca a la meta (WAPE de 51 a 59 %): la información que no dan los días
+no la reemplazan ni el hospital ni el diagnóstico ni las características
+del paciente. El error es mayor en las 29 internaciones de prueba con
+UCI (WAPE de 25,9 %), aunque pesan poco en el costo total.
+
+# Interpretación con SHAP
+
+Se calcularon valores SHAP (TreeSHAP) del modelo final sobre una muestra
+de 5.000 internaciones de prueba. Los valores se expresan en reales y
+las variables categóricas se agruparon (se suman los SHAP de todos sus
+niveles).
+
+```{r}
+imp <- leer(file.path("shap", "importancia_shap.csv"))
+kable(head(imp, 12), digits = 2, col.names = c("Variable", "Importancia media |SHAP| (R$)", "% del total"))
+fig("shap", "importancia_global.png")
+fig("shap", "beeswarm.png")
+```
+
+```{r}
+#| layout-ncol: 2
+fig("shap", "dependencia_dias_total.png")
+fig("shap", "dependencia_uti_dias.png")
+```
+
+## Internaciones individuales
+
+Costo alto (observado R\$ 6.344,76; predicho R\$ 6.360,04) y costo bajo
+(observado R\$ 57,00; predicho R\$ 92,97):
+
+```{r}
+#| layout-ncol: 2
+fig("shap", "waterfall_alto.png")
+fig("shap", "waterfall_bajo.png")
+```
+
+**Internación de costo bajo** (observado R\$ 57, predicho R\$ 93). La
+estancia de 5 días es lo que más la abarata: resta R\$ 538 frente al
+promedio. Después vienen la especialidad de cama 03 (−R\$ 114), el
+estado AM (−R\$ 78,5) y la naturaleza jurídica 1244 (−R\$ 62).
+Diagnóstico (F32), edad (16 años) y sexo casi no mueven la predicción.
+El modelo acierta la dirección, pero sobreestima en R\$ 36: un error
+absoluto pequeño que es relativamente alto, porque el costo real es R\$
+57.
+
+**Internación de costo alto** (observado R\$ 6.344,76, predicho R\$
+6.360,04). Una estancia de 77 días aporta +R\$ 4.488, cerca del 82 % de
+la distancia entre el promedio y la predicción. El hospital (CNES
+2084317, +R\$ 332) y la especialidad de cama 05 (+R\$ 320) suman otro 12
+%. El diagnóstico (F31) casi no pesa: lo que encarece el caso es cuánto
+tiempo estuvo hospitalizado y dónde.
+
+## ¿Tiene sentido lo que aprendió el modelo?
+
+- **Días de estancia (66 % de la importancia).** Tiene sentido
+  administrativo: el SUS paga por día, por lo que el costo es casi
+  tarifa por días. Clínicamente, una estancia larga refleja gravedad.
+- **Características del establecimiento (≈ 30 %):** especialidad de cama
+  (12 %), naturaleza jurídica (6,7 %), hospital (5,7 %), estado (3,3 %)
+  y tipo de gestión (2,4 %). Tiene sentido administrativo: determinan la
+  tarifa diaria y los complementos que recibe cada hospital. Los
+  hospitales se concentran en pocas naturalezas jurídicas: asociaciones
+  privadas (NAT_JUR 3999, 42 % de los registros), órganos públicos del
+  Poder Ejecutivo estadual (1023, 22 %) y municipios (1244, 10 %). En
+  GESTAO, el 54 % es gestión municipal plena (código 1) y el 46 %
+  estadual plena (código 2). En los dos casos analizados con SHAP, ser
+  un hospital municipal (1244) resta R\$ 62 a la predicción del caso
+  barato, mientras que ser una asociación privada (3999) suma un poco en
+  el caso caro. La gestión municipal plena (GESTAO = 1) empuja
+  ligeramente hacia arriba en ambos. Que el tipo de establecimiento
+  mueva el costo aun controlando por los días indica que el SUS no paga
+  igual por la misma internación en todos los hospitales.
+- **Variables clínicas y del paciente (\< 2 %):** diagnóstico, edad,
+  sexo, raza y diagnósticos secundarios aportan muy poco una vez
+  conocida la estancia. Una interpretación plausible, que este análisis
+  no prueba, es que el diagnóstico (por ejemplo F31 frente a F32)
+  influye en el costo a través de la duración de la internación, no
+  directamente.
+- **Días de UCI (0,8 %).** La UCI es rara, por eso pesa poco
+  globalmente, aunque encarece mucho cada caso.
+
+**Advertencia.** SHAP explica cómo el modelo llega a sus predicciones,
+no por qué ocurre el costo. Una asociación no implica causalidad: por
+ejemplo, el peso del hospital no significa que cambiar de hospital
+cambie el costo de un paciente.
+
+# Conclusiones
+
+**¿Qué tan bien se predijo el costo?** Con la estancia conocida, bien:
+el modelo final tiene WAPE de 7,62 % en datos de prueba (R² = 0,968),
+por debajo de la meta del 15 %. El modelo estadístico (GLM) también
+cumple (13,1 %).
+
+**¿Qué variables explican el costo?** Los días de permanencia (66 % de
+la importancia) y las características administrativas del hospital (≈ 30
+%: especialidad de cama, naturaleza jurídica, hospital, estado y
+gestión). Las características clínicas del paciente pesan menos del 2 %.
+
+**¿Qué tan confiable es con datos no vistos?** El WAPE se mide en 23.294
+internaciones que no intervinieron en el entrenamiento ni en la elección
+de hiperparámetros. Es una sola partición aleatoria; no se evaluó con
+datos de un periodo posterior ni con hospitales nuevos, por lo que no se
+garantiza el mismo error en esos casos. El error es mayor en las
+internaciones con UCI (25,9 % en 29 casos).
+
+**¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron
+el desempeño?** Se eliminaron los componentes monetarios (`VAL_SH`,
+`VAL_SP`, `US_TOT`, `VAL_UTI`, complementos), `QT_DIARIAS` y `PROC_REA`.
+Quitar `PROC_REA` subió el WAPE de 6,2 % a 7,6 %. Los días se
+conservaron: sin ellos el WAPE sube a 51 %, lo que muestra que explican
+casi toda la capacidad predictiva, porque el pago es por día.
+
+**¿Qué limitaciones tienen los datos y la estrategia de modelamiento?**
+
+- El costo es lo que el SUS **pagó** por la AIH, no el costo real del
+  hospital.
+- El 17 % de las internaciones (cama de salud mental 87) tiene valor 0
+  en la AIH y quedó fuera del modelo: no se sabe cuánto costaron.
+- Se excluyeron 2.816 internaciones con costo parcial (motivo de
+  permanencia). Si la tabla de códigos vigente difiere, esa exclusión
+  cambia.
+- Los días de estancia solo se conocen al alta: el modelo final explica
+  y estima el costo, **no lo anticipa** al ingreso. Sin ellos no se
+  logró una predicción útil (WAPE de 51 a 59 %).
+- No se integraron fuentes externas (camas del CNES, población del
+  IBGE).
+- Una sola partición aleatoria, sin validación temporal; pocas
+  internaciones con UCI.
+
+**¿Qué mejoras podrían hacerse?** Validar con un corte temporal
+(entrenar con el periodo anterior y evaluar con el posterior); añadir
+camas y tipo de establecimiento del CNES y población del IBGE para
+intentar predecir sin los días; modelar aparte las internaciones de la
+cama 87; estimar intervalos de predicción; y confirmar con DATASUS por
+qué esas AIH quedan en cero.
+
+**Respuesta a la gerente financiera.** Una internación por trastornos
+del humor en el SUS cuesta en promedio R\$ 903 (mediana R\$ 447), con
+gran variación. El costo depende casi por completo de cuántos días dura
+la internación (dos tercios de lo que explica el modelo) y de cómo paga
+el SUS a cada hospital según tipo de cama, naturaleza jurídica y gestión
+(cerca de un tercio); las características clínicas del paciente pesan
+poco una vez se conoce la estancia. Con la duración conocida, el modelo
+estima el costo con un error del 7,6 %; sin ella el error es del 52 %,
+así que hoy este análisis sirve para presupuestar, auditar y detectar
+cobros atípicos, pero **no** para anticipar al ingreso cuánto costará un
+paciente. Para eso haría falta información adicional del hospital y del
+paciente. Una advertencia: es el valor pagado por el SUS, no el costo
+real del hospital.
+
+# Reproducibilidad
+
+Todo se reproduce ejecutando los scripts de `scripts/` en el orden
+indicado en `README.md`, a partir de la descarga. Semilla fija (4027)
+para la partición. Las versiones de los paquetes están en `renv.lock`.
+
+```{r}
+sessionInfo()
+```

@@ -1,0 +1,20 @@
+variable,faltantes,pct_faltante
+edad_anios,0,0.0
+sexo,0,0.0
+raza_color,0,0.0
+uf_hospital,0,0.0
+uf_residencia,0,0.0
+poblacion_mun_hospital,0,0.0
+poblacion_mun_residencia,0,0.0
+camas_total,2184,0.155
+camas_uti,2184,0.155
+dias_esperados_sigtap,0,0.0
+procedimiento,0,0.0
+DIAS_PERM,0,0.0
+UTI_MES_TO,0,0.0
+MARCA_UTI,0,0.0
+COBRANCA,0,0.0
+CAR_INT,0,0.0
+ESPEC,0,0.0
+NAT_JUR,0,0.0
+raza_color = 'Sin información',0,0.0

@@ -1,0 +1,565 @@
+---
+title: "Taller 3: ¿cuánto cuesta una internación por obesidad en el SUS y qué la encarece?"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "Lucio Alfonso Muñoz Adarme"
+date: last-modified
+date-format: "D [de] MMMM [de] YYYY"
+lang: es
+language:
+  title-block-author-single: "Autor"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "Contenido"
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    mainfont: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    fig-align: center
+    tbl-cap-location: top
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: preparacion
+import json
+
+import numpy as np
+import pandas as pd
+from IPython.display import Markdown, display
+
+import comun
+import config
+
+T = config.TABLAS
+F = "resultados/figuras"
+
+
+def tabla(nombre):
+    return pd.read_csv(T / f"{nombre}.csv")
+
+
+ETIQUETAS = {
+    "internaciones": "Internaciones", "pct_internaciones": "% internaciones",
+    "costo_medio": "Costo medio (R$)", "costo_mediano": "Costo mediano (R$)",
+    "p25": "P25 (R$)", "p75": "P75 (R$)", "p90": "P90 (R$)",
+    "costo_total_millones": "Costo total (millones R$)", "categoria": "Categoría",
+    "variable": "Variable", "porcentaje": "%", "valor": "Valor", "medida": "Medida",
+    "indicador": "Indicador", "decision": "Decisión", "columnas": "Columnas", "ejemplos": "Ejemplos",
+    "pct_sin_etiqueta": "% sin etiqueta", "pct_faltante": "% faltante", "categorias": "Categorías",
+    "tipo": "Tipo", "unidad": "Unidad", "revision": "Revisión", "caso": "Caso",
+    "registros": "Registros", "aih": "AIH distintas", "paso": "Paso", "grupo": "Grupo",
+    "momento": "Momento", "fuente": "Fuente", "descripcion": "Descripción",
+    "relacion": "Relación", "pct_exacta_al_centavo": "% exacta al centavo",
+    "pct_diferencia_hasta_1_real": "% con diferencia ≤ R$ 1", "correlacion": "Correlación",
+    "pct_distinto_de_cero": "% distinto de cero", "pearson": "Pearson", "spearman": "Spearman",
+    "eta2": "Eta²", "experimento": "Experimento", "variables": "Variables",
+    "wape_validacion": "WAPE validación (%)", "cambio_vs_final": "Cambio (puntos)",
+    "pct_importancia_shap": "% importancia SHAP", "es_candidata": "Candidata",
+    "evidencia": "Evidencia", "justificacion": "Justificación", "modelo": "Modelo",
+    "wape_medio": "WAPE medio (%)", "wape_desv": "Desviación", "mae_medio": "MAE (R$)",
+    "r2_medio": "R²", "segundos": "Segundos", "sesgo_pct": "Sesgo (%)", "R2": "R²",
+    "MAE": "MAE (R$)", "RMSE": "RMSE (R$)", "MdAPE": "MdAPE (%)", "WAPE": "WAPE (%)",
+    "wape": "WAPE (%)", "pct_costo_total": "% del costo", "conjunto": "Conjunto",
+    "wape_prueba": "WAPE prueba (%)", "anio_inter": "Año", "codigo": "Código",
+    "internaciones_con_dato": "Internaciones con dato", "uf_res": "Estado de residencia",
+    "poblacion_media": "Población media", "por_100_mil_hab_anio": "Por 100 mil hab. al año",
+    "pct_faltante_o_sin_informacion": "% faltante o sin información", "es_final": "Final",
+}
+
+
+def mostrar(df, decimales=None):
+    """Tabla en markdown con números en formato colombiano y encabezados en español."""
+    df = df.copy()
+    decimales = decimales or {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c]):
+            enteros = pd.api.types.is_integer_dtype(df[c]) or \
+                bool(df[c].dropna().apply(float.is_integer).all())
+            d = decimales.get(c, 0 if enteros else 1)
+            df[c] = df[c].map(lambda x: "" if pd.isna(x) else comun.numero(x, d))
+        elif pd.api.types.is_bool_dtype(df[c]):
+            df[c] = df[c].map({True: "sí", False: "no"})
+    df = df.rename(columns=ETIQUETAS)
+    df.columns = [str(c).replace("$", "\\$") for c in df.columns]
+    return Markdown(df.to_markdown(index=False, disable_numparse=True))
+
+
+def r(x, d=0):
+    return comun.reales(x, d)
+
+
+def n(x, d=0):
+    return comun.numero(x, d)
+
+
+final = json.load(open(T / "mod_final.json", encoding="utf-8"))
+comp = tabla("calidad_completitud_resumen").set_index("indicador")["valor"]
+pasos = tabla("calidad_pasos")
+valtot = tabla("desc_valtot").set_index("medida")["valor"]
+cv = tabla("mod_cv_resumen")
+prueba_t = tabla("mod_prueba")
+boot = final["bootstrap"]
+temporal = tabla("mod_temporal").iloc[0]
+conjuntos = tabla("mod_conjuntos")
+shap_imp = tabla("shap_importancia")
+_p = pd.read_csv(config.CARPETA / "procedimientos_sigtap.csv", dtype=str)
+proc_nombres = dict(zip(_p["codigo"], _p["nombre"].str.capitalize()))
+
+n_base = int(pasos["internaciones"].iloc[-1])
+factores = tabla("desc_factores")
+fx = factores.set_index(["variable", "categoria"])
+faec80 = fx.loc[("faec_tp", "Subtipo 040080 (sin etiqueta; con complemento federal)")]
+faec24 = fx.loc[("faec_tp", "Cirurgia do aparelho digestivo, orgãos anexos e parede abdominal(inclui pré e pós operatório)")]
+bari = fx.loc[("grupo_proc", "Cirugía bariátrica")]
+plast = fx.loc[("grupo_proc", "Cirugía plástica reparadora")]
+uti_si = fx.loc[("uso_uti_txt", "Usó UCI")]
+uti_no = fx.loc[("uso_uti_txt", "No usó UCI")]
+relac = tabla("proxies_relaciones").set_index("relacion")["pct_exacta_al_centavo"]
+cys = tabla("proxies_con_y_sin").set_index("experimento")["wape_validacion"]
+sg = tabla("mod_wape_subgrupos").set_index(["grupo", "valor"])["wape"]
+sgc = tabla("mod_wape_subgrupos").set_index(["grupo", "valor"])["pct_costo_total"]
+imp = shap_imp.set_index("variable")["pct"]
+conj = conjuntos.set_index("conjunto")
+wape_sin_estancia = conj.loc["Al alta sin días de permanencia ni UCI", "wape_medio"]
+wape_proxies = conj.loc["Al alta + proxies (no válido para la meta)", "wape_medio"]
+cv_r = cv.set_index("modelo")
+wape_final = final["prueba"]["WAPE"]
+wape_ingreso = conjuntos.loc[conjuntos["conjunto"].str.startswith("Al ingreso"), "wape_prueba"].iloc[0]
+mejor_cv = cv.iloc[0]
+top3 = shap_imp["variable"].head(3).tolist()
+```
+
+## Resumen {.unnumbered}
+
+Con los microdatos del SIH/SUS de los 27 estados y los 24 meses de 2024 y 2025 se armó una base de **`{python} n(n_base)` internaciones por obesidad** (diagnóstico principal CID-10 E66), que le costaron al SUS `{python} r(valtot["Costo total (millones de R$)"], 1)` millones de reales. Tres de cada cuatro son cirugías bariátricas. Una internación costó en mediana **`{python} r(valtot["Mediana (R$)"])`** y en promedio `{python} r(valtot["Media (R$)"])`.
+
+El modelo final (`{python} final["modelo"]`) predice el costo de cada internación con un **WAPE de `{python} n(wape_final, 1)` %** en un conjunto de prueba que no se usó para entrenar (intervalo bootstrap del 95 %: `{python} n(boot["ic95_inferior"], 1)` % a `{python} n(boot["ic95_superior"], 1)` %). La meta del taller era menos del 15 %: **se cumple**. El modelo no usa ninguna variable que contenga o reconstruya el costo. Lo que más mueve la predicción es qué procedimiento se hizo y por cuál programa se financió: las internaciones del subtipo de financiación 040080, que trae un complemento federal, cuestan en mediana `{python} r(faec80["costo_mediano"])` contra `{python} r(faec24["costo_mediano"])` de las demás cirugías bariátricas. El hospital y la UCI pesan mucho menos, y las características del paciente casi nada.
+
+Si solo se usa lo que se sabe al autorizar la internación, el WAPE en prueba es de `{python} n(wape_ingreso, 1)` %: el costo se puede anticipar. La advertencia es el tiempo: entrenado solo con 2024, el modelo se equivoca un `{python} n(temporal["WAPE"], 1)` % en 2025, porque las reglas de los complementos cambiaron entre un año y otro.
+
+# Introducción
+
+La pregunta viene de una gerente financiera: *¿cuánto nos cuesta una hospitalización, qué la encarece y si podemos anticiparlo?* Este informe la responde para la **obesidad** en el Sistema Único de Salud (SUS) de Brasil:
+
+> ¿Qué tan bien se puede predecir el costo final de una internación por obesidad en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+En el SUS, la internación por obesidad es sobre todo la de la cirugía bariátrica: `{python} n(bari["pct_internaciones"], 1)` % de los casos de este estudio. Es un procedimiento caro y programado, que un asegurador o un sistema público presupuesta con anticipación, y cuyo costo puede depender del tipo de cirugía, de si el paciente pasa por UCI, del hospital donde se hace y de cómo se financia.
+
+`VAL_TOT` es lo que el SUS **pagó** por la internación, no lo que le costó al hospital producirla. Ese pago sale de la tabla de procedimientos del SUS (SIGTAP), de los días de UCI y de los complementos que pagan algunos programas. Por eso la pregunta, en este contexto, es cuánto se paga y qué hace que se pague más.
+
+# Definición del problema
+
+## Enfermedad y códigos
+
+La población de estudio son todas las internaciones pagadas por el SUS en 2024 y 2025 cuyo **diagnóstico principal (`DIAG_PRINC`) está en la categoría E66 de la CIE-10**, *Obesidad*, dentro del capítulo IV (enfermedades endocrinas, nutricionales y metabólicas, E00 a E90). La categoría incluye:
+
+```{python}
+#| label: tbl-subcategorias
+#| tbl-cap: "Subcategorías de E66 en la población de estudio"
+base_a = pd.read_parquet(config.PROCESADOS / "base_analitica.parquet")
+sub = base_a["dx_sub"].value_counts().rename_axis("codigo").reset_index(name="internaciones")
+sub["descripcion"] = sub["codigo"].map(config.SUBCATEGORIAS_E66).fillna("Otro código E66")
+sub["porcentaje"] = 100 * sub["internaciones"] / sub["internaciones"].sum()
+mostrar(sub[["codigo", "descripcion", "internaciones", "porcentaje"]])
+```
+
+Se escogió E66 completa porque las subcategorías describen la misma condición y en los registros administrativos se usan casi como sinónimos (sobre todo E66.8 y E66.9). No se solapa con ningún grupo de la planilla del curso: la diabetes (E10 a E14) es otra categoría del mismo capítulo. La enfermedad quedó registrada en la planilla compartida con el código E66.
+
+La condición del enunciado (al menos 10.000 internaciones en los dos años) se cumple con holgura: la base limpia tiene `{python} n(n_base)`.
+
+# Datos
+
+## Descarga
+
+La descarga está en `descarga.py` y usa **PySUS** (`pysus.ftp.sih`, grupo `RD`) para los 27 estados y los 24 meses: 648 archivos. Como el SIH-RD completo de dos años son decenas de millones de filas, **cada archivo se filtra apenas se descarga**: se lee por partes con `pyarrow`, se guardan solo las filas con diagnóstico principal E66 y se borra el archivo completo. Así la memoria nunca tiene más de un archivo a la vez y el disco solo guarda la parte de obesidad.
+
+Cada archivo procesado queda en `resultados/descarga_manifiesto.csv` con su número de filas, las filas de obesidad y el número de columnas. Los datos descargados quedan en `datos/`, que no se sube al repositorio.
+
+```{python}
+#| label: tbl-completitud
+#| tbl-cap: "Completitud de la descarga"
+mostrar(tabla("calidad_completitud_resumen"))
+```
+
+Se procesaron los 648 archivos: los 27 estados tienen sus 24 meses y ningún archivo vino vacío. Entre todas las causas suman `{python} n(comp["Internaciones en los archivos completos (todas las causas)"])` internaciones, de las que `{python} n(comp["Internaciones con diagnóstico principal E66"])` tienen obesidad como diagnóstico principal (0,12 %). La cifra coincide con la que publica TabNet para el mismo periodo (34.303 internaciones).
+
+## Fuentes adicionales
+
+- **CNES-LT** (camas por establecimiento, diciembre de 2025), también con PySUS: camas existentes, camas de UCI, porcentaje de camas del SUS y tipo de establecimiento de cada hospital.
+- **IBGE**, tabla 6579 del SIDRA: población estimada de cada municipio en 2024 y 2025, para el municipio de residencia y el del hospital.
+
+Las dos fuentes cruzaron con el 100 % de las internaciones.
+
+# Calidad de datos y limpieza
+
+El código está en `calidad.py`. Estos son los pasos y cuántas internaciones quedan después de cada uno:
+
+```{python}
+#| label: tbl-pasos
+#| tbl-cap: "Flujo de la limpieza"
+mostrar(pasos)
+```
+
+## Columnas vacías, constantes e identificadores
+
+Se perfilaron las 114 columnas del SIH-RD (porcentaje de vacíos y de ceros, valores distintos y valor más frecuente) y se decidió qué hacer con cada una. La tabla completa está en `resultados/tablas/calidad_columnas.csv`.
+
+```{python}
+#| label: tbl-columnas
+#| tbl-cap: "Decisión sobre las 114 columnas"
+col = tabla("calidad_columnas")
+res = col.groupby("decision").agg(columnas=("variable", "size"),
+                                   ejemplos=("variable", lambda s: ", ".join(s.head(6)))).reset_index()
+mostrar(res.sort_values("columnas", ascending=False))
+```
+
+Los identificadores (número de AIH, CNPJ, CPF, código postal, fecha de nacimiento, remesa) no entran al modelo: no describen la internación sino a quién o a qué se refiere, y algunos son datos personales. El número de AIH se conserva como clave y la fecha de nacimiento solo se usa para verificar la edad. Las columnas de valores y cantidades pagadas se revisan como posibles proxies en la sección [-@sec-proxies].
+
+## Decodificación, edad y fechas
+
+Las variables codificadas se tradujeron con las tablas de la documentación del SIH, en la versión que implementa el paquete `microdatasus`: especialidad de la cama, carácter de la internación, motivo de salida, raza o color, complejidad, financiación y naturaleza jurídica, entre otras. Todas las que entran al análisis quedaron con etiqueta; el subtipo FAEC falta en el 10,6 % de las internaciones, que son las que no se financian por FAEC.
+
+`IDADE` viene en la unidad que indica `COD_IDADE` (días, meses, años o años sobre 100) y se convirtió a años. En todas las internaciones coincide, con diferencia de hasta un año, con la edad calculada a partir de la fecha de nacimiento.
+
+Las fechas están limpias: ninguna salida es anterior a la entrada y los días de permanencia coinciden con la diferencia de fechas en todas las internaciones menos una. Las internaciones que empezaron en diciembre de 2023 y se pagaron en 2024 se conservan, porque la población se define por la competencia en que se pagó la AIH, que es como DATASUS publica los archivos.
+
+## AIH repetidas
+
+```{python}
+#| label: tbl-repetidas
+#| tbl-cap: "Tratamiento de las AIH que aparecen en más de un registro"
+mostrar(tabla("calidad_repetidas"))
+```
+
+Solo una AIH apareció dos veces, como tramo de continuación. Aun así, la regla queda escrita porque una misma AIH puede aparecer varias veces por dos razones distintas, y cada una se trata diferente. Cuando hay registros de continuación o de larga permanencia son tramos de una misma internación: se suman los valores y los días, se toma la primera fecha de entrada, la última de salida y el desenlace del último tramo. Cuando la misma AIH se presenta en dos competencias sin continuación, se conserva la más reciente, para no contar dos veces el mismo pago.
+
+## Costos nulos y extremos
+
+```{python}
+#| label: tbl-costos
+#| tbl-cap: "Revisión de VAL_TOT"
+mostrar(tabla("calidad_costos"))
+```
+
+No hubo costos faltantes, en cero ni negativos; la regla para eliminarlos queda en el código. Los extremos se buscan **dentro de cada procedimiento**, porque una cirugía bariátrica cuesta cien veces más que una atención de urgencia y un umbral único marcaría como extremas todas las cirugías. Los extremos **se conservan**: son pagos reales, casi siempre internaciones con complemento federal, UCI o varias cirugías, y quitarlos haría ver el modelo mejor de lo que es.
+
+# Construcción de variables
+
+Las variables se construyen en `variables.py` a partir de un catálogo único (que también alimenta el diccionario de datos). Se separan según el momento en que se conocen: **al ingreso** (lo que se sabe al autorizar la internación) y **al alta** (estancia, UCI, procedimiento realizado y desenlace).
+
+```{python}
+#| label: tbl-variables
+#| tbl-cap: "Variables explicativas"
+cat = tabla("variables_catalogo")
+cat = cat[cat["momento"].isin(["ingreso", "alta"])]
+mostrar(cat[["variable", "grupo", "momento", "fuente", "descripcion", "pct_faltante"]],
+        {"pct_faltante": 1})
+```
+
+Además, el **volumen del hospital** (internaciones por obesidad que atendió) se cuenta solo con el conjunto de entrenamiento, para no filtrar información del conjunto de prueba.
+
+# Identificación de variables proxy {#sec-proxies}
+
+Una proxy del costo es una variable que lo contiene, lo reconstruye o lo expresa en otra unidad. Se revisaron las candidatas con su relación exacta con el costo, su correlación y el cambio del error al agregarlas o quitarlas, todo con el conjunto de entrenamiento (`variables.py`). La tabla de decisiones agrega su peso SHAP en un modelo que sí las incluye.
+
+**Relación exacta.** ¿Alguna suma de columnas reproduce `VAL_TOT` al centavo? Sí: los servicios hospitalarios, los profesionales y los complementos federales y del gestor suman exactamente el valor total en el `{python} n(relac["VAL_TOT = VAL_SH + VAL_SP + complementos"], 1)` % de las internaciones. El valor de UCI ya está dentro de `VAL_SH`: sumarlo otra vez rompe la igualdad.
+
+```{python}
+#| label: tbl-relaciones
+#| tbl-cap: "Relaciones exactas con VAL_TOT"
+mostrar(tabla("proxies_relaciones"), {"pct_exacta_al_centavo": 2, "pct_diferencia_hasta_1_real": 2,
+                                      "correlacion": 4})
+```
+
+**Correlación y varianza explicada.** `US_TOT` tiene una correlación de 0,996 con `VAL_TOT`: es el mismo costo en dólares.
+
+```{python}
+#| label: tbl-correlaciones
+#| tbl-cap: "Correlación de las candidatas con VAL_TOT (eta² para las categóricas)"
+mostrar(tabla("proxies_correlaciones"), {"pct_distinto_de_cero": 1, "pearson": 3, "spearman": 3, "eta2": 3})
+```
+
+**Modelo con y sin la variable.** Error de validación (dentro del entrenamiento) al agregar cada proxy al modelo final o al quitarle las variables en duda:
+
+```{python}
+#| label: tbl-con-sin
+#| tbl-cap: "Cambio del WAPE al agregar o quitar variables"
+mostrar(tabla("proxies_con_y_sin"), {"wape_validacion": 2, "cambio_vs_final": 2})
+```
+
+## Decisión
+
+```{python}
+#| label: tbl-decisiones
+#| tbl-cap: "Decisión sobre cada candidata"
+mostrar(tabla("proxies_decisiones"))
+```
+
+Se eliminan todas las variables que son dinero o cantidades pagadas: con ellas el WAPE de validación cruzada baja a `{python} n(wape_proxies, 2)` %, que es reconstruir la suma, no predecir.
+
+Se conservan la estancia, los días de UCI, el procedimiento realizado y el subtipo de financiación. Las tres primeras describen qué le pasó al paciente y qué se le hizo, que es lo que la pregunta pide explicar, y ninguna reconstruye el valor por sí sola: quitarlas sube el error menos de 1,5 puntos. El subtipo de financiación (`faec_tp`) es el caso más delicado, porque quitarlo sube el WAPE de validación de `{python} n(cys["Modelo final (sin proxies)"], 2)` % a `{python} n(cys["- faec_tp y financ"], 2)` %. Se conserva porque no trae ningún valor: dice por cuál programa se pagó la internación, algo que se define al autorizarla, y aprender que un programa paga complemento es justamente el tipo de regla que la gerente quiere conocer. Aun sin él, el modelo seguiría muy por debajo de la meta.
+
+En la sección de modelamiento se informa también el error sin estancia ni UCI y el de un modelo que solo usa lo que se conoce al ingreso.
+
+# Análisis descriptivo
+
+Las tablas están en `resultados/tablas/desc_*.csv` y salen de `descriptivo.py`.
+
+## Internaciones en el tiempo y en el territorio
+
+![Internaciones por mes de internación](resultados/figuras/desc_internaciones_mes.png)
+
+```{python}
+#| label: tbl-anio
+#| tbl-cap: "Internaciones y costo por año de internación"
+a = tabla("desc_anio")
+mostrar(a[["anio_inter", "internaciones", "costo_medio", "costo_mediano", "costo_total_millones"]],
+        {"anio_inter": 0, "costo_total_millones": 1, "costo_medio": 0, "costo_mediano": 0})
+```
+
+Las internaciones crecieron de 2024 a 2025 y bajan en diciembre, como pasa con las cirugías programadas. Diciembre de 2025 queda aún más bajo porque parte de sus internaciones se pagarán en 2026, fuera de los archivos descargados.
+
+![Internaciones por estado del hospital](resultados/figuras/desc_internaciones_uf.png)
+
+La cirugía bariátrica del SUS está concentrada en el Sur y el Sudeste. São Paulo y Paraná suman el 36 % de las internaciones y Roraima no tiene ninguna. Por habitante, Paraná, Espírito Santo y Paraíba tienen unas 20 internaciones por cada 100 mil habitantes al año, contra menos de 2 en Amazonas, Piauí y Rondônia. Es una diferencia de acceso, no de prevalencia de la obesidad.
+
+```{python}
+#| label: tbl-region
+#| tbl-cap: "Internaciones y costo por región del hospital"
+rg = tabla("desc_region")
+mostrar(rg[["categoria", "internaciones", "pct_internaciones", "costo_medio", "costo_mediano"]],
+        {"costo_medio": 0, "costo_mediano": 0})
+```
+
+```{python}
+#| label: tbl-tasa
+#| tbl-cap: "Internaciones por 100 mil habitantes al año, por estado de residencia"
+display(mostrar(tabla("desc_tasa_uf"), {"por_100_mil_hab_anio": 1, "poblacion_media": 0}))
+```
+
+## Distribución del costo
+
+```{python}
+#| label: tbl-valtot
+#| tbl-cap: "Medidas de VAL_TOT"
+mostrar(tabla("desc_valtot"), {"valor": 1})
+```
+
+![Distribución del costo por internación](resultados/figuras/desc_distribucion_costo.png)
+
+La distribución no es la de un costo clínico continuo, sino una mezcla de tarifas. La mitad central de las internaciones cuesta entre `{python} r(valtot["Percentil 25 (R$)"])` y `{python} r(valtot["Percentil 75 (R$)"])`, muy cerca de la tarifa de la cirugía bariátrica. A la izquierda quedan las cirugías plásticas después de la bariátrica (mediana de `{python} r(plast["costo_mediano"])`) y las atenciones de urgencia. A la derecha, una cola larga hasta `{python} r(valtot["Máximo (R$)"])` que corresponde casi toda a internaciones con complemento federal.
+
+## Pacientes e internaciones
+
+![Edad por sexo](resultados/figuras/desc_edad_sexo.png)
+
+El 88 % de los pacientes son mujeres, dos de cada tres tienen entre 30 y 49 años, el 94 % de las internaciones son electivas y el 98 % ocupan una cama quirúrgica. El costo mediano casi no cambia con el sexo, la edad o la raza.
+
+```{python}
+#| label: tbl-perfil
+#| tbl-cap: "Distribución por sexo, edad, raza o color, carácter y especialidad de la cama"
+pf = tabla("desc_perfil")
+mostrar(pf[["variable", "categoria", "internaciones", "pct_internaciones", "costo_mediano"]],
+        {"costo_mediano": 0})
+```
+
+## Costo según UCI, estancia, desenlace, estado y hospital
+
+![Costo según UCI, estancia y desenlace](resultados/figuras/desc_costo_factores.png)
+
+El 12 % de las internaciones pasó por UCI y su costo mediano es de `{python} r(uti_si["costo_mediano"])`, contra `{python} r(uti_no["costo_mediano"])` sin UCI. Las internaciones de cero días son sobre todo atenciones de urgencia y cirugías plásticas, y las de un día o más ya cuestan lo de una cirugía bariátrica. Hubo 46 muertes (0,13 %).
+
+```{python}
+#| label: tbl-financiacion
+#| tbl-cap: "Costo según procedimiento y financiación"
+ff = factores[factores["variable"].isin(["grupo_proc", "faec_tp"])]
+mostrar(ff[["variable", "categoria", "internaciones", "pct_internaciones", "costo_mediano", "p75", "p90"]],
+        {"costo_mediano": 0, "p75": 0, "p90": 0})
+```
+
+**La financiación es lo que más separa los costos.** El 28 % de las internaciones vino por el subtipo de financiación FAEC 040080, que no tiene etiqueta en la documentación que se usó. En esas internaciones el SUS pagó, además de la tarifa, un complemento federal (`VAL_SH_FED` y `VAL_SP_FED`) que en la mitad de los casos es igual a la tarifa, y en 2024 llegó a cuatro veces la tarifa. Por eso su costo mediano (`{python} r(faec80["costo_mediano"])`) duplica el de la cirugía bariátrica financiada por el FAEC habitual (`{python} r(faec24["costo_mediano"])`). Esto coincide con los programas federales de reducción de filas de cirugías electivas que empezaron en 2023, pero la relación entre el código y el programa es una inferencia de este trabajo, no un dato de la documentación.
+
+```{python}
+#| label: tbl-factores
+#| tbl-cap: "Costo según uso de UCI, estancia, desenlace y procedimiento"
+fc = tabla("desc_factores")
+fc = fc[fc["variable"].isin(["uso_uti_txt", "grupo_estancia", "desenlace", "proc_rea"])].copy()
+fc["categoria"] = fc.apply(lambda f: f"{f['categoria']} {proc_nombres.get(str(f['categoria']), '')}".strip()
+                           if f["variable"] == "proc_rea" else f["categoria"], axis=1)
+mostrar(fc[["variable", "categoria", "internaciones", "pct_internaciones", "costo_mediano", "p25", "p75"]],
+        {"costo_mediano": 0, "p25": 0, "p75": 0})
+```
+
+![Costo por estado del hospital](resultados/figuras/desc_costo_uf.png)
+
+![Volumen y costo de cada hospital](resultados/figuras/desc_hospitales.png)
+
+Hay 320 hospitales con internaciones por obesidad, pero 26 concentran la mitad. Los costos medianos por hospital van de menos de mil reales (los que atienden sobre todo cirugía plástica o urgencias) a más de 12 mil (los que operan con complemento federal).
+
+```{python}
+#| label: tbl-hospitales
+#| tbl-cap: "Concentración y dispersión entre hospitales"
+mostrar(tabla("desc_hospitales_resumen"), {"valor": 0})
+```
+
+## Valores faltantes
+
+Ninguna de las variables de la base analítica tiene faltantes: el porcentaje de cada una está en la tabla de variables de la sección de construcción de variables.
+
+# Modelamiento predictivo
+
+## Diseño
+
+- **Partición:** 80 % entrenamiento y 20 % prueba, al azar con semilla fija (2016325). La prueba se usa una sola vez, al final.
+- **Selección:** validación cruzada de 5 pliegues dentro del entrenamiento.
+- **Modelos comparados:** una línea base (la mediana del costo por procedimiento, que es lo que haría un analista con una tabla de tarifas), regresión ridge sobre el logaritmo del costo, Random Forest y LightGBM (boosting) con dos funciones de pérdida: cuadrática sobre el logaritmo y absoluta (L1) sobre el costo en reales. La L1 está alineada con el WAPE, que suma errores absolutos.
+- **Meta:** WAPE = 100 × Σ |yᵢ − ŷᵢ| / Σ yᵢ menor al 15 % en prueba, sin variables proxy. Es el error absoluto total como porcentaje del costo total: un WAPE de 10 % quiere decir que, sumando todas las internaciones, el modelo se equivoca en 10 reales por cada 100 pagados.
+
+## Comparación de modelos
+
+![Comparación de modelos en validación cruzada](resultados/figuras/mod_comparacion_cv.png)
+
+```{python}
+#| label: tbl-cv
+#| tbl-cap: "Validación cruzada de 5 pliegues (entrenamiento)"
+mostrar(cv[["modelo", "wape_medio", "wape_desv", "mae_medio", "r2_medio", "segundos"]],
+        {"wape_medio": 2, "wape_desv": 2, "mae_medio": 0, "r2_medio": 3, "segundos": 0})
+```
+
+El modelo final es el de menor WAPE en la validación cruzada: **`{python} mejor_cv["modelo"]`**, con `{python} n(mejor_cv["wape_medio"], 2)` %. Sus hiperparámetros salieron de una búsqueda aleatoria de 20 combinaciones; lo que más ayudó fue suavizar menos las categorías pequeñas, porque hay cientos de hospitales y de procedimientos. Con los valores por defecto, el Random Forest (`{python} n(cv_r.loc["Random Forest (log)", "wape_medio"], 2)` %) le ganaba al LightGBM (`{python} n(cv_r.loc["LightGBM (log)", "wape_medio"], 2)` %).
+
+La línea base, que predice la mediana de cada procedimiento, se equivoca un `{python} n(cv_r.loc["Línea base: mediana por procedimiento", "wape_medio"], 1)` %: conocer la tarifa no basta, porque el mismo procedimiento cuesta el doble con complemento. La regresión ridge (`{python} n(cv_r.loc["Regresión ridge (log)", "wape_medio"], 1)` %) no capta las interacciones entre procedimiento, financiación y hospital que sí capturan los árboles.
+
+## Resultado en el conjunto de prueba
+
+```{python}
+#| label: tbl-prueba
+#| tbl-cap: "Métricas en el conjunto de prueba"
+mostrar(prueba_t, {"WAPE": 2, "MAE": 0, "RMSE": 0, "R2": 3, "MdAPE": 1, "sesgo_pct": 2})
+```
+
+La regresión ridge tiene un R² negativo en prueba porque unas pocas predicciones se disparan al deshacer el logaritmo; su WAPE muestra que en conjunto también queda lejos.
+
+El modelo final tiene un **WAPE de `{python} n(wape_final, 2)` %** en prueba. Con 1.000 remuestras bootstrap del conjunto de prueba, el intervalo del 95 % va de `{python} n(boot["ic95_inferior"], 2)` % a `{python} n(boot["ic95_superior"], 2)` %, y en el `{python} n(boot["pct_remuestras_bajo_meta"], 1)` % de las remuestras queda por debajo de la meta.
+
+![Observado y predicho en prueba](resultados/figuras/mod_observado_predicho.png)
+
+## ¿Qué tan confiable es con datos que no vio?
+
+**Por subgrupos.** El error no es igual en todas partes. En la cirugía bariátrica, que es el `{python} n(sgc[("grupo_proc", "Cirugía bariátrica")], 0)` % del costo, el WAPE es de `{python} n(sg[("grupo_proc", "Cirugía bariátrica")], 2)` %. Es más alto en las cirugías plásticas (`{python} n(sg[("grupo_proc", "Cirugía plástica reparadora")], 1)` %) y en las atenciones de urgencia (`{python} n(sg[("grupo_proc", "Atención clínica o de urgencia")], 1)` %), que son pocas y baratas: pesan poco en el costo total.
+
+![WAPE por subgrupo](resultados/figuras/mod_wape_subgrupos.png)
+
+```{python}
+#| label: tbl-subgrupos
+#| tbl-cap: "WAPE del modelo final por subgrupo (prueba)"
+sg = tabla("mod_wape_subgrupos")
+mostrar(sg, {"pct_costo_total": 1, "wape": 2, "sesgo_pct": 2})
+```
+
+**En el tiempo.** Entrenado solo con las AIH pagadas en 2024, el mismo modelo predice las de 2025 con un WAPE de **`{python} n(temporal["WAPE"], 1)` %**, por encima de la meta, y sobreestima el total en `{python} n(temporal["sesgo_pct"], 1)` %. Es la prueba más parecida a usarlo de verdad, que es predecir el año siguiente. La razón es un cambio de reglas: en 2024 el complemento federal del subtipo 040080 llegó a ser varias veces la tarifa, y en 2025 se quedó, en general, en una vez la tarifa. El modelo aprendió las reglas de 2024 y las aplicó a 2025. La partición al azar no muestra este problema porque tiene los dos años en el entrenamiento.
+
+## ¿Se puede anticipar el costo?
+
+```{python}
+#| label: tbl-conjuntos
+#| tbl-cap: "Error según las variables disponibles"
+mostrar(conjuntos, {"wape_medio": 2, "wape_desv": 2, "wape_prueba": 2})
+```
+
+![Error según las variables disponibles](resultados/figuras/mod_conjuntos_variables.png)
+
+**Sí se puede anticipar.** Con lo que se sabe al autorizar la internación (paciente, hospital, procedimiento solicitado, carácter, fecha) el WAPE en prueba es de `{python} n(wape_ingreso, 1)` %, ya dentro de la meta. Al cierre de la cuenta, con el procedimiento realizado, la financiación, la estancia, la UCI y el desenlace, baja a `{python} n(wape_final, 1)` %. Sin estancia ni UCI queda en `{python} n(wape_sin_estancia, 1)` %. El modelo con proxies (en gris) se muestra solo para ver el tamaño del atajo: no es válido para la meta.
+
+# Interpretación con SHAP
+
+Los valores SHAP se calcularon con LightGBM para todas las internaciones del conjunto de prueba (`interpretacion.py`). La suma de los SHAP de una internación más el valor base reproduce exactamente su predicción, así que cada valor se lee como cuántos puntos de log(1 + costo) sube o baja la predicción por esa variable.
+
+## Importancia global
+
+![Importancia global](resultados/figuras/shap_importancia.png)
+
+![Beeswarm](resultados/figuras/shap_beeswarm.png)
+
+## Dependencia
+
+```{python}
+#| label: fig-dependencias
+#| output: asis
+for v in ["anio_inter", "dias_uti", "proc_rea", "faec_tp"]:
+    print(f"![Dependencia de {v}]({F}/shap_dependencia_{v}.png)\n")
+```
+
+## Dos internaciones explicadas
+
+![Internación de costo alto](resultados/figuras/shap_caso_alto.png)
+
+La internación más cara del conjunto de prueba (`{python} r(tabla("shap_casos").query("caso == 'alto'")["observado"].iloc[0])`) es una cirugía múltiple de 2024 en un hospital de São Paulo, financiada por el subtipo 040080. El modelo predijo `{python} r(tabla("shap_casos").query("caso == 'alto'")["predicho"].iloc[0])`. La financiación, el procedimiento y el hospital explican casi todo el salto sobre el valor base.
+
+![Internación de costo bajo](resultados/figuras/shap_caso_bajo.png)
+
+La más barata (`{python} r(tabla("shap_casos").query("caso == 'bajo'")["observado"].iloc[0], 2)`) es una atención de urgencia en clínica quirúrgica, financiada por MAC. El procedimiento por sí solo baja la predicción casi hasta ese valor.
+
+## ¿Tienen sentido?
+
+Las variables más influyentes son **administrativas**, y eso tiene sentido para un valor que sale de una tabla de pagos:
+
+- **Procedimiento realizado** (`{python} n(imp["proc_rea"], 1)` % del peso). Fija la tarifa SIGTAP. Las cirugías bariátricas y las múltiples suben la predicción; las plásticas y las atenciones de urgencia la bajan mucho.
+- **Subtipo de financiación** (`{python} n(imp["faec_tp"], 1)` %). El 040080 sube la predicción porque trae el complemento federal, y "no aplica" (financiación MAC) la baja porque corresponde a atenciones que no son cirugías bariátricas.
+- **Hospital** (`{python} n(imp["cnes"], 1)` %). Resume lo que cada hospital cobra de manera sistemática: qué programas tiene, qué cirugías hace y su contrato.
+- **UCI y estancia.** Son las variables clínicas que más pesan: usar UCI (`{python} n(imp["uso_uti"], 1)` %) y cada día adicional en ella suben la predicción, porque el SUS paga la UCI por día.
+- **Año.** Recoge el cambio de los complementos entre 2024 y 2025 que muestra la validación temporal.
+
+La edad, el sexo, la raza y las comorbilidades casi no pesan. No es que no importen para la salud del paciente: es que el pago del SUS no depende de ellas, salvo cuando terminan en UCI o en una estancia larga.
+
+Dos cautelas. La primera: SHAP muestra cómo usa el modelo cada variable, no una relación de causa y efecto; que un hospital tenga SHAP alto no dice que opere peor, sino que se le paga más. La segunda: algunas variables se reparten el mismo efecto (el subtipo FAEC y el financiamiento, el procedimiento solicitado y el realizado), así que el peso de cada una por separado depende de cuál tomó el modelo.
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se puede predecir?** Muy bien: el WAPE en prueba es de `{python} n(wape_final, 1)` % (intervalo del 95 % entre `{python} n(boot["ic95_inferior"], 1)` % y `{python} n(boot["ic95_superior"], 1)` %), muy por debajo de la meta del 15 %, y con lo que se sabe al ingreso es de `{python} n(wape_ingreso, 1)` %. Es tan bajo porque el pago del SUS se calcula con reglas: una tabla de tarifas, un pago por día de UCI y unos complementos que dependen del programa.
+
+**¿Qué lo explica?** Qué se hizo y cómo se financió. El procedimiento y el subtipo de financiación suman más de tres cuartos del peso SHAP, el hospital aporta otra parte y la UCI y la estancia ajustan. Las características del paciente casi no pesan.
+
+**¿Qué tan confiable es con datos nuevos?** Lo es con internaciones del mismo periodo: el error es parecido en todas las regiones, años y deciles de costo, salvo en las cirugías plásticas y las urgencias, que pesan poco. No lo es tanto hacia adelante. Entrenado con 2024, se equivoca un `{python} n(temporal["WAPE"], 1)` % en 2025, porque cambiaron las reglas de los complementos.
+
+**¿Qué pasó con las proxies?** Las partes del valor suman exactamente `VAL_TOT`, y con ellas el error cae a `{python} n(wape_proxies, 2)` %, que es reconstruir el valor y no predecirlo. Sin ellas el modelo sigue cumpliendo la meta con amplio margen. Quitar además la estancia y la UCI lo sube a `{python} n(wape_sin_estancia, 1)` %.
+
+**Limitaciones.**
+
+- `VAL_TOT` es lo que paga el SUS, no lo que le cuesta al hospital producir la internación.
+- El subtipo FAEC 040080 no tiene etiqueta en la documentación que se usó; su relación con un programa federal es una inferencia.
+- El CNES es una sola foto (diciembre de 2025).
+- Los diagnósticos secundarios están vacíos en el 88 % de las internaciones, así que las comorbilidades quedan subregistradas.
+- La partición al azar mezcla los dos años; la validación temporal muestra que el desempeño depende de que las reglas de pago no cambien.
+
+**Trabajos futuros.**
+
+- Agregar como variables la tarifa SIGTAP vigente de cada procedimiento y mes, y las reglas de cada programa de complemento, para que el modelo no tenga que aprenderlas de los datos.
+- Reentrenar cada vez que cambie la política de pagos y validar siempre con el periodo siguiente.
+- Usar los archivos SIH-SP (servicios profesionales), que detallan prótesis y materiales.
+- Hacer un modelo aparte para las internaciones con complicaciones, que es donde más pesan la UCI y la estancia.
+
+## Para la gerente financiera {.unnumbered}
+
+> Una internación por obesidad en el SUS cuesta en mediana `{python} r(valtot["Mediana (R$)"])`, y en el `{python} n(bari["pct_internaciones"], 0)` % de los casos es una cirugía bariátrica. Lo que más la encarece no es el paciente sino cómo se paga: si la cirugía entra por un programa con complemento federal, el pago se duplica (mediana de `{python} r(faec80["costo_mediano"])`), y la UCI y algunos hospitales lo suben un poco más. Como el pago sigue reglas, se puede anticipar bien: con la información de la autorización el error es de `{python} n(wape_ingreso, 0)` % del total, y al cierre de la cuenta de `{python} n(wape_final, 0)` %. La condición es actualizar el modelo cada vez que cambien las reglas de los complementos: con las reglas de 2024 se equivoca un `{python} n(temporal["WAPE"], 0)` % en 2025.
+
+# Reproducibilidad
+
+Todo se reproduce desde la descarga con Python 3.13 y las dependencias de `requirements.txt`, corriendo los scripts en orden:
+
+```
+python descarga.py
+python calidad.py
+python variables.py
+python descriptivo.py
+python modelos.py
+python interpretacion.py
+quarto render taller_3.qmd
+```
+
+Los detalles están en el `README.md`. Los nombres de los procedimientos (`procedimientos_sigtap.csv`) se tomaron de la lista de procedimientos del TabNet del SIH (DATASUS), consultada el 4 de diciembre de 2026.

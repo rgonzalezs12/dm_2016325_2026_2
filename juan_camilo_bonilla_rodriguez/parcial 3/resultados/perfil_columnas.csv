@@ -1,0 +1,116 @@
+variable,faltan,distintos,decision,grupo,descripcion,tipo
+UF_ZI,0,1065,Solo auditoría o descripción,Gestión,Código del municipio gestor de la AIH,Código
+ANO_CMPT,0,2,Solo auditoría o descripción,Gestión,Año de competencia (procesamiento) de la AIH,Numérico
+MES_CMPT,0,12,Solo auditoría o descripción,Gestión,Mes de competencia (procesamiento) de la AIH,Numérico
+ESPEC,0,6,Solo auditoría o descripción,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código
+CGC_HOSP,6423,1221,Identificador o dato de enlace excluido,Hospital,CNPJ (identificación tributaria) del establecimiento,Código
+N_AIH,0,25241,Identificador o dato de enlace excluido,Internación,Número de la AIH,Código
+IDENT,0,2,Solo auditoría o descripción,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Código
+CEP,0,14417,Identificador o dato de enlace excluido,Paciente,Código postal de residencia del paciente,Código
+MUNIC_RES,0,2926,Predictor o insumo de un predictor,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código
+NASC,0,15889,Identificador o dato de enlace excluido,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha
+SEXO,0,2,Predictor o insumo de un predictor,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código
+UTI_MES_IN,0,1,Constante o vacía,UCI,Días de UCI en el mes inicial (campo descontinuado),Numérico
+UTI_MES_AN,0,1,Constante o vacía,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Numérico
+UTI_MES_AL,0,1,Constante o vacía,UCI,Días de UCI en el mes del alta (campo descontinuado),Numérico
+UTI_MES_TO,0,36,Solo auditoría o descripción,UCI,Total de días en UCI,Numérico
+MARCA_UTI,0,8,Solo auditoría o descripción,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Código
+UTI_INT_IN,0,1,Constante o vacía,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Numérico
+UTI_INT_AN,0,1,Constante o vacía,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Numérico
+UTI_INT_AL,0,1,Constante o vacía,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Numérico
+UTI_INT_TO,0,1,Constante o vacía,UCI,Total de días en unidad intermedia,Numérico
+DIAR_ACOM,0,51,Solo auditoría o descripción,Estancia,Cantidad de diarias de acompañante,Numérico
+QT_DIARIAS,0,63,Solo auditoría o descripción,Estancia,Cantidad de diarias pagadas,Numérico
+PROC_SOLIC,0,284,Solo auditoría o descripción,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Código
+PROC_REA,0,181,Solo auditoría o descripción,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Código
+VAL_SH,0,7417,Campo de liquidación excluido,Valores,Valor de los servicios hospitalarios (R$),Numérico
+VAL_SP,0,950,Campo de liquidación excluido,Valores,Valor de los servicios profesionales (R$),Numérico
+VAL_SADT,0,1,Campo de liquidación excluido,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Numérico
+VAL_RN,0,1,Campo de liquidación excluido,Valores,Valor del recién nacido (campo descontinuado),Numérico
+VAL_ACOMP,0,1,Campo de liquidación excluido,Valores,Valor del acompañante (campo descontinuado),Numérico
+VAL_ORTP,0,1,Campo de liquidación excluido,Valores,Valor de órtesis y prótesis (campo descontinuado),Numérico
+VAL_SANGUE,0,1,Campo de liquidación excluido,Valores,Valor de sangre (campo descontinuado),Numérico
+VAL_SADTSR,0,1,Campo de liquidación excluido,Valores,Valor de SADT sin remuneración (campo descontinuado),Numérico
+VAL_TRANSP,0,1,Campo de liquidación excluido,Valores,Valor de trasplante (campo descontinuado),Numérico
+VAL_OBSANG,0,1,Campo de liquidación excluido,Valores,Valor de analgesia obstétrica (campo descontinuado),Numérico
+VAL_PED1AC,0,1,Campo de liquidación excluido,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Numérico
+VAL_TOT,0,7614,Objetivo,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Numérico
+VAL_UTI,0,67,Campo de liquidación excluido,Valores,Valor de UCI (R$),Numérico
+US_TOT,0,9403,Campo de liquidación excluido,Valores,Valor total de la AIH en dólares,Numérico
+DT_INTER,0,835,Predictor o insumo de un predictor,Internación,Fecha de internación (AAAAMMDD),Fecha
+DT_SAIDA,0,821,Solo auditoría o descripción,Internación,Fecha de salida (AAAAMMDD),Fecha
+DIAG_PRINC,0,14,Solo auditoría o descripción,Diagnósticos,Diagnóstico principal (CID-10),Código
+DIAG_SECUN,0,1,Constante o vacía,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Código
+COBRANCA,0,19,Solo auditoría o descripción,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Código
+NATUREZA,0,1,Constante o vacía,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Código
+NAT_JUR,0,23,Solo auditoría o descripción,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código
+GESTAO,0,2,Solo auditoría o descripción,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código
+RUBRICA,0,1,Constante o vacía,Gestión,Rúbrica de financiación (campo descontinuado),Código
+IND_VDRL,0,2,Solo auditoría o descripción,Gestación,Indica si se realizó el examen VDRL (sífilis),Código
+MUNIC_MOV,0,1454,Predictor o insumo de un predictor,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código
+COD_IDADE,0,4,Predictor o insumo de un predictor,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Código
+IDADE,0,98,Predictor o insumo de un predictor,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Numérico
+DIAS_PERM,0,64,Solo auditoría o descripción,Estancia,Días de permanencia,Numérico
+MORTE,0,2,Solo auditoría o descripción,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Código
+NACIONAL,0,23,Solo auditoría o descripción,Paciente,Código de nacionalidad del paciente,Código
+NUM_PROC,25242,0,Identificador o dato de enlace excluido,Gestión,Número de procesamiento (campo descontinuado),Código
+CAR_INT,0,2,Predictor o insumo de un predictor,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código
+TOT_PT_SP,0,1,Campo de liquidación excluido,Valores,Total de puntos de servicios profesionales (campo descontinuado),Numérico
+CPF_AUT,25242,0,Identificador o dato de enlace excluido,Gestión,CPF del autorizador (campo descontinuado),Código
+HOMONIMO,0,2,Solo auditoría o descripción,Paciente,Indicador de paciente homónimo,Código
+NUM_FILHOS,0,2,Solo auditoría o descripción,Planificación familiar,Número de hijos (solo en AIH de esterilización),Numérico
+INSTRU,0,2,Solo auditoría o descripción,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Código
+CID_NOTIF,25241,1,Constante o vacía,Diagnósticos,CID de notificación (planificación familiar y gestación),Código
+CONTRACEP1,0,2,Solo auditoría o descripción,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Código
+CONTRACEP2,0,2,Solo auditoría o descripción,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Código
+GESTRISCO,0,2,Solo auditoría o descripción,Gestación,Indicador de gestante de riesgo,Código
+INSC_PN,0,1,Identificador o dato de enlace excluido,Gestación,Número de inscripción de la gestante en el programa de prenatal,Código
+SEQ_AIH5,0,1,Constante o vacía,Internación,Secuencial de la AIH de larga permanencia,Código
+CBOR,0,2,Solo auditoría o descripción,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código
+CNAER,0,2,Solo auditoría o descripción,Paciente,Código de accidente de trabajo,Código
+VINCPREV,0,2,Solo auditoría o descripción,Paciente,Vínculo con la previsión social,Código
+GESTOR_COD,0,15,Solo auditoría o descripción,Gestión,Motivo de autorización de la AIH por el gestor,Código
+GESTOR_TP,0,2,Solo auditoría o descripción,Gestión,Tipo de gestor (estatal o municipal),Código
+GESTOR_CPF,0,608,Identificador o dato de enlace excluido,Gestión,CPF del gestor,Código
+GESTOR_DT,25242,0,Constante o vacía,Gestión,Fecha de autorización del gestor,Fecha
+CNES,0,1952,Predictor o insumo de un predictor,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Código
+CNPJ_MANT,12719,730,Identificador o dato de enlace excluido,Hospital,CNPJ de la entidad mantenedora del establecimiento,Código
+INFEHOSP,25242,0,Constante o vacía,Internación,Indicador de infección hospitalaria,Código
+CID_ASSO,0,1,Constante o vacía,Diagnósticos,CID de la causa asociada,Código
+CID_MORTE,0,1,Constante o vacía,Diagnósticos,CID de la causa de la muerte,Código
+COMPLEX,0,2,Solo auditoría o descripción,Procedimientos,Complejidad del procedimiento (media o alta),Código
+FINANC,0,2,Solo auditoría o descripción,Procedimientos,Tipo de financiación del procedimiento,Código
+FAEC_TP,25224,3,Solo auditoría o descripción,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Código
+REGCT,0,8,Solo auditoría o descripción,Hospital,Régimen contractual del establecimiento,Código
+RACA_COR,0,5,Predictor o insumo de un predictor,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código
+ETNIA,0,28,Solo auditoría o descripción,Paciente,Etnia del paciente indígena,Código
+SEQUENCIA,0,13853,Identificador o dato de enlace excluido,Gestión,Número secuencial del registro en la remesa,Código
+REMESSA,0,6029,Identificador o dato de enlace excluido,Gestión,Número de la remesa enviada por el establecimiento,Código
+AUD_JUST,25125,59,Solo auditoría o descripción,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Texto
+SIS_JUST,25164,41,Solo auditoría o descripción,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Texto
+VAL_SH_FED,0,10,Campo de liquidación excluido,Valores,Complemento federal de los servicios hospitalarios (R$),Numérico
+VAL_SP_FED,0,10,Campo de liquidación excluido,Valores,Complemento federal de los servicios profesionales (R$),Numérico
+VAL_SH_GES,0,9,Campo de liquidación excluido,Valores,Complemento del gestor de los servicios hospitalarios (R$),Numérico
+VAL_SP_GES,0,2,Campo de liquidación excluido,Valores,Complemento del gestor de los servicios profesionales (R$),Numérico
+VAL_UCI,0,1,Campo de liquidación excluido,Valores,Valor de UCI (R$),Numérico
+MARCA_UCI,0,1,Constante o vacía,UCI,Tipo de UCI utilizada (nueva codificación),Código
+DIAGSEC1,21970,596,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 1 (CID-10),Código
+DIAGSEC2,24244,313,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 2 (CID-10),Código
+DIAGSEC3,24853,171,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 3 (CID-10),Código
+DIAGSEC4,25098,85,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 4 (CID-10),Código
+DIAGSEC5,25201,32,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 5 (CID-10),Código
+DIAGSEC6,25224,16,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 6 (CID-10),Código
+DIAGSEC7,25236,6,Solo auditoría o descripción,Diagnósticos,Diagnóstico secundario 7 (CID-10),Código
+DIAGSEC8,25242,0,Constante o vacía,Diagnósticos,Diagnóstico secundario 8 (CID-10),Código
+DIAGSEC9,25242,0,Constante o vacía,Diagnósticos,Diagnóstico secundario 9 (CID-10),Código
+TPDISEC1,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 1,Código
+TPDISEC2,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 2,Código
+TPDISEC3,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 3,Código
+TPDISEC4,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 4,Código
+TPDISEC5,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 5,Código
+TPDISEC6,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 6,Código
+TPDISEC7,0,3,Solo auditoría o descripción,Diagnósticos,Tipo del diagnóstico secundario 7,Código
+TPDISEC8,0,1,Constante o vacía,Diagnósticos,Tipo del diagnóstico secundario 8,Código
+TPDISEC9,0,1,Constante o vacía,Diagnósticos,Tipo del diagnóstico secundario 9,Código
+UF_ARCHIVO,0,27,Predictor o insumo de un predictor,Derivada,UF identificada en el nombre del archivo fuente,Código
+FONTE_ORC,13963,1,Constante o vacía,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Código

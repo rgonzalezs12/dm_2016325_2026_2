@@ -1,0 +1,9 @@
+revision,n,pct
+Filas,87967,100.0
+Fecha de ingreso inválida,0,0.0
+Fecha de egreso inválida,0,0.0
+Egreso anterior al ingreso,0,0.0
+DIAS_PERM coincide con DT_SAIDA - DT_INTER,87966,100.0
+DIAS_PERM no coincide (fechas válidas),1,0.0
+DIAS_PERM nulo,0,0.0
+Ingreso fuera de 2023-2025,0,0.0

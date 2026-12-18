@@ -1,0 +1,34 @@
+variable,nombre,media_abs_shap_R$,pct
+uci_dias,Días de UCI,352.24,55.11
+dias_perm,Días de estancia,97.59,15.27
+proc_realizado_grupo,Procedimiento realizado,44.94,7.03
+camas_uci,Camas de UCI del hospital,29.42,4.6
+camas_total,Camas del hospital,26.71,4.18
+uf_hospital,Estado del hospital,18.72,2.93
+uci_tipo,Tipo de UCI,18.14,2.84
+camas_sus,Camas SUS del hospital,13.76,2.15
+volumen_hospital,Casos de asma del hospital,10.53,1.65
+edad,Edad (años),4.25,0.66
+proc_solicitado_grupo,Procedimiento solicitado,3.85,0.6
+nat_juridica,Naturaleza jurídica,2.67,0.42
+salida,Tipo de salida,2.54,0.4
+regimen_contractual,Régimen contractual,2.27,0.35
+gestion,Gestión,1.44,0.23
+region,Región,1.36,0.21
+caracter,Carácter de la internación,1.34,0.21
+especialidad,Especialidad de la cama,1.17,0.18
+capitulo_diag_secundario,Tipo de diagnóstico secundario,0.87,0.14
+mes_internacion,Mes de internación,0.81,0.13
+dia_semana,Día de la semana,0.8,0.13
+anio_internacion,Año de internación,0.77,0.12
+n_diag_secundarios,N.º de diagnósticos secundarios,0.74,0.12
+raza,Raza/color,0.55,0.09
+diag_subcodigo,Subcódigo CIE-10,0.55,0.09
+cambio_procedimiento,Cambio de procedimiento,0.33,0.05
+fuera_municipio,Atendido fuera de su municipio,0.31,0.05
+sexo,Sexo,0.22,0.03
+murio,Murió,0.14,0.02
+fin_de_semana,Ingreso en fin de semana,0.08,0.01
+sec_insuficiencia_respiratoria,Insuficiencia respiratoria secundaria,0.07,0.01
+sec_neumonia,Neumonía secundaria,0.02,0.0
+fuera_estado,Atendido fuera de su estado,0.01,0.0

@@ -1,0 +1,245 @@
+---
+title: "Predicción del costo de hospitalizaciones por sepsis en Brasil"
+subtitle: "SIH-RD / DATASUS · 2024–2025"
+author: "Thomas Matallana"
+lang: es
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+tablas <- file.path("outputs", "tablas")
+graficos <- file.path("outputs", "graficos")
+existe_tabla <- function(nombre) file.exists(file.path(tablas, nombre))
+tabla_si_existe <- function(nombre, caption = NULL, n = 30) {
+  ruta <- file.path(tablas, nombre)
+  if (!file.exists(ruta)) {
+    cat("*Pendiente de ejecutar el script que genera esta salida.*\n")
+  } else {
+    x <- readr::read_csv(ruta, show_col_types = FALSE)
+    knitr::kable(utils::head(x, n), caption = caption, digits = 3)
+  }
+}
+grafico_si_existe <- function(nombre, caption = NULL) {
+  ruta <- file.path(graficos, nombre)
+  if (file.exists(ruta)) knitr::include_graphics(ruta) else cat("*Gráfico pendiente de generar.*\n")
+}
+``` 
+
+## Resumen
+
+El análisis estima `VAL_TOT`, el importe pagado por el SUS por hospitalización, usando registros administrativos SIH-RD con diagnóstico principal CIE-10 A40–A41. El objetivo es medir la precisión fuera de muestra y describir qué variables se asocian con el costo, excluyendo componentes monetarios y códigos de facturación del modelo final.
+
+```{r, results='asis'}
+if (existe_tabla("resumen_poblacion.csv")) {
+  p <- readr::read_csv(file.path(tablas,"resumen_poblacion.csv"),show_col_types=FALSE)
+  cat(sprintf("La cohorte contiene **%s registros de AIH** y **%s claves UF + N_AIH** entre %s y %s; A40: %s, A41: %s. ",
+    format(p$registros[1],big.mark="."),format(p$aih_unicas[1],big.mark="."),p$anio_min[1],p$anio_max[1],
+    format(p$A40[1],big.mark="."),format(p$A41[1],big.mark=".")))
+  cat(ifelse(p$cumple_minimo_10000[1],"Cumple el mínimo académico de 10.000 registros.","No cumple el mínimo académico de 10.000 registros."))
+  cat(ifelse(p$cumple_10000_aih_unicas[1]," También supera 10.000 claves de admisión únicas."," El conteo de claves únicas se informa para distinguirlo de las filas repetidas."))
+  cat("\n\n")
+} else cat("La cohorte todavía no se ha generado con los microdatos. No se informan cifras estimadas.\n\n")
+if (existe_tabla("metricas_test.csv")) {
+  m <- readr::read_csv(file.path(tablas,"metricas_test.csv"),show_col_types=FALSE)
+  cat(sprintf("El modelo seleccionado es **%s**. En el conjunto de prueba obtuvo WAPE **%.2f%%**, MAE **R$ %s**, RMSE **R$ %s** y R2 **%.3f**. ",
+    m$model[1],m$WAPE[1],format(round(m$MAE[1],2),big.mark=".",decimal.mark=","),
+    format(round(m$RMSE[1],2),big.mark=".",decimal.mark=","),m$R2[1]))
+  cat(ifelse(m$meta_WAPE_menor_15[1],"El WAPE de prueba es menor al 15%.","El WAPE de prueba no alcanza la meta de 15%; se reporta sin alterar la prueba."))
+} else cat("La evaluación final en prueba está pendiente; no se atribuye desempeño al modelo.\n")
+```
+
+## Problema, unidad de análisis y objetivo
+
+El Sistema de Información Hospitalaria del SUS registra autorizaciones de hospitalización (AIH). Cada fila del SIH-RD representa una AIH, no una persona; el conjunto no permite identificar pacientes únicos. La pregunta es: **¿qué tan bien se puede predecir el costo final de una hospitalización por sepsis y qué características administrativas y clínicas ayudan a explicar la predicción?**
+
+La variable objetivo es `VAL_TOT`, expresada en reales brasileños. La población se define por el diagnóstico principal `DIAG_PRINC` con prefijo A40 o A41 y por fecha de ingreso `DT_INTER` entre enero de 2024 y diciembre de 2025. Los archivos SIH-RD están organizados por competencia/procesamiento mensual; por eso se filtra la fecha de ingreso del registro, no se supone que el mes del archivo sea la fecha de hospitalización.
+
+## Selección clínica y fuentes
+
+La CIE-10 de la OMS ubica A40 como sepsis estreptocócica y A41 como otras septicemias. El patrón `^A4[01]` incluye subcódigos (por ejemplo, A401 y A419) con o sin punto decimal, siempre sobre `DIAG_PRINC`. Se conserva esa regla en el código y se valida la distribución A40/A41 después de descargar.
+
+La fuente de microdatos es SIH-RD (AIH reducida) del DATASUS. Los DBC se publican mensualmente por unidad federativa. El script solicita cada combinación UF-mes con `microdatasus::fetch_datasus()`, conserva el nombre del DBC de origen, filtra A40–A41 inmediatamente después de leer el archivo y solo persiste la cohorte en Parquet fuera del repositorio. La versión binaria estable usada en este proyecto no expone `row_filter` en su firma; el procesamiento se limita a un archivo UF-mes por trabajador y se distribuye en hasta seis trabajadores. El manifiesto permite reanudar la descarga y registra errores.
+
+```{r}
+manifiesto <- file.path("data","manifest_descarga.csv")
+if (file.exists(manifiesto)) {
+  m <- readr::read_csv(manifiesto,show_col_types=FALSE)
+  ok <- sum(m$status=="ok",na.rm=TRUE)
+  nfilas <- sum(m$rows[m$status=="ok"],na.rm=TRUE)
+  knitr::kable(data.frame(pares_registrados=nrow(m),pares_ok=ok,pares_esperados=648,
+    filas_A40_A41_en_archivos=nfilas),caption="Cobertura observada del proceso de descarga")
+} else cat("No existe manifiesto de descarga.\n")
+```
+
+El criterio de cobertura del proceso son 648 pares (27 UF × 24 meses). El conteo final de la cohorte se calcula luego de filtrar por fecha de ingreso. Las descargas fallidas no se sustituyen por estimaciones.
+
+## Arquitectura reproducible
+
+1. `R/01_descarga.R`: descarga UF-mes, aplica el filtro A40–A41 y actualiza `data/manifest_descarga.csv`.
+2. `R/02_filtrado.R`: consolida los Parquet, restringe `DT_INTER` a 2024–2025 y valida los diagnósticos y el tamaño de la población.
+3. `R/03_limpieza.R`: perfila vacíos, constantes, faltantes, fechas, estancia, costos y duplicados de AIH; no elimina filas automáticamente.
+4. `R/04_variables.R`: unifica edad, calendario, geografía, uso de UCI y diagnósticos secundarios.
+5. `R/05_analisis_descriptivo.R`: genera tablas y gráficos descriptivos.
+6. `R/06_variables_proxy.R`: analiza proxies de forma individual y agrega, con una partición común agrupada por AIH.
+7. `R/07_modelamiento.R`: compara Random Forest y XGBoost con validación cruzada agrupada por AIH y mantiene un conjunto de prueba reservado.
+8. `R/08_evaluacion.R`: ajusta el ganador con entrenamiento más validación y evalúa una sola vez sobre la prueba reservada.
+9. `R/09_shap.R`: calcula SHAP en una muestra de la prueba y genera explicaciones globales e individuales.
+
+Los archivos DBC no se guardan. Los Parquet de hospitalizaciones filtradas se mantienen bajo `data/intermediate/`, ignorado por Git; las salidas agregadas se escriben en `outputs/tablas/` y `outputs/graficos/`.
+
+## Limpieza y calidad de datos
+
+Los campos de texto vacíos se convierten a faltantes antes de calcular su proporción. `perfil_calidad.csv` permite identificar columnas vacías, constantes, distintas y con faltantes; `controles_limpieza.csv` resume fechas invertidas, discrepancias entre duración y días informados, costos no positivos, costos altos según la regla descriptiva de 1,5 IQR y duplicados.
+
+`N_AIH` se revisa como posible clave repetida. La clave de partición añade la UF (`UF_ORIG-N_AIH`); las AIH repetidas se conservan en la auditoría y no se borran automáticamente. Los faltantes de `N_AIH` reciben claves de fila individuales para no agrupar registros desconocidos.
+
+La edad se convierte a años desde `IDADE` y `COD_IDADE`, aceptando tanto los códigos documentados 2–5 como las etiquetas observadas (“Días”, “Meses”, “Años”). Las fechas de ingreso y salida se normalizan antes de compararlas con `DIAS_PERM`. Los costos nulos, cero, negativos y extremos se describen; el modelado usa solo `VAL_TOT` positivo y finito, y los registros excluidos quedan cuantificados en la auditoría.
+
+```{r}
+tabla_si_existe("resumen_poblacion.csv","Tamaño y verificación de la cohorte",n=10)
+tabla_si_existe("exclusiones_fecha.csv","Auditoría de fechas antes de definir la cohorte",n=10)
+tabla_si_existe("controles_limpieza.csv","Controles de limpieza",n=10)
+if (existe_tabla("perfil_calidad.csv")) {
+  q <- readr::read_csv(file.path(tablas,"perfil_calidad.csv"),show_col_types=FALSE)
+  top <- q[order(-q$porcentaje_faltantes),]
+  knitr::kable(utils::head(top,20),caption="20 variables con mayor porcentaje de faltantes",digits=2)
+  vacias <- q$variable[q$columna_vacia]
+  constantes <- q$variable[q$constante]
+  cat("\nColumnas vacías: ",if(length(vacias)) paste(vacias,collapse=", ") else "ninguna", ".\n",sep="")
+  cat("Columnas constantes: ",if(length(constantes)) paste(constantes,collapse=", ") else "ninguna", ".\n",sep="")
+} else cat("El perfil de calidad se genera al ejecutar R/03_limpieza.R.\n")
+```
+
+`process_sih()` recodifica campos categóricos documentados. En el entorno usado, la tabla auxiliar para rotular `CBOR` no está disponible; se conserva ese código original y se deja constancia para no perder filas. `FONTE_ORC` aparece solo en parte del periodo, por lo que el esquema se une con columnas faltantes explícitas.
+
+## Construcción de variables
+
+Se derivan grupos de edad, región, mes y día de semana de ingreso, diferencia entre municipio de residencia y municipio asociado a la internación, uso de UCI, número/presencia de diagnósticos secundarios y capítulo CIE-10 del primer diagnóstico secundario disponible. Se usa la UF del archivo como geografía de procesamiento; no equivale necesariamente a residencia del paciente.
+
+El `CNES` del SIH-RD permite describir costos por establecimiento; se excluye del modelo para que el ajuste no memorice hospitales. DATASUS publica por separado los registros de establecimientos y recursos físicos/lechos del CNES, lo que permitiría una unión si se valida el código y se fija la competencia temporal. IBGE publica estimaciones anuales de población municipal; una unión con `MUNIC_RES` o `MUNIC_MOV` requiere armonizar códigos y escoger el año de referencia correspondiente. No se agregan esas fuentes externas en esta versión para evitar mezclar periodos o códigos sin una auditoría de correspondencia.
+
+## Variables proxy y control de fuga
+
+Los importes `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI` y otros componentes monetarios pueden sumar o reconstruir `VAL_TOT`; `US_TOT` es el valor total de la AIH en dólares según el diccionario. `PROC_SOLIC`, `PROC_REA`, `TOT_PT_SP` y las clasificaciones de complejidad/financiación pueden codificar procedimientos ya facturados. Se excluyen preventivamente del predictor final.
+
+La auditoría calcula asociación de Spearman y coincidencia exacta con `VAL_TOT` para montos, y compara WAPE sin candidatos, con todos y al agregar cada variable candidata por separado. La suma de componentes se comprueba como posible reconstrucción, sin asumir que sea contablemente idéntica. Estas comparaciones son diagnósticas; el ganador final se selecciona y evalúa sin los candidatos proxy.
+
+```{r}
+tabla_si_existe("auditoria_proxies.csv","Evidencia individual para variables candidatas a proxy",n=40)
+tabla_si_existe("reconstruccion_componentes_costos.csv","Prueba de reconstrucción por suma de componentes",n=5)
+tabla_si_existe("comparacion_modelo_proxy.csv","Ablación de proxies en una partición agrupada común",n=40)
+```
+
+Una mejora fuerte al agregar importes desglosados es evidencia de fuga potencial, no una razón para conservarlos. Si la suma no coincide con `VAL_TOT`, ello tampoco descarta que los montos individuales sean proxies parciales.
+
+## Análisis descriptivo
+
+El análisis reporta volumen por año, mes, UF y región; distribución de costos; sexo, edad, raza/color, carácter y especialidad; costos por estado, hospital, UCI, permanencia y desenlace; y faltantes. Las medias se interpretan junto con mediana y cuantiles por la asimetría esperada. El histograma presenta `VAL_TOT` con escala `log1p` para mostrar la cola derecha sin ocultar costos bajos.
+
+```{r}
+tabla_si_existe("resumen_costos.csv","Estadísticos descriptivos de VAL_TOT (R$)",n=10)
+grafico_si_existe("distribucion_costos.png")
+tabla_si_existe("conteo_categoria_sepsis.csv","Hospitalizaciones por categoría A40/A41",n=10)
+tabla_si_existe("conteo_anio_estado.csv","Hospitalizaciones por año de ingreso y UF de procesamiento",n=40)
+tabla_si_existe("conteo_anio_mes.csv","Hospitalizaciones por año y mes de ingreso",n=30)
+tabla_si_existe("conteo_region.csv","Hospitalizaciones por región",n=10)
+tabla_si_existe("distribucion_sexo.csv","Distribución por sexo",n=10)
+tabla_si_existe("distribucion_idade_grupo.csv","Distribución por grupo de edad",n=15)
+tabla_si_existe("distribucion_raca_cor.csv","Distribución por raza/color",n=15)
+tabla_si_existe("distribucion_car_int.csv","Distribución por carácter de internación",n=10)
+tabla_si_existe("distribucion_espec.csv","Distribución por especialidad de cama",n=20)
+grafico_si_existe("volumen_mensual.png")
+tabla_si_existe("costo_estado.csv","Costo por UF de procesamiento",n=27)
+tabla_si_existe("costo_region.csv","Costo por región",n=10)
+tabla_si_existe("costo_uci.csv","Costo según uso de UCI",n=10)
+tabla_si_existe("costo_desfecho.csv","Costo según desenlace de la hospitalización",n=10)
+tabla_si_existe("costo_hospital_top30.csv","Treinta establecimientos con más registros",n=30)
+tabla_si_existe("costo_dias_permanencia.csv","Costo según días de permanencia",n=40)
+```
+
+Las diferencias de costo entre grupos son descriptivas y no se interpretan como efectos causales. El pago del SUS registrado en `VAL_TOT` no equivale al costo económico completo de la atención.
+
+## Modelamiento predictivo
+
+Se comparan Random Forest (`ranger`) y XGBoost con regresión. Se separan aproximadamente 70% de entrenamiento, 10% de validación y 20% de prueba; todas las filas con una misma clave AIH quedan en una sola partición. La validación cruzada de tres pliegues también agrupa por AIH. Los hiperparámetros se ajustan en una muestra reproducible del entrenamiento cuando la cohorte es grande. Las predicciones fuera de muestra de esa validación cruzada seleccionan el modelo; luego se incorpora el bloque de validación al ajuste final y la prueba permanece aislada.
+
+El conjunto de predictores excluye montos parciales, procedimientos candidatos a proxy, claves de AIH/personales, el código `CNES` del establecimiento y campos que identifican directamente la fila. `CNES` se conserva para resúmenes descriptivos, pero se omite para que el ajuste no memorice hospitales. Se conserva `DIAS_PERM` como duración observada, de modo que el modelo representa una estimación del pago al cierre de la hospitalización y no un pronóstico preadmisión.
+
+Se modela `VAL_TOT` en su escala original de R$. Así, predicciones, WAPE, MAE y RMSE conservan interpretación directa en reales; una transformación logarítmica exigiría corregir el sesgo de retransformación al volver a la escala monetaria. Dada la asimetría, se reportan mediana, cuantiles y RMSE, y se usan modelos de árboles que capturan no linealidad sin suponer una respuesta normal.
+
+```{r}
+tabla_si_existe("particiones_modelamiento.csv","Tamaño de las particiones y grupos AIH",n=10)
+tabla_si_existe("metricas_validacion.csv","Comparación en validación cruzada agrupada",n=10)
+tabla_si_existe("metricas_test.csv","Evaluación única en el conjunto de prueba",n=10)
+```
+
+La métrica principal es el error porcentual absoluto ponderado:
+
+$$\mathrm{WAPE}=100\times\frac{\sum_i |y_i-\hat{y}_i|}{\sum_i y_i}.$$
+
+También se reportan MAE, RMSE y R². La meta académica es WAPE <15% en la prueba. Si no se alcanza, el resultado se presenta tal cual y se discuten la asimetría, los importes administrativos, la variabilidad hospitalaria y la información disponible al cierre. No se recortan predicciones ni se altera la prueba para alcanzar la meta.
+
+## Interpretabilidad SHAP
+
+Los valores SHAP descomponen la predicción del modelo final respecto de una referencia. Se calculan en una muestra fija de la prueba y se muestran importancia global, beeswarm, dos dependencias y dos casos individuales extremos dentro de esa muestra. La importancia predictiva no establece causalidad clínica ni administrativa.
+
+```{r}
+tabla_si_existe("shap_importancia.csv","Importancia global: media de |SHAP| en R$",n=20)
+grafico_si_existe("shap_importancia_global.png")
+grafico_si_existe("shap_beeswarm.png")
+dependencias <- list.files(graficos,pattern="^shap_dependencia_.*[.]png$",full.names=TRUE)
+if (length(dependencias)) knitr::include_graphics(dependencias) else cat("*Gráficos de dependencia pendientes.*\n")
+tabla_si_existe("shap_casos_extremos.csv","Contribuciones por variable en casos de costo bajo y alto",n=30)
+grafico_si_existe("shap_caso_bajo.png")
+grafico_si_existe("shap_caso_alto.png")
+```
+
+En cada caso, una contribución SHAP positiva eleva la predicción respecto de la referencia del modelo; una contribución negativa la reduce. El costo observado del caso no se presenta como efecto de una variable.
+
+## Conclusiones
+
+Las conclusiones sobre precisión, variables influyentes y proxies se completan dinámicamente con las tablas calculadas. Si el modelo no cumple el umbral de 15%, ello se informa sin excepciones. Las principales limitaciones son la naturaleza administrativa del SIH, ausencia de identificador de paciente, posibles cambios de layout, diferencia entre competencia y fecha de ingreso, falta de atributos externos del hospital/municipio y `CBOR` conservado como código por ausencia de su tabla auxiliar en el paquete instalado.
+
+Como siguientes pasos se propone integrar una foto temporal de CNES (camas, UCI y tipo de establecimiento), población municipal anual de IBGE y validación temporal del modelo. Para estas integraciones se deben verificar primero las claves y periodos correspondientes.
+
+```{r, results='asis'}
+if (existe_tabla("metricas_test.csv") && existe_tabla("shap_importancia.csv")) {
+  m <- readr::read_csv(file.path(tablas,"metricas_test.csv"),show_col_types=FALSE)
+  s <- readr::read_csv(file.path(tablas,"shap_importancia.csv"),show_col_types=FALSE)
+  top <- utils::head(s$variable,5)
+  cat(sprintf("En la prueba, el WAPE fue **%.2f%%** para **%s**. Las cinco variables con mayor importancia SHAP media fueron: **%s**. Estas asociaciones describen el comportamiento predictivo de este conjunto de datos y no son efectos causales.\n\n",
+    m$WAPE[1],m$model[1],paste(top,collapse=", ")))
+  proxy <- readr::read_csv(file.path(tablas,"comparacion_modelo_proxy.csv"),show_col_types=FALSE)
+  b <- proxy[grepl("Sin variables candidatas",proxy$modelo),,drop=FALSE]
+  a <- proxy[grepl("Con todos",proxy$modelo),,drop=FALSE]
+  if(nrow(b)&&nrow(a)) cat(sprintf("En la comparación diagnóstica, WAPE fue %.2f%% sin candidatos y %.2f%% con todos los candidatos. Esta comparación ilustra la capacidad predictiva de variables proxy que se excluyen del modelo final.\n",b$WAPE[1],a$WAPE[1]))
+} else cat("Las conclusiones cuantitativas se habilitan cuando existan métricas de prueba y valores SHAP reales.\n")
+```
+
+
+## Registro académico
+
+El tema «Sepsis (CIE-10 A40–A41)» quedó registrado en la planilla del curso a nombre de Thomas Felipe Matallana Fiquitiva, grupo [tu grupo]. El estudio incluye hospitalizaciones cuyo diagnóstico principal (`DIAG_PRINC`) pertenece a las categorías A40 o A41, incluidos sus subcódigos.
+
+## Referencias
+
+- DATASUS. [Transferência de Arquivos](https://datasus.saude.gov.br/transferencia-de-arquivos/) y [Produção Hospitalar (SIH/SUS)](https://datasus.saude.gov.br/acesso-a-informacao/producao-hospitalar-sih-sus/).
+- Organización Mundial de la Salud. [CIE-10, A41: otras septicemias](https://icd.who.int/browse10/2019/en/GetConcept?ConceptId=A41) y [manual CIE-10, categorías A40–A41](https://icd.who.int/browse10/Content/statichtml/ICD10Volume2_en_2010.pdf#page=60).
+- Saldanha, R. [Paquete `microdatasus`](https://rfsaldanha.r-universe.dev/microdatasus), [referencia de `fetch_datasus()`](https://rfsaldanha.github.io/microdatasus/reference/fetch_datasus.html) y [ejemplos de SIH](https://rfsaldanha.github.io/microdatasus/articles/exemplos.html).
+- DATASUS. [SIGTAP](http://sigtap.datasus.gov.br).
+- DATASUS. [CNES: establecimientos](https://datasus.saude.gov.br/cnes-estabelecimentos/) y [recursos físicos/lechos](https://datasus.saude.gov.br/cnes-recursos-fisicos).
+- IBGE. [Estimaciones anuales de población residente por municipio y UF](https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao).
+- Diccionario SIH-RD suministrado con el trabajo y disponible en `data/diccionario_sih_rd.csv`.
+

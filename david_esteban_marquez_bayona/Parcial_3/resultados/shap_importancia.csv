@@ -1,0 +1,32 @@
+"variable","media_abs_shap_R"
+"Efecto del hospital",337.74
+"Especialidad de la cama",144.17
+"Mes",76.7
+"UF del hospital",75.54
+"Procedimiento realizado",67.1
+"Días de estancia",66.96
+"Uso de UCI",61.33
+"Carácter",59.42
+"Complejidad",56.78
+"Régimen contractual",53.41
+"Año",46.16
+"Volumen del hospital",45.87
+"Días de UCI",36.46
+"Naturaleza jurídica",32.78
+"Región",18.52
+"Procedimiento solicitado",12.9
+"Gestión",11.63
+"Motivo de salida",5.65
+"Subcódigo K80",5.02
+"Edad",4.61
+"N.º diagnósticos secundarios",4.1
+"Tipo de UCI",3.23
+"Capítulo diag. secundario",2.6
+"Raza/color",2.16
+"Día de la semana",2.16
+"Fuera del municipio",1.71
+"Cambio de procedimiento",1.05
+"Muerte",0.73
+"Sexo",0.72
+"Fuera de la UF",0.07
+"Días unidad intermedia",0

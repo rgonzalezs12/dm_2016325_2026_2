@@ -1,0 +1,74 @@
+---
+title: "Clase 12: evaluación docente pareada"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: true
+---
+
+```{r}
+source("generar_datos.R", encoding="UTF-8")
+knitr::kable(addmargins(evaluacion))
+```
+
+## Diseño y unidad de análisis
+
+Hay 200 docentes, cada uno evaluado en ambas modalidades: las respuestas son pareadas. El tamaño total es fijo y los nueve conteos tienen un esquema multinomial. Las 400 calificaciones no son 400 unidades independientes.
+
+## Chi-cuadrado de homogeneidad: comparación incorrecta
+
+```{r}
+marginales <- rbind(Presencial=rowSums(evaluacion), Virtual=colSums(evaluacion))
+incorrecta <- chisq.test(marginales)
+incorrecta
+```
+
+El valor p es `r signif(incorrecta$p.value,4)`. La prueba ignora que ambas filas corresponden a los mismos docentes; incumple independencia. Su conclusión no sirve para decidir si la modalidad cambia la evaluación, aunque las frecuencias esperadas sean grandes.
+
+## Stuart-Maxwell y Bowker
+
+```{r}
+# Stuart-Maxwell: se elimina la última categoría para resolver la singularidad.
+d <- rowSums(evaluacion)-colSums(evaluacion)
+V <- -(evaluacion+t(evaluacion))
+diag(V) <- rowSums(evaluacion)+colSums(evaluacion)-2*diag(evaluacion)
+idx <- seq_len(nrow(evaluacion)-1)
+SM <- as.numeric(t(d[idx]) %*% solve(V[idx,idx], d[idx]))
+p_SM <- pchisq(SM, df=length(idx), lower.tail=FALSE)
+bowker <- mcnemar.test(evaluacion, correct=FALSE)
+data.frame(prueba=c("Stuart-Maxwell", "Bowker"),
+           estadistico=c(SM,unname(bowker$statistic)),
+           gl=c(length(idx),unname(bowker$parameter)), p=c(p_SM,bowker$p.value))
+```
+
+Stuart-Maxwell contrasta igualdad de distribuciones marginales; Bowker contrasta igualdad de cada par de transiciones opuestas, una condición más fuerte. Ambas rechazan a 5% en esta muestra. Hay más desplazamientos hacia categorías peores en virtual. A diferencia de la tabla 2×3, estas pruebas conservan el emparejamiento.
+
+## Aprueba/no aprueba, McNemar y Kappa
+
+```{r}
+binaria <- matrix(c(sum(evaluacion[1:2,1:2]), sum(evaluacion[3,1:2]),
+                    sum(evaluacion[1:2,3]), evaluacion[3,3]), 2,
+                  dimnames=list(Presencial=c("Aprueba","No aprueba"),
+                                Virtual=c("Aprueba","No aprueba")))
+knitr::kable(binaria)
+mc <- mcnemar.test(binaria, correct=TRUE)
+mc
+mcnemar.test(binaria, correct=FALSE)
+kappa <- function(x) {
+  po <- sum(diag(x))/sum(x)
+  pe <- sum(rowSums(x)*colSums(x))/sum(x)^2
+  c(Po=po, Pe=pe, Kappa=(po-pe)/(1-pe))
+}
+k2 <- kappa(binaria)
+rbind(binaria=k2, tres_categorias=kappa(evaluacion))
+stopifnot(sum(evaluacion)==200, all(binaria==matrix(c(122,10,27,41),2)),
+          abs(SM-14.45)<.02, abs(k2["Kappa"]-.56)<.01)
+```
+
+McNemar usa únicamente los pares discordantes: `r binaria[1,2]` docentes pasan de aprobar a no aprobar y `r binaria[2,1]` hacen el recorrido inverso. Con corrección, p = `r signif(mc$p.value,4)`. Kappa es `r round(k2['Kappa'],3)`: acuerdo superior al azar, habitualmente llamado moderado; la etiqueta depende de una convención y no sustituye interpretar las transiciones. Acuerdo y homogeneidad marginal responden preguntas diferentes.
+
+```{r}
+sessionInfo()
+```

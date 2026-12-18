@@ -1,0 +1,2 @@
+regla,limite_inferior,limite_superior,n_extremos,pct_extremos
+"los percentiles 1 y 99 del costo (la regla de Tukey no sirve aquí: buena parte de las internaciones tiene exactamente la misma tarifa, el RIC es casi cero y Tukey marcaría como extremo a más del 10 % de la base)",771.6,20999.6,1612,1.8325470357528562

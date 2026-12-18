@@ -1,0 +1,119 @@
+id_consulta,consulta,estrategia,posicion,id_anuncio,relevante
+C01,cefalexina 500 mg capsulas,tfidf,1,cafam:1009,1
+C01,cefalexina 500 mg capsulas,tfidf,2,cafam:744,1
+C01,cefalexina 500 mg capsulas,tfidf,3,cafam:184,1
+C01,cefalexina 500 mg capsulas,tfidf,4,locatel:13220,1
+C01,cefalexina 500 mg capsulas,tfidf,5,larebaja:2948,1
+C01,cefalexina 500 mg capsulas,bm25,1,cafam:1009,1
+C01,cefalexina 500 mg capsulas,bm25,2,cafam:7758,1
+C01,cefalexina 500 mg capsulas,bm25,3,cafam:184,1
+C01,cefalexina 500 mg capsulas,bm25,4,cafam:744,1
+C01,cefalexina 500 mg capsulas,bm25,5,locatel:13220,1
+C01,cefalexina 500 mg capsulas,hibrida,1,cafam:1009,1
+C01,cefalexina 500 mg capsulas,hibrida,2,cafam:7758,1
+C01,cefalexina 500 mg capsulas,hibrida,3,cafam:184,1
+C01,cefalexina 500 mg capsulas,hibrida,4,cafam:744,1
+C01,cefalexina 500 mg capsulas,hibrida,5,locatel:13220,1
+C02,azitromicina susp 200 mg,tfidf,1,larebaja:1619,1
+C02,azitromicina susp 200 mg,tfidf,2,cafam:1030,1
+C02,azitromicina susp 200 mg,tfidf,3,locatel:10570,1
+C02,azitromicina susp 200 mg,tfidf,4,cafam:473,1
+C02,azitromicina susp 200 mg,tfidf,5,larebaja:3791,1
+C02,azitromicina susp 200 mg,bm25,1,larebaja:1619,1
+C02,azitromicina susp 200 mg,bm25,2,cafam:1030,1
+C02,azitromicina susp 200 mg,bm25,3,locatel:10570,1
+C02,azitromicina susp 200 mg,bm25,4,cafam:4801,1
+C02,azitromicina susp 200 mg,bm25,5,larebaja:1571,1
+C02,azitromicina susp 200 mg,hibrida,1,larebaja:1619,1
+C02,azitromicina susp 200 mg,hibrida,2,larebaja:1571,1
+C02,azitromicina susp 200 mg,hibrida,3,cafam:1030,1
+C02,azitromicina susp 200 mg,hibrida,4,locatel:10570,1
+C02,azitromicina susp 200 mg,hibrida,5,larebaja:4354,1
+C03,claritromisina 500,tfidf,1,locatel:13250,1
+C03,claritromisina 500,tfidf,2,locatel:12367,1
+C03,claritromisina 500,tfidf,3,cafam:754,1
+C03,claritromisina 500,tfidf,4,larebaja:3408,1
+C03,claritromisina 500,tfidf,5,larebaja:1621,1
+C03,claritromisina 500,bm25,1,larebaja:138516,1
+C03,claritromisina 500,bm25,2,locatel:12367,1
+C03,claritromisina 500,bm25,3,locatel:13250,1
+C03,claritromisina 500,bm25,4,larebaja:3408,1
+C03,claritromisina 500,bm25,5,locatel:11668,1
+C03,claritromisina 500,hibrida,1,larebaja:138516,1
+C03,claritromisina 500,hibrida,2,locatel:12367,1
+C03,claritromisina 500,hibrida,3,locatel:13250,1
+C03,claritromisina 500,hibrida,4,larebaja:3408,1
+C03,claritromisina 500,hibrida,5,locatel:11668,1
+C04,ivermectina gotas 5 ml,tfidf,1,larebaja:4650,1
+C04,ivermectina gotas 5 ml,tfidf,2,locatel:10721,1
+C04,ivermectina gotas 5 ml,tfidf,3,locatel:14127,1
+C04,ivermectina gotas 5 ml,tfidf,4,cafam:4611,1
+C04,ivermectina gotas 5 ml,tfidf,5,locatel:59345,1
+C04,ivermectina gotas 5 ml,bm25,1,locatel:14127,1
+C04,ivermectina gotas 5 ml,bm25,2,larebaja:4650,1
+C04,ivermectina gotas 5 ml,bm25,3,locatel:10721,1
+C04,ivermectina gotas 5 ml,bm25,4,cafam:4611,1
+C04,ivermectina gotas 5 ml,bm25,5,locatel:59345,1
+C04,ivermectina gotas 5 ml,hibrida,1,locatel:14127,1
+C04,ivermectina gotas 5 ml,hibrida,2,larebaja:4650,1
+C04,ivermectina gotas 5 ml,hibrida,3,locatel:10721,1
+C04,ivermectina gotas 5 ml,hibrida,4,cafam:4611,1
+C04,ivermectina gotas 5 ml,hibrida,5,locatel:59345,1
+C05,antimicotico,tfidf,,,
+C05,antimicotico,bm25,,,
+C05,antimicotico,hibrida,1,cafam:1003,1
+C05,antimicotico,hibrida,2,cafam:1222,1
+C05,antimicotico,hibrida,3,cafam:1306,1
+C05,antimicotico,hibrida,4,cafam:1337,1
+C05,antimicotico,hibrida,5,cafam:163,1
+C06,bactrim f 800/160 tabletas x 10,tfidf,1,locatel:15420,1
+C06,bactrim f 800/160 tabletas x 10,tfidf,2,larebaja:184,1
+C06,bactrim f 800/160 tabletas x 10,tfidf,3,larebaja:1861,0
+C06,bactrim f 800/160 tabletas x 10,tfidf,4,locatel:15416,0
+C06,bactrim f 800/160 tabletas x 10,tfidf,5,cafam:58,1
+C06,bactrim f 800/160 tabletas x 10,bm25,1,locatel:15420,1
+C06,bactrim f 800/160 tabletas x 10,bm25,2,larebaja:184,1
+C06,bactrim f 800/160 tabletas x 10,bm25,3,larebaja:1861,0
+C06,bactrim f 800/160 tabletas x 10,bm25,4,locatel:15416,0
+C06,bactrim f 800/160 tabletas x 10,bm25,5,cafam:58,1
+C06,bactrim f 800/160 tabletas x 10,hibrida,1,locatel:15420,1
+C06,bactrim f 800/160 tabletas x 10,hibrida,2,larebaja:184,1
+C06,bactrim f 800/160 tabletas x 10,hibrida,3,cafam:58,1
+C06,bactrim f 800/160 tabletas x 10,hibrida,4,locatel:15418,0
+C06,bactrim f 800/160 tabletas x 10,hibrida,5,larebaja:183,0
+C07,acetaminofen 500 mg,tfidf,,,
+C07,acetaminofen 500 mg,bm25,,,
+C07,acetaminofen 500 mg,hibrida,,,
+C08,remedio para lombrices niños,tfidf,1,locatel:29456,0
+C08,remedio para lombrices niños,tfidf,2,cafam:7539,0
+C08,remedio para lombrices niños,tfidf,3,locatel:61552,0
+C08,remedio para lombrices niños,tfidf,4,cafam:8167,0
+C08,remedio para lombrices niños,tfidf,5,locatel:10549,0
+C08,remedio para lombrices niños,bm25,1,locatel:29456,0
+C08,remedio para lombrices niños,bm25,2,locatel:61552,0
+C08,remedio para lombrices niños,bm25,3,larebaja:25398,0
+C08,remedio para lombrices niños,bm25,4,locatel:11600,0
+C08,remedio para lombrices niños,bm25,5,locatel:11585,0
+C08,remedio para lombrices niños,hibrida,1,cafam:4241,1
+C08,remedio para lombrices niños,hibrida,2,cafam:2447,1
+C08,remedio para lombrices niños,hibrida,3,cafam:1097,0
+C08,remedio para lombrices niños,hibrida,4,cafam:1098,1
+C08,remedio para lombrices niños,hibrida,5,cafam:1138,0
+C09,aciclovir 800,tfidf,1,cafam:189,1
+C09,aciclovir 800,tfidf,2,cafam:1693,1
+C09,aciclovir 800,tfidf,3,larebaja:4985,1
+C09,aciclovir 800,tfidf,4,locatel:11576,1
+C09,aciclovir 800,tfidf,5,larebaja:2927,1
+C09,aciclovir 800,bm25,1,cafam:189,1
+C09,aciclovir 800,bm25,2,cafam:1693,1
+C09,aciclovir 800,bm25,3,cafam:2874,1
+C09,aciclovir 800,bm25,4,larebaja:2927,1
+C09,aciclovir 800,bm25,5,larebaja:4985,1
+C09,aciclovir 800,hibrida,1,cafam:189,1
+C09,aciclovir 800,hibrida,2,cafam:1693,1
+C09,aciclovir 800,hibrida,3,cafam:2874,1
+C09,aciclovir 800,hibrida,4,larebaja:2927,1
+C09,aciclovir 800,hibrida,5,larebaja:4985,1
+C10,cotrimoxazol,tfidf,,,
+C10,cotrimoxazol,bm25,,,
+C10,cotrimoxazol,hibrida,,,

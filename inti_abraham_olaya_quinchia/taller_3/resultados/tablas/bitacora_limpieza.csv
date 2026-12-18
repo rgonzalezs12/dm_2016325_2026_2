@@ -1,0 +1,7 @@
+paso,filas_antes,filas_despues,eliminadas,detalle
+Población inicial,1408595,1408595,0,"DIAG_PRINC en J12-J18, competencias 2024-01 a 2025-12, 27 UF"
+Costo nulo o cero,1408595,1408582,13,Se eliminan AIH sin valor pagado: no aportan información sobre el costo a predecir
+Consolidación por N_AIH,1408582,1408368,214,Las AIH de continuación (IDENT=5) de una misma internación se suman en una sola fila
+Fechas inválidas,1408368,1408368,0,Se eliminan fechas no interpretables o salida antes del ingreso
+Edad,1408368,1408351,17,"Edad unificada en años (IDADE+COD_IDADE), validada con NASC"
+Valores extremos,1408351,1408351,0,No se eliminan: son internaciones reales (UCI y estancias largas); se marcan y se usa pérdida L1

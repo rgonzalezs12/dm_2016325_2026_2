@@ -1,0 +1,115 @@
+variable,grupo,descripcion,tipo
+UF_ZI,Gestión,Código del municipio gestor de la AIH,Código
+ANO_CMPT,Gestión,Año de competencia (procesamiento) de la AIH,Numérico
+MES_CMPT,Gestión,Mes de competencia (procesamiento) de la AIH,Numérico
+ESPEC,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código
+CGC_HOSP,Hospital,CNPJ (identificación tributaria) del establecimiento,Código
+N_AIH,Internación,Número de la AIH,Código
+IDENT,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Código
+CEP,Paciente,Código postal de residencia del paciente,Código
+MUNIC_RES,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código
+NASC,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha
+SEXO,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código
+UTI_MES_IN,UCI,Días de UCI en el mes inicial (campo descontinuado),Numérico
+UTI_MES_AN,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Numérico
+UTI_MES_AL,UCI,Días de UCI en el mes del alta (campo descontinuado),Numérico
+UTI_MES_TO,UCI,Total de días en UCI,Numérico
+MARCA_UTI,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Código
+UTI_INT_IN,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Numérico
+UTI_INT_AN,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Numérico
+UTI_INT_AL,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Numérico
+UTI_INT_TO,UCI,Total de días en unidad intermedia,Numérico
+DIAR_ACOM,Estancia,Cantidad de diarias de acompañante,Numérico
+QT_DIARIAS,Estancia,Cantidad de diarias pagadas,Numérico
+PROC_SOLIC,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Código
+PROC_REA,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Código
+VAL_SH,Valores,Valor de los servicios hospitalarios (R$),Numérico
+VAL_SP,Valores,Valor de los servicios profesionales (R$),Numérico
+VAL_SADT,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Numérico
+VAL_RN,Valores,Valor del recién nacido (campo descontinuado),Numérico
+VAL_ACOMP,Valores,Valor del acompañante (campo descontinuado),Numérico
+VAL_ORTP,Valores,Valor de órtesis y prótesis (campo descontinuado),Numérico
+VAL_SANGUE,Valores,Valor de sangre (campo descontinuado),Numérico
+VAL_SADTSR,Valores,Valor de SADT sin remuneración (campo descontinuado),Numérico
+VAL_TRANSP,Valores,Valor de trasplante (campo descontinuado),Numérico
+VAL_OBSANG,Valores,Valor de analgesia obstétrica (campo descontinuado),Numérico
+VAL_PED1AC,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Numérico
+VAL_TOT,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Numérico
+VAL_UTI,Valores,Valor de UCI (R$),Numérico
+US_TOT,Valores,Valor total de la AIH en dólares,Numérico
+DT_INTER,Internación,Fecha de internación (AAAAMMDD),Fecha
+DT_SAIDA,Internación,Fecha de salida (AAAAMMDD),Fecha
+DIAG_PRINC,Diagnósticos,Diagnóstico principal (CID-10),Código
+DIAG_SECUN,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Código
+COBRANCA,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Código
+NATUREZA,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Código
+NAT_JUR,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código
+GESTAO,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código
+RUBRICA,Gestión,Rúbrica de financiación (campo descontinuado),Código
+IND_VDRL,Gestación,Indica si se realizó el examen VDRL (sífilis),Código
+MUNIC_MOV,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código
+COD_IDADE,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Código
+IDADE,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Numérico
+DIAS_PERM,Estancia,Días de permanencia,Numérico
+MORTE,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Código
+NACIONAL,Paciente,Código de nacionalidad del paciente,Código
+NUM_PROC,Gestión,Número de procesamiento (campo descontinuado),Código
+CAR_INT,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código
+TOT_PT_SP,Valores,Total de puntos de servicios profesionales (campo descontinuado),Numérico
+CPF_AUT,Gestión,CPF del autorizador (campo descontinuado),Código
+HOMONIMO,Paciente,Indicador de paciente homónimo,Código
+NUM_FILHOS,Planificación familiar,Número de hijos (solo en AIH de esterilización),Numérico
+INSTRU,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Código
+CID_NOTIF,Diagnósticos,CID de notificación (planificación familiar y gestación),Código
+CONTRACEP1,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Código
+CONTRACEP2,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Código
+GESTRISCO,Gestación,Indicador de gestante de riesgo,Código
+INSC_PN,Gestación,Número de inscripción de la gestante en el programa de prenatal,Código
+SEQ_AIH5,Internación,Secuencial de la AIH de larga permanencia,Código
+CBOR,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código
+CNAER,Paciente,Código de accidente de trabajo,Código
+VINCPREV,Paciente,Vínculo con la previsión social,Código
+GESTOR_COD,Gestión,Motivo de autorización de la AIH por el gestor,Código
+GESTOR_TP,Gestión,Tipo de gestor (estatal o municipal),Código
+GESTOR_CPF,Gestión,CPF del gestor,Código
+GESTOR_DT,Gestión,Fecha de autorización del gestor,Fecha
+CNES,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Código
+CNPJ_MANT,Hospital,CNPJ de la entidad mantenedora del establecimiento,Código
+INFEHOSP,Internación,Indicador de infección hospitalaria,Código
+CID_ASSO,Diagnósticos,CID de la causa asociada,Código
+CID_MORTE,Diagnósticos,CID de la causa de la muerte,Código
+COMPLEX,Procedimientos,Complejidad del procedimiento (media o alta),Código
+FINANC,Procedimientos,Tipo de financiación del procedimiento,Código
+FAEC_TP,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Código
+REGCT,Hospital,Régimen contractual del establecimiento,Código
+RACA_COR,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código
+ETNIA,Paciente,Etnia del paciente indígena,Código
+SEQUENCIA,Gestión,Número secuencial del registro en la remesa,Código
+REMESSA,Gestión,Número de la remesa enviada por el establecimiento,Código
+AUD_JUST,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Texto
+SIS_JUST,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Texto
+VAL_SH_FED,Valores,Complemento federal de los servicios hospitalarios (R$),Numérico
+VAL_SP_FED,Valores,Complemento federal de los servicios profesionales (R$),Numérico
+VAL_SH_GES,Valores,Complemento del gestor de los servicios hospitalarios (R$),Numérico
+VAL_SP_GES,Valores,Complemento del gestor de los servicios profesionales (R$),Numérico
+VAL_UCI,Valores,Valor de UCI (R$),Numérico
+MARCA_UCI,UCI,Tipo de UCI utilizada (nueva codificación),Código
+DIAGSEC1,Diagnósticos,Diagnóstico secundario 1 (CID-10),Código
+DIAGSEC2,Diagnósticos,Diagnóstico secundario 2 (CID-10),Código
+DIAGSEC3,Diagnósticos,Diagnóstico secundario 3 (CID-10),Código
+DIAGSEC4,Diagnósticos,Diagnóstico secundario 4 (CID-10),Código
+DIAGSEC5,Diagnósticos,Diagnóstico secundario 5 (CID-10),Código
+DIAGSEC6,Diagnósticos,Diagnóstico secundario 6 (CID-10),Código
+DIAGSEC7,Diagnósticos,Diagnóstico secundario 7 (CID-10),Código
+DIAGSEC8,Diagnósticos,Diagnóstico secundario 8 (CID-10),Código
+DIAGSEC9,Diagnósticos,Diagnóstico secundario 9 (CID-10),Código
+TPDISEC1,Diagnósticos,Tipo del diagnóstico secundario 1,Código
+TPDISEC2,Diagnósticos,Tipo del diagnóstico secundario 2,Código
+TPDISEC3,Diagnósticos,Tipo del diagnóstico secundario 3,Código
+TPDISEC4,Diagnósticos,Tipo del diagnóstico secundario 4,Código
+TPDISEC5,Diagnósticos,Tipo del diagnóstico secundario 5,Código
+TPDISEC6,Diagnósticos,Tipo del diagnóstico secundario 6,Código
+TPDISEC7,Diagnósticos,Tipo del diagnóstico secundario 7,Código
+TPDISEC8,Diagnósticos,Tipo del diagnóstico secundario 8,Código
+TPDISEC9,Diagnósticos,Tipo del diagnóstico secundario 9,Código
+FONTE_ORC,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Código

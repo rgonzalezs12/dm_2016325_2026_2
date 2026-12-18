@@ -1,0 +1,68 @@
+consulta,estrategia,posicion,identificador_anuncio,relevante,nombre_anuncio,puntaje
+fusion water magic,bm25,1,Locatel|59153,1,Fotoprotector Isdin Fusion Water Magic Spf50 X 50ml,11.402188130633526
+fusion water magic,bm25,2,Locatel|50947,1,Protector Solar Facial ISDIN Fusion Water Magic Oil Control SPF 50 x 50 ml,11.29020903274076
+fusion water magic,bm25,3,La Rebaja|25428,1,ISDIN FOTOPROTECTOR FUSION WATER MAGIC REPAIR,10.907773851867024
+fusion water magic,bm25,4,Bella Piel|6291,1,Isdin Fusion Water Magic SPF 50 x 50 ml,10.03731111621931
+fusion water magic,bm25,5,Bella Piel|1020,1,ISDIN Fusion Water Magic Color Medium,10.03731111621931
+fusion water magic,tfidf_char,1,Locatel|59153,1,Fotoprotector Isdin Fusion Water Magic Spf50 X 50ml,0.8145557641983032
+fusion water magic,tfidf_char,2,Bella Piel|6588,1,Isdin Protector Solar Fusion Water Magic By Alcaraz x 50Ml,0.7218044996261597
+fusion water magic,tfidf_char,3,Locatel|50947,1,Protector Solar Facial ISDIN Fusion Water Magic Oil Control SPF 50 x 50 ml,0.7206965684890747
+fusion water magic,tfidf_char,4,La Rebaja|25428,1,ISDIN FOTOPROTECTOR FUSION WATER MAGIC REPAIR,0.6994650363922119
+fusion water magic,tfidf_char,5,La Rebaja|86640,1,FOTOPROTECTOR ISDIN FUSION WATER MAGIC SPF 50 ALTA PROTECCION,0.6938908100128174
+bloqueador para niños,bm25,1,Locatel|54745,1,Bioderma Photoderm Pediatrics Spray Protector Solar Para Niños,7.450433936470982
+bloqueador para niños,bm25,2,Bella Piel|849,1,Protector Solar para Niños Sunface Kids 50+ 75 Gr,6.708469239716487
+bloqueador para niños,bm25,3,Bella Piel|1015,1,Protector Solar para Niños y Bebés Fusion Water Pediatrics Spf 50+ 50 Ml,6.292427948382071
+bloqueador para niños,bm25,4,Bella Piel|6366,1,Protector Solar para Niños Photoderm Pediatrics Spray SPF50+  Bioderma 200 Ml,6.292427948382071
+bloqueador para niños,bm25,5,Bella Piel|6365,1,Protector Solar para Niños Photoderm Pediatrics Mineral SPF50+  Bioderma 50 Ml,6.292427948382071
+bloqueador para niños,tfidf_char,1,Locatel|54745,1,Bioderma Photoderm Pediatrics Spray Protector Solar Para Niños,0.5885878801345825
+bloqueador para niños,tfidf_char,2,Bella Piel|849,1,Protector Solar para Niños Sunface Kids 50+ 75 Gr,0.5325345396995544
+bloqueador para niños,tfidf_char,3,Bella Piel|6365,1,Protector Solar para Niños Photoderm Pediatrics Mineral SPF50+  Bioderma 50 Ml,0.5230872631072998
+bloqueador para niños,tfidf_char,4,Bella Piel|1015,1,Protector Solar para Niños y Bebés Fusion Water Pediatrics Spf 50+ 50 Ml,0.5114458799362183
+bloqueador para niños,tfidf_char,5,Locatel|47339,1,Protector Solar Mustela Bebe Fps50+ X 40ml,0.4914040565490722
+protetor solar eucerin pigmnt,bm25,1,Locatel|24923,1,Protector Solar Pigment Control Eucerin Fps50 X 50Ml,8.815679002551347
+protetor solar eucerin pigmnt,bm25,2,Bella Piel|1114,1,Protector Solar Eucerin Pigment Control SPF 50+ 50Ml,7.7604150918717885
+protetor solar eucerin pigmnt,bm25,3,Bella Piel|6615,1,Eucerin Sun Pigment Control Tono Claro FPS 50,7.513619670251927
+protetor solar eucerin pigmnt,bm25,4,Locatel|46073,1,Protector Solar Facial con Color Eucerin Pigment Control Tono Medio FPS 50+ x 50 ml,6.922522008078898
+protetor solar eucerin pigmnt,bm25,5,Bella Piel|5513,0,Heliocare 360° Pigment Solution Fluid Protector Solar antimanchas,4.762504614243152
+protetor solar eucerin pigmnt,tfidf_char,1,Locatel|24923,1,Protector Solar Pigment Control Eucerin Fps50 X 50Ml,0.8023967742919922
+protetor solar eucerin pigmnt,tfidf_char,2,Locatel|46073,1,Protector Solar Facial con Color Eucerin Pigment Control Tono Medio FPS 50+ x 50 ml,0.7121361494064331
+protetor solar eucerin pigmnt,tfidf_char,3,Bella Piel|1114,1,Protector Solar Eucerin Pigment Control SPF 50+ 50Ml,0.6055700778961182
+protetor solar eucerin pigmnt,tfidf_char,4,Bella Piel|6615,1,Eucerin Sun Pigment Control Tono Claro FPS 50,0.5906378030776978
+protetor solar eucerin pigmnt,tfidf_char,5,La Rebaja|13009,1,EUCERIN BLOQUEADOR FACIAL ANTIPIGMENTO CONTROL FPS 50,0.4939339160919189
+protector solar spray 200 ml,bm25,1,Bella Piel|7022,1,Sesderma Repaskin Protector Solar Spray x 200 Ml,8.694432264189754
+protector solar spray 200 ml,bm25,2,Locatel|63746,1,Protector Solar Babaria Kids SPF50 Bruma X 200ml,8.591622802471012
+protector solar spray 200 ml,bm25,3,Locatel|42231,1,Protector Solar Spray Avene LN SPF50 + X 200ml,8.591622802471012
+protector solar spray 200 ml,bm25,4,Locatel|49419,1,Protector Solar Babaria Sensible Spray Spf50 X 200ml,8.591622802471012
+protector solar spray 200 ml,bm25,5,Bella Piel|489,1,Protector Solar en Spray Avène Spf 50+ 200 Ml,8.561976764181985
+protector solar spray 200 ml,tfidf_char,1,Locatel|42231,1,Protector Solar Spray Avene LN SPF50 + X 200ml,0.8537852168083191
+protector solar spray 200 ml,tfidf_char,2,Locatel|20596,1,Protector Solar Spray Niños Avene LN SPF50 + X 200ml,0.7732115387916565
+protector solar spray 200 ml,tfidf_char,3,Bella Piel|7339,1,Eucerin Sun Oil Control Spray Protector Solar x 200 Ml,0.745787501335144
+protector solar spray 200 ml,tfidf_char,4,Locatel|63746,1,Protector Solar Babaria Kids SPF50 Bruma X 200ml,0.7418455481529236
+protector solar spray 200 ml,tfidf_char,5,Bella Piel|489,1,Protector Solar en Spray Avène Spf 50+ 200 Ml,0.7257183194160461
+protector solar corporal,bm25,1,Bella Piel|7039,1,Isdin Body Glow Protector Solar Corporal x 200 Ml,6.764419319013375
+protector solar corporal,bm25,2,Bella Piel|2082,1,Darksun Protector Solar Corporal x 120 Gr,5.49124615743451
+protector solar corporal,bm25,3,Locatel|63756,1,Protector Solar Ollie Hidratante Corporal SPF60 X 100ml,5.49124615743451
+protector solar corporal,bm25,4,Locatel|48111,1,Protector Solar Corporal Nivea Sun FPS 70 x 200 ml,5.49124615743451
+protector solar corporal,bm25,5,Locatel|59314,1,Protector Solar Corporal Nivea Sun Spf50 X 150ml,5.49124615743451
+protector solar corporal,tfidf_char,1,Bella Piel|7039,1,Isdin Body Glow Protector Solar Corporal x 200 Ml,0.7244551181793213
+protector solar corporal,tfidf_char,2,Locatel|59314,1,Protector Solar Corporal Nivea Sun Spf50 X 150ml,0.6686421632766724
+protector solar corporal,tfidf_char,3,Locatel|48111,1,Protector Solar Corporal Nivea Sun FPS 70 x 200 ml,0.6332710981369019
+protector solar corporal,tfidf_char,4,Locatel|63756,1,Protector Solar Ollie Hidratante Corporal SPF60 X 100ml,0.5071117877960205
+protector solar corporal,tfidf_char,5,Locatel|50064,1,Protector Solar Corporal Bioderma Photoderm Spray SPF 50+ x 300 ml,0.5063585638999939
+eucerin oil control tono medio 50 ml,bm25,1,Bella Piel|5677,1,Protector Solar Facial Eucerin Oil Control Color Medio Fps 50+ 50Ml,13.360663471755416
+eucerin oil control tono medio 50 ml,bm25,2,Locatel|46073,0,Protector Solar Facial con Color Eucerin Pigment Control Tono Medio FPS 50+ x 50 ml,12.198138811345007
+eucerin oil control tono medio 50 ml,bm25,3,Bella Piel|5960,0,Protector Solar Facial Antiedad Eucerin Sun Photoaging Control Con Color Medio Fps 50+ 50ml,10.178166533466769
+eucerin oil control tono medio 50 ml,bm25,4,Bella Piel|1110,0,Protector Solar Eucerin Oil Control Sun SPF 50+ 50 Ml,9.950407733381684
+eucerin oil control tono medio 50 ml,bm25,5,Locatel|36478,1,Protector Solar Eucerin Tono Medio Fps50 X 50Ml,9.663211192293494
+eucerin oil control tono medio 50 ml,tfidf_char,1,Locatel|36478,1,Protector Solar Eucerin Tono Medio Fps50 X 50Ml,0.7198033928871155
+eucerin oil control tono medio 50 ml,tfidf_char,2,Bella Piel|1110,0,Protector Solar Eucerin Oil Control Sun SPF 50+ 50 Ml,0.6936513185501099
+eucerin oil control tono medio 50 ml,tfidf_char,3,Locatel|46073,0,Protector Solar Facial con Color Eucerin Pigment Control Tono Medio FPS 50+ x 50 ml,0.6898709535598755
+eucerin oil control tono medio 50 ml,tfidf_char,4,Bella Piel|5677,1,Protector Solar Facial Eucerin Oil Control Color Medio Fps 50+ 50Ml,0.681922972202301
+eucerin oil control tono medio 50 ml,tfidf_char,5,Bella Piel|5960,0,Protector Solar Facial Antiedad Eucerin Sun Photoaging Control Con Color Medio Fps 50+ 50ml,0.5648568868637085
+gel calmante despues del sol,bm25,1,La Rebaja|2228,1,GEL ZAHARA DESPUES BRONCEADO,9.467328114402726
+gel calmante despues del sol,bm25,2,Locatel|49827,1,Gel Calmante Tanga After Sun X 130g,8.891331130131475
+gel calmante despues del sol,bm25,3,La Rebaja|63628,1,GEL TANGA AFTER SUN CALMANTE REFRESCANTE CALENDULA,7.782779062062536
+gel calmante despues del sol,bm25,4,La Rebaja|9061,0,PROTECTOR SOL-OR GEL REPAIR SPF 50,6.5487278252606025
+gel calmante despues del sol,bm25,5,La Rebaja|9060,0,PROTECTOR SOL-OR GEL REPAIR SPF 50+,6.5487278252606025
+gel calmante despues del sol,tfidf_char,1,Locatel|49827,1,Gel Calmante Tanga After Sun X 130g,0.4881572425365448
+gel calmante despues del sol,tfidf_char,2,La Rebaja|63628,1,GEL TANGA AFTER SUN CALMANTE REFRESCANTE CALENDULA,0.4092365801334381

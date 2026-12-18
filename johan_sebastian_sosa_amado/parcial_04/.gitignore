@@ -1,0 +1,25 @@
+# Entorno virtual y caché de Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Credenciales: nunca se suben. config.toml sí se sube.
+.streamlit/secrets.toml
+
+# Salidas intermedias que scraper.py vuelve a crear en cada corrida
+resultados/
+
+# Copias de trabajo que no hacen parte de la entrega
+*-old.py
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos intermedios de Quarto y salidas de trabajo
+.quarto/
+taller_4_files/
+pip_freeze_taller4.txt
+revision/salida_construir_indices.txt
+revision/salida_render.txt

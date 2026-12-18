@@ -1,0 +1,363 @@
+---
+title: "Taller 3: Costo de las internaciones por apendicitis aguda en el SUS"
+subtitle: "Minería de Datos (2016325)"
+author: "Diana Catalina Vásquez León"
+date: "2026-12-04"
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: true
+execute:
+  eval: false      # los datos no van al repo; los resultados se documentan aquí
+  warning: false
+lang: es
+---
+
+# 1. Definición del problema
+
+**Pregunta.** ¿Qué tan bien se puede predecir el costo final (`VAL_TOT`) de una internación por apendicitis aguda en el SUS, y qué factores lo explican?
+
+**Enfermedad y códigos CID-10.** Apendicitis aguda, grupo **K35** del diagnóstico principal (`DIAG_PRINC`).
+
+- En la clasificación de la OMS (CIE-10), K35 corresponde a *apendicitis aguda*.  
+ - En los datos del SIH aparecen cuatro códigos: `K350` (apendicitis aguda con peritonitis generalizada), `K351` (apendicitis aguda con absceso peritoneal), `K359` (apendicitis aguda sin otra especificación) y `K35` (sin cuarto dígito). La categoría K35 corresponde a apendicitis aguda en la CIE-10 de la OMS (<https://icd.who.int/browse10/2019/en>). Los subcódigos K350, K351 y K359 son de la versión brasileña de la CID-10, que difiere de la OMS 2019 (K35.2, K35.3 y K35.8); sus descripciones se tomaron de una fuente secundaria (<https://sanarmed.com/cid10/capitulo-xi/k35-k38/k35/>), porque no se localizó la tabla oficial de DATASUS.
+- El código `K35` sin cuarto dígito aparece en ambos años (5.132 en 2024 y 6.100 en 2025), por lo que no corresponde a un cambio de formato en un período. Se conserva como una categoría más.
+
+**Cumplimiento de la condición de tamaño.** La población de estudio tiene **230.996 internaciones** en 2024 y 2025 (todo Brasil), por encima del mínimo de 10.000.
+
+**Registro en la planilla.** Registrada en la planilla compartida del curso el 26 de noviembre de 2026 (apendicitis aguda, CID-10 K35).
+
+# 2. Descarga de los datos
+
+Script: `01_descarga.py` (PySUS 2.12.3). Descarga el archivo SIH-RD de cada UF y mes, conserva solo las filas con `DIAG_PRINC` que empieza por `K35` y borra el archivo crudo, para no cargar decenas de millones de registros en memoria.
+
+- **Cobertura verificada:** 27 estados × 24 meses = **648 archivos**, todos con estado `ok` en `manifest.csv`. (Hubo un intento fallido inicial durante las pruebas, ya corregido.)
+- Cada archivo de DATASUS trae varios grupos (RD, ER, SP, RJ); el script usa únicamente `RD`.
+- Los archivos mensuales no tienen exactamente las mismas columnas (p. ej. `FONTE_ORC` solo existe desde marzo de 2025), por lo que se unieron con `how="diagonal_relaxed"`.
+- Resultado: una tabla de **230.996 filas y 114 columnas** antes de limpiar.
+
+```{python}
+# 01_descarga.py y la unión de los 648 archivos están en el repositorio.
+```
+
+# 3. Calidad de datos
+
+| Problema revisado | Hallazgo | Decisión |
+|------------------------|------------------------|------------------------|
+| Columnas vacías o constantes | 28 columnas (`IDENT`, `UTI_MES_IN/AN/AL`, `UTI_INT_IN/AN/AL`, `VAL_SADT`, `VAL_RN`, `VAL_ACOMP`, `VAL_ORTP`, `VAL_SANGUE`, `VAL_SADTSR`, `VAL_TRANSP`, `VAL_OBSANG`, `VAL_PED1AC`, `DIAG_SECUN`, `NATUREZA`, `RUBRICA`, `NUM_PROC`, `TOT_PT_SP`, `CPF_AUT`, `GESTRISCO`, `SEQ_AIH5`, `GESTOR_DT`, `INFEHOSP`, `CID_ASSO`, `CID_MORTE`). Según el diccionario, la mayoría son campos descontinuados | Eliminar. No aportan información |
+| Columna con muchos nulos | `FONTE_ORC`: 57,3 % de nulos, disponible solo desde marzo de 2025 (diccionario) | Eliminar: no cubre todo el período |
+| Diagnóstico secundario | `DIAG_SECUN` está vacía; el diccionario indica usar `DIAGSEC1` a `DIAGSEC9` | Construir variables con `DIAGSEC1-9` |
+| Identificadores | `N_AIH`, `CGC_HOSP`, `CNPJ_MANT`, `CEP`, `GESTOR_CPF`, `SEQUENCIA`, `REMESSA`, `AUD_JUST`, `SIS_JUST` y `NASC` | No usar como predictores. El modelo solo usa las columnas elegidas explícitamente (25). `CNES` se conserva como categoría del hospital, de forma deliberada (ver secciones 5 y 8) |
+| Registros repetidos | 0 `N_AIH` repetidos en K35 | No se requiere tratamiento; se documenta la verificación |
+| Edad en distintas unidades | `COD_IDADE`: 230.766 en años (4), 153 en meses (3), 64 en días (2), 13 en "más de 100 años" (5) | Convertir todo a años. Para el código 5 se suma 100 a `IDADE`. La regla se comprobó contra la fecha de nacimiento (`NASC`): la edad calculada coincide con la de `NASC` (diferencia media de 0,00 años en días, 0,04 en meses y 0,5 en años, por el redondeo a años enteros). De los 13 casos del código 5, ocho son plausibles (100 a 110 años) y cinco tienen edades de 124,7 a 127,3 años según `NASC`, imposibles, con fechas de nacimiento entre 1897 y 1900 que parecen errores de registro. Se acota la edad a 110 años: afecta a 5 de 230.996 registros (0,002 %), con costos normales (R\$ 421 a 2.382), por lo que el efecto en el modelo es nulo |
+| Coherencia de fechas | Sin fechas nulas, sin salida anterior al ingreso, y `DIAS_PERM` coincide con `DT_SAIDA - DT_INTER` en las 230.996 filas | Sin correcciones |
+| Costos nulos | 0 con `VAL_TOT` ≤ 0; mínimo R\$ 40,38 | Sin tratamiento |
+| Costos extremos | Mediana R\$ 548,53; media R\$ 764,64; p99 R\$ 4.493,77; p99,9 R\$ 12.579,12; máximo R\$ 74.277,78. El 1 % más caro (2.310 internaciones) suma el 10,3 % del costo total | Se mantienen. Las 231 internaciones por encima del p99,9 son coherentes con casos graves: el 97,8 % usó UCI (frente al 2,4 % del resto), su estancia mediana es de 23 días (frente a 2) y la mortalidad es del 29 % (frente al 0,3 %). Ninguna combina costo extremo con ausencia de UCI y estancia corta, que serían los indicios de un error de registro. Eliminarlos no responde a la pregunta del taller (predecir el costo de cualquier internación) y reduciría el WAPE de forma artificial. Análisis de sensibilidad: el WAPE en prueba sin los casos por encima del p99,9 es 13,96 % (50 casos excluidos) y sin los del p99 es 13,14 % (468 casos), frente a 14,51 % con todos |
+| Estancias extremas | `DIAS_PERM`: mediana 2 días, máximo 276 | **Se conservan sin recortar.** Aunque el `p99` es 15 días (`p99.9` = 32) y solo 11 casos superan los 100 días, la cola incluye complicaciones reales con alto uso de UCI (hasta 40 % en $>30$ días). Los casos largos de bajo costo (\~R\$ 420 sin UCI) reflejan el pago fijo por procedimiento del SIH o posibles errores de fecha, pero no distorsionan el entrenamiento al usar LightGBM con objetivo $L_1$. |
+| Internaciones con fecha de ingreso fuera del período | 7.392 de las 230.996 (3,2 %) tienen `DT_INTER` en 2023: se ingresaron a fines de 2023 y se pagaron (mes de procesamiento) en 2024 | Se conservan: los archivos se descargaron por mes de procesamiento y esos casos pertenecen al período descargado. En la validación temporal se excluyen (entrenamiento: 112.096 de 2024; prueba: 111.508 de 2025) |
+
+**Columnas:** 114 originales − 29 eliminadas (las 28 vacías o constantes y `FONTE_ORC`) = 85; el script `02_prepara.py` agrega 18 variables construidas (103 columnas en `k35_model.parquet`). El modelo final usa 25 predictores (ver sección 4).
+
+# 4. Construcción de variables
+
+Todas las transformaciones están en `common.py` (`build_features`).
+
+| Variable | Construcción |
+|------------------------------------|------------------------------------|
+| `edad` | Años, según `COD_IDADE`: días ÷ 365, meses ÷ 12, años tal cual, código 5 = `IDADE` + 100; se acota a 110 años |
+| `mes`, `dow` | Mes y día de la semana de `DT_INTER` |
+| `uf`, `region` | Dos primeros dígitos del código IBGE de `MUNIC_MOV`; región según el código del estado |
+| `fuera_mun` | 1 si `MUNIC_RES` ≠ `MUNIC_MOV` (internación fuera del municipio de residencia) |
+| `dias` | `DIAS_PERM` (coincide con `DT_SAIDA − DT_INTER` en todas las filas) |
+| `uti_dias`, `uti_int` | Total de días en UCI y en unidad intermedia (`UTI_MES_TO`, `UTI_INT_TO`) |
+| `n_diagsec`, `cap_sec` | Número de diagnósticos secundarios (`DIAGSEC1-9`) y letra (capítulo) del primero |
+| `vol_hosp` | Número de internaciones K35 del hospital (`CNES`) en el período; usa solo conteos, no el costo |
+| `proc_grp` | `PROC_REA` agrupado: los 5 más frecuentes y "otro" |
+| `cnes`, `munic` | Identificador del hospital y municipio del establecimiento, como categorías |
+
+No se integraron fuentes externas (CNES: camas; IBGE: población). Es una mejora pendiente (sección 9).
+
+# 5. Variables proxy del costo
+
+Se llama proxy a una variable que contiene, reconstruye o expresa el costo en otra unidad. Evidencia sobre las 230.996 internaciones (`salidas/proxies_evidencia.csv`):
+
+| Variable | Evidencia | Decisión |
+|------------------------|------------------------|------------------------|
+| `US_TOT` | Correlación 0,9976 con `VAL_TOT`; la razón `VAL_TOT / US_TOT` va de 4,95 a 6,20 (mediana 5,50), es decir, un tipo de cambio BRL/USD | **Eliminar.** Es el mismo costo en dólares |
+| `VAL_SH` | Correlación 0,9953 | **Eliminar.** Componente del total |
+| `VAL_SP` | Correlación 0,9407 | **Eliminar.** Componente del total |
+| `VAL_UTI` | Correlación 0,8715; es distinto de cero en solo 5.877 internaciones (2,5 %), pero esas son las más caras | **Eliminar.** Componente del total |
+| `VAL_SH + VAL_SP + VAL_UTI` | Reconstruye `VAL_TOT` casi exactamente: solo 6.037 de 230.996 filas (2,6 %) difieren en más de R\$ 0,01 | Respalda eliminar los tres componentes |
+| `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES`, `VAL_UCI` | Correlaciones bajas (0,01 a 0,13) | **Eliminar.** Son complementos de pago asociados al valor, no características de la internación |
+| `PROC_REA` (y `COMPLEX`, `FINANC`, `FAEC_TP`, derivadas del procedimiento) | SIGTAP fija el pago por procedimiento. Dos códigos (`0407020039`, `0407020047`) cubren el 89 % de los casos; hay 156 distintos | **Conservar agrupado** (5 más frecuentes y "otro"), con análisis de sensibilidad; ver abajo |
+| `uti_dias`, `uti_int`, `MARCA_UTI` | Cantidad y tipo de cuidado intensivo, no su valor monetario | **Conservar**, con análisis de sensibilidad; ver abajo |
+
+**Procedimiento.** Se evaluaron tres versiones (LightGBM, 600 árboles): sin procedimiento (A), WAPE 19,96 %; agrupado (B), 15,50 %; código completo más `COMPLEX`, `FINANC` y `FAEC_TP` (C), 15,05 %. El procedimiento aporta mucho, pero pasar de B a C casi no cambia el resultado. Se conservó la versión agrupada porque el procedimiento realizado describe la propia internación, uno de los grupos de características de la pregunta del taller, y porque no contiene el costo ni lo reconstruye mediante una identidad como sí ocurre con `VAL_SH`, `VAL_SP` y `VAL_UTI`. El riesgo es que SIGTAP asocia un valor a cada procedimiento, por lo que es una proxy parcial; por eso se reporta también el escenario A.
+
+**Cuidado intensivo.** `uti_dias`, `uti_int` y `MARCA_UTI` se conservan porque son una cantidad de servicio y describen la internación, y porque el enunciado analiza el costo según el uso de UCI. Aun así, están muy ligadas a `VAL_UTI`, por lo que se midió su efecto: **sin estas tres variables el WAPE en prueba sube de 14,4 % a 22,2 %.** El modelo con ellas cumple la meta; el modelo sin ellas no. El desempeño reportado depende, por tanto, de conocer el uso de UCI, información disponible solo al terminar la internación.
+
+**Efecto de las decisiones sobre el desempeño** (`salidas/resultados_escenarios.csv`, `resultados_control_arboles.csv`, `resultados_sensibilidad_uci.csv`):
+
+| Configuración                                   | WAPE en prueba |
+|-------------------------------------------------|----------------|
+| A: sin procedimiento (600 árboles)              | 19,96 %        |
+| B: procedimiento agrupado (600 árboles)         | 15,50 %        |
+| C: procedimiento completo (600 árboles)         | 15,05 %        |
+| B con 3.000 árboles                             | 14,55 %        |
+| Final (B + hospital y municipio), 3.000 árboles | 14,42 %        |
+| Final sin variables de UCI, 3.000 árboles       | 22,21 %        |
+
+# 6. Análisis descriptivo
+
+Tablas y figuras generadas por `03_descriptivo.py` (carpeta `salidas/`).
+
+```{python}
+#| eval: true
+#| echo: false
+import pandas as pd
+r = lambda f, **k: pd.read_csv(f"salidas/{f}", **k)
+r("desc_val_tot.csv", index_col=0).round(2)
+```
+
+![Distribución de VAL_TOT](salidas/fig_dist_val_tot.png)
+
+![Internaciones por grupo de edad](salidas/fig_edad.png)
+
+![Costo por región](salidas/fig_costo_region.png)
+
+![Costo por días de permanencia](salidas/fig_costo_dias.png)
+
+```{python}
+#| eval: true
+#| echo: false
+pd.concat({"Por año": r("desc_n_anio.csv", index_col=0), "Por región": r("desc_n_region.csv", index_col=0)}, axis=0)
+```
+
+### Desglose por variables clínicas, sociodemográficas y territoriales
+
+Los siguientes bloques decodifican las claves numéricas del diccionario oficial del SIH/SUS (DATASUS) y resumen el comportamiento de los costos y volúmenes según las dimensiones restantes del estudio ($N = 230.996$).
+
+```{python}
+#| eval: true
+#| echo: false
+mapas = {
+    "CAR_INT": {"01": "Electivo", "02": "Urgencia"},
+    "ESPEC": {
+        "01": "Cirugía",
+        "02": "Obstetricia",
+        "03": "Clínica Médica",
+        "07": "Pediatría",
+        "09": "Hospital Día",
+    },
+    "SEXO": {"1": "Masculino", "3": "Femenino"},
+    "RACA_COR": {
+        "01": "Blanca",
+        "02": "Negra (Preta)",
+        "03": "Parda (Mestiza)",
+        "04": "Amarilla",
+        "05": "Indígena",
+    },
+    "MORTE": {"0": "Alta / Sobrevida", "1": "Óbito (Fallecimiento)"},
+}
+
+def leer_decodificado(archivo, col_cod=None):
+    df = r(archivo, dtype={col_cod: str} if col_cod else None)
+    if col_cod and col_cod in mapas:
+        df.insert(1, "Descripción (DATASUS)", df[col_cod].str.strip().map(mapas[col_cod]))
+    return df
+
+tablas_clinicas = pd.concat(
+    {
+        "Carácter (CAR_INT)": leer_decodificado("desc_costo_CAR_INT.csv", "CAR_INT").set_index(["CAR_INT", "Descripción (DATASUS)"]),
+        "Especialidad (ESPEC)": leer_decodificado("desc_costo_ESPEC.csv", "ESPEC").set_index(["ESPEC", "Descripción (DATASUS)"]),
+        "Uso de UCI": r("desc_costo_uti_si.csv").assign(cod="-").set_index(["cod", "uti_si"]),
+        "Desenlace (MORTE)": leer_decodificado("desc_costo_MORTE.csv", "MORTE").set_index(["MORTE", "Descripción (DATASUS)"]),
+    },
+    names=["Dimensión", "Código", "Categoría"],
+)
+tablas_clinicas.round(1)
+```
+
+```{python}
+#| eval: true
+#| echo: false
+tablas_socio = pd.concat(
+    {
+        "Sexo (SEXO)": leer_decodificado("desc_costo_SEXO.csv", "SEXO").set_index(["SEXO", "Descripción (DATASUS)"]),
+        "Raza/Color (RACA_COR)": leer_decodificado("desc_costo_RACA_COR.csv", "RACA_COR").set_index(["RACA_COR", "Descripción (DATASUS)"]),
+        "Grupo etario": r("desc_costo_grupo_edad.csv").assign(cod="-").set_index(["cod", "grupo_edad"]),
+        "Estancia (días)": r("desc_costo_dias_grp.csv").assign(cod="-").set_index(["cod", "dias_grp"]),
+    },
+    names=["Dimensión", "Código", "Categoría"],
+)
+tablas_socio.round(1)
+```
+
+```{python}
+#| eval: true
+#| echo: false
+pd.concat(
+    {
+        "Top 10 UF por volumen": r("desc_costo_uf.csv", dtype={"uf": str}).head(10).set_index("uf"),
+        "Top 10 Hospitales (CNES)": r("desc_costo_hospital_top30.csv", dtype={"cnes": str}).head(10).set_index("cnes"),
+    },
+    names=["Nivel", "Código"],
+).round(1)
+```
+
+```{python}
+#| eval: true
+#| echo: false
+pd.concat(
+    {
+        "Volumen mensual": r("desc_n_mes_inter.csv", index_col=0),
+        "Faltantes (%)": r("desc_faltantes.csv", index_col=0),
+    },
+    axis=1,
+)
+```
+
+#### Hallazgos principales
+
+1. **Perfil clínico y asistencial (`CAR_INT`, `ESPEC`, UCI y `MORTE`):**
+   * **Carácter de la internación (`CAR_INT`):** El **95,9 %** ($n = 221.592$) ingresa como urgencia (`02`, media R\$ 762,0), mientras que el **4,1 %** ($n = 9.404$) corresponde a ingresos electivos (`01`, media R\$ 826,3), asociados habitualmente a apendicectomías diferidas tras manejo conservador inicial.
+   * **Especialidad del lecho (`ESPEC`):** El **93,4 %** ($n = 215.634$) se atiende en Cirugía (`01`, media R\$ 776,8) y el **4,3 %** ($n = 9.905$) en Pediatría (`07`, media R\$ 766,0). Los casos registrados en Clínica Médica (`03`, $n = 5.425$; 2,3 %) muestran un reembolso medio mucho menor (R\$ 280,2), propio de establecimientos de baja complejidad sin código quirúrgico principal. Hospital Día (`09`, $n = 19$) y Obstetricia (`02`, $n = 13$) son marginales ($< 0,02\%$).
+   * **Uso de UCI y mortalidad:** Solo el **2,5 %** ($n = 5.877$) requiere cama de UCI, pero su costo medio se multiplica por **6,6 veces** (R\$ 4.440,2 frente a R\$ 668,7 sin UCI), absorbiendo el **14,8 %** del gasto total (R\$ 26,09 millones). De forma análoga, los **775 óbitos** (`MORTE = 1`, tasa de mortalidad intrahospitalaria del **0,34 %**) registran un costo medio de **R\$ 4.658,4** (6,2 veces superior al alta hospitalaria).
+
+2. **Perfil sociodemográfico (`SEXO`, `RACA_COR`, `grupo_edad`) y estancia:**
+   * **Sexo y raza/color:** Predomina el sexo masculino (`1`: **57,0 %**, $n = 131.764$) frente al femenino (`3`: **43,0 %**, $n = 99.232$), sin diferencias relevantes en costo medio (R\$ 762,6 vs. R\$ 767,3). Por `RACA_COR`, las categorías mayoritarias son Parda (`03`: 59,4 %, media R\$ 737,1) y Blanca (`01`: 35,2 %, media R\$ 805,4), seguidas de Negra/Preta (`02`: 3,1 %, media R\$ 890,7), Amarilla (`04`: 1,9 %, media R\$ 688,1) e Indígena (`05`: 0,3 %, media R\$ 646,7).
+   * **Edad y días de permanencia:** El mayor volumen se concentra entre los **15–29 años** ($n = 75.628$) y **5–14 años** ($n = 55.566$), pero el costo medio describe una curva en U: es mínimo en adultos jóvenes (R\$ 677,1 en 15–29 años) y asciende en los extremos etarios (**R\$ 1.181,3** en 0–4 años y **R\$ 1.684,3** en 75+ años). Según `dias_grp`, el 73,9 % egresa en $\le 3$ días (0–1 día: media R\$ 575,7; 2–3 días: media R\$ 656,5), escalando a R\$ 871,6 en 4–7 días y **R\$ 2.107,5** en estancias de 8 o más días.
+
+3. **Distribución temporal, geográfica, hospitalaria y calidad de datos:**
+   * **Estacionalidad mensual:** El flujo mensual (`desc_n_mes_inter.csv`) es estable a lo largo del año (entre 17.695 internaciones en junio y 20.391 en octubre), sin estacionalidad marcada.
+   * **Heterogeneidad por estado (`UF`) y hospital (`CNES`):** São Paulo (`35`, $n = 41.446$, media R\$ 857,9) y Minas Gerais (`31`, $n = 22.135$, media R\$ 869,8) lideran el volumen nacional, mientras que Santa Catarina (`42`, $n = 12.021$) alcanza el costo medio más alto entre los estados principales (R\$ 1.045,3). Entre los hospitales de mayor volumen (`CNES`), las medianas oscilan desde **R\$ 414,6** (`7498810` y `5419662`) hasta **R\$ 1.123,1** (`0000426`), lo que confirma la necesidad de incluir el efecto establecimiento y regional en los modelos predictivos.
+   * **Completitud (`desc_faltantes.csv`):** Todas las variables estructurales, demográficas y asistenciales analizadas presentan **0,0 % de valores faltantes**.
+
+# 7. Modelamiento
+
+**Diseño.** Se compararon dos modelos de naturaleza distinta: **LightGBM** (árboles con boosting, objetivo de error absoluto, coherente con el WAPE) y **Ridge** (regresión lineal regularizada, con variables categóricas codificadas en indicadoras). Partición aleatoria 80/20 (184.796 internaciones de entrenamiento y 46.200 de prueba, `random_state = 42`); el conjunto de prueba no se usó para entrenar ni para elegir hiperparámetros. En el modelo final, un 10 % del entrenamiento se reservó para la parada temprana.
+
+```{python}
+#| eval: true
+#| echo: false
+r("resultados_escenarios.csv")
+```
+
+LightGBM supera a Ridge en todos los escenarios, por entre 4 y 11 puntos de WAPE. El modelo lineal no captura bien las interacciones entre procedimiento, UCI y estancia. Ridge sí se beneficia del hospital (baja de 24,3 % a 19,1 % al agregarlo), porque no tiene otra forma de capturar diferencias entre hospitales.
+
+**Modelo final.** LightGBM con el escenario final (procedimiento agrupado, hospital y municipio), 3.000 árboles y tasa de aprendizaje 0,03.
+
+```{python}
+#| eval: true
+#| echo: false
+r("resultados_modelo_final.csv", index_col=0)
+```
+
+**Meta de error.** El WAPE en prueba es **14,51 %**, inferior al 15 % exigido, con un error absoluto medio de R\$ 111 por internación (el costo medio es R\$ 765).
+
+**Qué aportó cada decisión.** La tabla de la sección 5 separa los efectos. La mayor parte de la mejora de 15,50 % a 14,55 % se debe a entrenar más árboles, no a nuevas variables. Agregar el hospital y el municipio aporta solo 0,13 puntos (14,55 % a 14,42 %). El modelo no se detuvo antes de los 3.000 árboles y con 6.000 el WAPE baja a 14,17 %, por lo que hay margen; se dejó el modelo de 3.000 árboles por simplicidad.
+
+**Confiabilidad con datos no vistos.**
+
+```{python}
+#| eval: true
+#| echo: false
+r("resultados_validacion.csv")
+```
+
+Con tres particiones aleatorias el WAPE se mantiene entre 14,3 % y 14,6 %, por lo que el resultado es estable. Entrenando con 2024 y probando con 2025 sube a **15,72 %**, ligeramente por encima de la meta. Es una prueba más exigente, porque el modelo no vio ningún caso de 2025. Una posible explicación es que cambien los valores pagados o la composición de los hospitales entre años, pero no se verificó. Se reporta como limitación.
+
+**De dónde viene el error.**
+
+```{python}
+#| eval: true
+#| echo: false
+r("resultados_error_segmentos.csv")
+```
+
+El modelo es más preciso en los casos baratos (WAPE de 8,5 % hasta la mediana) y menos en los caros (26,4 % en el 1 % más costoso). Sin embargo, ese 1 % aporta solo el 18,8 % del error total: la mayor parte del error (cerca del 64 %) proviene de los casos intermedios, entre el percentil 50 y el 99.
+
+# 8. Interpretación con SHAP
+
+Los valores SHAP se calcularon sobre 20.000 internaciones del conjunto de prueba, con el cálculo exacto para árboles de LightGBM. La importancia es la media del valor absoluto de SHAP de cada variable, expresada como porcentaje del total.
+
+![Importancia global](salidas/shap_importancia.png)
+
+![Beeswarm](salidas/shap_beeswarm.png)
+
+```{python}
+#| eval: true
+#| echo: false
+r("shap_ranking.csv", index_col=0).head(12)
+```
+
+Agrupadas por tema, las variables que más pesan son: **hospital y lugar** (≈ 29 %: `cnes` 20,8 %, `munic` 5,0 %, `vol_hosp` 1,5 %, `uf` 1,2 %, `NAT_JUR` 0,5 %), **cuidado intensivo** (≈ 27 %: `uti_dias` 23,5 %, `MARCA_UTI` 3,5 %), **procedimiento** (`proc_grp`, 21,8 %) y **estancia** (`dias`, 15,7 %). Las características del paciente pesan poco (`edad` 1,8 %; las demás, menos de 0,5 %).
+
+**Gráficos de dependencia.**
+
+![Dependencia: días de UCI](salidas/shap_dep_uti_dias.png)
+
+![Dependencia: días de permanencia](salidas/shap_dep_dias.png)
+
+- **Días de UCI (`uti_dias`):** La relación es **prácticamente lineal y monotónica creciente** desde el primer día en cuidados intensivos. Cuando `uti_dias = 0`, el aporte SHAP es ligeramente negativo (alrededor de −R\$ 50 a −R\$ 140); a partir de 1 día, cada jornada adicional en UCI suma entre **R\$ 450 y R\$ 550** de forma sostenida (alcanzando ~R\$ 5.000 a los 10 días, ~R\$ 10.000 a los 20 días y superando los +R\$ 20.000 en torno a los 29–49 días), lo que refleja el pago diario tarifado por cama de UCI en el SIH/SUS. La variable con mayor interacción detectada es **`dias`** (estancia total): en estancias intensivas de 18 a 30 días, los pacientes con hospitalización total más prolongada (`dias` entre 45 y 65 días, puntos violeta) presentan aportes SHAP más altos que aquellos con menor estadía global (puntos azules).
+- **Días de permanencia (`dias`):** El efecto es **no lineal con saturación**. En egresos muy rápidos (`0–1` días) el aporte es negativo (hasta −R\$ 300), y entre los **2 y 30 días** crece de forma pronunciada (superando los +R\$ 3.500 – +R\$ 4.300 cerca de los 40–50 días). Sin embargo, a partir de los **40–50 días** la curva se estabiliza en una meseta alrededor de **+R\$ 900 – +R\$ 1.100** (observable en los casos extremos de 60 a 155 días), lo que confirma que el modelo captura el esquema de reembolso fijo por procedimiento del SUS y no un cobro lineal por día de cama general. Interactúa principalmente con **`proc_grp`** (grupo de procedimiento): en el rango de 10 a 35 días, los procedimientos de mayor complejidad (`proc_grp` altos, en magenta/rojo) generan incrementos SHAP mayores que los procedimientos estándar (`proc_grp` bajos, en azul).
+
+**Explicación de dos internaciones.**
+
+```{python}
+#| eval: true
+#| echo: false
+r("shap_casos.csv")
+```
+
+El valor base es la predicción media del modelo (R\$ 737,38). En el caso de **costo alto**, el costo real fue de R\$ 30.941 y el modelo predijo R\$ 21.049, es decir, subestimó un 32 %. En el caso de **costo bajo**, el real fue de R\$ 415 y la predicción de R\$ 451, una sobreestimación del 9 %.
+
+![Caso de costo alto](salidas/shap_caso_alto.png)
+
+![Caso de costo bajo](salidas/shap_caso_bajo.png)
+
+- **Caso de costo alto ($f(x) = \text{R\$ } 21.049,49$ vs. valor base R\$ 737,38):**
+  - **Variables que suman:** El sobrecosto está impulsado casi en su totalidad por los **27 días de UCI** (`uti_dias = 27`, **+R\$ 16.548,15**), seguidos por la **estancia total de 34 días** (`dias = 34`, **+R\$ 3.332,10**), el tipo de habilitación de UCI (`MARCA_UTI = 75`, **+R\$ 727,41**), la edad del paciente (`edad = 52`, **+R\$ 383,70**), el volumen del hospital (`vol_hosp = 1.183`, **+R\$ 314,36**) y el traslado intermunicipal (`fuera_mun = 1`, **+R\$ 41,70**).
+  - **Variables que restan:** El efecto específico del establecimiento (`cnes = 2006510`, **−R\$ 603,89**), el municipio (`munic = 270430`, **−R\$ 394,16**), el grupo de procedimiento (`0407020039`, **−R\$ 105,77**) y el mes de atención (`mes = 10`, **−R\$ 32,15**) moderan parcialmente la predicción al alza.
+- **Caso de costo bajo ($f(x) = \text{R\$ } 451,07$ vs. valor base R\$ 737,38):**
+  - **Variables que restan:** La predicción cae por debajo de la media principalmente por la **ausencia de UCI** (`uti_dias = 0`, **−R\$ 138,69**), el efecto del hospital (`cnes = 2389584`, **−R\$ 89,60**), el código de procedimiento (`0407020039` — apendicectomía convencional, **−R\$ 74,86**), el bajo volumen del establecimiento (`vol_hosp = 7`, **−R\$ 59,76**), el municipio (`munic = 290810`, **−R\$ 43,15**), la ausencia de marca de UCI (`MARCA_UTI = 00`, **−R\$ 17,98**), la UF (`uf = 29`, **−R\$ 14,67**) y la naturaleza jurídica (`NAT_JUR = 1244`, **−R\$ 9,42**).
+  - **Variables que suman:** Únicamente la estancia de **7 días** (`dias = 7`, **+R\$ 138,58**), la edad del paciente (`edad = 64`, **+R\$ 16,33**) y la especialidad quirúrgica (`ESPEC = 01`, **+R\$ 9,80**) empujan el valor estimado hacia arriba, pero sin compensar la falta de cuidados intensivos ni el perfil tarifario del establecimiento.
+
+**¿Tiene sentido lo que muestra el modelo?**
+
+- **UCI y estancia.** Es clínicamente razonable: los casos complicados suelen requerir cuidado intensivo y estancias más largas, y ambos se pagan más. En el gráfico *beeswarm* se confirma que los valores altos (puntos en rojo/magenta) tanto de `uti_dias` como de `dias` se desplazan exclusivamente hacia la derecha (valores SHAP positivos de hasta +R\$ 22.000 y +R\$ 4.300, respectivamente), mientras que los valores bajos (puntos azules) se agrupan ligeramente a la izquierda del cero, empujando la predicción hacia abajo.
+- **Procedimiento.** Es el determinante administrativo principal: SIGTAP asigna un valor distinto a cada procedimiento. Concuerda con que el WAPE baje de 20 % a 15,5 % al incluirlo.
+- **Hospital.** No tiene lectura clínica; es un efecto administrativo (tarifas, complementos locales, tipo de casos que recibe cada hospital). Como `cnes` tiene muchas categorías, parte de su peso puede reflejar la memorización de hospitales concretos. Su importancia en SHAP (20,8 %) contrasta con su aporte predictivo marginal (0,13 puntos de WAPE): la importancia SHAP reparte el crédito entre variables que se solapan, y no equivale a lo que se perdería al quitar la variable.
+- **Paciente.** Edad, sexo y raza explican casi nada. El costo del SUS, tal como se registra, depende de lo que se hace y de dónde, no de quién es el paciente.
+- **Causalidad.** Todo lo anterior son asociaciones. El modelo no dice que enviar a un paciente a UCI encarezca la apendicitis, sino que los pacientes que van a UCI son, en promedio, más costosos.
+
+# 9. Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se logró predecir el costo?** El WAPE en prueba es de 14,51 % (14,3 a 14,6 % con tres particiones), por debajo de la meta de 15 %. El error absoluto medio es de R\$ 111 por internación, frente a un costo medio de R\$ 765. Un modelo lineal (Ridge) con las mismas variables alcanza 19,1 %.
+
+**¿Qué variables explican más el costo?** Cuatro familias, en este orden aproximado: el hospital y el lugar (≈ 29 % de la importancia SHAP), el cuidado intensivo (≈ 27 %), el procedimiento realizado (21,8 %) y los días de permanencia (15,7 %). Las características del paciente pesan muy poco.
+
+**¿Qué tan confiable es con datos no usados para entrenar?** Con una partición aleatoria, bastante: el resultado es estable entre semillas. Con una validación temporal exigente (entrenar con 2024, probar con 2025) el error sube a 15,72 %, ligeramente por encima de la meta. El modelo es menos preciso en los casos más caros: en el 1 % superior el error es de 26 % y el modelo tiende a subestimar.
+
+**¿Qué se decidió sobre las variables proxy y cómo afectó?** Se eliminaron `US_TOT`, `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI` y los complementos federales y del gestor, porque contienen el costo o lo expresan en otra unidad (tres de ellos reconstruyen `VAL_TOT` en el 97 % de las filas). Se conservaron, con análisis de sensibilidad, el procedimiento agrupado (sin él, el WAPE es 20 %) y los días y tipo de UCI (sin ellos, 22,2 %). Es decisión de criterio: con ambos el modelo cumple la meta; sin ellos, no.
+
+**Limitaciones.**
+
+- El costo es el valor que el SUS paga según la tabla SIGTAP, no el costo real que tiene para el hospital ni para el paciente.
+- `PROC_REA`, los días de UCI y de permanencia solo se conocen al terminar la internación. El modelo sirve para explicar y auditar costos, no para anticiparlos al ingreso.
+- El resultado depende de las decisiones sobre variables de UCI y procedimiento, que son de criterio.
+- La base no tiene identificador del paciente, por lo que la unidad es la internación y no se pueden seguir reingresos.
+- El WAPE pondera por monto: los casos caros pesan más y son los que peor se predicen.
+- La partición aleatoria es optimista frente a datos futuros (validación temporal: 15,72 %).
+- `cnes` tiene muchas categorías y su efecto puede ser en parte de memorización.
+- En la sección descriptiva se decodificaron las variables clínicas y sociodemográficas principales (`CAR_INT`, `ESPEC`, `SEXO`, `RACA_COR` y `MORTE`) según el diccionario oficial del SIH/SUS (DATASUS); sin embargo, otras variables administrativas conservan sus claves numéricas originales en el modelado y las salidas SHAP (como `NAT_JUR`, `MARCA_UTI`, `COBRANCA` y los códigos municipales `MUNIC_RES`/`MUNIC_MOV`), por lo que su lectura requiere remitirse a las tablas auxiliares de DATASUS y SIGTAP.
+
+**Trabajos futuros.**
+
+- Un modelo que no use información conocida solo al alta (sin días ni UCI) para anticipar el costo al ingreso, y medir cuánto se pierde.
+- Más árboles o ajuste de hiperparámetros (con 6.000 árboles el WAPE baja a 14,2 %), y una validación temporal repetida con ventanas móviles.
+- Integrar el CNES (camas, camas de UCI, tipo de establecimiento) y el IBGE (población del municipio) para reemplazar el identificador del hospital por sus características.
+- Modelos específicos para los casos de costo extremo, o un objetivo que penalice menos la subestimación.
+
+**Respuesta para la gerente financiera.** Una internación por apendicitis cuesta al SUS en promedio R\$ 765, y la mitad cuesta menos de R\$ 550, pero hay una minoría de casos complicados que llegan a decenas de miles. Con los datos de 231.000 internaciones de 2024 y 2025 construimos un modelo que acierta el costo de cada internación con un error de alrededor del 14,5 % del monto total, lo que sirve para presupuestar y para detectar cobros atípicos. Lo que más encarece una internación es lo que se hace y dónde: el uso de cuidado intensivo, el procedimiento realizado, los días de estancia y el hospital; las características del paciente casi no importan. Hay dos advertencias. Primero, esas variables se conocen al terminar la internación, así que el modelo sirve para explicar y controlar los costos, no para anticiparlos cuando el paciente ingresa. Segundo, el modelo falla más justo en los casos más caros, que son los que más dinero mueven, y con datos de un año nuevo el error sube a cerca del 16 %. Para la decisión del comité, el modelo es útil para presupuestar y auditar, pero no se debe usar solo para fijar tarifas.

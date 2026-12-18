@@ -1,0 +1,180 @@
+---
+title: "Predicción del costo de hospitalización por tripanosomiasis en el SUS"
+author: "Luna Katerin Diaz Casallas"
+date: "2026-12-03"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE,
+                      fig.width = 9, fig.height = 5)
+source("analisis.R")
+datos <- preparar_datos(deduplicar_internaciones(leer_datos()))
+modelo <- limpiar_modelo(datos)
+ajuste <- entrenar_modelos(modelo)
+```
+
+# 1. Problema y población
+
+Se responde: **¿qué tan bien se puede predecir el costo final de una
+internación por tripanosomiasis a partir de las características del paciente, hospital,
+municipio e internación, y qué factores lo explican?**
+
+Se seleccionaron los códigos **B56–B57 de la CIE-10**, correspondientes a
+tripanosomiasis africana y americana.
+El filtro se aplicó sobre `DIAG_PRINC`, por lo que la población corresponde a
+internaciones cuyo diagnóstico principal es tripanosomiasis. La descarga cubre los 27
+estados y los 24 meses de 2024 y 2025.
+
+```{r tamano}
+data.frame(
+  registros_originales = nrow(datos),
+  registros_modelo = nrow(modelo),
+  internaciones_2024 = sum(datos$anio == 2024, na.rm = TRUE),
+  internaciones_2025 = sum(datos$anio == 2025, na.rm = TRUE)
+)
+```
+
+# 2. Calidad y construcción de variables
+
+La edad se convirtió a años usando `COD_IDADE`; se construyeron grupo de edad,
+región, fuera del municipio de residencia, uso de UCI, presencia de diagnóstico
+secundario, capítulo CIE-10, duración calculada e inconsistencia de días.
+Los valores de `VAL_TOT` nulos o no positivos se excluyeron del modelamiento.
+Las continuaciones se deduplicaron por `N_AIH`, conservando la AIH principal.
+
+```{r calidad}
+calidad <- data.frame(
+  variable = c("VAL_TOT", "DIAS_PERM", "N_AIH", "DT_INTER", "DT_SAIDA"),
+  faltantes = sapply(c("VAL_TOT", "DIAS_PERM", "N_AIH", "DT_INTER", "DT_SAIDA"),
+                     function(v) sum(is.na(datos[[v]]) | datos[[v]] == "")),
+  distintos = sapply(c("VAL_TOT", "DIAS_PERM", "N_AIH", "DT_INTER", "DT_SAIDA"),
+                     function(v) dplyr::n_distinct(datos[[v]], na.rm = TRUE))
+)
+knitr::kable(calidad)
+```
+
+# 3. Análisis descriptivo
+
+```{r descriptivo}
+resumen_costo <- modelo |>
+  summarise(
+    n = n(), media = mean(VAL_TOT), mediana = median(VAL_TOT),
+    sd = sd(VAL_TOT), p95 = quantile(VAL_TOT, .95),
+    minimo = min(VAL_TOT), maximo = max(VAL_TOT),
+    asimetria_aprox = mean((VAL_TOT - mean(VAL_TOT))^3) / sd(VAL_TOT)^3
+  )
+knitr::kable(resumen_costo, digits = 2)
+```
+
+```{r descriptivo-graficos}
+ggplot2::ggplot(modelo, ggplot2::aes(x = VAL_TOT)) +
+  ggplot2::geom_histogram(bins = 60, fill = "#2a78d6") +
+  ggplot2::scale_x_log10() +
+  ggplot2::labs(title = "Distribución del costo total", x = "VAL_TOT (escala log10)",
+                y = "Internaciones")
+
+modelo |>
+  dplyr::count(anio, region) |>
+  ggplot2::ggplot(ggplot2::aes(x = factor(anio), y = n, fill = region)) +
+  ggplot2::geom_col(position = "dodge") +
+  ggplot2::labs(title = "Internaciones por año y región", x = "Año", y = "N")
+```
+
+```{r descriptivo-tabla}
+modelo |>
+  dplyr::group_by(region) |>
+  dplyr::summarise(n = n(), mediana_R = median(VAL_TOT),
+                   mediana_dias = median(DIAS_PERM), pct_uci = mean(uci) * 100,
+                   .groups = "drop") |>
+  knitr::kable(digits = 2)
+```
+
+# 4. Variables proxy
+
+Se excluyeron `VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, `US_TOT` y los demás
+componentes monetarios porque contienen directamente el costo o lo reconstruyen.
+También se excluyeron identificadores (`N_AIH`, `CGC_HOSP`, `CNES`) y variables
+posteriores al costo final. Esta decisión evita un desempeño artificialmente alto
+y responde a la pregunta de anticipar el costo con información disponible de la
+internación, no con la liquidación.
+
+# 5. Modelamiento y evaluación
+
+La prueba es temporal: 2025 queda fuera del entrenamiento cuando hay suficientes
+observaciones. Se comparan regresión log-lineal, Random Forest y XGBoost con
+pérdida absoluta, seleccionando el menor WAPE sin usar componentes monetarios
+del costo como predictores.
+
+```{r metricas}
+knitr::kable(ajuste$metricas, digits = 2,
+  caption = "Evaluación en el conjunto de prueba; menor WAPE es mejor.")
+```
+
+El WAPE se calcula como
+`100 * sum(abs(observado - predicho)) / sum(observado)`. El modelo final es el
+que presenta el menor valor en la prueba temporal. El resultado debe interpretarse
+considerando la marcada asimetría de los costos y las diferencias en la composición
+de las internaciones entre 2024 y 2025. En estas condiciones, el desempeño obtenido
+no alcanza el umbral de 15%, lo que indica que la información administrativa
+disponible no explica por completo la variabilidad del costo.
+
+# 6. Interpretación SHAP
+
+Los valores SHAP se estimaron para el Random Forest, que se utiliza como modelo
+de referencia para describir la contribución relativa de las variables. El modelo
+seleccionado para la predicción es XGBoost, por presentar el menor WAPE en la
+prueba temporal. Por tanto, la importancia mostrada debe interpretarse como una
+descripción del patrón aprendido por el modelo de referencia y no como evidencia
+de causalidad.
+
+```{r shap, results='hide'}
+shap <- crear_graficos_shap(ajuste)
+```
+
+```{r shap-figuras, echo=FALSE, out.width='95%'}
+knitr::include_graphics(c(
+  "figuras/shap_importancia.png",
+  "figuras/shap_beeswarm.png",
+  list.files("figuras", pattern = "shap_dependencia_.*\\.png$", full.names = TRUE)
+))
+```
+
+Un valor SHAP positivo aumenta la predicción respecto al valor base del modelo;
+uno negativo la reduce. En los datos analizados, la utilización de UCI, la
+complejidad, los días de permanencia y el tipo de atención concentran buena parte
+de la importancia relativa. Estas asociaciones son compatibles con diferencias
+en la severidad y en la intensidad de la atención, pero no permiten establecer
+efectos causales.
+
+```{r individuales}
+test <- ajuste$test
+pred <- ajuste$pred_xgb
+casos <- rbind(
+  cbind(tipo = "Costo alto", test[which.max(test$VAL_TOT), , drop = FALSE],
+        predicho = pred[which.max(test$VAL_TOT)]),
+  cbind(tipo = "Costo bajo", test[which.min(test$VAL_TOT), , drop = FALSE],
+        predicho = pred[which.min(test$VAL_TOT)])
+)
+knitr::kable(casos[, c("tipo", "VAL_TOT", "predicho", "DIAS_PERM",
+                       "uci", "grupo_edad", "CAR_INT")], digits = 2)
+```
+
+# 7. Conclusiones y limitaciones
+
+XGBoost presentó el mejor desempeño entre los modelos evaluados, aunque su error
+relativo muestra que la predicción individual del costo sigue siendo limitada.
+La validación temporal ofrece una estimación más exigente y realista que una
+partición aleatoria, pero no garantiza el mismo desempeño en periodos posteriores.
+
+La base corresponde a registros administrativos y no contiene un identificador
+directo de paciente. La deduplicación por `N_AIH`, las diferencias de codificación
+entre estados y la ausencia de variables clínicas detalladas pueden afectar la
+estimación. Además, algunas variables utilizadas, como la permanencia y el uso de
+UCI, se conocen durante la internación; por ello, el modelo es más apropiado para
+planeación y revisión presupuestal que para estimar el costo antes del ingreso.
+Los resultados son asociativos y no deben utilizarse para decisiones clínicas
+individuales.

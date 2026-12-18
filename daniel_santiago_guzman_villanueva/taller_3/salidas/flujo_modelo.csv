@@ -1,0 +1,6 @@
+"paso","n"
+"Internaciones consolidadas (04_limpieza.R)",143905
+"Excluidas: ESPEC 87 (AIH sin valor, costo no observado)",-24611
+"Excluidas: terminan en 'permanencia' (costo parcial/incompleto)",-2816
+"Excluidas: edad < 1 año (inconsistente con el diagnóstico)",-6
+"Población de modelamiento",116472

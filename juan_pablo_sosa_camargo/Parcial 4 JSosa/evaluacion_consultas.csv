@@ -1,0 +1,166 @@
+"consulta","estrategia","posicion","id_anuncio","relevante"
+"shampoo johnsons manzanilla 400 ml","tfidf",1,"36",1
+"shampoo johnsons manzanilla 400 ml","tfidf",2,"30",0
+"shampoo johnsons manzanilla 400 ml","tfidf",3,"123",0
+"shampoo johnsons manzanilla 400 ml","tfidf",4,"35",0
+"shampoo johnsons manzanilla 400 ml","tfidf",5,"398",0
+"shampoo johnsons manzanilla 400 ml","bm25",1,"36",1
+"shampoo johnsons manzanilla 400 ml","bm25",2,"34",0
+"shampoo johnsons manzanilla 400 ml","bm25",3,"140",0
+"shampoo johnsons manzanilla 400 ml","bm25",4,"199",0
+"shampoo johnsons manzanilla 400 ml","bm25",5,"398",0
+"shampoo johnsons manzanilla 400 ml","hibrida",1,"36",1
+"shampoo johnsons manzanilla 400 ml","hibrida",2,"124",1
+"shampoo johnsons manzanilla 400 ml","hibrida",3,"186",1
+"shampoo johnsons manzanilla 400 ml","hibrida",4,"30",0
+"shampoo johnsons manzanilla 400 ml","hibrida",5,"123",0
+"champu de manzanilla para bebe","tfidf",1,"30",1
+"champu de manzanilla para bebe","tfidf",2,"123",1
+"champu de manzanilla para bebe","tfidf",3,"36",1
+"champu de manzanilla para bebe","tfidf",4,"28",1
+"champu de manzanilla para bebe","tfidf",5,"133",1
+"champu de manzanilla para bebe","bm25",1,"28",1
+"champu de manzanilla para bebe","bm25",2,"30",1
+"champu de manzanilla para bebe","bm25",3,"115",1
+"champu de manzanilla para bebe","bm25",4,"123",1
+"champu de manzanilla para bebe","bm25",5,"133",1
+"champu de manzanilla para bebe","hibrida",1,"30",1
+"champu de manzanilla para bebe","hibrida",2,"123",1
+"champu de manzanilla para bebe","hibrida",3,"36",1
+"champu de manzanilla para bebe","hibrida",4,"28",1
+"champu de manzanilla para bebe","hibrida",5,"133",1
+"perfume para bebe","tfidf",1,"250",1
+"perfume para bebe","tfidf",2,"91",1
+"perfume para bebe","tfidf",3,"251",1
+"perfume para bebe","tfidf",4,"249",1
+"perfume para bebe","tfidf",5,"229",1
+"perfume para bebe","bm25",1,"250",1
+"perfume para bebe","bm25",2,"249",1
+"perfume para bebe","bm25",3,"91",1
+"perfume para bebe","bm25",4,"251",1
+"perfume para bebe","bm25",5,"93",1
+"perfume para bebe","hibrida",1,"250",1
+"perfume para bebe","hibrida",2,"249",1
+"perfume para bebe","hibrida",3,"91",1
+"perfume para bebe","hibrida",4,"251",1
+"perfume para bebe","hibrida",5,"229",1
+"shampo johnsn manzanila 400ml","tfidf",1,"36",1
+"shampo johnsn manzanila 400ml","tfidf",2,"30",0
+"shampo johnsn manzanila 400ml","tfidf",3,"123",0
+"shampo johnsn manzanila 400ml","tfidf",4,"35",0
+"shampo johnsn manzanila 400ml","tfidf",5,"398",0
+"shampo johnsn manzanila 400ml","bm25",1,"36",1
+"shampo johnsn manzanila 400ml","bm25",2,"34",0
+"shampo johnsn manzanila 400ml","bm25",3,"140",0
+"shampo johnsn manzanila 400ml","bm25",4,"199",0
+"shampo johnsn manzanila 400ml","bm25",5,"398",0
+"shampo johnsn manzanila 400ml","hibrida",1,"36",1
+"shampo johnsn manzanila 400ml","hibrida",2,"124",1
+"shampo johnsn manzanila 400ml","hibrida",3,"186",1
+"shampo johnsn manzanila 400ml","hibrida",4,"30",0
+"shampo johnsn manzanila 400ml","hibrida",5,"123",0
+"crema hidratante 800 ml","tfidf",1,"145",1
+"crema hidratante 800 ml","tfidf",2,"244",1
+"crema hidratante 800 ml","tfidf",3,"152",1
+"crema hidratante 800 ml","tfidf",4,"228",1
+"crema hidratante 800 ml","tfidf",5,"75",1
+"crema hidratante 800 ml","bm25",1,"228",1
+"crema hidratante 800 ml","bm25",2,"145",1
+"crema hidratante 800 ml","bm25",3,"152",1
+"crema hidratante 800 ml","bm25",4,"244",1
+"crema hidratante 800 ml","bm25",5,"71",1
+"crema hidratante 800 ml","hibrida",1,"145",1
+"crema hidratante 800 ml","hibrida",2,"244",1
+"crema hidratante 800 ml","hibrida",3,"152",1
+"crema hidratante 800 ml","hibrida",4,"228",1
+"crema hidratante 800 ml","hibrida",5,"75",1
+"aceite para bebe","tfidf",1,"86",1
+"aceite para bebe","tfidf",2,"237",1
+"aceite para bebe","tfidf",3,"148",1
+"aceite para bebe","tfidf",4,"238",1
+"aceite para bebe","tfidf",5,"149",1
+"aceite para bebe","bm25",1,"94",1
+"aceite para bebe","bm25",2,"237",1
+"aceite para bebe","bm25",3,"89",1
+"aceite para bebe","bm25",4,"157",1
+"aceite para bebe","bm25",5,"239",1
+"aceite para bebe","hibrida",1,"237",1
+"aceite para bebe","hibrida",2,"86",1
+"aceite para bebe","hibrida",3,"88",1
+"aceite para bebe","hibrida",4,"148",1
+"aceite para bebe","hibrida",5,"238",1
+"shampoo muss kids manzanilla 400 ml","tfidf",1,"34",1
+"shampoo muss kids manzanilla 400 ml","tfidf",2,"140",1
+"shampoo muss kids manzanilla 400 ml","tfidf",3,"199",1
+"shampoo muss kids manzanilla 400 ml","tfidf",4,"398",0
+"shampoo muss kids manzanilla 400 ml","tfidf",5,"161",0
+"shampoo muss kids manzanilla 400 ml","bm25",1,"34",1
+"shampoo muss kids manzanilla 400 ml","bm25",2,"140",1
+"shampoo muss kids manzanilla 400 ml","bm25",3,"199",1
+"shampoo muss kids manzanilla 400 ml","bm25",4,"42",0
+"shampoo muss kids manzanilla 400 ml","bm25",5,"43",0
+"shampoo muss kids manzanilla 400 ml","hibrida",1,"34",1
+"shampoo muss kids manzanilla 400 ml","hibrida",2,"140",1
+"shampoo muss kids manzanilla 400 ml","hibrida",3,"199",1
+"shampoo muss kids manzanilla 400 ml","hibrida",4,"398",0
+"shampoo muss kids manzanilla 400 ml","hibrida",5,"64",0
+"champu anticaspa 400","tfidf",1,"39",0
+"champu anticaspa 400","tfidf",2,"36",0
+"champu anticaspa 400","tfidf",3,"125",0
+"champu anticaspa 400","tfidf",4,"185",0
+"champu anticaspa 400","tfidf",5,"398",0
+"champu anticaspa 400","bm25",1,"36",0
+"champu anticaspa 400","bm25",2,"39",0
+"champu anticaspa 400","bm25",3,"58",0
+"champu anticaspa 400","bm25",4,"34",0
+"champu anticaspa 400","bm25",5,"42",0
+"champu anticaspa 400","hibrida",1,"39",0
+"champu anticaspa 400","hibrida",2,"125",0
+"champu anticaspa 400","hibrida",3,"185",0
+"champu anticaspa 400","hibrida",4,"36",0
+"champu anticaspa 400","hibrida",5,"398",0
+"jabon en barra 3 unidades 75 g","tfidf",1,"96",1
+"jabon en barra 3 unidades 75 g","tfidf",2,"108",1
+"jabon en barra 3 unidades 75 g","tfidf",3,"1",1
+"jabon en barra 3 unidades 75 g","tfidf",4,"3",0
+"jabon en barra 3 unidades 75 g","tfidf",5,"173",0
+"jabon en barra 3 unidades 75 g","bm25",1,"96",1
+"jabon en barra 3 unidades 75 g","bm25",2,"108",1
+"jabon en barra 3 unidades 75 g","bm25",3,"1",1
+"jabon en barra 3 unidades 75 g","bm25",4,"3",0
+"jabon en barra 3 unidades 75 g","bm25",5,"173",0
+"jabon en barra 3 unidades 75 g","hibrida",1,"96",1
+"jabon en barra 3 unidades 75 g","hibrida",2,"108",1
+"jabon en barra 3 unidades 75 g","hibrida",3,"1",1
+"jabon en barra 3 unidades 75 g","hibrida",4,"173",0
+"jabon en barra 3 unidades 75 g","hibrida",5,"169",0
+"acondicionador kids 2 en 1","tfidf",1,"61",1
+"acondicionador kids 2 en 1","tfidf",2,"139",1
+"acondicionador kids 2 en 1","tfidf",3,"188",1
+"acondicionador kids 2 en 1","tfidf",4,"62",1
+"acondicionador kids 2 en 1","tfidf",5,"59",0
+"acondicionador kids 2 en 1","bm25",1,"61",1
+"acondicionador kids 2 en 1","bm25",2,"139",1
+"acondicionador kids 2 en 1","bm25",3,"188",1
+"acondicionador kids 2 en 1","bm25",4,"62",1
+"acondicionador kids 2 en 1","bm25",5,"59",0
+"acondicionador kids 2 en 1","hibrida",1,"61",1
+"acondicionador kids 2 en 1","hibrida",2,"139",1
+"acondicionador kids 2 en 1","hibrida",3,"188",1
+"acondicionador kids 2 en 1","hibrida",4,"62",1
+"acondicionador kids 2 en 1","hibrida",5,"204",1
+"jabon liquido dove 200 ml","tfidf",1,"106",1
+"jabon liquido dove 200 ml","tfidf",2,"107",1
+"jabon liquido dove 200 ml","tfidf",3,"2",1
+"jabon liquido dove 200 ml","tfidf",4,"16",1
+"jabon liquido dove 200 ml","tfidf",5,"101",0
+"jabon liquido dove 200 ml","bm25",1,"106",1
+"jabon liquido dove 200 ml","bm25",2,"107",1
+"jabon liquido dove 200 ml","bm25",3,"2",1
+"jabon liquido dove 200 ml","bm25",4,"16",1
+"jabon liquido dove 200 ml","bm25",5,"101",0
+"jabon liquido dove 200 ml","hibrida",1,"106",1
+"jabon liquido dove 200 ml","hibrida",2,"107",1
+"jabon liquido dove 200 ml","hibrida",3,"2",1
+"jabon liquido dove 200 ml","hibrida",4,"16",1
+"jabon liquido dove 200 ml","hibrida",5,"101",0

@@ -1,0 +1,4 @@
+,valor
+"VAL_TOT = VAL_SH + VAL_SP (exacto, ±0,01)",75.04809225483238
+"VAL_TOT = VAL_SH + VAL_SP + VAL_UTI (±0,01)",74.64535176784042
+US_TOT/VAL_TOT: desv. estándar dentro de mes (≈0 ⇒ solo cambio de moneda),1.097616580076541e-05

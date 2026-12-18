@@ -1,0 +1,604 @@
+---
+title: "Taller 3: ¿Cuánto le cuesta al SUS una hospitalización por hiperplasia de próstata?"
+subtitle: "Minería de Datos (2016325), Universidad Nacional de Colombia"
+author: "Roger González Sánchez"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    fig-align: center
+    code-fold: true
+    code-summary: "Ver código"
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/00_configuracion.R")
+
+leer_res <- function(n) readRDS(file.path(DIR_RES, paste0(n, ".rds")))
+leer_tab <- function(n) readr::read_csv(file.path(DIR_TAB, paste0(n, ".csv")), show_col_types = FALSE)
+fig <- function(n) knitr::include_graphics(file.path(DIR_FIG, paste0(n, ".png")))
+tabla <- function(df, digitos = 1, ...) {
+  knitr::kable(df, digits = digitos,
+               format.args = list(big.mark = ".", decimal.mark = ","), ...)
+}
+
+rc <- leer_res("calidad")
+rv <- leer_res("variables")
+rp <- leer_res("proxies")
+rd <- leer_res("descriptivo")
+rm_ <- leer_res("modelos")
+rs <- leer_res("shap")
+
+lista <- function(x) paste0("`", x, "`", collapse = ", ")
+```
+
+# Resumen ejecutivo
+
+Se construyó una base con las **`r fmt_num(rd$n)` internaciones** pagadas por el SUS en 2024 y 2025 cuyo diagnóstico principal fue **hiperplasia de la próstata (CIE-10 N40)**, a partir de los `r rc$n_archivos_ok` de `r rc$n_archivos_plan` archivos SIH-RD de los 27 estados. Cada internación le costó al SUS en promedio `r fmt_rs(rd$media)` (mediana `r fmt_rs(rd$mediana)`), con un gasto total de `r fmt_rs(rd$costo_total / 1e6, 1)` millones en los dos años.
+
+El modelo final (LightGBM con pérdida L1) predice el costo de internaciones que no vio durante el entrenamiento con un **WAPE de `r fmt_pct(rm_$wape_lgb, 2)`** (IC 95 %: `r fmt_pct(rm_$wape_lgb_ic[1], 2)` a `r fmt_pct(rm_$wape_lgb_ic[2], 2)`), `r if (rm_$cumple_meta) "por debajo" else "por encima"` de la meta del 15 %, sin usar ninguna variable que contenga el valor pagado. Las variables que más explican el costo son `r lista(rs$top5)`.
+
+# Definición del problema
+
+## Enfermedad seleccionada y códigos CIE-10
+
+| Elemento | Valor |
+|---|---|
+| Enfermedad | Hiperplasia de la próstata (hiperplasia prostática benigna, HPB) |
+| Código CIE-10 | **N40** |
+| Capítulo | XIV, Enfermedades del sistema genitourinario (N00-N99) |
+| Bloque | N40-N51, Enfermedades de los órganos genitales masculinos |
+| Criterio de selección | `DIAG_PRINC` que empieza por `N40` |
+
+En la CIE-10 de la OMS ([versión 2019](https://icd.who.int/browse10/2019/en#/N40)), N40 es una categoría de tres caracteres que incluye la hipertrofia, el agrandamiento y el adenoma benignos de la próstata y la obstrucción prostática sin otra especificación. Excluye las neoplasias benignas distintas de adenoma, fibroma y mioma (D29.1). En Brasil no tiene subcategorías, así que el grupo de códigos es exactamente N40; el filtro `^N40` captura las formas en que el SIH lo registra (`N40`, `N400`, `N409`).
+
+**Por qué esta enfermedad.** La HPB afecta a la mayoría de los hombres mayores de 60 años. Cuando el tratamiento con medicamentos no basta, se opera (resección transuretral o prostatectomía abierta), casi siempre de forma electiva. Eso la vuelve una buena pregunta de negocio: es un gasto previsible, concentrado en pocos procedimientos y en el que el hospital, la estancia y las complicaciones cambian el costo. No se solapa con ninguna enfermedad de la planilla (la más cercana, el cáncer de próstata C61, no está registrada y tampoco se incluye aquí).
+
+**Tamaño de la población.** Tras la limpieza quedan `r fmt_num(rd$n)` internaciones, por encima del mínimo de 10.000 exigido.
+
+**Por qué no hay solapamiento.** Los códigos ya tomados en la planilla del grupo genitourinario son N18 (enfermedad renal crónica) y N20-N23 (urolitiasis); N40 no se cruza con ninguno.
+
+## Momento de la predicción
+
+La pregunta del taller pide predecir el costo **final** a partir de las características del paciente, del hospital, del municipio y de la propia internación. El modelo principal usa, por eso, la información disponible **al alta** (procedimiento realizado, días de estancia y de UCI, desenlace). Como complemento, la sección [Modelo al ingreso] mide cuánto se puede anticipar el costo con lo que se sabe al momento de internar al paciente.
+
+# Datos y descarga
+
+## Estrategia
+
+Los archivos SIH-RD se publican por estado y mes de **competencia** (mes en que se procesó el pago). Se descargaron los 27 estados × 24 meses (enero de 2024 a diciembre de 2025) = 648 archivos con `microdatasus::fetch_datasus()` (script `R/01_descarga_sih.R`). En total son `r fmt_num(rc$n_registros_sih_total / 1e6, 1)` millones de registros, demasiados para tenerlos en memoria a la vez. La solución fue:
+
+1. Descargar un archivo a la vez.
+2. Contar sus registros (para verificar la completitud) y **filtrar en ese momento** las internaciones N40.
+3. Guardar solo ese subconjunto en un archivo Parquet pequeño y liberar la memoria.
+4. Registrar cada archivo en `data/log_descarga.csv`, de modo que el script es **reanudable**: si el FTP del DATASUS se cae, al volver a correrlo continúa donde quedó (con tres reintentos por archivo).
+
+Así, la memoria máxima usada es la de un solo archivo (el más grande es el de São Paulo) y el disco solo guarda la población de estudio. Los datos quedan en `data/`, que está en `.gitignore`.
+
+## Completitud: 27 estados y 24 meses
+
+```{r}
+#| label: fig-completitud
+#| fig-cap: "Internaciones N40 por archivo (UF × mes de competencia). Una X marca un archivo faltante o vacío."
+fig("calidad_completitud")
+```
+
+Se descargaron correctamente **`r rc$n_archivos_ok` de `r rc$n_archivos_plan` archivos**. `r if (nrow(rc$archivos_faltantes) == 0) "No falta ningún estado ni ningún mes." else paste("Faltan:", paste(rc$archivos_faltantes$uf, sprintf('%d-%02d', rc$archivos_faltantes$anio, rc$archivos_faltantes$mes), collapse = '; '), ". Se deben volver a descargar antes de entregar.")`
+
+Hay que tener presente que la base está organizada por competencia: una internación de diciembre de 2023 que se pagó en enero de 2024 está incluida, y una de diciembre de 2025 que se pague en 2026 no. Las fechas de ingreso van de `r format(rc$rango_ingreso[1], "%d/%m/%Y")` a `r format(rc$rango_ingreso[2], "%d/%m/%Y")`.
+
+# Calidad de datos y limpieza
+
+Script: `R/03_calidad_limpieza.R`.
+
+## Columnas vacías, constantes e identificadores
+
+Se calculó para cada una de las `r rc$n_columnas` columnas el porcentaje de faltantes, el número de valores distintos y el peso del valor más frecuente, y se combinó con el diccionario y con reglas de dominio. `r if (length(rc$columnas_faltantes) > 0) paste0("Las columnas ", lista(rc$columnas_faltantes), " del diccionario no vinieron en los archivos y se tratan como vacías.") else "Todas las columnas del diccionario vinieron en los archivos."`
+
+```{r}
+#| label: tbl-clasificacion
+#| tbl-cap: "Clasificación de las columnas del SIH-RD y decisión"
+rc$clasificacion |> arrange(decision, desc(n)) |>
+  rename(Clasificación = clasificacion, Decisión = decision, Columnas = n) |> tabla()
+```
+
+::: {.callout-note collapse="true"}
+## Diagnóstico completo de las columnas
+
+```{r}
+#| label: tbl-diagnostico
+leer_tab("calidad_diagnostico_columnas") |>
+  select(variable, grupo, pct_faltante, n_distintos, pct_modal, clasificacion, decision) |>
+  tabla()
+```
+:::
+
+Las reglas, en orden de prioridad, fueron: (1) los valores monetarios distintos de `VAL_TOT` son proxies del costo (sección [Variables proxy]); (2) los identificadores (`N_AIH`, CNPJ, CPF, CEP, remesas) y el texto libre no describen la internación; (3) los campos de esterilización o gestación no aplican a una enfermedad masculina; (4) se excluyen las columnas vacías (≥ 99,9 % faltante o solo ceros), constantes o casi constantes (moda ≥ 99,5 %); (5) las administrativas y las descontinuadas también se excluyen. Las columnas "insumo" no entran tal cual, pero se usan para construir variables (fechas, edad, municipios, diagnósticos secundarios).
+
+## Decodificación de categóricas
+
+Las variables categóricas se decodificaron con la documentación del SIH/DATASUS (funciones `decodificar_*()` en `R/funciones.R`): sexo, raza o color, carácter de la internación, especialidad de la cama, motivo de salida (agrupado por decena: 1x alta, 2x permanencia, 3x transferencia, 4x óbito, 5x cierre administrativo), complejidad, financiación, naturaleza jurídica (primer dígito de la tabla CONCLA), tipo de AIH y óbito. Los campos sin una tabla de códigos confiable (`GESTAO`, `REGCT`, `FAEC_TP`, `MARCA_UTI`) se conservan como categorías con su código; a los modelos de árboles no les importa la etiqueta.
+
+::: {.callout-note collapse="true"}
+## Tabla de decodificación (código → etiqueta → frecuencia)
+
+```{r}
+leer_tab("calidad_decodificacion") |> tabla()
+```
+:::
+
+## Edad en una sola unidad
+
+`IDADE` está en la unidad que indica `COD_IDADE` (2 = días, 3 = meses, 4 = años, 5 = más de 100 años). Se convirtió todo a años y se contrastó con la edad calculada a partir de `NASC` y `DT_INTER`: coinciden (±1 año) en el `r fmt_pct(rc$pct_edad_concuerda)` de las internaciones.
+
+```{r}
+leer_tab("calidad_cod_idade") |> tabla()
+```
+
+## Coherencia entre DT_INTER, DT_SAIDA y DIAS_PERM
+
+```{r}
+#| label: tbl-fechas
+#| tbl-cap: "Comparación de DIAS_PERM con la diferencia de fechas"
+leer_tab("calidad_coherencia_fechas") |> tabla()
+```
+
+La estancia (`estancia_dias`) se calcula como `DT_SAIDA − DT_INTER` cuando las dos fechas son válidas, porque son datos primarios; `DIAS_PERM` se usa solo como respaldo. Se excluyen los registros con salida anterior al ingreso. Además, `r fmt_num(rc$n_salida_despues_cmpt)` registros tienen fecha de salida posterior al mes de competencia y `r fmt_num(rc$n_ingreso_antiguo)` ingresaron antes de 2023; se conservan, pero se documentan como señales de facturación tardía.
+
+## Internaciones repetidas (N_AIH)
+
+Se eliminaron `r fmt_num(rc$n_dup_exactos)` duplicados exactos. Después, `r fmt_num(rc$n_aih_repetidas)` números de AIH seguían apareciendo en más de un registro. Se distinguieron dos casos:
+
+- **Reenvío idéntico** (`r fmt_num(rc$n_aih_reenvio)` AIH): mismas fechas, procedimiento y valor. Es el mismo cobro presentado otra vez; se conserva el registro más reciente para no contar dos veces el costo.
+- **Tramos de una internación** (`r fmt_num(rc$n_aih_tramos)` AIH): AIH de continuación o de larga permanencia con fechas o valores distintos. Se consolidan en una sola fila: el costo final es la **suma** de los tramos, la estancia va del primer ingreso a la última salida y las demás características se toman del registro principal.
+
+```{r}
+leer_tab("calidad_aih_repetidas") |> head(10) |> tabla()
+```
+
+## Costos nulos y valores extremos
+
+Hay `r fmt_num(rc$n_costo_na)` registros sin `VAL_TOT` y `r fmt_num(rc$n_costo_cero)` con valor cero o negativo. No representan un pago, así que se excluyen de la población de modelamiento.
+
+Para los extremos se usó la regla de Tukey sobre el logaritmo del costo con 3 rangos intercuartílicos (el costo es muy asimétrico, así que en escala original casi todo lo alto parecería atípico): son extremos los costos por encima de `r fmt_rs(rc$lim_sup)` o por debajo de `r fmt_rs(rc$lim_inf)`.
+
+```{r}
+#| label: tbl-extremos
+#| tbl-cap: "Perfil de las internaciones extremas"
+leer_tab("calidad_extremos") |>
+  select(tipo_extremo, n, pct_internaciones, pct_costo_total, mediana_costo,
+         mediana_estancia, pct_uso_uci, pct_obito) |>
+  tabla()
+```
+
+Los extremos **se conservan**. Son pagos reales (internaciones largas, con UCI o con complicaciones) y son justamente los que más le interesan a quien presupuesta. Quitarlos haría ver el modelo mejor de lo que es. La pérdida L1 del modelo final es poco sensible a ellos, y el error en ese subgrupo se reporta por separado.
+
+## Coherencia clínica y embudo de limpieza
+
+N40 es un diagnóstico exclusivamente masculino: los `r fmt_num(rc$n_femenino)` registros con sexo femenino son errores de codificación y se excluyen. También se excluyen `r fmt_num(rc$n_menores)` registros sin edad o con menos de 18 años, porque la HPB no ocurre en niños.
+
+```{r}
+#| label: tbl-embudo
+#| tbl-cap: "Embudo de limpieza"
+leer_tab("calidad_embudo") |> tabla()
+```
+
+# Construcción de variables
+
+Script: `R/04_construccion_variables.R`. Se integraron tres fuentes externas:
+
+- **CNES-LT** (camas por establecimiento, junio de 2025): camas totales y camas complementarias (UCI y cuidados intermedios) y tipo de unidad. `r if (rv$cnes_disponible) paste0("Se encontró información para el ", fmt_pct(rv$pct_con_camas), " de las internaciones.") else "No se pudo descargar; las variables quedaron vacías."`
+- **IBGE** (población estimada por municipio): población del municipio del hospital y del de residencia. `r if (rv$pop_disponible) paste0("Cobertura: ", fmt_pct(rv$pct_con_pop), ".") else "No se pudo descargar."`
+- **SIGTAP**: solo el **nombre** de cada procedimiento, para que los gráficos sean legibles. `r if (rv$sigtap_disponible) "Se obtuvo la tabla." else "No se obtuvo; se muestran los códigos."` Los valores de la tabla SIGTAP no se usan como predictores (ver la sección siguiente).
+
+```{r}
+#| label: tbl-variables
+#| tbl-cap: "Variables construidas"
+leer_tab("variables_construidas") |> tabla()
+```
+
+Algunos datos de la población: el `r fmt_pct(rv$pct_fuera_municipio)` se internó fuera de su municipio y el `r fmt_pct(rv$pct_fuera_uf)` fuera de su estado; el `r fmt_pct(rv$pct_diag_sec)` tiene al menos un diagnóstico secundario; el procedimiento realizado difiere del solicitado en el `r fmt_pct(rv$pct_cambio_proc)`. Hay `r fmt_num(rv$n_hospitales)` hospitales y `r fmt_num(rv$n_procedimientos)` procedimientos distintos.
+
+# Variables proxy
+
+Script: `R/05_proxies.R`. Una variable es proxy si contiene el costo, lo reconstruye o lo expresa en otra unidad. Se reunió evidencia de tres tipos.
+
+## Relación exacta
+
+```{r}
+#| label: tbl-rel-exacta
+#| tbl-cap: "¿Qué suma de columnas reproduce VAL_TOT?"
+rp$relaciones |> tabla(2)
+```
+
+La fórmula `r rp$formula_exacta` reproduce `VAL_TOT` al centavo en el `r fmt_pct(rp$pct_formula_exacta)` de las internaciones. `US_TOT` es el mismo valor en dólares: el cociente `VAL_TOT / US_TOT` es prácticamente constante dentro de cada mes (coeficiente de variación máximo `r fmt_pct(rp$tasa_cv_max, 3)`), es decir, es la tasa de cambio.
+
+## Correlación
+
+```{r}
+#| label: fig-cor-proxies
+#| fig-cap: "Correlación de Pearson de cada candidata con VAL_TOT"
+fig("proxies_correlaciones")
+```
+
+## Modelo con y sin las variables, y su peso en SHAP
+
+Se entrenó el mismo LightGBM con distintos conjuntos de variables y se evaluó en el mismo conjunto de prueba:
+
+```{r}
+#| label: tbl-proxies-modelos
+#| tbl-cap: "WAPE en prueba según las variables incluidas"
+rp$comparacion |> tabla(2)
+```
+
+```{r}
+#| label: fig-shap-proxies
+#| fig-cap: "Escenario A: con los proxies, el modelo casi solo mira el dinero"
+fig("proxies_shap_escenario_A")
+```
+
+En el escenario A los proxies concentran el `r fmt_pct(rp$pct_shap_proxies_A)` de la importancia SHAP; las tres variables más importantes son `r lista(rp$top_shap_A)`. Ese modelo no predice nada: suma columnas.
+
+## Decisión
+
+```{r}
+#| label: tbl-proxies-decision
+leer_tab("proxies_decision") |>
+  rename(Variables = variables, `Qué es` = que_es, Evidencia = evidencia, Decisión = decision) |>
+  tabla()
+```
+
+**El caso del procedimiento realizado (`PROC_REA`).** En el SUS cada procedimiento tiene una tarifa fija en la tabla SIGTAP, así que el procedimiento explica buena parte del costo (compare los escenarios C y D). Aun así **no es un proxy**: no contiene dinero, describe qué se le hizo al paciente (una resección endoscópica o una prostatectomía abierta) y es una característica de la internación, como pide la pregunta. Lo que sí sería un proxy es pegarle la tarifa SIGTAP, porque eso es el precio. Por eso se conserva el código y no la tarifa. Los días de estancia y de UCI siguen la misma lógica: son uso de recursos, no valores.
+
+# Análisis descriptivo
+
+Script: `R/06_descriptivo.R`.
+
+## Número de internaciones
+
+```{r}
+leer_tab("desc_por_anio") |> tabla(0)
+```
+
+```{r}
+#| label: fig-serie
+#| fig-cap: "Internaciones por mes de competencia"
+fig("desc_serie_mensual")
+```
+
+```{r}
+#| label: fig-uf
+#| fig-cap: "Internaciones por estado del hospital"
+fig("desc_por_uf")
+```
+
+```{r}
+leer_tab("desc_por_region") |> tabla(1)
+```
+
+`r rd$top_region` concentra el `r fmt_pct(rd$pct_top_region)` de las internaciones y `r rd$top_uf` es el estado con más casos (`r fmt_pct(rd$pct_top_uf)`).
+
+## Distribución del costo (VAL_TOT)
+
+```{r}
+#| label: tbl-valtot
+#| tbl-cap: "Estadísticos de VAL_TOT (R$)"
+leer_tab("desc_val_tot") |> tabla(2)
+```
+
+```{r}
+#| label: fig-hist
+#| fig-cap: "Distribución del costo por internación"
+fig("desc_hist_val_tot")
+```
+
+El costo es asimétrico a la derecha (asimetría `r fmt_num(rd$asimetria, 1)`): la media (`r fmt_rs(rd$media)`) supera a la mediana (`r fmt_rs(rd$mediana)`) y el percentil 99 llega a `r fmt_rs(rd$p99)`. Por eso los gráficos usan escala logarítmica y los modelos lineal y Random Forest se ajustan sobre el logaritmo.
+
+## Perfil de los pacientes y de las internaciones
+
+```{r}
+#| label: tbl-distribuciones
+#| tbl-cap: "Distribución por sexo, edad, raza o color, carácter, especialidad y desenlace, con el costo de cada grupo"
+leer_tab("desc_distribuciones") |> tabla(1)
+```
+
+```{r}
+#| label: fig-edad
+#| fig-cap: "Edad de los pacientes"
+fig("desc_edad")
+```
+
+La mediana de edad es `r fmt_num(rd$edad_mediana)` años y el `r fmt_pct(rd$pct_electiva)` de las internaciones es electiva, como se espera de una cirugía programada.
+
+## Costo según estado, hospital, UCI, estancia, desenlace y procedimiento
+
+```{r}
+#| label: fig-costo-uf
+#| fig-cap: "Costo por estado"
+fig("desc_costo_uf")
+```
+
+```{r}
+#| label: fig-costo-hosp
+#| fig-cap: "Costo mediano por hospital"
+fig("desc_costo_hospital")
+```
+
+Entre los `r fmt_num(rd$n_hosp30)` hospitales con al menos 30 internaciones, el costo mediano va de `r fmt_rs(rd$rango_mediana_hosp30[1])` a `r fmt_rs(rd$rango_mediana_hosp30[2])`.
+
+```{r}
+#| layout-ncol: 2
+knitr::include_graphics(file.path(DIR_FIG, c("desc_costo_uci.png", "desc_costo_desenlace.png")))
+```
+
+```{r}
+leer_tab("desc_costo_uci") |> tabla(0)
+```
+
+Solo el `r fmt_pct(rd$pct_uci)` usa UCI, pero esas internaciones cuestan en promedio `r fmt_rs(rd$media_uci)`, frente a `r fmt_rs(rd$media_sin_uci)` sin UCI. La mortalidad hospitalaria es `r fmt_pct(rd$pct_obito, 2)`.
+
+```{r}
+#| label: fig-costo-estancia
+#| fig-cap: "Costo según días de estancia"
+fig("desc_costo_estancia")
+```
+
+```{r}
+#| label: fig-costo-proc
+#| fig-cap: "Costo de los procedimientos más frecuentes"
+fig("desc_costo_procedimiento")
+```
+
+```{r}
+leer_tab("desc_costo_procedimiento") |> head(10) |>
+  select(proc_rea_etiqueta, n, pct, pct_acumulado, media, mediana, p90) |> tabla(1)
+```
+
+El procedimiento más frecuente es `r rd$top_proc` (`r fmt_pct(rd$pct_top_proc)`), y `r rd$n_proc_80` procedimientos cubren el 80 % de las internaciones.
+
+## Valores faltantes
+
+```{r}
+#| label: fig-faltantes
+#| fig-cap: "Faltantes por variable del modelo"
+fig("desc_faltantes")
+```
+
+Los faltantes están concentrados en las variables externas (hospitales sin registro de camas en el CNES-LT) y en raza o color. LightGBM los trata de forma nativa; para la regresión lineal y el Random Forest se imputan con la mediana de entrenamiento (numéricas) o con la categoría "Desconocido".
+
+# Modelamiento predictivo
+
+Script: `R/07_modelos.R`.
+
+## Diseño
+
+- **Partición**: 80 % entrenamiento (`r fmt_num(rm_$n_train)`) y 20 % prueba (`r fmt_num(rm_$n_test)`). La prueba solo se usa para la evaluación final.
+- **Variables**: las `r rm_$n_features` del conjunto "al alta", sin ningún proxy.
+- **Modelos**:
+  0. *Línea base*: la mediana del costo de cada procedimiento. Equivale a decir "cuesta lo que suele costar ese procedimiento" y es la referencia que cualquier modelo debe superar.
+  1. *Regresión lineal* sobre `log(VAL_TOT)`, con las categorías raras agrupadas.
+  2. *Random Forest* (`ranger`, 500 árboles) sobre `log(VAL_TOT)`.
+  3. *LightGBM* (boosting) con pérdida **L1**. El WAPE es la suma de errores absolutos dividida por la suma del costo, así que minimizar el error absoluto es optimizar directamente la meta.
+- **Ajuste de hiperparámetros** de LightGBM: grilla de 8 combinaciones evaluadas en una validación interna (15 % del entrenamiento) con parada temprana.
+
+```{r}
+rm_$grilla |> tabla(2)
+```
+
+## Comparación en validación cruzada (entrenamiento)
+
+```{r}
+#| label: tbl-cv
+#| tbl-cap: "WAPE en validación cruzada de 5 pliegues (solo datos de entrenamiento)"
+rm_$cv_resumen |> tabla(2)
+```
+
+## Resultado en el conjunto de prueba
+
+```{r}
+#| label: tbl-test
+#| tbl-cap: "Métricas en el conjunto de prueba"
+rm_$metricas_test |> tabla(2)
+```
+
+```{r}
+#| label: fig-comparacion
+#| fig-cap: "WAPE en prueba con intervalo bootstrap del 95 %"
+fig("modelos_comparacion_wape")
+```
+
+El mejor modelo en prueba es **`r rm_$mejor_modelo_test`** y en validación cruzada **`r rm_$mejor_modelo_cv`**. El modelo final, LightGBM, alcanza un WAPE de `r fmt_pct(rm_$wape_lgb, 2)` y un R² de `r fmt_num(rm_$r2_lgb, 3)`: en promedio se equivoca en `r fmt_rs(rm_$mae_lgb)` por internación. **`r if (rm_$cumple_meta) "Cumple la meta de WAPE < 15 %." else "No cumple la meta de WAPE < 15 %."`**
+
+```{r}
+#| label: fig-obs-pred
+#| fig-cap: "Costo observado frente al predicho (prueba)"
+fig("modelos_observado_vs_predicho")
+```
+
+## ¿Qué tan confiable es con datos nuevos?
+
+**Por subgrupos.** El error no es igual para todos:
+
+```{r}
+#| label: tbl-subgrupos
+#| tbl-cap: "WAPE del modelo final por subgrupo (prueba)"
+rm_$subgrupos |> tabla(1)
+```
+
+**Validación temporal.** Una prueba más exigente es entrenar solo con 2024 y predecir 2025, como se usaría en la práctica:
+
+```{r}
+rm_$temporal |> tabla(2)
+```
+
+## Modelo al ingreso
+
+Si se quitan las variables que solo se conocen al alta (procedimiento realizado, estancia, UCI, diagnósticos secundarios, desenlace) y se deja el procedimiento **solicitado**, el error cambia así:
+
+```{r}
+#| label: tbl-ingreso
+#| tbl-cap: "¿Cuánto se puede anticipar el costo?"
+rm_$ingreso |> tabla(2)
+```
+
+La diferencia entre las dos filas mide cuánto del costo depende de lo que pasa durante la internación (complicaciones, días adicionales, cambio de procedimiento). El modelo al ingreso sirve para presupuestar y autorizar; el modelo al alta, para auditar cobros.
+
+# Interpretación con SHAP
+
+Script: `R/08_shap.R`. Los valores SHAP se calcularon con TreeSHAP exacto sobre una muestra de `r fmt_num(rs$n_muestra)` internaciones de prueba. Como el modelo predice reales, cada valor SHAP está en R$: cuánto sube o baja el costo predicho de una internación respecto al valor base de `r fmt_rs(rs$base_shap)`.
+
+## Importancia global y beeswarm
+
+```{r}
+#| label: fig-shap-bar
+#| fig-cap: "Importancia global (media de |SHAP|)"
+fig("shap_importancia")
+```
+
+```{r}
+#| label: fig-shap-bee
+#| fig-cap: "Beeswarm: cada punto es una internación"
+fig("shap_beeswarm")
+```
+
+Las tres variables más influyentes (`r lista(head(rs$top5, 3))`) reúnen el `r fmt_pct(rs$pct_top3)` de la importancia total.
+
+## Dependencia
+
+```{r}
+#| label: fig-shap-dep
+#| fig-cap: "Gráficos de dependencia SHAP"
+#| layout-ncol: 2
+knitr::include_graphics(file.path(DIR_FIG, paste0("shap_dependencia_", rs$vars_dependencia, ".png")))
+```
+
+```{r}
+#| label: fig-shap-proc
+#| fig-cap: "Efecto SHAP medio de cada procedimiento realizado"
+if (file.exists(file.path(DIR_FIG, "shap_dependencia_proc_rea.png"))) fig("shap_dependencia_proc_rea")
+```
+
+## Explicaciones individuales
+
+```{r}
+rs$casos |> tabla(0)
+```
+
+```{r}
+#| label: fig-shap-alto
+#| fig-cap: "Internación de costo alto (cercana al percentil 99)"
+fig("shap_waterfall_alto")
+```
+
+```{r}
+#| label: fig-shap-bajo
+#| fig-cap: "Internación de costo bajo (cercana al percentil 5)"
+fig("shap_waterfall_bajo")
+```
+
+En la internación de costo alto, la variable que más sube la predicción es `r rs$casos$sube_1[rs$casos$caso == "alto"]` (`r fmt_rs(rs$casos$sube_1_rs[rs$casos$caso == "alto"])`). En la de costo bajo, la que más la baja es `r rs$casos$baja_1[rs$casos$caso == "bajo"]` (`r fmt_rs(rs$casos$baja_1_rs[rs$casos$caso == "bajo"])`).
+
+**Internación de costo alto.** Es una prostatectomía suprapúbica (cirugía abierta) en un hombre de 74 años en Minas Gerais, con 9 días de estancia y 3 de ellos en UCI. Costó R$ 6.479 y el modelo predijo R$ 4.444. La UCI es lo que más sube la predicción (unos R$ 1.410), seguida del tipo de cirugía; el hospital donde se atendió, que suele cobrar menos que el promedio, la baja en unos R$ 450. El modelo identifica bien que es un caso caro, pero **lo subestima en cerca de R$ 2.000**. Es el patrón esperado en los casos extremos: dependen de complicaciones que los datos administrativos no describen en detalle.
+
+**Internación de costo bajo.** Es un hombre de 77 años en Pará con 3 días de estancia y sin UCI. Costó R$ 116 y el modelo predijo R$ 107, casi exacto. Partiendo del costo medio, casi toda la reducción se explica porque **no fue operado**: recibió un tratamiento clínico (0303150017), lo que resta unos R$ 650 entre `proc_rea` y `proc_quirurgico`. Además, no tuvo financiación FAEC, se financió como media y alta complejidad y no usó UCI. Probablemente ingresó por una retención urinaria u otra complicación leve que se manejó sin cirugía.
+
+## ¿Tienen sentido clínico y administrativo?
+
+Las variables más importantes, en orden, son la fuente de financiación (`financ`, 21 % de la importancia total), el subtipo FAEC (`faec_tp`, 19 %), los días de UCI (`dias_uci`, 12 %), el procedimiento realizado (`proc_rea`, 11 %) y el hospital (`cnes`, 8 %). Las cinco reúnen el 72 %.
+
+- **Financiación (`financ` y `faec_tp`): sentido administrativo.** Es el hallazgo más llamativo: el costo depende más de **cómo se paga** la internación que del paciente. El FAEC (Fondo de Acciones Estratégicas y Compensación) financia acciones que el Ministerio de Salud prioriza, entre ellas los programas para reducir las filas de cirugías electivas. Las cirugías de próstata pagadas por esa vía reciben valores distintos a los de la financiación ordinaria de media y alta complejidad. Estas variables no contienen dinero: dicen de qué bolsa sale el pago, no cuánto se pagó. Pero sí indican en qué nivel de tarifa queda la internación. Por eso se discuten como posible proxy parcial en las limitaciones.
+- **UCI (`dias_uci`): sentido clínico.** Cada día de cuidados intensivos se paga aparte y es caro. Pocas internaciones usan UCI, pero las que lo hacen cuestan mucho más (ver el caso de costo alto).
+- **Procedimiento realizado (`proc_rea`, `proc_quirurgico`): sentido administrativo y clínico.** El SUS paga por procedimiento con una tarifa fija, así que una prostatectomía abierta cuesta más que una resección endoscópica, y esta más que un tratamiento clínico (ver el caso de costo bajo).
+- **Hospital y estado (`cnes`, `uf_hosp`).** Reflejan la complejidad de cada hospital, los complementos que pagan algunos gestores locales y el tipo de casos que recibe cada uno.
+- **Año (`anio_cmpt`, 2,6 %).** Capta cambios de tarifa o de financiación entre 2024 y 2025.
+
+**Lo que no pesa casi nada.** La estancia (2,8 %) importa menos de lo esperado porque el SUS paga un paquete por procedimiento que ya incluye los días previstos; solo los días extra o en UCI suben el valor. La edad (0,3 %) y las comorbilidades (menos del 0,2 % cada una) casi no influyen. Esto **contradice la intuición clínica** de que un paciente mayor o más enfermo cuesta más. Hay dos explicaciones: casi todos los pacientes tienen entre 60 y 80 años, así que la edad varía poco; y los diagnósticos secundarios están subregistrados en el SIH. Además, su efecto ya pasa por la UCI y el procedimiento: un paciente más grave termina en UCI, y es la UCI la que el modelo ve.
+
+Estas relaciones son **asociaciones**, no efectos causales. Que un hospital tenga SHAP positivo no prueba que sea ineficiente: puede recibir los casos más graves. Que la UCI aumente el costo no significa que evitarla lo baje, porque se usa en los pacientes que la necesitan. SHAP explica cómo razona el modelo, no cómo funciona el sistema de salud.
+
+# Conclusiones, limitaciones y trabajo futuro
+
+**¿Qué tan bien se predijo el costo?** El modelo final alcanza un WAPE de `r fmt_pct(rm_$wape_lgb, 2)` en prueba (IC 95 % `r fmt_pct(rm_$wape_lgb_ic[1], 2)` a `r fmt_pct(rm_$wape_lgb_ic[2], 2)`), frente a `r fmt_pct(rm_$metricas_test$WAPE[rm_$metricas_test$modelo == "Línea base: mediana por procedimiento"], 2)` de la línea base por procedimiento.
+
+**¿Qué variables explican el costo?** En orden: `r lista(rs$top5)`.
+
+**¿Qué tan confiable es con datos nuevos?** La validación cruzada da un WAPE de `r fmt_pct(rm_$cv_resumen$WAPE_cv_media[rm_$cv_resumen$modelo == "LightGBM (L1)"], 2)` ± `r fmt_num(rm_$cv_resumen$WAPE_cv_de[rm_$cv_resumen$modelo == "LightGBM (L1)"], 2)` entre pliegues, y al entrenar con 2024 y predecir 2025 el WAPE es `r fmt_pct(rm_$temporal$WAPE, 2)`. El error es mayor en las internaciones con UCI y en los costos extremos (tabla de subgrupos).
+
+**¿Qué se decidió sobre los proxies?** Se eliminaron todos los valores monetarios (`VAL_SH`, `VAL_SP`, `VAL_UTI`, `US_TOT`, complementos) y las cantidades facturadas (`QT_DIARIAS`, `DIAR_ACOM`). Con ellos el WAPE sería de `r fmt_pct(rp$comparacion$WAPE[1], 2)`, un resultado sin valor. Se conservó el procedimiento realizado porque describe la atención y no contiene dinero; sin él el WAPE sube a `r fmt_pct(rp$comparacion$WAPE[4], 2)`.
+
+**Limitaciones.**
+
+- La unidad es la internación, no el paciente: no se pueden seguir reingresos.
+- `VAL_TOT` es lo que paga el SUS según su tabla, no el costo real del hospital.
+- La base está organizada por competencia, así que los meses extremos del periodo quedan incompletos por facturación tardía.
+- Los diagnósticos secundarios están subregistrados y la raza o color tiene muchos faltantes.
+- El modelo final usa información del alta: es útil para auditar y explicar, menos para presupuestar antes de internar.
+- El CNES se tomó de un solo mes y no recoge cambios de capacidad durante el periodo.
+- La fuente de financiación (`financ`, `faec_tp`) es la variable más importante. No contiene dinero, pero indica en qué nivel de tarifa queda la internación, así que una parte del buen desempeño viene de reglas de pago y no de características clínicas. Una prueba pendiente es entrenar el modelo sin estas dos variables y medir cuánto sube el WAPE.
+- El modelo subestima los casos más caros (como la prostatectomía con UCI del ejemplo): las complicaciones que los encarecen no están descritas en la base.
+
+**Trabajo futuro.** Usar el SIH-SP (procedimientos por AIH) para ver materiales y actos médicos; vincular reingresos con técnicas probabilísticas; modelar por separado los casos con UCI o con cuantiles; incluir indicadores de complejidad del hospital (habilitaciones del CNES); probar la estabilidad del modelo con 2026.
+
+## Respuesta a la gerente financiera
+
+```{r}
+#| results: asis
+cat(sprintf(
+  "> En 2024 y 2025 el SUS pagó %s internaciones por hiperplasia de próstata, por un total de %s millones; una internación típica cuesta %s (promedio %s). Lo que más define el costo es cómo se financia la internación (los programas de cirugías electivas pagan distinto a la financiación ordinaria), seguido del paso por UCI, el tipo de procedimiento (una cirugía abierta cuesta mucho más que un tratamiento sin cirugía) y el hospital; la edad del paciente casi no influye. Con la información del alta podemos estimar el costo de cada caso con un error agregado del %s, útil para presupuestar y detectar cobros atípicos. Al momento de internar el error es del %s, así que para anticipar el gasto conviene presupuestar por tipo de cirugía y dejar un margen para las complicaciones, que son pocas pero caras.\n",
+  fmt_num(rd$n), fmt_rs(rd$costo_total / 1e6, 1), fmt_rs(rd$mediana), fmt_rs(rd$media),
+  fmt_pct(rm_$wape_lgb, 1),
+  fmt_pct(rm_$ingreso$WAPE[1], 1)))
+```
+
+# Reproducibilidad
+
+1. Abrir `taller_3.Rproj` en RStudio.
+2. Instalar los paquetes con versiones fijas: `source("R/00_instalar_paquetes.R")` (usa `renv.lock`).
+3. Correr `source("run_all.R")`, o los scripts `R/01` a `R/08` en orden.
+4. Renderizar este documento (botón *Render*).
+
+Semilla: `r SEMILLA`. Paquetes principales: microdatasus, arrow, dplyr, ggplot2, ranger, lightgbm y shapviz.
+
+::: {.callout-note collapse="true"}
+## Anexo: código de los scripts
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/01_descarga_sih.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/03_calidad_limpieza.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/05_proxies.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/07_modelos.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/08_shap.R
+```
+:::

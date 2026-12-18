@@ -1,0 +1,8 @@
+paso,vocabulario_unico,tokens_totales,reduccion_vocab_pct
+0. Texto crudo combinado (nombre + presentacion + descripcion),583,4830,0
+1. Eliminacion de HTML y espacios no separables,562,4751,3.6
+2. Remocion de proclama legal repetida (INVIMA),534,2677,8.4
+"3. Normalizacion Unicode, sin tildes y minusculas",458,2677,21.4
+4. Puntuacion y separacion numero-unidad (15ml -> 15 ml),389,2787,33.3
+"5. Eliminacion de stopwords curadas (conservando 'sin', 'x')",365,2599,37.4
+6. Stemming en espanol (protegiendo marcas y numeros),352,2599,39.6

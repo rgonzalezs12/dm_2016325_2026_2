@@ -1,0 +1,174 @@
+---
+title: Costo de internaciones por infecciones de piel (L00-L08) en el SUS
+author: Luisa Fernanda Angel Henao
+format: html
+execute:
+  echo: false
+  warning: false
+---
+
+## 1. Problema
+
+La pregunta del taller es predecir el costo final de cada internación (VAL_TOTAL, en reales) a partir de variables disponibles al ingreso y durante la estadía, usando microdatos del SIH-RD de 2024 y 2025. La enfermedad seleccionada son las infecciones de la piel y del tejido subcutáneo, grupo CIE-10 L00 a L08: L00 (síndrome de piel escaldada estafilocócica), L01 (impétigo), L02 (absceso cutáneo, forúnculo y carbúnculo), L03 (celulitis), L04 (linfadenitis aguda), L05 (quiste pilonidal) y L08 (otras infecciones locales de la piel y el tejido subcutáneo).
+
+Tras la unificación y la eliminación de costos cero quedan 241.708 internaciones, muy por encima del mínimo de 10.000.
+
+## 2. Datos y calidad
+
+Se descargaron los archivos SIH-RD de los 27 estados para 2024 y 2025 (24 meses), con el script `descarga.R`. Tras filtrar por diagnóstico principal L00–L08 se obtuvieron 241.771 registros, que se unificaron en 241.711 internaciones principales (IDENT 1). Tras eliminar 3 costos cero quedan 241.708 internaciones finales.
+
+La base tenía 114 columnas. `01_limpieza.R` elimina 64 de ellas, las que aparecen en su lista de eliminación y se agrupan así: identificadores y datos administrativos del hospital o del profesional (CNPJ, CEP, CGC_HOSP, CNPJ_MANT, CPF_AUT, `GESTOR_*`, INSC_PN, CBOR, CNAER, SEQUENCIA, REMESSA); componentes de cobro que forman parte del costo que se quiere predecir (VAL_SADT, VAL_RN, VAL_ACOMP, VAL_ORTP, VAL_SANGUE, VAL_SADTSR, VAL_TRANSP, VAL_OBSANG, VAL_PED1AC); campos de UTI en formato mensual o de internación (`UTI_MES_*`, `UTI_INT_*`, MARCA_UTI, MARCA_UCI); diagnósticos secundarios y campos de notificación o justificación (DIAG_SECUN, DIAGSEC2 a DIAGSEC9, CID_ASSO, CID_MORTE, CID_NOTIF, AUD_JUST, SIS_JUST); y otros campos vacíos o descontinuados (NATUREZA, RUBRICA, NUM_FILHOS, INSTRU, CONTRACEP1, CONTRACEP2, GESTRISCO, IND_VDRL, REGCT, VINCPREV, COMPLEX, FAEC_TP, FONTE_ORC, ETNIA, entre otros).
+
+Los campos de relleno se tratan así. En IDADE hay 236 registros con "000", "0000" u otros valores de relleno; en DIAS_PERM, 9.303; en VAL_TOT, 3; en VAL_SH, 5, y en VAL_SP, 6. En CNES, CBOR y RACA_COR no hay ninguno. En CNAER, VINCPREV y ETNIA casi todos los registros son de relleno (más de 239.000 de 241.771), por eso se eliminan o se tratan como una categoría más. La conversión a numérico de las variables de valor, edad y días transforma los textos no numéricos en NA, y la edad faltante se imputa con la mediana.
+
+La unificación de IDENT 5 parte de un registro principal por internación. Hubo 60 registros de continuación (IDENT 5). De ellos, 1 es huérfano, porque no tiene principal con el mismo N_AIH, y se descartó. Otros 2 tienen un cobro idéntico al del principal y se descartaron como duplicados de cobro. Los 57 restantes son continuaciones válidas que se sumaron al principal (VAL_TOT_CONT, DIAS_CONT y N_CONT), y pertenecen a 36 AIH.
+
+Se eliminaron 3 internaciones con costo total igual a cero. Las 40 predicciones negativas del modelo (0,03 %) no se corrigen en el código; se truncan a cero solo al reportar los resultados, y así se indica en el informe.
+
+## 3. Variables proxy
+
+Las variables que contienen parte del costo son VAL_SH, VAL_SP, VAL_UTI, VAL_UCI, US_TOT, VAL_SH_FED, VAL_SP_FED, VAL_SH_GES y VAL_SP_GES. Se conservan en la tabla de internaciones, pero se excluyen de la matriz de predictores tanto en el modelo como en SHAP.
+
+La relación de cada variable con VAL_TOT en la base de internaciones principales es muy distinta. La suma VAL_SH + VAL_SP tiene una correlación de 0,999 con VAL_TOT y es exactamente igual en el 98,46 % de los casos. US_TOT tiene una correlación de 0,9982 y VAL_UTI de 0,9317. En cambio, VAL_UCI tiene 0,0616, VAL_SH_FED 0,0231, VAL_SP_FED 0,0200, VAL_SH_GES 0,0243 y VAL_SP_GES 0,0351. En estos casos la relación con el total es débil en la base de internaciones principales. La decisión de excluirlas no se basa en un efecto medido, sino en que son componentes de pago del mismo costo que se quiere predecir: incluirlas produciría una predicción que reproduce parte del pago en lugar de estimar el costo.
+
+## 4. Análisis descriptivo
+
+Hubo 119.065 internaciones en 2024 y 122.643 en 2025, una diferencia de 3.578. La cantidad mensual se mantiene entre 9.390 y 10.899 internaciones.
+
+| Mes | 2024 | 2025 |
+|---|---|---|
+| 01 | 10.030 | 10.790 |
+| 02 | 10.043 | 10.375 |
+| 03 | 10.734 | 10.899 |
+| 04 | 10.462 | 10.127 |
+| 05 | 9.943 | 10.223 |
+| 06 | 9.703 | 9.666 |
+| 07 | 9.830 | 10.116 |
+| 08 | 9.860 | 10.249 |
+| 09 | 9.390 | 10.136 |
+| 10 | 9.785 | 10.077 |
+| 11 | 9.524 | 9.845 |
+| 12 | 9.761 | 10.140 |
+
+São Paulo concentra 44.571 internaciones (18,4 % del total), seguido de Minas Gerais con 22.201 y Bahía con 17.774. Estos tres estados suman 84.546 internaciones, cerca del 35 % del total. Los estados con menos registros son Roraima (1.345), Acre (1.381) y Amapá (1.598).
+
+| Código | Estado | Internaciones |
+|---|---|---|
+| 35 | São Paulo | 44.571 |
+| 31 | Minas Gerais | 22.201 |
+| 29 | Bahía | 17.774 |
+| 33 | Río de Janeiro | 16.866 |
+| 23 | Ceará | 15.266 |
+| 21 | Maranhão | 12.960 |
+| 41 | Paraná | 12.396 |
+| 26 | Pernambuco | 12.383 |
+| 15 | Pará | 12.108 |
+| 43 | Rio Grande do Sul | 10.512 |
+| 42 | Santa Catarina | 8.234 |
+| 13 | Amazonas | 7.732 |
+| 32 | Espírito Santo | 6.711 |
+| 50 | Mato Grosso do Sul | 5.100 |
+| 52 | Goiás | 4.912 |
+| 25 | Paraíba | 4.466 |
+| 53 | Distrito Federal | 3.934 |
+| 51 | Mato Grosso | 3.922 |
+| 22 | Piauí | 3.834 |
+| 11 | Rondônia | 3.018 |
+| 27 | Alagoas | 2.577 |
+| 17 | Tocantins | 2.140 |
+| 28 | Sergipe | 1.916 |
+| 24 | Rio Grande do Norte | 1.851 |
+| 16 | Amapá | 1.598 |
+| 12 | Acre | 1.381 |
+| 14 | Roraima | 1.345 |
+
+La distribución de VAL_TOTAL es muy asimétrica: mediana R$ 340,6, media R$ 591,5, percentil 90 de R$ 905,9, percentil 99 de R$ 5.097 y máximo de R$ 74.523.
+
+La media es casi 1,7 veces la mediana. Unas pocas internaciones caras elevan el promedio, por lo que la media no describe una internación típica. El percentil 99 es 5,6 veces el percentil 90, y el máximo es unas 14,6 veces el percentil 99. Esta cola larga pesa mucho en el error del modelo: el 1 % más caro explica el 34,9 % del error total.
+
+Por sexo, los hombres (código 1) son 140.259 internaciones con mediana de R$ 341,0, y las mujeres (código 3) son 101.449 con mediana de R$ 340,6. La diferencia de medianas es mínima. Por carácter de la internación, las urgencias (código 02) son 211.701 con mediana de R$ 348,6, y las electivas (código 01) son 30.007 con mediana de R$ 292,6.
+
+Por especialidad, la de mayor volumen es la 03, con 125.778 internaciones y mediana de R$ 324,6. La especialidad 01 tiene mediana de R$ 554,2. La especialidad 04 tiene mediana de R$ 1.099,0 y percentil 90 de R$ 3.653,5, pero solo 175 casos, así que estos valores son inestables y deben leerse con cautela.
+
+Por uso de UCI, 235.523 internaciones no usaron UCI, con mediana de R$ 336,5. Las 6.185 que sí la usaron tienen mediana de R$ 3.956,7 y percentil 90 de R$ 11.484,1. Por días de permanencia, las internaciones de 0 a 2 días tienen mediana de R$ 207,3, las de 14 a 30 días tienen R$ 885,2 y las de 30 días o más tienen R$ 1.685,5. El costo crece con la permanencia, aunque la asociación no es lineal.
+
+## 5. Modelamiento
+
+| Modelo | WAPE (%) |
+|---|---|
+| Baseline (mediana por especialidad y carácter) | 51,91 |
+| XGBoost con error absoluto (2025) | 43,49 |
+
+La meta de WAPE menor al 15 % no se cumplió.
+
+El modelo se eligió con datos de 2024 y no con 2025. Se separó un 20 % aleatorio de las internaciones de 2024 como validación interna y se compararon dos XGBoost: uno con error absoluto y otro con log(1 + costo). Se eligió el de menor WAPE en validación. Los datos de 2025 se usaron una sola vez, para la evaluación final. La validación es aleatoria dentro de 2024; una partición temporal sería una prueba más exigente.
+
+Las variables usadas son edad, sexo, raza o color, estado (derivado de UF_ZI), especialidad, carácter de la internación, naturaleza jurídica y tipo de gestión del hospital, diagnóstico principal, días de permanencia del registro principal (`DIAS_PERM`, sin las continuaciones) y mes de ingreso. Se usó el estado en lugar del municipio porque el municipio tiene miles de categorías y excede la memoria disponible. Las proxies se excluyeron porque contienen parte del costo que se quiere predecir.
+
+## 6. Interpretación con SHAP
+
+```{r}
+#| label: fig-importancia
+#| fig-cap: "Importancia global de las variables (SHAP)"
+knitr::include_graphics("output/shap_importancia.png")
+```
+
+En el gráfico de importancia global, DIAS_PERM es la variable con mayor valor SHAP medio absoluto, cercano a 110, muy por encima del resto. Le siguen ESPEC03 (cerca de 88) y ESPEC07 (cerca de 47). Después la caída es abrupta: edad_anos y NAT_JUR1244 rondan 14, y el resto de las variables aparece entre unos 3 y 12. El gráfico muestra la magnitud del efecto, no su dirección.
+
+```{r}
+#| label: fig-beeswarm
+#| fig-cap: "Distribución de valores SHAP por variable"
+knitr::include_graphics("output/shap_beeswarm.png")
+```
+
+El beeswarm muestra la distribución de los valores SHAP de cada variable en la muestra de 3.000 internaciones de 2025. Cada punto es una internación y el color indica el valor de la variable, de morado (bajo) a amarillo (alto). En DIAS_PERM la masa principal de puntos se encuentra entre unos -100 y 0, con una dispersión hacia la derecha que llega hasta cerca de 3.900, y en esa cola predominan los colores naranjas y rojos, es decir, valores altos de días de permanencia. En ESPEC03 y ESPEC07 se ven dos grupos separados: los puntos amarillos, con la especialidad presente, quedan hacia valores negativos, y los morados hacia valores positivos. Para NAT_JUR1244, los puntos amarillos se desplazan hacia la izquierda. Las categorías estado42, NAT_JUR3069 y DIAG_PRINCL088 aparecen en amarillo hacia la derecha, es decir, con efecto positivo cuando su valor es 1. Para edad_anos el efecto es pequeño en casi todo el rango. El gráfico muestra el patrón de color y dirección de cada variable; no explica por qué ESPEC03 tiene un efecto negativo tan grande.
+
+```{r}
+#| label: fig-dep-dias
+#| fig-cap: "Dependencia de DIAS_PERM"
+knitr::include_graphics("output/shap_dep_dias.png")
+```
+
+La relación entre DIAS_PERM y su efecto SHAP es aproximadamente creciente. Con unos 25 días, los puntos se ubican entre unos 400 y 1.000 reales, y por encima de 40 días hay muy pocos casos, con más dispersión, y algunos quedan por encima de la tendencia general. Con 120 días el efecto llega a cerca de 3.900. Los puntos de NAT_JUR1244 igual a 1 (amarillo) parecen quedar algo por debajo de los morados para una misma cantidad de días.
+
+```{r}
+#| label: fig-dep-edad
+#| fig-cap: "Dependencia de la edad"
+knitr::include_graphics("output/shap_dep_edad.png")
+```
+
+La relación entre la edad y su efecto SHAP es casi plana entre 0 y 60 años, con valores cercanos a cero. A partir de unos 60 años la nube se desplaza ligeramente hacia valores positivos. Hay pocos casos extremos: el punto más alto, de cerca de 520, corresponde a una persona de unos 61 años, y el más bajo, un valor negativo cercano a -400, corresponde a una persona de unos 29 años. Este último es el mismo caso que la explicación de costo alto de la figura siguiente, con edad_anos = 29 y una contribución de -402.
+
+```{r}
+#| label: fig-ind-alta
+#| fig-cap: "Explicación de una internación de costo alto"
+knitr::include_graphics("output/shap_individual_alta.png")
+```
+
+La predicción de esta internación es de R$ 4.827, frente a un valor base (E[f(x)]) de R$ 430. La contribución más grande es DIAS_PERM = 71, que suma R$ 3.469. Le sigue NAT_JUR2011 = 1, con R$ 1.072. Esta variable no aparece en el gráfico de importancia global, que muestra las 15 variables de mayor valor medio, por lo que su peso parece propio de esta internación. GESTAO2 = 0 suma R$ 406. En sentido contrario, edad_anos = 29 resta R$ 402 y estado23 = 0 resta R$ 199. El resto de las variables tiene efectos pequeños.
+
+```{r}
+#| label: fig-ind-baja
+#| fig-cap: "Explicación de una internación de costo bajo"
+knitr::include_graphics("output/shap_individual_baja.png")
+```
+
+Esta internación tiene una predicción de -R$ 51,3, la menor de la muestra de 3.000 casos según `which.min()` en `03_shap.R`. Es un caso de predicción negativa, de los que el informe trunca a cero al reportar. Su valor se explica sobre todo por DIAS_PERM = 0, que resta R$ 237, y por ESPEC03 = 1, que resta R$ 207. estado52 = 1 resta R$ 34,4, y ESPEC07 = 0 suma R$ 19,4. Las cuatro variables no agotan la predicción: el resto de las variables, agrupadas en "95 other features" en el gráfico, contribuye a la diferencia.
+
+Las asociaciones que muestran los gráficos SHAP no implican causalidad: una internación prolongada puede ser consecuencia de una complicación y no su causa, por lo que estos resultados orientan revisiones y no justifican por sí solos cambios de tratamiento o de pago.
+
+## 7. Conclusiones y limitaciones
+
+**¿Qué tan bien se predijo el costo?** El modelo de error absoluto obtuvo un WAPE de 43,49 % en 2025, frente a 51,91 % del baseline. Hay mejora, pero no se cumple la meta de menos de 15 %. El error se concentra en el 1 % más caro de las internaciones.
+
+**¿Qué variables explican más?** En el ranking de SHAP de `03_shap.R`, las variables de mayor valor medio absoluto son DIAS_PERM, ESPEC03, ESPEC07, edad_anos y NAT_JUR1244.
+
+**¿Qué tan confiable es el modelo con datos no usados?** El WAPE de 43,49 % proviene de 2025, que no participó en la selección del modelo, por lo que es una estimación razonable del error con datos nuevos. Como el error depende de unas pocas internaciones muy caras, conviene reportar también el WAPE sin el 1 % más caro.
+
+**¿Qué decisiones se tomaron sobre las proxies?** Se conservaron en la tabla y se excluyeron de la matriz de predictores. La decisión se basa en que son componentes de pago del mismo costo que se quiere predecir; incluirlas produciría una predicción que reproduce parte del pago en lugar de estimar el costo. Las correlaciones bajas de VAL_UCI, FED y GES no cambian esa decisión.
+
+**¿Qué limitaciones tienen la base y el modelo?** La base es administrativa: registra lo cobrado, no el costo real de atención, y depende de tablas de precios que pueden cambiar entre 2024 y 2025. No incluye información de gravedad clínica ni comorbilidades. `DIAS_PERM` no incluye las continuaciones, y el modelo usa solo esa variable de días. La validación es aleatoria dentro de 2024. El modelo entrega una predicción puntual, sin intervalo. Además, 40 predicciones negativas se truncan solo en el reporte.
+
+**Mejoras para un trabajo futuro.** Validar de forma temporal, usar `DIAS_TOTAL` en lugar de `DIAS_PERM`, incorporar procedimientos y comorbilidades del SIH, modelar la cola de alto costo con cuantiles o una segunda etapa, y reportar intervalos de predicción por internación.
+
+**Párrafo para la gerente financiera.** Analizamos 241.708 internaciones por infecciones de la piel del SUS en 2024 y 2025. Una internación típica cuesta unos R$ 340, pero algunas superan los R$ 5.000 y la más cara supera los R$ 74.000, por lo que el promedio es engañoso. Entrenamos un modelo que estima el costo de cada internación a partir de su duración, especialidad, carácter y otras características disponibles al ingreso. Al probarlo con internaciones de 2025 que no usó para construirse, el error fue de 43 % del costo total: es un error ponderado por costo, no un promedio por internación. Con la mediana por especialidad el error fue de 52 %. El modelo todavía no es lo bastante preciso para presupuestar una internación individual, pero puede servir para proyectar el gasto total del grupo, donde los errores individuales tienden a compensarse, y para identificar qué tipos de internación concentran los costos más altos. El modelo muestra asociaciones, no causas, así que sus resultados sirven para orientar revisiones y no para cambiar tratamientos o pagos sin un análisis adicional.

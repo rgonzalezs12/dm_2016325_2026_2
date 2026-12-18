@@ -1,0 +1,3 @@
+caso,costo_observado,costo_predicho,edad,dias_estancia,dias_uci,procedimiento,subcategoria,desenlace,uf,principales_aportes
+alto,29663.65,16541.32,80.0,23,24,0303010037,Cuello del fémur,Óbito,SP,dias_uci (+11959.71); dias_estancia (+804.90); procedimiento_0415030013 (+787.34); procedimiento_0408040084 (+722.19); tipo_uci_Sin UCI (-682.83)
+bajo,40.38,2938.76,52.0,0,0,0301060070,Cuello del fémur,Transferencia,PE,procedimiento_0408040084 (+781.53); complejidad_Alta complejidad (+666.52); tipo_uci_infrequent_sklearn (+571.05); procedimiento_0415030013 (+446.71); procedimiento_0408050233 (-414.42)

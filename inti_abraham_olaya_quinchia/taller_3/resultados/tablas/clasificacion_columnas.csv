@@ -1,0 +1,116 @@
+variable,categoria,decision,justificacion,pct_vacio,pct_vacio_o_cero,n_distintos,pct_valor_mas_frecuente,constante
+UF_ZI,Administrativa / casi constante,Eliminar,Municipio gestor: redundante con el municipio del hospital,0.0,0.0,2344,5.74,False
+ANO_CMPT,Insumo de variables derivadas,Transformar,Competencia (año) de la AIH,0.0,0.0,2,50.05,False
+MES_CMPT,Insumo de variables derivadas,Transformar,Competencia (mes) de la AIH,0.0,0.0,12,10.81,False
+ESPEC,Predictora,Conservar,Especialidad de la cama,0.0,0.0,12,70.38,False
+CGC_HOSP,Identificador,Eliminar,CNPJ del hospital: redundante con CNES,33.74,33.74,2362,33.74,False
+N_AIH,Identificador,Usar como llave,Número de la AIH: se usa para detectar registros repetidos y luego se descarta,0.0,0.0,1408381,0.0,False
+IDENT,Insumo de variables derivadas,Transformar,Tipo de AIH: se usa para consolidar internaciones de larga permanencia,0.0,0.0,2,99.98,True
+CEP,Identificador,Eliminar,Código postal del paciente: dato cuasi-identificador; se usa MUNIC_RES,0.0,0.0,297371,0.24,False
+MUNIC_RES,Insumo de variables derivadas,Transformar,"UF/región de residencia, población y atención fuera del municipio",0.0,0.0,5569,3.43,False
+NASC,Identificador,Eliminar,Fecha de nacimiento: dato personal; solo se usa para validar la edad,0.0,0.0,39070,0.03,False
+SEXO,Predictora,Conservar,Paciente,0.0,0.0,2,51.09,False
+UTI_MES_IN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_MES_AN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_MES_AL,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_MES_TO,Predictora,Conservar,Días de UCI (utilización),0.0,89.89,130,89.89,False
+MARCA_UTI,Predictora,Conservar,Tipo de UCI usada,0.0,89.89,14,89.89,False
+UTI_INT_IN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_INT_AN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_INT_AL,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+UTI_INT_TO,Predictora,Conservar,Días en unidad intermedia (utilización),0.0,99.93,36,99.93,True
+DIAR_ACOM,Proxy del costo (unidad de facturación),Eliminar,Diarias de acompañante pagadas: unidad de facturación,0.0,32.69,130,32.69,False
+QT_DIARIAS,Proxy del costo (unidad de facturación),Eliminar,Cantidad de diarias pagadas: unidad de facturación,0.0,2.34,186,16.4,False
+PROC_SOLIC,Insumo de variables derivadas,Transformar,Se compara con el procedimiento realizado (cambio de procedimiento),0.0,0.0,645,91.93,False
+PROC_REA,Predictora,Conservar,Procedimiento realizado (tabla SIGTAP),0.0,0.0,392,93.97,False
+VAL_SH,Proxy del costo (monetaria),Eliminar,Componente del costo: VAL_TOT = VAL_SH + VAL_SP,0.0,0.0,209930,13.49,False
+VAL_SP,Proxy del costo (monetaria),Eliminar,Componente del costo: VAL_TOT = VAL_SH + VAL_SP,0.0,0.0,21859,67.2,False
+VAL_SADT,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_RN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_ACOMP,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_ORTP,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_SANGUE,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_SADTSR,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_TRANSP,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_OBSANG,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_PED1AC,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+VAL_TOT,Predictora,Conservar,VARIABLE OBJETIVO,0.0,0.0,217290,13.37,False
+VAL_UTI,Proxy del costo (monetaria),Eliminar,Valor de UCI en reales: está contenido en VAL_SH,0.0,89.89,868,89.89,False
+US_TOT,Proxy del costo (monetaria),Eliminar,Es VAL_TOT expresado en dólares,0.0,0.0,131340,1.17,False
+DT_INTER,Insumo de variables derivadas,Transformar,"Mes, día de la semana y duración",0.0,0.0,899,0.24,False
+DT_SAIDA,Insumo de variables derivadas,Transformar,Duración y consistencia,0.0,0.0,866,0.24,False
+DIAG_PRINC,Predictora,Conservar,Diagnóstico,0.0,0.0,34,45.03,False
+DIAG_SECUN,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+COBRANCA,Predictora,Conservar,Motivo de salida,0.0,0.0,23,73.86,False
+NATUREZA,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+NAT_JUR,Predictora,Conservar,Hospital,0.0,0.0,28,34.53,False
+GESTAO,Predictora,Conservar,Hospital,0.0,0.0,2,63.92,False
+RUBRICA,Descontinuada / vacía,Eliminar,Campo descontinuado en el diccionario,0.0,100.0,1,100.0,True
+IND_VDRL,Solo para ciertos tipos de AIH,Eliminar,Solo parto,0.0,99.94,2,99.94,True
+MUNIC_MOV,Insumo de variables derivadas,Transformar,UF/región del hospital y población del municipio,0.0,0.0,3127,3.51,False
+COD_IDADE,Insumo de variables derivadas,Transformar,Unidad de la edad,0.0,0.0,4,90.62,False
+IDADE,Insumo de variables derivadas,Transformar,Se convierte a edad en años con COD_IDADE,0.0,0.19,100,7.59,False
+DIAS_PERM,Predictora,Conservar,Días de permanencia,0.0,1.52,199,15.63,False
+MORTE,Insumo de variables derivadas,Transformar,Desenlace (redundante con COBRANCA 41-43),0.0,89.5,2,89.5,False
+NACIONAL,Administrativa / casi constante,Eliminar,Nacionalidad: >99 % brasileños,0.0,0.0,123,99.73,True
+NUM_PROC,Identificador,Eliminar,Número de procesamiento: descontinuado,100.0,100.0,1,100.0,True
+CAR_INT,Predictora,Conservar,Carácter de la internación,0.0,0.0,2,95.0,False
+TOT_PT_SP,Proxy del costo (monetaria),Eliminar,Puntos de servicios profesionales (unidad de pago),0.0,100.0,1,100.0,True
+CPF_AUT,Identificador,Eliminar,CPF del autorizador: identificador (vacío),100.0,100.0,1,100.0,True
+HOMONIMO,Administrativa / casi constante,Eliminar,Indicador de homónimo,0.0,99.96,3,99.96,True
+NUM_FILHOS,Solo para ciertos tipos de AIH,Eliminar,Solo AIH de esterilización,0.0,100.0,3,100.0,True
+INSTRU,Solo para ciertos tipos de AIH,Eliminar,Solo AIH de esterilización,0.0,100.0,3,100.0,True
+CID_NOTIF,Solo para ciertos tipos de AIH,Eliminar,Solo gestación/planificación,100.0,100.0,2,100.0,True
+CONTRACEP1,Solo para ciertos tipos de AIH,Eliminar,Solo AIH de esterilización,0.0,100.0,3,100.0,True
+CONTRACEP2,Solo para ciertos tipos de AIH,Eliminar,Solo AIH de esterilización,0.0,100.0,2,100.0,True
+GESTRISCO,Solo para ciertos tipos de AIH,Eliminar,Solo gestación,0.0,0.0,1,100.0,True
+INSC_PN,Identificador,Eliminar,Inscripción prenatal: identificador,0.0,100.0,7,100.0,True
+SEQ_AIH5,Solo para ciertos tipos de AIH,Eliminar,Solo AIH de larga permanencia,0.0,100.0,1,100.0,True
+CBOR,Solo para ciertos tipos de AIH,Eliminar,Ocupación: casi siempre vacía,0.0,100.0,3,100.0,True
+CNAER,Solo para ciertos tipos de AIH,Eliminar,Solo accidentes de trabajo,0.0,100.0,4,100.0,True
+VINCPREV,Solo para ciertos tipos de AIH,Eliminar,Solo accidentes de trabajo,0.0,100.0,4,100.0,True
+GESTOR_COD,Administrativa / casi constante,Eliminar,Motivo de autorización del gestor,0.0,91.81,26,91.81,False
+GESTOR_TP,Administrativa / casi constante,Eliminar,Tipo de gestor que autoriza,0.0,84.73,2,84.73,False
+GESTOR_CPF,Identificador,Eliminar,CPF del gestor: identificador,0.0,84.73,2643,84.73,False
+GESTOR_DT,Administrativa / casi constante,Eliminar,Fecha de autorización,100.0,100.0,1,100.0,True
+CNES,Identificador,Usar como llave,Código del hospital: se conserva solo como llave para unir el CNES y para el historial del hospital,0.0,0.0,4257,0.38,False
+CNPJ_MANT,Identificador,Eliminar,CNPJ de la mantenedora: identificador,44.51,44.51,1876,44.51,False
+INFEHOSP,Administrativa / casi constante,Eliminar,Vacío en la base,100.0,100.0,1,100.0,True
+CID_ASSO,Administrativa / casi constante,Eliminar,CID de causa asociada: casi siempre vacío,0.0,100.0,1,100.0,True
+CID_MORTE,Administrativa / casi constante,Eliminar,CID de muerte: solo si hubo óbito (posterior),0.0,100.0,1,100.0,True
+COMPLEX,Predictora,Conservar,Complejidad,0.0,0.0,2,99.9,True
+FINANC,Predictora,Conservar,Tipo de financiación,0.0,0.0,2,99.94,True
+FAEC_TP,Administrativa / casi constante,Eliminar,Subtipo de financiación FAEC,99.94,99.94,7,99.94,True
+REGCT,Administrativa / casi constante,Eliminar,Regla contractual,0.0,80.81,8,80.81,False
+RACA_COR,Predictora,Conservar,Paciente,0.0,0.0,5,57.45,False
+ETNIA,Administrativa / casi constante,Eliminar,Etnia indígena: solo se diligencia para RACA_COR=05,0.0,99.23,275,99.23,False
+SEQUENCIA,Identificador,Eliminar,Secuencial del registro en el lote: administrativo,0.0,0.0,88724,0.24,False
+REMESSA,Identificador,Eliminar,Nombre del lote enviado: administrativo,0.0,0.0,49143,0.32,False
+AUD_JUST,Administrativa / casi constante,Eliminar,Justificación de auditoría (posterior al pago),99.47,99.47,948,99.47,False
+SIS_JUST,Administrativa / casi constante,Eliminar,Justificación del sistema (posterior al pago),99.56,99.56,960,99.56,True
+VAL_SH_FED,Proxy del costo (monetaria),Eliminar,Complemento federal del valor (reales),0.0,100.0,22,100.0,True
+VAL_SP_FED,Proxy del costo (monetaria),Eliminar,Complemento federal del valor (reales),0.0,100.0,24,100.0,True
+VAL_SH_GES,Proxy del costo (monetaria),Eliminar,Complemento del gestor (reales),0.0,99.95,127,99.95,True
+VAL_SP_GES,Proxy del costo (monetaria),Eliminar,Complemento del gestor (reales),0.0,100.0,4,100.0,True
+VAL_UCI,Proxy del costo (monetaria),Eliminar,Valor de UCI coronaria/neonatal en reales,0.0,99.93,98,99.93,True
+MARCA_UCI,Administrativa / casi constante,Eliminar,Marca de UCI coronaria/neonatal: casi constante,0.0,99.93,4,99.93,True
+DIAGSEC1,Insumo de variables derivadas,Transformar,Comorbilidades y capítulo del diagnóstico secundario,87.05,87.05,3680,87.05,False
+DIAGSEC2,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,96.58,96.58,2536,96.58,False
+DIAGSEC3,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,98.32,98.32,1872,98.32,False
+DIAGSEC4,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.22,99.22,1319,99.22,False
+DIAGSEC5,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.66,99.66,960,99.66,True
+DIAGSEC6,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.86,99.86,585,99.86,True
+DIAGSEC7,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.93,99.93,391,99.93,True
+DIAGSEC8,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.98,99.98,168,99.98,True
+DIAGSEC9,Insumo de variables derivadas,Transformar,Número de diagnósticos secundarios y comorbilidades,99.99,99.99,18,99.99,True
+TPDISEC1,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,87.05,3,87.05,False
+TPDISEC2,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,96.58,3,96.58,False
+TPDISEC3,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,98.32,3,98.32,False
+TPDISEC4,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.22,3,99.22,False
+TPDISEC5,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.66,3,99.66,True
+TPDISEC6,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.86,3,99.86,True
+TPDISEC7,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.93,3,99.93,True
+TPDISEC8,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.98,3,99.98,True
+TPDISEC9,Administrativa / casi constante,Eliminar,Tipo de diagnóstico secundario,0.0,99.99,3,99.99,True
+FONTE_ORC,Administrativa / casi constante,Eliminar,Fuente presupuestaria: columna nueva que solo aparece desde 2025 (archivos con 114 columnas),56.27,100.0,1,56.27,False
+ARCHIVO,Identificador,Eliminar,Archivo de origen: control interno,0.0,0.0,648,0.95,False

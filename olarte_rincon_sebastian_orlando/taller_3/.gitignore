@@ -1,0 +1,9 @@
+data/*
+!data/.gitkeep
+renv/library/
+.Rproj.user/
+.Rhistory
+.RData
+data/
+models/
+outputs/18_predicciones_test.csv

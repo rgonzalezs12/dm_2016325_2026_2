@@ -1,0 +1,37 @@
+tema,indicador,valor
+completitud,archivos_esperados,648
+completitud,archivos_ok,648
+completitud,estados,27
+completitud,periodos,24
+completitud,celdas_vacias_matriz,0
+completitud,internaciones_brasil,28819891
+completitud,internaciones_asma,146420
+completitud,min_relativo_a_mediana_estado,0.72
+completitud,archivo_min_relativo,RDRR2512
+completitud,archivos_sin_FONTE_ORC,378
+edad,edad_unidades,"{'4': 139765, '3': 6340, '2': 259, '5': 56}"
+edad,edad_faltante,0
+edad,edad_negativa_o_mayor_110,2
+edad,edad_difiere_de_NASC_mas_de_1_anio,0
+fechas,fecha_internacion_faltante,0
+fechas,fecha_salida_faltante,0
+fechas,salida_antes_de_internacion,0
+fechas,dias_perm_distinto_a_diferencia_fechas,0
+fechas,internaciones_iniciadas_antes_de_2024,2252
+fechas,fecha_internacion_minima,2023-08-04
+fechas,fecha_internacion_maxima,2025-12-31
+duplicados,registros,146420
+duplicados,aih_distintas,146420
+duplicados,registros_con_aih_repetida,0
+duplicados,filas_identicas,0
+duplicados,tipos_de_aih_IDENT,{'1': 146420}
+costo,val_tot_faltante,0
+costo,val_tot_cero_o_negativo,0
+costo,limite_superior_tukey,725.26
+costo,pct_sobre_limite_tukey,14.36
+costo,p99_9,17949.05
+costo,extremos_p99_9_sin_uci_y_3_dias_o_menos,0
+costo,mediana_dias_extremos_p99_9,32.0
+costo,pct_con_uci_extremos_p99_9,100.0
+costo,pct_costo_en_el_1pct_mas_caro,14.4
+costo,filas_excluidas,0

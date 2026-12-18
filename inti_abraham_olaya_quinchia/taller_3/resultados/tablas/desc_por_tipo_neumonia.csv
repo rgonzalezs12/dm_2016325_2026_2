@@ -1,0 +1,8 @@
+tipo_neumonia,internaciones,costo_medio,costo_mediano,p90,gasto_total,pct_internaciones,pct_gasto
+Organismo no especificado,990230,1388.95,633.47,2154.73,1375380641.02,70.31,69.99
+Bacteriana (otras),331133,1456.78,645.49,2299.19,482387325.72,23.51,24.55
+Viral,63882,1214.26,622.42,1531.94,77569550.57,4.54,3.95
+Otros microorganismos,14157,1097.61,614.42,1057.2,15538873.22,1.01,0.79
+En enfermedades clasificadas en otra parte,5033,1864.04,679.86,4387.13,9381729.37,0.36,0.48
+Bacteriana (neumococo),3283,1236.5,622.42,1361.34,4059427.35,0.23,0.21
+Bacteriana (H. influenzae),633,1074.85,614.42,1481.66,680382.29,0.04,0.03

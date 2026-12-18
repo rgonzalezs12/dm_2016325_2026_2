@@ -1,0 +1,4 @@
+﻿"comercio","anuncios","pct_con_descripcion","pct_con_ficha","pct_descripcion_con_html","descripcion_corta_o_vacia","nombres_cortos_lt3_tokens","con_emojis_o_simbolos","posible_ingles","nombre_repetido_en_comercio","texto_completo_repetido","mediana_tokens_nombre","mediana_tokens_descripcion","vocabulario_nombre"
+"exito",3005,48.6,99.8,70.8,1553,25,19,763,1073,818,4,34,2429
+"jumbo",334,100,100,1.2,32,3,0,45,0,0,6,8,441
+"olimpica",418,96.2,98.3,8.7,102,0,1,31,1,0,6,6,723

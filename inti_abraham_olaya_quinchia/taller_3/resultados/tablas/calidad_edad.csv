@@ -1,0 +1,8 @@
+indicador,registros
+COD_IDADE=2 (días),7717
+COD_IDADE=3 (meses),118998
+COD_IDADE=4 (años),1276182
+COD_IDADE=5 (100+ años),5471
+Otro código,0
+Edad nula,0
+|edad(IDADE) - edad(NASC)| > 1 año,1

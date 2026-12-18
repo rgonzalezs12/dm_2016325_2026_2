@@ -1,0 +1,6 @@
+data/
+.quarto/
+*_files/
+__pycache__/
+.Rhistory
+.RData

@@ -1,0 +1,3 @@
+escenario,n_features,wape_pct,mae_rs,rmse_rs,r2,sesgo_gasto_pct,delta_wape_pp
+Con codificación histórica de tarifas (modelo final),68,14.064,159.26,488.39,0.7874,-6.79,0
+Sin tarifa_prev_* ni ratio_cnes_vs_proc,62,21.04,238.24,552.97,0.7275,-3.88,6.976

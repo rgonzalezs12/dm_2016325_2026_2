@@ -1,0 +1,17 @@
+# Palabras válidas de esta categoría (cuidado del adulto) que no están en la
+# lista de spaCy, ni en singular ni en plural. La corrección no las cambia.
+babero
+baberos
+calzon
+cojin
+cojines
+curita
+curitas
+empapador
+empapadores
+esparadrapo
+orinal
+orinales
+sosten
+tapabocas
+vaselina

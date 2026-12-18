@@ -1,0 +1,115 @@
+variable,pct_faltante,n_distintos,valor_modal,pct_modal,todo_cero,grupo,descripcion,clasificacion,decision
+UF_ZI,0,894,350000,12.70963472309654,FALSE,Gestión,Código del municipio gestor de la AIH,Administrativa,Excluir
+ANO_CMPT,0,2,2025,50.7352347747486,FALSE,Gestión,Año de competencia (procesamiento) de la AIH,Insumo para construir variables,Transformar
+MES_CMPT,0,12,10,9.39583232450406,FALSE,Gestión,Mes de competencia (procesamiento) de la AIH,Insumo para construir variables,Transformar
+ESPEC,0,6,01,91.87609962390844,FALSE,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Predictor directo,Conservar
+CGC_HOSP,19.882814391554888,1067,46374500010823,2.030825022665458,FALSE,Hospital,CNPJ (identificación tributaria) del establecimiento,Identificador o texto libre,Excluir
+N_AIH,0,61953,1123101643202,0.0016141268380869369,FALSE,Internación,Número de la AIH,Identificador o texto libre,Excluir
+IDENT,0,1,1,100,FALSE,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Insumo para construir variables,Transformar
+CEP,0,35691,02720200,0.7667102480912951,FALSE,Paciente,Código postal de residencia del paciente,Identificador o texto libre,Excluir
+MUNIC_RES,0,4532,355030,5.289493648410892,FALSE,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Insumo para construir variables,Transformar
+NASC,0,13823,19511225,0.032282536761738735,FALSE,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Insumo para construir variables,Transformar
+SEXO,0,2,1,99.45281100188853,FALSE,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Insumo para construir variables,Transformar
+UTI_MES_IN,0,1,0,100,TRUE,UCI,Días de UCI en el mes inicial (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_MES_AN,0,1,0,100,TRUE,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_MES_AL,0,1,0,100,TRUE,UCI,Días de UCI en el mes del alta (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_MES_TO,0,33,0,90.89793876002776,FALSE,UCI,Total de días en UCI,Insumo para construir variables,Transformar
+MARCA_UTI,0,7,00,90.89793876002776,FALSE,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Insumo para construir variables,Transformar
+UTI_INT_IN,0,1,0,100,TRUE,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_INT_AN,0,1,0,100,TRUE,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_INT_AL,0,1,0,100,TRUE,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Vacía (solo ceros),Excluir
+UTI_INT_TO,0,1,0,100,TRUE,UCI,Total de días en unidad intermedia,Vacía (solo ceros),Excluir
+DIAR_ACOM,0,58,0,39.59775959194874,FALSE,Estancia,Cantidad de diarias de acompañante,Cantidad facturada,Excluir
+QT_DIARIAS,0,68,2,32.287379142252995,FALSE,Estancia,Cantidad de diarias pagadas,Cantidad facturada,Excluir
+PROC_SOLIC,0,167,0409030040,56.28621697092957,FALSE,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Insumo para construir variables,Transformar
+PROC_REA,0,133,0409030040,54.85125821187029,FALSE,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Insumo para construir variables,Transformar
+VAL_SH,0,15578,381.11,5.8205413781414945,FALSE,Valores,Valor de los servicios hospitalarios (R$),Proxy del costo (valor monetario),Excluir
+VAL_SP,0,2224,470.47,47.39722047358482,FALSE,Valores,Valor de los servicios profesionales (R$),Proxy del costo (valor monetario),Excluir
+VAL_SADT,0,1,0,100,TRUE,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_RN,0,1,0,100,TRUE,Valores,Valor del recién nacido (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_ACOMP,0,1,0,100,TRUE,Valores,Valor del acompañante (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_ORTP,0,1,0,100,TRUE,Valores,Valor de órtesis y prótesis (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_SANGUE,0,1,0,100,TRUE,Valores,Valor de sangre (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_SADTSR,0,1,0,100,TRUE,Valores,Valor de SADT sin remuneración (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_TRANSP,0,1,0,100,TRUE,Valores,Valor de trasplante (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_OBSANG,0,1,0,100,TRUE,Valores,Valor de analgesia obstétrica (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_PED1AC,0,1,0,100,TRUE,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Proxy del costo (valor monetario),Excluir
+VAL_TOT,0,17569,851.58,4.301648023501687,FALSE,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Variable objetivo,Objetivo
+VAL_UTI,0,97,0,90.89793876002776,FALSE,Valores,Valor de UCI (R$),Proxy del costo (valor monetario),Excluir
+US_TOT,0,21831,150.45,0.3647926654076477,FALSE,Valores,Valor total de la AIH en dólares,Proxy del costo (valor monetario),Excluir
+DT_INTER,0,829,20250324,0.26633092828434457,FALSE,Internación,Fecha de internación (AAAAMMDD),Insumo para construir variables,Transformar
+DT_SAIDA,0,823,20250926,0.25503204041773603,FALSE,Internación,Fecha de salida (AAAAMMDD),Insumo para construir variables,Transformar
+DIAG_PRINC,0,1,N40,100,FALSE,Diagnósticos,Diagnóstico principal (CID-10),Criterio de inclusión,Usar para filtrar
+DIAG_SECUN,0,1,0000,100,TRUE,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Vacía (solo ceros),Excluir
+COBRANCA,0,18,12,74.04645457040014,FALSE,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Insumo para construir variables,Transformar
+NATUREZA,0,1,00,100,TRUE,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Vacía (solo ceros),Excluir
+NAT_JUR,0,23,3999,30.860491017384145,FALSE,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Predictor directo,Conservar
+GESTAO,0,2,2,52.77549109809049,FALSE,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Predictor directo,Conservar
+RUBRICA,0,1,0,100,TRUE,Gestión,Rúbrica de financiación (campo descontinuado),Vacía (solo ceros),Excluir
+IND_VDRL,0,1,0,100,TRUE,Gestación,Indica si se realizó el examen VDRL (sífilis),Solo aplica a esterilización o gestación,Excluir
+MUNIC_MOV,0,1189,355030,7.113456975449131,FALSE,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Insumo para construir variables,Transformar
+COD_IDADE,0,3,4,99.96933159007635,FALSE,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Insumo para construir variables,Transformar
+IDADE,0,100,69,4.693880845156812,FALSE,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Insumo para construir variables,Transformar
+DIAS_PERM,0,76,2,32.146950107339435,FALSE,Estancia,Días de permanencia,Insumo para construir variables,Transformar
+MORTE,0,2,0,99.63520733459235,FALSE,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Insumo para construir variables,Transformar
+NACIONAL,0,47,010,99.65941923716366,FALSE,Paciente,Código de nacionalidad del paciente,Campo específico o descontinuado,Excluir
+NUM_PROC,100,0,NA,NA,FALSE,Gestión,Número de procesamiento (campo descontinuado),Identificador o texto libre,Excluir
+CAR_INT,0,2,01,82.07673558988266,FALSE,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Predictor directo,Conservar
+TOT_PT_SP,0,1,0,100,TRUE,Valores,Total de puntos de servicios profesionales (campo descontinuado),Proxy del costo (valor monetario),Excluir
+CPF_AUT,100,0,NA,NA,FALSE,Gestión,CPF del autorizador (campo descontinuado),Identificador o texto libre,Excluir
+HOMONIMO,0,2,0,99.99838587316191,FALSE,Paciente,Indicador de paciente homónimo,Administrativa,Excluir
+NUM_FILHOS,0,4,0,99.99515761948574,FALSE,Planificación familiar,Número de hijos (solo en AIH de esterilización),Solo aplica a esterilización o gestación,Excluir
+INSTRU,0,4,0,99.99515761948574,FALSE,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Solo aplica a esterilización o gestación,Excluir
+CID_NOTIF,99.99515761948574,1,Z302,100,FALSE,Diagnósticos,CID de notificación (planificación familiar y gestación),Solo aplica a esterilización o gestación,Excluir
+CONTRACEP1,0,2,00,99.99515761948574,FALSE,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Solo aplica a esterilización o gestación,Excluir
+CONTRACEP2,0,1,00,100,TRUE,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Solo aplica a esterilización o gestación,Excluir
+GESTRISCO,0,1,1,100,FALSE,Gestación,Indicador de gestante de riesgo,Solo aplica a esterilización o gestación,Excluir
+INSC_PN,0,1,000000000000,100,TRUE,Gestación,Número de inscripción de la gestante en el programa de prenatal,Identificador o texto libre,Excluir
+SEQ_AIH5,0,1,000,100,TRUE,Internación,Secuencial de la AIH de larga permanencia,Identificador o texto libre,Excluir
+CBOR,0,2,000000,99.99838587316191,FALSE,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Campo específico o descontinuado,Excluir
+CNAER,0,2,000,99.99838587316191,FALSE,Paciente,Código de accidente de trabajo,Campo específico o descontinuado,Excluir
+VINCPREV,0,2,0,99.99838587316191,FALSE,Paciente,Vínculo con la previsión social,Campo específico o descontinuado,Excluir
+GESTOR_COD,0,11,00000,95.90657433861153,FALSE,Gestión,Motivo de autorización de la AIH por el gestor,Administrativa,Excluir
+GESTOR_TP,0,2,0,91.0545090633222,FALSE,Gestión,Tipo de gestor (estatal o municipal),Administrativa,Excluir
+GESTOR_CPF,0,586,000000000000000,91.0545090633222,FALSE,Gestión,CPF del gestor,Identificador o texto libre,Excluir
+GESTOR_DT,100,0,NA,NA,FALSE,Gestión,Fecha de autorización del gestor,Vacía,Excluir
+CNES,0,1648,2688573,1.6270398527916323,FALSE,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Insumo para construir variables,Transformar
+CNPJ_MANT,50.76267493099608,604,46374500000194,16.630605822187253,FALSE,Hospital,CNPJ de la entidad mantenedora del establecimiento,Identificador o texto libre,Excluir
+INFEHOSP,100,0,NA,NA,FALSE,Internación,Indicador de infección hospitalaria,Vacía,Excluir
+CID_ASSO,0,1,0000,100,TRUE,Diagnósticos,CID de la causa asociada,Vacía (solo ceros),Excluir
+CID_MORTE,0,1,0000,100,TRUE,Diagnósticos,CID de la causa de la muerte,Vacía (solo ceros),Excluir
+COMPLEX,0,2,02,99.90315238971479,FALSE,Procedimientos,Complejidad del procedimiento (media o alta),"Casi constante (moda >= 99,5 %)",Excluir
+FINANC,0,2,06,77.27793650025019,FALSE,Procedimientos,Tipo de financiación del procedimiento,Predictor directo,Conservar
+FAEC_TP,77.26179523186933,4,040080,99.21913821253638,FALSE,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Predictor directo,Conservar
+REGCT,0,8,0000,74.69049117879683,FALSE,Hospital,Régimen contractual del establecimiento,Predictor directo,Conservar
+RACA_COR,0,5,03,53.605152292867174,FALSE,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Predictor directo,Conservar
+ETNIA,0,38,0000,99.90315238971479,FALSE,Paciente,Etnia del paciente indígena,Campo específico o descontinuado,Excluir
+SEQUENCIA,0,30580,14,0.13235840072312882,FALSE,Gestión,Número secuencial del registro en la remesa,Identificador o texto libre,Excluir
+REMESSA,0,6740,HE35000001N202410.DTS,0.6456507352347748,FALSE,Gestión,Número de la remesa enviada por el establecimiento,Identificador o texto libre,Excluir
+AUD_JUST,99.95803270220975,20,UNIDADE EM PROCESSO DE ADEQUAaO,19.23076923076923,FALSE,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Identificador o texto libre,Excluir
+SIS_JUST,99.97578809742869,15,AO APRESENTOU O CNS E CPF,6.666666666666667,FALSE,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Identificador o texto libre,Excluir
+VAL_SH_FED,0,359,0,82.4673542846997,FALSE,Valores,Complemento federal de los servicios hospitalarios (R$),Proxy del costo (valor monetario),Excluir
+VAL_SP_FED,0,367,0,82.49318031410908,FALSE,Valores,Complemento federal de los servicios profesionales (R$),Proxy del costo (valor monetario),Excluir
+VAL_SH_GES,0,31,0,99.38340354785079,FALSE,Valores,Complemento del gestor de los servicios hospitalarios (R$),Proxy del costo (valor monetario),Excluir
+VAL_SP_GES,0,21,0,99.55127273901184,FALSE,Valores,Complemento del gestor de los servicios profesionales (R$),Proxy del costo (valor monetario),Excluir
+VAL_UCI,0,1,0,100,TRUE,Valores,Valor de UCI (R$),Proxy del costo (valor monetario),Excluir
+MARCA_UCI,0,1,00,100,TRUE,UCI,Tipo de UCI utilizada (nueva codificación),Vacía (solo ceros),Excluir
+DIAGSEC1,87.47921811695963,457,I10,15.805079283228052,FALSE,Diagnósticos,Diagnóstico secundario 1 (CID-10),Insumo para construir variables,Transformar
+DIAGSEC2,97.35283198553742,281,I10,23.23170731707317,FALSE,Diagnósticos,Diagnóstico secundario 2 (CID-10),Insumo para construir variables,Transformar
+DIAGSEC3,99.0847900828047,166,I10,17.28395061728395,FALSE,Diagnósticos,Diagnóstico secundario 3 (CID-10),Insumo para construir variables,Transformar
+DIAGSEC4,99.71752780333478,93,I10,9.714285714285714,FALSE,Diagnósticos,Diagnóstico secundario 4 (CID-10),Insumo para construir variables,Transformar
+DIAGSEC5,99.92252191177182,38,I10,10.416666666666666,FALSE,Diagnósticos,Diagnóstico secundario 5 (CID-10),Vacía,Excluir
+DIAGSEC6,99.97255984375252,16,F172,11.764705882352942,FALSE,Diagnósticos,Diagnóstico secundario 6 (CID-10),Vacía,Excluir
+DIAGSEC7,99.99354349264765,4,F171,25,FALSE,Diagnósticos,Diagnóstico secundario 7 (CID-10),Vacía,Excluir
+DIAGSEC8,100,0,NA,NA,FALSE,Diagnósticos,Diagnóstico secundario 8 (CID-10),Vacía,Excluir
+DIAGSEC9,100,0,NA,NA,FALSE,Diagnósticos,Diagnóstico secundario 9 (CID-10),Vacía,Excluir
+TPDISEC1,0,3,0,87.47921811695963,FALSE,Diagnósticos,Tipo del diagnóstico secundario 1,Campo específico o descontinuado,Excluir
+TPDISEC2,0,3,0,97.35283198553742,FALSE,Diagnósticos,Tipo del diagnóstico secundario 2,Campo específico o descontinuado,Excluir
+TPDISEC3,0,3,0,99.0847900828047,FALSE,Diagnósticos,Tipo del diagnóstico secundario 3,Campo específico o descontinuado,Excluir
+TPDISEC4,0,3,0,99.71752780333479,FALSE,Diagnósticos,Tipo del diagnóstico secundario 4,Campo específico o descontinuado,Excluir
+TPDISEC5,0,3,0,99.92252191177182,FALSE,Diagnósticos,Tipo del diagnóstico secundario 5,Campo específico o descontinuado,Excluir
+TPDISEC6,0,3,0,99.97255984375252,FALSE,Diagnósticos,Tipo del diagnóstico secundario 6,Campo específico o descontinuado,Excluir
+TPDISEC7,0,2,0,99.99354349264765,FALSE,Diagnósticos,Tipo del diagnóstico secundario 7,Campo específico o descontinuado,Excluir
+TPDISEC8,0,1,0,100,TRUE,Diagnósticos,Tipo del diagnóstico secundario 8,Vacía (solo ceros),Excluir
+TPDISEC9,0,1,0,100,TRUE,Diagnósticos,Tipo del diagnóstico secundario 9,Vacía (solo ceros),Excluir
+FONTE_ORC,56.69620518780366,2,00,99.99627255106606,FALSE,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Administrativa,Excluir

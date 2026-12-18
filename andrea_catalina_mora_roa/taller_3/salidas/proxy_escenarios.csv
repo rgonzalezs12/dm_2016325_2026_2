@@ -1,0 +1,10 @@
+escenario,n_variables,WAPE
+Final + todas las proxy monetarias,44,0.39983539953325997
+Final + VAL_SH y VAL_SP,35,2.5579973568164753
+Final + US_TOT,34,0.7510877764069582
+Final + QT_DIARIAS y DIAR_ACOM,35,3.5521107142427404
+Final (sin proxies),33,3.3276178533542975
+Final sin PROC_REA,29,8.87019154592329
+Final sin DIAS_PERM ni UCI,30,3.0277315062638515
+Final sin efecto hospital,32,3.589242789744117
+Solo información al ingreso,24,8.935151298464433

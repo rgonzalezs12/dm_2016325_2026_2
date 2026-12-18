@@ -1,0 +1,4 @@
+modelo,WAPE_pct,MAE_reales,RMSE_reales,R2,cumple_meta_15pct
+3. XGBoost (Tuned + Early Stopping),10.301,153.61,557.27,0.9694,SÍ (< 15%)
+2. Random Forest (ranger),11.91,177.61,763.6,0.9426,SÍ (< 15%)
+1. Regresión Log-Lineal (Splines),22.031,328.54,2153.11,0.5438,NO (>= 15%)

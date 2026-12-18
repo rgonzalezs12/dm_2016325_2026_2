@@ -1,0 +1,92 @@
+---
+title: "Clase 10: arriendos y comunicación de resultados"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+library(tidyverse); library(kableExtra)
+source("generar_datos.R", encoding="UTF-8")
+arriendos$id <- seq_len(nrow(arriendos))
+asimetria <- function(x) mean((x-mean(x))^3)/mean((x-mean(x))^2)^1.5
+bandera <- function(x) {q <- quantile(x,c(.25,.75)); x<q[1]-1.5*diff(q) | x>q[2]+1.5*diff(q)}
+resumen <- function(d) d |> group_by(ciudad) |> summarise(n=n(),media=mean(arriendo),
+  mediana=median(arriendo),DE=sd(arriendo),CV=100*sd(arriendo)/mean(arriendo),IQR=IQR(arriendo))
+limpios <- arriendos
+# Verificación contra la simulación: err identifica errores confirmados.
+# No se corrigen automáticamente todos los atípicos.
+limpios$arriendo[err] <- limpios$arriendo[err]/10
+write_csv(limpios,"arriendos_limpios.csv")
+write_csv(data.frame(id=err),"errores_confirmados.csv")
+```
+
+## ¿Cuánto cuesta un arriendo típico?
+
+La mediana es **`r format(median(arriendos$arriendo),big.mark='.',scientific=FALSE)` COP**, frente a una media de `r format(round(mean(arriendos$arriendo)),big.mark='.',scientific=FALSE)` COP. La asimetría es `r round(asimetria(arriendos$arriendo),2)`; por ello publicaría la mediana como arriendo típico. La cola derecha desplaza la media y no representa bien al inmueble central.
+
+```{r}
+ggplot(arriendos,aes(arriendo))+geom_density(fill="#188977",alpha=.35)+
+ geom_vline(xintercept=mean(arriendos$arriendo),color="#c25535",linetype=2)+
+ geom_vline(xintercept=median(arriendos$arriendo),color="#245c73")+
+ labs(x="Arriendo (COP)",y="Densidad",subtitle="Media: naranja discontinua; mediana: azul")
+```
+
+## ¿En qué ciudad hay más dispersión?
+
+```{r}
+antes <- resumen(arriendos); despues <- resumen(limpios)
+antes |> kbl(digits=2,caption="Datos originales") |> kable_styling(full_width=FALSE)
+despues |> kbl(digits=2,caption="Tras corregir los seis errores confirmados") |> kable_styling(full_width=FALSE)
+```
+
+Con los datos originales, `r antes$ciudad[which.max(antes$CV)]` tiene el mayor CV. Tras corregir errores, los CV van de `r round(min(despues$CV),1)`% a `r round(max(despues$CV),1)`%; la diferencia se reduce. DE mide dispersión en pesos, CV la relativiza por la media e IQR es más resistente a extremos. No atribuiría diferencias estructurales a las ciudades basándome solo en CV contaminados.
+
+## ¿Qué registros son sospechosos?
+
+```{r}
+atipicos <- arriendos |> mutate(atipico=bandera(arriendo),
+  revision=if_else(id %in% err,"Error confirmado por simulación","Valor alto: conservar, no hay error confirmado")) |>
+  filter(atipico)
+atipicos |> kbl(caption="Atípicos según IQR global") |> kable_styling(full_width=FALSE)
+quantile(arriendos$arriendo,c(0,.25,.5,.75,.95,.99,1))
+```
+
+Se detectan `r nrow(atipicos)` atípicos, de los cuales `r sum(atipicos$id %in% err)` son errores confirmados. La regla IQR es una alerta, no un diagnóstico de error. La corrección divide por diez exclusivamente las seis observaciones documentadas por el generador; en datos reales se contrastarían los avisos originales y se conservaría la trazabilidad.
+
+## ¿Qué variables se asocian con el arriendo?
+
+```{r}
+variables <- c("estrato","area_m2","antiguedad","arriendo")
+cor_s <- cor(arriendos[variables],method="spearman")
+as.data.frame(as.table(cor_s)) |>
+ ggplot(aes(Var1,Var2,fill=Freq))+geom_tile()+
+ geom_text(aes(label=sprintf("%.2f",Freq)))+
+ scale_fill_gradient2(low="#b2182b",mid="white",high="#2166ac",limits=c(-1,1))+
+ labs(x=NULL,y=NULL,fill="Spearman")+theme_minimal()
+metricas <- function(d) c(media=mean(d$arriendo),mediana=median(d$arriendo),
+ asimetria=asimetria(d$arriendo),Pearson_area=cor(d$arriendo,d$area_m2),
+ Spearman_area=cor(d$arriendo,d$area_m2,method="spearman"),atipicos=sum(bandera(d$arriendo)))
+comparacion <- data.frame(medida=names(metricas(arriendos)),original=metricas(arriendos),corregido=metricas(limpios))
+comparacion$cambio <- comparacion$corregido-comparacion$original
+comparacion |> kbl(digits=3) |> kable_styling(full_width=FALSE)
+```
+
+Área y estrato muestran asociación positiva; antigüedad tiene asociación débil. Para estrato, que es ordinal, uso Spearman. Pearson con área pasa de `r round(cor(arriendos$arriendo,arriendos$area_m2),3)` a `r round(cor(limpios$arriendo,limpios$area_m2),3)` tras corregir, mientras Spearman cambia mucho menos. Mediana, IQR y correlación por rangos resisten mejor pocos extremos; media, DE, CV y asimetría dependen de magnitudes y son más sensibles.
+
+## Respuestas del explorador
+
+```{r}
+bog <- arriendos |> filter(ciudad=="Bogotá",estrato<=3)
+e6 <- arriendos |> filter(estrato==6)
+```
+
+- Bogotá, estratos 1 a 3: `r nrow(bog)` registros, `r sum(bandera(bog$arriendo))` atípicos y `r sum(bog$id[bandera(bog$arriendo)] %in% err)` errores confirmados entre ellos.
+- Estrato 6: asimetría `r round(asimetria(e6$arriendo),3)`; corresponde `r if(abs(asimetria(e6$arriendo))>.5) 'mediana e IQR' else 'media y DE'`.
+- Sin filtros, app e informe leen el mismo CSV y reportan la misma mediana. La app permite alternar el CSV corregido; cambian CV, asimetría, media y atípicos, mientras la mediana permanece estable.
+- En un aviso publicaría la mediana junto con la ciudad, estrato y fecha de referencia, aclarando que estos datos son simulados.

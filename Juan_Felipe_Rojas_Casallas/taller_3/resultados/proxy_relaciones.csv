@@ -1,0 +1,9 @@
+"relacion","pct_cumple"
+"VAL_TOT = VAL_SH + VAL_SP",86.2919782503204
+"VAL_TOT = VAL_SH + VAL_SP + complementos (VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES)",100
+"VAL_UTI esta dentro de VAL_SH (VAL_UTI <= VAL_SH)",99.9576951312073
+"VAL_UTI > 0 solo si hay dias de UCI",100
+"VAL_TOT / US_TOT igual dentro de cada mes (cv del cociente menor a 0,1 %)",95.8333333333333
+"QT_DIARIAS = DIAS_PERM",79.5306648085705
+"PROC_SOLIC = PROC_REA",94.6919832273638
+"Hay complemento federal solo si la financiacion es FAEC",99.9723247232472

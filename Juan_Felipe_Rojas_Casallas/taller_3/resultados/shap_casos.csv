@@ -1,0 +1,21 @@
+"caso","variable","valor","shap","efecto"
+"Costo alto","anio_ingreso","2025",2480.81074376923,2480.81074376923
+"Costo alto","dias_uci","2",1350.02032114285,1350.02032114285
+"Costo alto","proc_solic_g","0415010012 TRATAMENTO C/ CIRURGIAS MULTIPLAS",1290.84104321768,1290.84104321768
+"Costo alto","complejidad","Alta",412.362294747449,412.362294747449
+"Costo alto","uf","PA",371.650498686638,371.650498686638
+"Costo alto","edad","42",-343.004977861391,-343.004977861391
+"Costo alto","nat_jur","Sin animo de lucro",234.161731679119,234.161731679119
+"Costo alto","tipo_uci","UCI adulto II",233.550883563772,233.550883563772
+"Costo alto","uso_uci","TRUE",211.936394047143,211.936394047143
+"Costo alto","articulacion","Rodilla",-155.385608665684,-155.385608665684
+"Costo bajo","proc_solic_g","0301060088 DIAGNOSTICO E/OU ATENDIMENTO DE URGENCIA EM CLINIC",-3322.80020180148,-3322.80020180148
+"Costo bajo","complejidad","Media",-1481.47014422351,-1481.47014422351
+"Costo bajo","anio_ingreso","2023",-1150.5276416921,-1150.5276416921
+"Costo bajo","espec","Clinica",-1026.43753485076,-1026.43753485076
+"Costo bajo","uf","MA",-572.09275001362,-572.09275001362
+"Costo bajo","financiacion","MAC",-379.117523685448,-379.117523685448
+"Costo bajo","dias_perm","1",-182.642136166327,-182.642136166327
+"Costo bajo","camas_uci","55",136.329951046027,136.329951046027
+"Costo bajo","dias_uci","0",-130.218512904559,-130.218512904559
+"Costo bajo","articulacion","Cadera",113.30514237815,113.30514237815

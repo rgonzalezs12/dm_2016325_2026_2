@@ -1,0 +1,21 @@
+﻿fuente,grupo,descripcion,tipo,existe_base_original,faltantes,porcentaje_faltantes,valores_distintos,muestra_valores
+CAR_INT,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código,TRUE,0,0,2,02 | 01
+CBOR,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código,TRUE,0,0,3,000000 | 515105 | 225125
+CNAER,Paciente,Código de accidente de trabajo,Código,TRUE,0,0,3,000 | 663 | 702
+DIAG_PRINC,Diagnósticos,Diagnóstico principal (CID-10),Código,TRUE,0,0,8,N189 | N18 | N188 | N180 | N185
+DT_INTER,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,0,0,884,20231220 | 20240112 | 20240103 | 20231204 | 20231228
+ESPEC,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código,TRUE,0,0,9,03 | 01 | 07 | 12 | 09
+ETNIA,Paciente,Etnia del paciente indígena,Código,TRUE,0,0,65,0000 | 0225 | 0255 | 0003 | 0057
+GESTAO,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código,TRUE,0,0,2,2 | 1
+GESTOR_TP,Gestión,Tipo de gestor (estatal o municipal),Código,TRUE,0,0,2,0 | 1
+HOMONIMO,Paciente,Indicador de paciente homónimo,Código,TRUE,0,0,3,0 | 2 | 1
+MUNIC_MOV,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código,TRUE,0,0,2180,120040 | 120010 | 120020 | 270430 | 270930
+MUNIC_RES,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código,TRUE,0,0,5308,120040 | 120010 | 120080 | 120020 | 120050
+NACIONAL,Paciente,Código de nacionalidad del paciente,Código,TRUE,0,0,72,010 | 100 | 039 | 022 | 091
+NASC,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,TRUE,0,0,28302,19840816 | 19560415 | 19390928 | 19761117 | 19641012
+NAT_JUR,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código,TRUE,0,0,26,1023 | 1147 | 2062 | 3999 | 3069
+RACA_COR,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código,TRUE,0,0,5,04 | 03 | 01 | 02 | 05
+REGCT,Hospital,Régimen contractual del establecimiento,Código,TRUE,0,0,7,0000 | 7109 | 7106 | 7102 | 7110
+SEXO,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código,TRUE,0,0,2,3 | 1
+UF_ARCHIVO,"","","",TRUE,0,0,27,AC | AL | AM | AP | BA
+VINCPREV,Paciente,Vínculo con la previsión social,Código,TRUE,0,0,3,0 | 4 | 3

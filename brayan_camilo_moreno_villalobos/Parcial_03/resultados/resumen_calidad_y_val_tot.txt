@@ -1,0 +1,63 @@
+======================================================================
+RESUMEN DE CALIDAD DE DATOS Y LIMPIEZA (SIH-RD Urolitiasis 2024-2025)
+======================================================================
+Registros iniciales consolidados:               301,893
+Duplicados por N_AIH detectados:                0
+Registros con IDENT != 1:                       0
+NAs en DT_INTER / DT_SAIDA:                     0 / 0
+Inconsistencias DT_SAIDA < DT_INTER:            0
+Discrepancias DIAS_PERM != (DT_SAIDA-DT_INTER): 0
+Registros con QT_DIARIAS != DIAS_PERM:          62,353
+Registros excluidos por VAL_TOT <= 0:           1
+Registros finales en dataset limpio:            301,892
+Columnas en dataset limpio (sin proxies):       47
+Archivo limpio guardado en:                     F:/parcial 3_mineria/data_filtrada/sih_rd_limpio_sin_proxies.rds (4.29 MB)
+
+Columnas finales del dataset limpio:
+ - ANO_CMPT
+ - MES_CMPT
+ - UTI_MES_TO
+ - UTI_INT_TO
+ - DIAR_ACOM
+ - QT_DIARIAS
+ - VAL_TOT
+ - DIAS_PERM
+ - CNES
+ - tipo_mun_res
+ - tipo_mun_mov
+ - proc_rea_desc
+ - sexo
+ - raca_cor
+ - espec
+ - car_int
+ - complex
+ - financ
+ - gestao
+ - morte
+ - cod_idade_desc
+ - nat_jur_grupo
+ - motivo_salida_grupo
+ - tiene_regla_contractual
+ - edad_anios
+ - grupo_edad
+ - uf_hospital
+ - region_hospital
+ - uf_residencia
+ - region_residencia
+ - fuera_municipio_res
+ - fuera_uf_res
+ - distancia_res_hosp_km
+ - anio_inter
+ - mes_inter
+ - dia_semana_inter
+ - fin_semana_inter
+ - diag_princ_3cat
+ - diag_princ_subcat
+ - tiene_diag_sec
+ - n_diag_sec
+ - cap_diag_sec1
+ - proc_rea_cod
+ - proc_rea_subgrupo
+ - cambio_procedimiento
+ - uso_uti
+ - diferencia_diarias

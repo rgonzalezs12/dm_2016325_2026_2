@@ -1,0 +1,121 @@
+consulta,estrategia,posicion,anuncio_id,puntaje,hay_relevantes
+gel de afeitar nivea men,bm25,1,100,49.7421597217068,True
+gel de afeitar nivea men,bm25,2,5560,47.380048934154715,True
+gel de afeitar nivea men,bm25,3,6181,47.144829829753995,True
+gel de afeitar nivea men,bm25,4,5432,41.07265720138993,True
+gel de afeitar nivea men,bm25,5,5666,36.274726284868194,True
+gel de afeitar nivea men,tfidf,1,6181,0.5999960068964824,True
+gel de afeitar nivea men,tfidf,2,100,0.5935597313597558,True
+gel de afeitar nivea men,tfidf,3,5560,0.5767076054910909,True
+gel de afeitar nivea men,tfidf,4,5413,0.5059620357998333,True
+gel de afeitar nivea men,tfidf,5,5666,0.4769673666342752,True
+gel de afeitar nivea men,hibrida,1,5683,0.8580947930277614,True
+gel de afeitar nivea men,hibrida,2,6190,0.8455338857264065,True
+gel de afeitar nivea men,hibrida,3,5413,0.8430292858990855,True
+gel de afeitar nivea men,hibrida,4,5560,0.8280034713152411,True
+gel de afeitar nivea men,hibrida,5,100,0.8093973213119867,True
+rasuradora electrica,bm25,1,7647,19.434432956746285,True
+rasuradora electrica,bm25,2,6521,19.336265053314026,True
+rasuradora electrica,bm25,3,6899,16.020660528865506,True
+rasuradora electrica,bm25,4,6898,15.855910881421146,True
+rasuradora electrica,bm25,5,5572,14.58317110604641,True
+rasuradora electrica,tfidf,1,6521,0.2862888094069952,True
+rasuradora electrica,tfidf,2,7647,0.28032635401054495,True
+rasuradora electrica,tfidf,3,7365,0.18941757918109947,True
+rasuradora electrica,tfidf,4,6899,0.18667861369403982,True
+rasuradora electrica,tfidf,5,6898,0.18191484913265543,True
+rasuradora electrica,hibrida,1,6813,0.7580123849121326,True
+rasuradora electrica,hibrida,2,9080,0.7230377747886615,True
+rasuradora electrica,hibrida,3,6620,0.6968490080004796,True
+rasuradora electrica,hibrida,4,6910,0.6865638951969507,True
+rasuradora electrica,hibrida,5,9400,0.6701811084605678,True
+cuchiyas gilete prestobarva,bm25,1,113,27.704112101104233,True
+cuchiyas gilete prestobarva,bm25,2,5447,21.311742212922898,True
+cuchiyas gilete prestobarva,bm25,3,6547,14.44905378240779,True
+cuchiyas gilete prestobarva,bm25,4,9660,13.851775705868606,True
+cuchiyas gilete prestobarva,bm25,5,5629,13.419486006910454,True
+cuchiyas gilete prestobarva,tfidf,1,113,0.378785974029254,True
+cuchiyas gilete prestobarva,tfidf,2,6547,0.2672671620305116,True
+cuchiyas gilete prestobarva,tfidf,3,5447,0.24562695620154013,True
+cuchiyas gilete prestobarva,tfidf,4,5996,0.21516958111678502,True
+cuchiyas gilete prestobarva,tfidf,5,5997,0.18694224834133685,True
+cuchiyas gilete prestobarva,hibrida,1,5540,0.8330502972175704,True
+cuchiyas gilete prestobarva,hibrida,2,5559,0.8330502972175704,True
+cuchiyas gilete prestobarva,hibrida,3,5661,0.8312028624193752,True
+cuchiyas gilete prestobarva,hibrida,4,6134,0.8312028624193752,True
+cuchiyas gilete prestobarva,hibrida,5,5653,0.8297882953290872,True
+crema depilatoria 200 ml,bm25,1,5514,29.414191617511147,True
+crema depilatoria 200 ml,bm25,2,5491,27.76269374378396,True
+crema depilatoria 200 ml,bm25,3,5501,27.76269374378396,True
+crema depilatoria 200 ml,bm25,4,161,24.936295588095124,True
+crema depilatoria 200 ml,bm25,5,162,24.936295588095124,True
+crema depilatoria 200 ml,tfidf,1,5514,0.6278134695576306,True
+crema depilatoria 200 ml,tfidf,2,5491,0.49156687536333665,True
+crema depilatoria 200 ml,tfidf,3,5501,0.4614475859371238,True
+crema depilatoria 200 ml,tfidf,4,6207,0.3952938689674072,True
+crema depilatoria 200 ml,tfidf,5,6595,0.3925161651346369,True
+crema depilatoria 200 ml,hibrida,1,6570,0.8010088722284596,True
+crema depilatoria 200 ml,hibrida,2,5514,0.7931658841979328,True
+crema depilatoria 200 ml,hibrida,3,6238,0.7396790150972519,True
+crema depilatoria 200 ml,hibrida,4,162,0.7124960118324646,True
+crema depilatoria 200 ml,hibrida,5,161,0.7052120563344528,True
+cera depilatoria,bm25,1,6441,30.422479819511267,True
+cera depilatoria,bm25,2,6299,24.150401801154704,True
+cera depilatoria,bm25,3,6538,19.805946113935292,True
+cera depilatoria,bm25,4,6502,19.28092844990507,True
+cera depilatoria,bm25,5,6285,19.127492060811885,True
+cera depilatoria,tfidf,1,6441,0.47738417842042213,True
+cera depilatoria,tfidf,2,6299,0.33289118823182384,True
+cera depilatoria,tfidf,3,6538,0.2818379902028716,True
+cera depilatoria,tfidf,4,6256,0.2787584685264933,True
+cera depilatoria,tfidf,5,6502,0.27518356316036574,True
+cera depilatoria,hibrida,1,6289,0.8035856979388655,True
+cera depilatoria,hibrida,2,6293,0.7683960658903154,True
+cera depilatoria,hibrida,3,7306,0.7683960658903154,True
+cera depilatoria,hibrida,4,6565,0.6564399509689514,True
+cera depilatoria,hibrida,5,9390,0.6073939171665577,True
+gillette venus breeze repuestos x 2,bm25,1,5507,44.98437722626224,True
+gillette venus breeze repuestos x 2,bm25,2,5420,39.451195943982704,True
+gillette venus breeze repuestos x 2,bm25,3,156,35.521480769766306,True
+gillette venus breeze repuestos x 2,bm25,4,5508,35.01040854578476,True
+gillette venus breeze repuestos x 2,bm25,5,5550,32.577437776773934,True
+gillette venus breeze repuestos x 2,tfidf,1,5507,0.426704857959611,True
+gillette venus breeze repuestos x 2,tfidf,2,6146,0.4115144103440246,True
+gillette venus breeze repuestos x 2,tfidf,3,5519,0.4048374022152109,True
+gillette venus breeze repuestos x 2,tfidf,4,5420,0.3813880458588625,True
+gillette venus breeze repuestos x 2,tfidf,5,156,0.36158300681120514,True
+gillette venus breeze repuestos x 2,hibrida,1,156,0.737604393524383,True
+gillette venus breeze repuestos x 2,hibrida,2,5507,0.7026637015965549,True
+gillette venus breeze repuestos x 2,hibrida,3,5550,0.5962399960631773,True
+gillette venus breeze repuestos x 2,hibrida,4,145,0.5429680282314925,True
+gillette venus breeze repuestos x 2,hibrida,5,165,0.5205577934995087,True
+protector solar spf 50,bm25,1,7333,8.903177416120286,True
+protector solar spf 50,bm25,2,6750,8.13347980143463,True
+protector solar spf 50,bm25,3,6644,7.797434423936017,True
+protector solar spf 50,bm25,4,5947,7.547951613505546,True
+protector solar spf 50,bm25,5,7369,7.147734759675108,True
+protector solar spf 50,tfidf,1,7490,0.18329998220536237,False
+protector solar spf 50,tfidf,2,6103,0.15538540266492168,False
+protector solar spf 50,tfidf,3,6028,0.15263000415073397,False
+protector solar spf 50,tfidf,4,7333,0.1465758815968794,False
+protector solar spf 50,tfidf,5,9163,0.13872558400508442,False
+protector solar spf 50,hibrida,1,6103,0.49196091674489234,True
+protector solar spf 50,hibrida,2,5962,0.36824489805778604,True
+protector solar spf 50,hibrida,3,5955,0.3675643505486929,True
+protector solar spf 50,hibrida,4,5951,0.36733921066929276,True
+protector solar spf 50,hibrida,5,5967,0.3630267879438834,True
+maquina para cortar el pelo de mascotas,bm25,1,5754,20.992699571801992,True
+maquina para cortar el pelo de mascotas,bm25,2,5865,20.854678919738966,True
+maquina para cortar el pelo de mascotas,bm25,3,6751,20.293564355472014,True
+maquina para cortar el pelo de mascotas,bm25,4,7092,19.765052712409865,True
+maquina para cortar el pelo de mascotas,bm25,5,7087,19.472630454109247,True
+maquina para cortar el pelo de mascotas,tfidf,1,222,0.34309448469972437,True
+maquina para cortar el pelo de mascotas,tfidf,2,5865,0.3189471063244068,True
+maquina para cortar el pelo de mascotas,tfidf,3,186,0.2928159820929281,True
+maquina para cortar el pelo de mascotas,tfidf,4,6751,0.2806794046122153,True
+maquina para cortar el pelo de mascotas,tfidf,5,7092,0.2737826573891974,True
+maquina para cortar el pelo de mascotas,hibrida,1,222,0.5675961428866507,True
+maquina para cortar el pelo de mascotas,hibrida,2,7208,0.5495290775833478,True
+maquina para cortar el pelo de mascotas,hibrida,3,186,0.5271571485771762,True
+maquina para cortar el pelo de mascotas,hibrida,4,6884,0.4843422380755799,True
+maquina para cortar el pelo de mascotas,hibrida,5,6886,0.43435412360273684,True

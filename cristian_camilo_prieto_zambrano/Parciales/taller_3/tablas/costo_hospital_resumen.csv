@@ -1,0 +1,8 @@
+"medida","valor"
+"Hospitales",3720
+"Hospitales con 100 o más internaciones",954
+"% de internaciones en hospitales con 100 o más",87.92
+"Mediana del costo mediano por hospital (≥ 100 internaciones)",722.27
+"P10 del costo mediano por hospital (≥ 100)",487.21
+"P90 del costo mediano por hospital (≥ 100)",2280.93
+"Correlación de Spearman: volumen vs. costo mediano (≥ 100)",0.41

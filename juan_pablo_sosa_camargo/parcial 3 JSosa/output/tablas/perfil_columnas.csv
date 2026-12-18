@@ -1,0 +1,115 @@
+variable,pct_vacio,n_distintos,n_valores,valor_mas_frecuente,grupo,descripcion,clasificacion
+NUM_PROC,100,0,1,,Gestión,Número de procesamiento (campo descontinuado),Identificador / gestión
+CPF_AUT,100,0,1,,Gestión,CPF del autorizador (campo descontinuado),Identificador / gestión
+INSC_PN,100,6,7,000000000000,Gestación,Número de inscripción de la gestante en el programa de prenatal,Identificador / gestión
+SEQ_AIH5,100,0,1,000,Internación,Secuencial de la AIH de larga permanencia,Identificador / gestión
+SIS_JUST,99.43,267,268,,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Identificador / gestión
+AUD_JUST,99.41,229,231,,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Identificador / gestión
+GESTOR_CPF,86.71,1384,1385,000000000000000,Gestión,CPF del gestor,Identificador / gestión
+CNPJ_MANT,51.07,1564,1565,,Hospital,CNPJ de la entidad mantenedora del establecimiento,Identificador / gestión
+CGC_HOSP,31.47,2071,2072,,Hospital,CNPJ (identificación tributaria) del establecimiento,Identificador / gestión
+N_AIH,0,241123,241123,3124121084568,Internación,Número de la AIH,Identificador / gestión
+CEP,0,87004,87004,38400123,Paciente,Código postal de residencia del paciente,Identificador / gestión
+SEQUENCIA,0,50663,50663,18,Gestión,Número secuencial del registro en la remesa,Identificador / gestión
+REMESSA,0,18943,18943,HE41000001N202404.DTS,Gestión,Número de la remesa enviada por el establecimiento,Identificador / gestión
+DIAGSEC3,98.9,475,476,,Diagnósticos,Diagnóstico secundario 3 (CID-10),Informativa
+TPDISEC3,98.9,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 3,Informativa
+MORTE,98.49,1,2,0,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Informativa
+DIAGSEC2,97.61,719,720,,Diagnósticos,Diagnóstico secundario 2 (CID-10),Informativa
+TPDISEC2,97.61,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 2,Informativa
+UTI_MES_TO,95.46,56,57,0,UCI,Total de días en UCI,Informativa
+MARCA_UTI,95.46,12,13,00,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Informativa
+VAL_UTI,95.46,199,200,0,Valores,Valor de UCI (R$),Informativa
+GESTOR_COD,95.43,18,19,00000,Gestión,Motivo de autorización de la AIH por el gestor,Informativa
+DIAGSEC1,89.42,1459,1460,,Diagnósticos,Diagnóstico secundario 1 (CID-10),Informativa
+TPDISEC1,89.42,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 1,Informativa
+GESTOR_TP,86.71,1,2,0,Gestión,Tipo de gestor (estatal o municipal),Informativa
+REGCT,76.67,6,7,0000,Hospital,Régimen contractual del establecimiento,Informativa
+DIAR_ACOM,52.66,53,54,0,Estancia,Cantidad de diarias de acompañante,Informativa
+DIAS_PERM,2.66,83,84,2,Estancia,Días de permanencia,Informativa
+QT_DIARIAS,0.98,79,80,2,Estancia,Cantidad de diarias pagadas,Informativa
+IDADE,0.07,99,100,9,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Informativa
+UF_ZI,0,2036,2036,410000,Gestión,Código del municipio gestor de la AIH,Informativa
+ANO_CMPT,0,2,2,2024,Gestión,Año de competencia (procesamiento) de la AIH,Informativa
+MES_CMPT,0,12,12,04,Gestión,Mes de competencia (procesamiento) de la AIH,Informativa
+ESPEC,0,9,9,03,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Informativa
+IDENT,0,2,2,1,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Informativa
+MUNIC_RES,0,4731,4731,355030,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Informativa
+NASC,0,34468,34468,19660907,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Informativa
+SEXO,0,2,2,3,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Informativa
+PROC_SOLIC,0,217,217,0303010010,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Informativa
+PROC_REA,0,156,156,0303010010,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Informativa
+VAL_SH,0,24834,24835,229.44,Valores,Valor de los servicios hospitalarios (R$),Informativa
+VAL_SP,0,2068,2069,58.32,Valores,Valor de los servicios profesionales (R$),Informativa
+VAL_TOT,0,25065,25066,287.76,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Informativa
+US_TOT,0,21996,21997,54.91,Valores,Valor total de la AIH en dólares,Informativa
+DT_INTER,0,826,826,20240322,Internación,Fecha de internación (AAAAMMDD),Informativa
+DT_SAIDA,0,822,822,20240328,Internación,Fecha de salida (AAAAMMDD),Informativa
+DIAG_PRINC,0,2,2,A90,Diagnósticos,Diagnóstico principal (CID-10),Informativa
+COBRANCA,0,22,22,12,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Informativa
+NAT_JUR,0,26,26,3999,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Informativa
+GESTAO,0,2,2,1,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Informativa
+MUNIC_MOV,0,2767,2767,530010,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Informativa
+COD_IDADE,0,4,4,4,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Informativa
+NACIONAL,0,73,73,010,Paciente,Código de nacionalidad del paciente,Informativa
+CAR_INT,0,2,2,02,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Informativa
+GESTRISCO,0,1,2,1,Gestación,Indicador de gestante de riesgo,Informativa
+CNES,0,3672,3672,5717515,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Informativa
+COMPLEX,0,2,2,02,Procedimientos,Complejidad del procedimiento (media o alta),Informativa
+FINANC,0,2,2,06,Procedimientos,Tipo de financiación del procedimiento,Informativa
+RACA_COR,0,5,5,03,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Informativa
+UTI_MES_IN,100,0,1,0,UCI,Días de UCI en el mes inicial (campo descontinuado),Vacía (>= 99 % vacío o cero)
+UTI_MES_AN,100,0,1,0,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Vacía (>= 99 % vacío o cero)
+UTI_MES_AL,100,0,1,0,UCI,Días de UCI en el mes del alta (campo descontinuado),Vacía (>= 99 % vacío o cero)
+UTI_INT_IN,100,0,1,0,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Vacía (>= 99 % vacío o cero)
+UTI_INT_AN,100,0,1,0,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Vacía (>= 99 % vacío o cero)
+UTI_INT_AL,100,0,1,0,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_SADT,100,0,1,0,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_RN,100,0,1,0,Valores,Valor del recién nacido (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_ACOMP,100,0,1,0,Valores,Valor del acompañante (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_ORTP,100,0,1,0,Valores,Valor de órtesis y prótesis (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_SANGUE,100,0,1,0,Valores,Valor de sangre (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_SADTSR,100,0,1,0,Valores,Valor de SADT sin remuneración (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_TRANSP,100,0,1,0,Valores,Valor de trasplante (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_OBSANG,100,0,1,0,Valores,Valor de analgesia obstétrica (campo descontinuado),Vacía (>= 99 % vacío o cero)
+VAL_PED1AC,100,0,1,0,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Vacía (>= 99 % vacío o cero)
+DIAG_SECUN,100,0,1,0000,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Vacía (>= 99 % vacío o cero)
+NATUREZA,100,0,1,00,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Vacía (>= 99 % vacío o cero)
+RUBRICA,100,0,1,0,Gestión,Rúbrica de financiación (campo descontinuado),Vacía (>= 99 % vacío o cero)
+TOT_PT_SP,100,0,1,0,Valores,Total de puntos de servicios profesionales (campo descontinuado),Vacía (>= 99 % vacío o cero)
+NUM_FILHOS,100,3,4,0,Planificación familiar,Número de hijos (solo en AIH de esterilización),Vacía (>= 99 % vacío o cero)
+INSTRU,100,2,3,0,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Vacía (>= 99 % vacío o cero)
+CID_NOTIF,100,1,2,,Diagnósticos,CID de notificación (planificación familiar y gestación),Vacía (>= 99 % vacío o cero)
+CONTRACEP1,100,2,3,00,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Vacía (>= 99 % vacío o cero)
+CONTRACEP2,100,1,2,00,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Vacía (>= 99 % vacío o cero)
+CBOR,100,0,1,000000,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Vacía (>= 99 % vacío o cero)
+CNAER,100,0,1,000,Paciente,Código de accidente de trabajo,Vacía (>= 99 % vacío o cero)
+VINCPREV,100,0,1,0,Paciente,Vínculo con la previsión social,Vacía (>= 99 % vacío o cero)
+GESTOR_DT,100,0,1,,Gestión,Fecha de autorización del gestor,Vacía (>= 99 % vacío o cero)
+INFEHOSP,100,0,1,,Internación,Indicador de infección hospitalaria,Vacía (>= 99 % vacío o cero)
+CID_ASSO,100,0,1,0000,Diagnósticos,CID de la causa asociada,Vacía (>= 99 % vacío o cero)
+CID_MORTE,100,0,1,0000,Diagnósticos,CID de la causa de la muerte,Vacía (>= 99 % vacío o cero)
+VAL_SH_FED,100,2,3,0,Valores,Complemento federal de los servicios hospitalarios (R$),Vacía (>= 99 % vacío o cero)
+VAL_SP_FED,100,2,3,0,Valores,Complemento federal de los servicios profesionales (R$),Vacía (>= 99 % vacío o cero)
+VAL_SP_GES,100,0,1,0,Valores,Complemento del gestor de los servicios profesionales (R$),Vacía (>= 99 % vacío o cero)
+DIAGSEC8,100,7,8,,Diagnósticos,Diagnóstico secundario 8 (CID-10),Vacía (>= 99 % vacío o cero)
+DIAGSEC9,100,3,4,,Diagnósticos,Diagnóstico secundario 9 (CID-10),Vacía (>= 99 % vacío o cero)
+TPDISEC8,100,1,2,0,Diagnósticos,Tipo del diagnóstico secundario 8,Vacía (>= 99 % vacío o cero)
+TPDISEC9,100,1,2,0,Diagnósticos,Tipo del diagnóstico secundario 9,Vacía (>= 99 % vacío o cero)
+FONTE_ORC,100,0,2,,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Vacía (>= 99 % vacío o cero)
+HOMONIMO,99.99,2,3,0,Paciente,Indicador de paciente homónimo,Vacía (>= 99 % vacío o cero)
+UTI_INT_TO,99.98,10,11,0,UCI,Total de días en unidad intermedia,Vacía (>= 99 % vacío o cero)
+VAL_UCI,99.98,19,20,0,Valores,Valor de UCI (R$),Vacía (>= 99 % vacío o cero)
+MARCA_UCI,99.98,2,3,00,UCI,Tipo de UCI utilizada (nueva codificación),Vacía (>= 99 % vacío o cero)
+VAL_SH_GES,99.96,34,35,0,Valores,Complemento del gestor de los servicios hospitalarios (R$),Vacía (>= 99 % vacío o cero)
+DIAGSEC7,99.96,52,53,,Diagnósticos,Diagnóstico secundario 7 (CID-10),Vacía (>= 99 % vacío o cero)
+TPDISEC7,99.96,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 7,Vacía (>= 99 % vacío o cero)
+DIAGSEC6,99.92,100,101,,Diagnósticos,Diagnóstico secundario 6 (CID-10),Vacía (>= 99 % vacío o cero)
+TPDISEC6,99.92,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 6,Vacía (>= 99 % vacío o cero)
+IND_VDRL,99.9,1,2,0,Gestación,Indica si se realizó el examen VDRL (sífilis),Vacía (>= 99 % vacío o cero)
+FAEC_TP,99.9,5,6,,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Vacía (>= 99 % vacío o cero)
+DIAGSEC5,99.8,167,168,,Diagnósticos,Diagnóstico secundario 5 (CID-10),Vacía (>= 99 % vacío o cero)
+TPDISEC5,99.8,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 5,Vacía (>= 99 % vacío o cero)
+ETNIA,99.71,82,83,0000,Paciente,Etnia del paciente indígena,Vacía (>= 99 % vacío o cero)
+DIAGSEC4,99.53,270,271,,Diagnósticos,Diagnóstico secundario 4 (CID-10),Vacía (>= 99 % vacío o cero)
+TPDISEC4,99.53,2,3,0,Diagnósticos,Tipo del diagnóstico secundario 4,Vacía (>= 99 % vacío o cero)

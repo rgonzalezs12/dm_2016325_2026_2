@@ -1,0 +1,13 @@
+# Aplicación, reconstrucción de objetos y pruebas (Python 3.12)
+joblib==1.6.0
+nltk==3.10.4
+numpy==2.5.5
+pandas==2.2.2
+pandera==0.36.0
+plotly==7.1.0
+pytest==9.2.0
+RapidFuzz==3.14.7
+requests==2.34.2
+scikit-learn==1.10.0
+scipy==1.18.1
+streamlit==1.38.0

@@ -1,0 +1,22 @@
+# Datos descargados y derivados: NO van al repositorio
+data/
+
+# renv: solo se sube renv.lock (y renv/activate.R, .Rprofile)
+renv/library/
+renv/local/
+renv/staging/
+renv/cellar/
+renv/python/
+
+# RStudio / R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Quarto
+taller_3_files/
+.quarto/
+
+# Notas internas
+NOTAS_PLAN.md

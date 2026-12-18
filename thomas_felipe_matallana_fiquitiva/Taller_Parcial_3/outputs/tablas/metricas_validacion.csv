@@ -1,0 +1,3 @@
+model,WAPE,MAE,RMSE,n_validacion,metodo
+ranger,29.468311377263333,1341.0680899591537,3028.0844363515334,20000,ValidaciC3n cruzada agrupada (3 pliegues)
+xgboost,23.758925357711504,1081.2406670010987,2383.820366844006,20000,ValidaciC3n cruzada agrupada (3 pliegues)

@@ -1,0 +1,25 @@
+"consulta","estrategia","p5","mrr"
+"caramelos de menta","bm25",0.8,1
+"caramelos de menta","caracteres",0.4,0.25
+"caramelos de menta","tfidf",0.8,1
+"chicles","bm25",1,1
+"chicles","caracteres",1,1
+"chicles","tfidf",1,1
+"choclate corona","bm25",1,1
+"choclate corona","caracteres",1,1
+"choclate corona","tfidf",1,1
+"chocolate corona 200","bm25",1,1
+"chocolate corona 200","caracteres",0.6,1
+"chocolate corona 200","tfidf",1,1
+"chocolate corona 500 g","bm25",1,1
+"chocolate corona 500 g","caracteres",0.6,1
+"chocolate corona 500 g","tfidf",1,1
+"chocolate lindt 70% 100 g","bm25",0.4,1
+"chocolate lindt 70% 100 g","caracteres",0,0
+"chocolate lindt 70% 100 g","tfidf",0,0
+"gomitas grissly","bm25",1,1
+"gomitas grissly","caracteres",1,1
+"gomitas grissly","tfidf",1,1
+"shampoo anticaspa","bm25",0,0
+"shampoo anticaspa","caracteres",0,0
+"shampoo anticaspa","tfidf",0,0

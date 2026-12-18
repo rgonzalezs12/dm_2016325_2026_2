@@ -1,0 +1,61 @@
+grupo_auto_id,n_anuncios,n_comercios,comercios,marca,variante,contenido_val,contenido_uni,ya_en_taller2,n_pares_grupo,n_pares_valid,estado_grupo,nombre_grupo
+1,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Optive,fusion,15,mL,1,3,3,validado,Optive Fusion 15 mL
+2,2,2,"Colsubsidio, Farmatodo",Refresh,0.5%,10,mL,0,1,1,validado,Refresh 0.5% 10 mL
+3,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,ultra,10,mL,1,3,3,validado,Systane Ultra 10 mL
+4,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Lagricel,0.4%,10,mL,1,3,3,validado,Lagricel 0.4% 10 mL
+5,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Lagrigen,0.5%,10,mL,0,3,3,validado,Lagrigen 0.5% 10 mL
+6,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,ha,10,mL,1,3,3,validado,Systane Ha 10 mL
+7,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hylo,gel,10,mL,0,3,3,validado,Hylo Gel 10 mL
+8,2,2,"Colsubsidio, Farmatodo",Manzanilla Sophia,pack,30,mL,0,1,1,validado,Manzanilla Sophia Pack 30 mL
+9,2,2,"Colsubsidio, Farmatodo",Humylub,0.18%,10,mL,0,1,1,validado,Humylub 0.18% 10 mL
+10,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,ha sp,10,mL,0,3,3,validado,Systane Ha Sp 10 mL
+11,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,complete,10,mL,1,3,3,validado,Systane Complete 10 mL
+12,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Lagrifresh,pack,30,mL,0,3,3,validado,Lagrifresh Pack 30 mL
+13,3,2,"Farmacias Pasteur, Farmatodo",Freegen,gel,15,mL,0,2,2,validado,Freegen Gel 15 mL
+14,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Optive,fusion,10,mL,1,3,3,validado,Optive Fusion 10 mL
+15,4,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Splash Tears,estandar,15,mL,0,5,5,validado,Splash Tears 15 mL
+16,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hylo,dual,10,mL,0,3,3,validado,Hylo Dual 10 mL
+17,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,gel,10,mL,0,3,3,validado,Systane Gel 10 mL
+18,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hylo,comod,10,mL,0,3,3,validado,Hylo Comod 10 mL
+19,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hialub,0.4%,10,mL,0,3,3,validado,Hialub 0.4% 10 mL
+20,2,2,"Farmacias Pasteur, Farmatodo",Systane,0.3%+0.4%,15,mL,0,1,1,validado,Systane 0.3%+0.4% 15 mL
+21,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Optive,0.9%,10,mL,0,2,2,validado,Optive 0.9% 10 mL
+22,4,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Freegen,pf,10,mL,1,5,5,validado,Freegen Pf 10 mL
+23,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Systane,balance,10,mL,1,3,3,validado,Systane Balance 10 mL
+24,2,2,"Colsubsidio, Farmatodo",Hylo,fresh,10,mL,0,1,1,validado,Hylo Fresh 10 mL
+25,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Cristaltears,plus,10,mL,1,3,3,validado,Cristaltears Plus 10 mL
+26,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hialsoft,estandar,10,mL,1,2,2,validado,Hialsoft 10 mL
+27,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Glicolub,ultra,10,mL,1,3,3,validado,Glicolub Ultra 10 mL
+28,2,2,"Colsubsidio, Farmatodo",Tearsoft,5%,15,mL,0,1,1,validado,Tearsoft 5% 15 mL
+29,4,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Freegen,pf,15,mL,1,5,5,validado,Freegen Pf 15 mL
+30,3,2,"Farmacias Pasteur, Farmatodo",Systane,ultra | unidosis,30,unidad,0,2,2,validado,Systane Ultra Unidosis 30 unidad
+31,2,2,"Farmacias Pasteur, Farmatodo",Glicolub,0.6%,10,mL,0,1,1,validado,Glicolub 0.6% 10 mL
+32,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Softane,estandar,10,mL,0,3,3,validado,Softane 10 mL
+33,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Tears Naturale,0.3%,15,mL,0,3,3,validado,Tears Naturale 0.3% 15 mL
+34,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Hiprolub,0.3%,15,mL,0,3,3,validado,Hiprolub 0.3% 15 mL
+35,2,2,"Colsubsidio, Farmatodo",La Sante,0.3%,15,mL,0,1,1,validado,La Sante 0.3% 15 mL
+36,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Labsoft,0.5%,15,mL,0,2,2,validado,Labsoft 0.5% 15 mL
+37,3,2,"Colsubsidio, Farmacias Pasteur",Freegen,pack,25,mL,0,2,2,validado,Freegen Pack 25 mL
+38,3,2,"Colsubsidio, Farmacias Pasteur",Hialtears,pack,25,mL,0,2,2,validado,Hialtears Pack 25 mL
+39,3,2,"Colsubsidio, Farmacias Pasteur",Humylub,estandar,15,mL,0,2,2,validado,Humylub 15 mL
+40,2,2,"Colsubsidio, Farmacias Pasteur",Carmelub,pack,30,mL,0,1,1,validado,Carmelub Pack 30 mL
+41,2,2,"Colsubsidio, Farmacias Pasteur",Toptear,0.4%,10,mL,0,1,1,validado,Toptear 0.4% 10 mL
+42,2,2,"Colsubsidio, Farmacias Pasteur",Vital Vision,pack,30,mL,0,1,1,validado,Vital Vision Pack 30 mL
+43,2,2,"Colsubsidio, Farmacias Pasteur",Carmelub,tearsgel,15,mL,0,1,1,validado,Carmelub Tearsgel 15 mL
+44,2,2,"Colsubsidio, Farmacias Pasteur",Hialtears,pf,15,mL,0,1,1,validado,Hialtears Pf 15 mL
+45,2,2,"Colsubsidio, Farmacias Pasteur",Osmotears,estandar,15,mL,0,1,1,validado,Osmotears 15 mL
+46,2,2,"Colsubsidio, Farmacias Pasteur",Tearsoft,pack,30,mL,0,1,1,validado,Tearsoft Pack 30 mL
+47,2,2,"Colsubsidio, Farmacias Pasteur",Nazil,estandar,15,mL,0,1,1,validado,Nazil 15 mL
+48,2,2,"Colsubsidio, Farmacias Pasteur",Optive,estandar,15,mL,0,1,1,validado,Optive 15 mL
+49,2,2,"Colsubsidio, Farmacias Pasteur",Hialtears,pf,5,mL,0,1,1,validado,Hialtears Pf 5 mL
+50,2,2,"Colsubsidio, Farmacias Pasteur",Nazil,advanced,15,mL,0,1,1,validado,Nazil Advanced 15 mL
+51,3,2,"Colsubsidio, Farmacias Pasteur",Hialtears,0.4%,10,mL,0,2,2,validado,Hialtears 0.4% 10 mL
+52,2,2,"Colsubsidio, Farmacias Pasteur",Toptear,p 0.2%,10,mL,0,1,1,validado,Toptear p 0.2% 10 mL
+53,2,2,"Colsubsidio, Farmacias Pasteur",Lacril,14%,15,mL,0,1,1,validado,Lacril 14% 15 mL
+54,2,2,"Colsubsidio, Farmacias Pasteur",Refresh,estandar,15,mL,0,1,1,validado,Refresh 15 mL
+55,2,2,"Colsubsidio, Farmacias Pasteur",Manzanilla Sophia,estandar,15,mL,0,1,1,validado,Manzanilla Sophia 15 mL
+56,3,3,"Colsubsidio, Farmacias Pasteur, Farmatodo",Lagrifresh,estandar,15,mL,0,3,3,validado,Lagrifresh 15 mL
+57,2,2,"Colsubsidio, Farmacias Pasteur",Renu,plus,8,mL,0,1,1,validado,Renu Plus 8 mL
+58,2,2,"Colsubsidio, Farmacias Pasteur",Lacrisyn,0.3%+0.4%,10,mL,0,1,1,validado,Lacrisyn 0.3%+0.4% 10 mL
+59,3,2,"Colsubsidio, Farmacias Pasteur",Vital Vision,0.5%,15,mL,0,2,2,validado,Vital Vision 0.5% 15 mL
+60,2,2,"Colsubsidio, Farmacias Pasteur",Eye Zul,pack,2,unidad,0,1,1,validado,Eye Zul Pack 2 unidad

@@ -1,0 +1,73 @@
+---
+title: "Clase 3: precios de cervezas mediante HTML dinámico"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+source("analizar.R",encoding="UTF-8")
+registro <- read_csv("resultados/registro_consultas.csv",show_col_types=FALSE)
+knitr::kable(registro)
+```
+
+## Alcance y reproducibilidad
+
+Se ejecutó `read_html_live()` con pausas y manejo de errores por supermercado/búsqueda. Se obtuvieron `r nrow(d)` precios de Éxito y Carulla. **Jumbo no produjo datos válidos en las consultas automatizadas**: hubo timeout y ausencia de tarjetas reconocibles; no se asignan precios cero ni se concluye que no venda esos productos. El sitio original redirige a jumbocolombia.com; se actualizó la ruta y el selector de precio tras inspeccionar su buscador, pero la segunda ejecución automatizada tampoco completó la extracción. Las comparaciones siguientes se limitan a los dos supermercados con observaciones.
+
+Las consultas exitosas corresponden al 26 de octubre de 2026 y no garantizan precios actuales ni disponibilidad local. Se conserva la presentación literal, URL de búsqueda y fecha/hora por observación. Los precios son los generales mostrados; no se mezclan promociones exclusivas de tarjetas o membresías con el precio general.
+
+## 1. Menor precio total por cerveza
+
+```{r}
+minimos <- d |> group_by(busqueda) |> slice_min(precio,with_ties=TRUE) |>
+ select(busqueda,supermercado,presentacion,precio)
+knitr::kable(minimos)
+```
+
+La tabla responde cuál es la compra de menor desembolso entre las presentaciones observadas. No equivale al menor costo por cantidad: una botella pequeña puede costar menos que un paquete y ser más cara por mililitro.
+
+## 2. Volumen y precio por mililitro
+
+```{r}
+medias <- read_csv("resultados/promedios_por_ml.csv",show_col_types=FALSE)
+knitr::kable(medias,digits=3)
+general <- d |> filter(is.finite(precio_ml)) |> group_by(supermercado) |>
+ summarise(n=n(),promedio=mean(precio_ml),.groups="drop")
+knitr::kable(general,digits=3)
+knitr::kable(select(d,presentacion,volumen_total_ml,unidades,volumen_unidad_ml,precio_ml),digits=3)
+stopifnot(all(d$precio>0),all(d$volumen_total_ml>0,na.rm=TRUE),
+ d$volumen_total_ml[match("Cerveza MICHELOB ULTRA six pack (1614 ml)",d$presentacion)]==1614)
+```
+
+El menor promedio simple observado corresponde a `r general$supermercado[which.min(general$promedio)]`. Es una media de productos del catálogo, no una comparación causal ni una canasta idéntica: las tiendas pueden ofrecer combinaciones distintas.
+
+En Éxito y Carulla el volumen entre paréntesis representa el contenido total de la presentación. Un sixpack que declara 1614 ml contiene seis unidades de 269 ml: multiplicar 1614 por seis sería incorrecto. Para formatos que dicen “c-u” se multiplica el volumen unitario por la cantidad. `7.920 ml` se interpreta como 7920 ml. Cuando no se identifica con seguridad el número de unidades, se conserva el total y se deja desconocido el volumen unitario; esos registros no entran en comparaciones equivalentes.
+
+## 3. ¿Cambia el supermercado más barato por marca?
+
+```{r}
+ganadores <- medias |> group_by(busqueda) |> slice_min(precio_medio_ml,with_ties=TRUE)
+knitr::kable(ganadores,digits=3)
+```
+
+La tabla permite distinguir ganadores y empates por marca. No permite afirmar que una tienda sea siempre más barata: el resultado depende del catálogo consultado, formato, fecha y promociones; no incluye Jumbo.
+
+## 4. Presentaciones equivalentes
+
+```{r}
+comparables <- read_csv("resultados/presentaciones_comparables.csv",show_col_types=FALSE)
+knitr::kable(comparables |> select(busqueda,variedad,envase,volumen_unidad_ml,unidades,supermercado,precio),digits=2)
+equivalentes <- comparables |> group_by(busqueda,variedad,envase,volumen_unidad_ml,unidades) |>
+ summarise(minimo=min(precio),maximo=max(precio),ganador=paste(unique(supermercado[precio==min(precio)]),collapse=" / "),.groups="drop")
+knitr::kable(equivalentes)
+```
+
+Se exige misma marca, variedad, tipo de envase, tamaño y número de unidades. Los resultados por grupo pueden diferir de las medias generales porque estas últimas mezclan formatos. Si no hay una presentación compartida para una marca no se inventa una equivalencia. La identificación sigue dependiendo de la descripción pública; una auditoría comercial estricta debería verificar además el código de producto.
+
+## 5. Resultados irrelevantes y control de errores
+
+El filtro requiere la marca buscada y vocabulario de cerveza/envase, y excluye llantas o neumáticos. Se extraen nombre y precio dentro de la misma tarjeta: recortar dos listas independientes al mismo largo, como hacía el intento anterior, podía asociar un precio a otro producto. Se conservan únicamente precios positivos y se registran búsquedas sin resultados válidos. Las comparaciones no usan información de otros estudiantes ni datos simulados.
+
+Para repetir todo: `Rscript scraping.R`. Para reintentar solo Jumbo sin perder los otros resultados: `Rscript scraping.R Jumbo`. Después: `quarto render informe.qmd`.

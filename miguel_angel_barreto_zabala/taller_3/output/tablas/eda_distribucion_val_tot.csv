@@ -1,0 +1,18 @@
+estadistico,valor
+N internaciones,235753
+Costo total acumulado (R$),372349665.05
+Media (R$),1579.41
+Mediana (R$),1119.64
+Desviacion estandar (R$),1205.72
+Rango intercuartilico IQR (R$),900.43
+Coeficiente de variacion (%),76.34
+Asimetria (skewness),2.74
+Curtosis,36.89
+Minimo (R$),40.38
+Percentil 5 (R$),527.25
+Percentil 25 (R$),915.43
+Percentil 75 (R$),1815.86
+Percentil 95 (R$),4430.56
+Percentil 99 (R$),5518.2
+Percentil 99.9 (R$),7576.19
+Maximo (R$),57772.14

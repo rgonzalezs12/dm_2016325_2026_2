@@ -1,0 +1,4 @@
+"estrategia","p5","mrr"
+"bm25",0.775,0.875
+"caracteres",0.575,0.65625
+"tfidf",0.725,0.75

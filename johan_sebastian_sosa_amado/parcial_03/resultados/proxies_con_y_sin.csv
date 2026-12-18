@@ -1,0 +1,11 @@
+variante,WAPE_validacion_pct,variable_agregada,peso_variable_agregada_pct,peso_dias_perm_pct,peso_uci_dias_pct
+A: al ingreso,32.65,,,,
+A + días de estancia,27.54,,,19.4,
+B sin días de UCI ni tipo de UCI,27.01,,,19.9,
+B sin días de estancia,6.2,,,,5.0
+B: al alta (modelo final),4.86,,,17.8,4.5
+B + QT_DIARIAS,5.06,qt_diarias,4.3,15.7,3.1
+B + DIAR_ACOM,4.77,diarias_acompanante,13.4,10.2,3.7
+B + VAL_UTI,4.1,val_uti,3.0,19.1,1.2
+B + US_TOT,2.35,us_tot,46.6,9.5,1.7
+B + VAL_SH,1.28,val_sh,49.1,7.7,1.4

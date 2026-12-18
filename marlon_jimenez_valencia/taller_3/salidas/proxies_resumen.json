@@ -1,0 +1,10 @@
+{
+  "pct_VAL_TOT_igual_SH_mas_SP": 72.4,
+  "pct_VAL_TOT_igual_SH_SP_FED_GES_UTI": 99.27,
+  "cociente_VAL_TOT_US_TOT_mediana": 5.501,
+  "cociente_VAL_TOT_US_TOT_p05_p95": [
+    4.99,
+    6.051
+  ],
+  "corr_QT_DIARIAS_DIAS_PERM": 0.934
+}

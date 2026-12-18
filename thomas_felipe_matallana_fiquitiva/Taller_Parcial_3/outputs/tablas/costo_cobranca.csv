@@ -1,0 +1,25 @@
+COBRANCA,n,media,mediana
+Óbito com DO fornecida pelo médico assistente,152554,4780.863931985085,2089.68
+Alta melhorado,121645,3136.9729276186104,1298.86
+Transferência para outro estabelecimento,23820,3260.672072207674,1140.54
+Alta curado,1761,2308.0697217490274,909.73
+Encerramento administrativo,12665,11919.618105803287,9696.23
+Permanência por intercorrência,6074,6995.075515311135,3808.7799999999997
+Permanência por características próprias da doença,5469,7646.783119400207,4049.64
+Permanência por outros motivos,2366,8727.924454776006,5270.915
+Alta com previsão de retorno p/acomp do paciente,11242,3930.0648603450572,1826.59
+Óbito com DO fornecida pelo IML,3332,6367.41759603842,3178.0950000000003
+Permanência por reoperação,1058,7310.806814744805,4691.97
+Alta por evasão,1426,2369.287538569433,1142.06
+Permanência por mudança de procedimento,11604,6679.189330403201,3973.9
+Alta a pedido,903,2285.209014396442,945.91
+Óbito com DO fornecida pelo SVO,3228,3293.4521344486016,1347.15
+Alta por outros motivos,1179,4375.749609838854,1712.06
+"Permanência proc doação órg, tec, cél-doador morto",140,1685.9791428571432,215
+"Permanência proc doação órg, tec, cél-doador vivo",12,6088.608333333334,5070.9400000000005
+Transferência para internação domiciliar,55,2448.7629090909095,1168.76
+Permanência por impossibilidade sócio-familiar,23,1782.8021739130436,1247.05
+Alta da mãe/puérpera e do recém-nascido,18,1155.7377777777779,709
+Alta da mãe/puérpera e permanência recém-nascido,2,1097.0149999999999,1097.0149999999999
+Óbito da gestante e do concepto,1,6962.81,6962.81
+Alta da mãe/puérpera com óbito fetal,1,582,582

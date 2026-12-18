@@ -1,0 +1,109 @@
+---
+title: "Clase 9: tablas, gráficos y distribuciones"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+execute:
+  message: false
+  warning: false
+---
+
+```{r}
+source("generar_datos.R",encoding="UTF-8")
+library(highcharter)
+colores_canal <- c(App="#0072B2",Web="#E69F00",Tienda="#333333")
+```
+
+## 1. Frecuencias
+
+```{r}
+frecuencias <- pedidos |> count(calificacion) |> mutate(pct=100*n/sum(n),acum=cumsum(pct))
+knitr::kable(frecuencias,digits=2)
+pedidos |> mutate(rango=cut(valor,c(0,1e5,2e5,4e5,Inf),right=FALSE)) |> count(rango) |> knitr::kable()
+iguales <- pedidos |> mutate(rango=cut(valor,seq(0,ceiling(max(valor)/1e5)*1e5,by=1e5),right=FALSE)) |> count(rango,.drop=FALSE)
+knitr::kable(iguales)
+```
+
+El `r round(100*mean(pedidos$calificacion>=4),2)`% tiene calificación de 4 o 5. La calificación tiene orden y permite acumular porcentajes; los canales no tienen un orden natural. Los intervalos superiores de igual ancho tienen muy pocos pedidos por la cola derecha: la tabla identifica exactamente cuáles, incluso los vacíos.
+
+## 2. Pregunta y gráfico
+
+```{r}
+g_canal <- pedidos |> count(canal) |> ggplot(aes(canal,n,fill=canal))+geom_col()+
+ geom_text(aes(label=n),vjust=-.2)+scale_fill_manual(values=colores_canal)+theme_minimal()
+g_canal
+ggplot(pedidos,aes(dias_entrega))+geom_histogram(binwidth=1,boundary=.5,fill="#0072B2",color="white")+theme_minimal()
+ggplot(pedidos,aes(categoria,valor))+geom_boxplot()+theme_minimal()
+ventas_mes <- pedidos |> mutate(mes=floor_date(fecha,"month")) |> group_by(mes,canal) |>
+ summarise(ventas=sum(valor),.groups="drop")
+g_mes <- ggplot(ventas_mes,aes(mes,ventas,color=canal,linetype=canal,shape=canal))+
+ geom_line()+geom_point()+scale_color_manual(values=colores_canal)+theme_minimal()
+g_mes
+```
+
+Las barras comparan conteos y muestran que `r names(which.max(table(pedidos$canal)))` recibe más pedidos. El histograma muestra la distribución de días; el boxplot compara mediana y dispersión del valor por categoría; las líneas mantienen el orden temporal de ventas. Color, formas y tipos de línea distinguen canales sin depender únicamente del color.
+
+## 3. Forma del valor
+
+```{r}
+for(b in c(8,30,120)) print(ggplot(pedidos,aes(valor/1000))+
+ geom_histogram(bins=b,fill="#0072B2",color="white")+
+ geom_vline(xintercept=median(pedidos$valor)/1000)+
+ labs(x="Valor (miles COP)",title=paste(b,"intervalos")))
+ggplot(pedidos,aes(valor))+geom_histogram(bins=30)+scale_x_log10()
+ggplot(pedidos,aes(valor))+geom_histogram(bins=30)+facet_wrap(~categoria)+scale_x_log10()
+```
+
+Media = `r round(mean(pedidos$valor))` COP y mediana = `r median(pedidos$valor)` COP: la cola derecha eleva la media. Treinta intervalos ofrece un compromiso entre los ocho que ocultan detalle y los 120 que añaden ruido. La escala logarítmica comprime la cola y permite ver diferencias multiplicativas; no cambia los valores originales. Tecnología se desplaza hacia valores mayores, un patrón que el histograma global mezcla. Reportaría mediana e IQR a gerencia y desglosaría por categoría.
+
+## 4. Color con propósito
+
+```{r}
+desvio_mes <- pedidos |> count(mes=month(fecha)) |> mutate(desvio=n-mean(n))
+ggplot(desvio_mes,aes(factor(mes),desvio,fill=desvio))+geom_col()+
+ geom_text(aes(label=round(desvio,1)),vjust=ifelse(desvio_mes$desvio>=0,-.2,1.2))+
+ scale_fill_gradient2(low="#b2182b",mid="grey90",high="#2166ac",midpoint=0)+
+ labs(x="Mes",y="Desvío frente al promedio")
+dir.create("resultados",showWarnings=FALSE)
+ggsave("resultados/canales.png",g_canal,width=7,height=4)
+ggsave("resultados/ventas_mensuales.png",g_mes,width=8,height=4)
+```
+
+La paleta divergente distingue desvíos a ambos lados de cero, que representa el promedio mensual. Los dos gráficos anteriores usan el mismo mapa nombrado `colores_canal`. Las etiquetas, posición, formas y estilos permiten interpretar sin distinguir rojo/verde. La siguiente simulación local de protanopia y deuteranopia sustituye la revisión visual en Coblis; no se ha utilizado ese servicio externo.
+
+```{r}
+for (tipo in c("protan","deutan")) {
+ paleta <- if(tipo=="protan") colorspace::protan(colores_canal) else colorspace::deutan(colores_canal)
+ print(g_mes+scale_color_manual(values=paleta)+labs(title=paste("Simulación",tipo)))
+}
+```
+
+## 5. Contingencia
+
+```{r}
+tabla <- table(pedidos$canal,pedidos$categoria)
+porcentajes <- 100*prop.table(tabla,1)
+knitr::kable(porcentajes,digits=2)
+ggplot(pedidos,aes(canal,fill=categoria))+geom_bar(position="fill")+labs(y="Proporción dentro del canal")
+mosaicplot(tabla,color=c("#0072B2","#E69F00","#999999"),main="Mosaico: tamaño y composición de canales")
+```
+
+Tecnología tiene mayor proporción en `r rownames(porcentajes)[which.max(porcentajes[,'Tecnología'])]`, coherente con la barra al 100%. Las barras normalizadas ocultan tamaños de muestra; el mosaico también representa volumen mediante el ancho, mientras la tabla conserva porcentajes exactos.
+
+## 6. Interactividad
+
+```{r}
+hc <- pedidos |> count(categoria,canal) |>
+ hchart("column",hcaes(x=categoria,y=n,group=canal)) |>
+ hc_xAxis(title=list(text="Categoría")) |>
+ hc_yAxis(title=list(text="Número de pedidos")) |>
+ hc_tooltip(shared=TRUE,pointFormatter=htmlwidgets::JS("function(){return this.series.name+': <b>'+Highcharts.numberFormat(this.y,0,',','.')+' pedidos</b><br/>';}")) |>
+ hc_title(text="Pedidos por categoría y canal")
+hc$x$hc_opts$lang <- list(thousandsSep=".",decimalPoint=",")
+hc
+pedidos |> count(categoria,canal) |> ggplot(aes(categoria,n,fill=canal))+
+ geom_col(position="dodge")+scale_fill_manual(values=colores_canal)+theme_minimal()
+```
+
+Para PDF usaría ggplot2: se imprime de forma estable y no requiere pasar el cursor. En un dashboard usaría highcharter para explorar valores y ocultar series, manteniendo etiquetas comprensibles. La interacción añade exploración pero necesita navegador y puede esconder información si el usuario no pasa el cursor.

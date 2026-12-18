@@ -1,0 +1,8 @@
+# Datos descargados y modelo entrenado: no van al repositorio
+datos/
+
+# Entorno y archivos temporales
+.venv/
+__pycache__/
+.quarto/
+taller_3_files/

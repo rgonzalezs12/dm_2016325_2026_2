@@ -1,0 +1,59 @@
+﻿id_anuncio;comercio;titulo;marca_sitio;muestra;marca_ref;contenido_total_ref;unidad_medida_ref;unidades_paquete_ref;variante_ref;revisado
+12;Carulla;Barra de proteína WILD PROTEIN caramelo (45 gr);WILD PROTEIN;aleatoria;Wild Protein;45;g;1;caramelo;1
+40;Carulla;Brownie CHOCORAMO Crema Vainilla Masmelo Cobertu (360 gr);CHOCORAMO;aleatoria;Chocoramo;360;g;1;masmelo+vainilla;1
+47;Carulla;Ponque CHOCORAMO Mini Tajada Sabor Frambuesa (300 gr);CHOCORAMO;aleatoria;Chocoramo;300;g;1;frambuesa+mini;1
+51;Carulla;Tajada CHOCORAMO Mini Ponque Cobertura Chocolate (300 gr);CHOCORAMO;aleatoria;Chocoramo;300;g;1;chocolate+mini;1
+86;Carulla;Frutos secos LA ESPECIAL nueces, almendra, marañón y maní (400 gr);LA ESPECIAL;aleatoria;La Especial;400;g;1;almendra+maní+marañón+nuez;1
+108;Carulla;Gansito Mini GANSITO x12und (240 gr);GANSITO;aleatoria;Gansito;240;g;12;mini;1
+126;Carulla;Granola Sin Gluten TONING Frutos Rojos Premium (400 gr);TONING;aleatoria;Toning;400;g;1;frutosrojos+singluten;1
+128;Carulla;Granola TAEQ frutos rojos (340 gr);TAEQ;aleatoria;Taeq;340;g;1;frutosrojos;1
+129;Carulla;Granola TONING artesanal sabor a coco sin gluten (450 gr);TONING;aleatoria;Toning;450;g;1;coco+singluten;1
+139;Exito;Barra de cereal TOSH arándanos y nueces (32 gr);TOSH;aleatoria;Tosh;32;g;1;arándano+nuez;1
+151;Exito;Barra wafer TOSH crema de maní (110 gr);TOSH;aleatoria;Tosh;110;g;1;maní;1
+187;Exito;Ponqué CHOCORAMO Miti x5und (200 gr);CHOCORAMO;aleatoria;Chocoramo;200;g;5;miti;1
+197;Exito;Conserva de pescado FRESCAMPO en salsa tomate (280 gr);FRESCAMPO;aleatoria;Frescampo;280;g;1;tomate;1
+200;Exito;Conserva Salmón Pomona En aceite (100 gr);;aleatoria;Pomona;100;g;1;aceite+salmón;1
+226;Exito;Galletas CLUB SOCIAL original x18und (2 und);CLUB SOCIAL;aleatoria;Club Social;36;unidad;18;;1
+246;Exito;Bizcocho GANSITO Relleno Frutos Rojos Crema (222 gr);GANSITO;aleatoria;Gansito;222;g;1;frutosrojos;1
+264;Exito;Granola Sin Gluten TONING Frutos Rojos Premium (400 gr);TONING;aleatoria;Toning;400;g;1;frutosrojos+singluten;1
+268;Exito;Granola TONING tradicional (1000 gr);TONING;aleatoria;Toning;1000;g;1;;1
+271;Exito;Granola TOSH crunchy chocolate semiamargo (500 gr);TOSH;aleatoria;Tosh;500;g;1;chocolate;1
+287;Jumbo;Barra de Cereal Corny chocolate banana x6und x25g c/u;Corny;aleatoria;Corny;150;g;6;banana+chocolate;1
+294;Jumbo;Barra de cereal Tosh trozos arándanos nueces x6unds x138g;Tosh;aleatoria;Tosh;138;g;6;arándano+nuez;1
+300;Jumbo;Cereal Flips choco avellana bolsa x320g;Flips;aleatoria;Flips;320;g;1;avellana+chocolate;1
+328;Jumbo;La soberana sardinas en salsa de tomate x 425g;LA Soberana;aleatoria;La Soberana;425;g;1;tomate;1
+331;Jumbo;Maíz Tierno San Jorge X 190g;SAN Jorge;aleatoria;San Jorge;190;g;1;;1
+335;Jumbo;Sardina La Soberana Tomate Drenado 297.5g;LA Soberana;aleatoria;La Soberana;297.5;g;1;tomate;1
+342;Jumbo;Mezcla La Especial maní almendras marañones x400g;LA Especial;aleatoria;La Especial;400;g;1;almendra+maní+marañón;1
+346;Jumbo;Mezcla Manitoba mix mani almendras marañones x40g;Manitoba;aleatoria;Manitoba;40;g;1;almendra+maní+marañón;1
+348;Jumbo;Nueces y Frutos Secos Dar vida 180g;DAR Vida;aleatoria;Dar Vida;180;g;1;nuez;1
+354;Jumbo;Galleta de Vainilla Tosh x 144g;Tosh;aleatoria;Tosh;144;g;1;vainilla;1
+356;Jumbo;Galleta Tosh miel x12und x324g;Tosh;aleatoria;Tosh;324;g;12;miel;1
+359;Jumbo;Galletas Bridge Wafer Vainilla x8 paquetes x30g c-u;Bridge;aleatoria;Bridge;240;g;8;vainilla;1
+364;Jumbo;Galletas Oreo Golden Vainilla 12und;Oreo;aleatoria;Oreo;12;unidad;12;golden+vainilla;1
+377;Jumbo;Ponque Gansito Mini 12Und 240g;Gansito;aleatoria;Gansito;240;g;12;mini;1
+391;Jumbo;Granola Tosh Crunchy Frutos Rojos x300grs;Tosh;aleatoria;Tosh;300;g;1;frutosrojos;1
+21;Carulla;Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (570 gr);CHOCO KRISPIS;comparable;Choco Krispis;570;g;1;chocolate;1
+23;Carulla;Cereal FLIPS relleno de chocolate (400 gr);FLIPS;comparable;Flips;400;g;1;chocolate;1
+24;Carulla;Cereal FROOT LOOPS mezcla de cereales sabor a frutas (450 gr);FROOT LOOPS;comparable;Froot Loops;450;g;1;fruta;1
+26;Carulla;Cereal KELLOGGS hojuelas de maíz corn flakes (410 gr);KELLOGGS;comparable;Kelloggs;410;g;1;maíz;1
+34;Carulla;Cereal ZUCARITAS hojuelas de maíz azucaradas (610 gr);ZUCARITAS;comparable;Zucaritas;610;g;1;azucarada+maíz;1
+49;Carulla;Ponqué CHOCORAMO Tajada (65 gr);CHOCORAMO;comparable;Chocoramo;65;g;1;;1
+81;Carulla;Frutos secos LA ESPECIAL arándanos (450 gr);LA ESPECIAL;comparable;La Especial;450;g;1;arándano;1
+107;Carulla;Gansito GANSITO x6und (222 gr);GANSITO;comparable;Gansito;222;g;6;;1
+157;Exito;Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (570 gr);CHOCO KRISPIS;comparable;Choco Krispis;570;g;1;chocolate;1
+162;Exito;Cereal FLIPS relleno de chocolate (400 gr);FLIPS;comparable;Flips;400;g;1;chocolate;1
+164;Exito;Cereal FROOT LOOPS mezcla de cereales sabor a frutas (450 gr);FROOT LOOPS;comparable;Froot Loops;450;g;1;fruta;1
+165;Exito;Cereal KELLOGGS hojuelas de maíz corn flakes (410 gr);KELLOGGS;comparable;Kelloggs;410;g;1;maíz;1
+173;Exito;Cereal ZUCARITAS hojuelas de maíz azucaradas (610 gr);ZUCARITAS;comparable;Zucaritas;610;g;1;azucarada+maíz;1
+188;Exito;Ponqué CHOCORAMO Tajada (65 gr);CHOCORAMO;comparable;Chocoramo;65;g;1;;1
+218;Exito;Frutos secos LA ESPECIAL arándanos (450 gr);LA ESPECIAL;comparable;La Especial;450;g;1;arándano;1
+248;Exito;Gansito GANSITO x6und (222 gr);GANSITO;comparable;Gansito;222;g;6;;1
+298;Jumbo;Cereal Choco Krispis x570g;Choco Krispis;comparable;Choco Krispis;570;g;1;chocolate;1
+301;Jumbo;Cereal Flips Choco Avellanas 400g;Flips;comparable;Flips;400;g;1;avellana+chocolate;1
+304;Jumbo;Cereal Froot Loops x450g;Froot Loops;comparable;Froot Loops;450;g;1;;1
+305;Jumbo;Cereal Kelloggs Corn Flakes x410g;Kelloggs;comparable;Kelloggs;410;g;1;;1
+308;Jumbo;Cereal Zucaritas x610g;Zucaritas;comparable;Zucaritas;610;g;1;;1
+312;Jumbo;Ponque Chocoramo 65g;Chocorramo;comparable;Chocoramo;65;g;1;;1
+339;Jumbo;Maní con Arándanos La Especial x 450g;LA Especial;comparable;La Especial;450;g;1;arándano+maní;1
+376;Jumbo;Ponque Gansito 6Und 37g c/u;Gansito;comparable;Gansito;222;g;6;;1

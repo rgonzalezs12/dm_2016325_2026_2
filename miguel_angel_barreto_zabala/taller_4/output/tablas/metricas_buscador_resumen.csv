@@ -1,0 +1,4 @@
+estrategia,n_consultas,Precision_at_5,MRR_at_5,nDCG_at_5
+hibrida,9,0.7333,0.9259,0.9444
+tfidf_coseno,9,0.4444,0.6667,0.6399
+bm25,9,0.4,0.6667,0.6577

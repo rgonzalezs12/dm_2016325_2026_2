@@ -1,0 +1,828 @@
+---
+title: "Buscador, emparejamiento y temas a partir del texto de los anuncios"
+subtitle: "Taller 4 · Minería de Datos (2016325)"
+author: "Johan Sebastián Sosa Amado"
+date: "2026-12-17"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Código"
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: preparacion
+#| code-summary: "Reconstrucción de las tablas de texto con las mismas funciones de la aplicación"
+import sqlite3
+import time
+from contextlib import closing
+
+import joblib
+import pandas as pd
+import plotly.express as px
+
+import construir_indices
+import evaluar_atributos
+import evaluar_buscador
+import evaluar_emparejamiento
+import texto
+from db import RUTA_BASE
+
+pd.set_option("display.max_colwidth", 90)
+
+
+def n(valor, decimales=0):
+    """Número con punto de miles y coma decimal."""
+    cadena = f"{valor:,.{decimales}f}"
+    return cadena.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+with closing(sqlite3.connect(RUTA_BASE)) as con:
+    inicio = time.perf_counter()
+    r = construir_indices.construir(con)
+    segundos_reconstruccion = time.perf_counter() - inicio
+    subcategorias = pd.read_sql_query("SELECT anuncio_id, subcategoria FROM anuncios", con)
+
+anuncios, corpus, atributos = r["anuncios"], r["corpus"], r["atributos"]
+con_lectura = sqlite3.connect(RUTA_BASE)
+buscador = joblib.load(construir_indices.ARCHIVO_BUSCADOR)
+descripcion = texto.describir_corpus(anuncios, corpus)
+```
+
+# El problema
+
+El comparador de los talleres anteriores reúne la categoría de incontinencia y cuidado del adulto de
+Éxito, La Rebaja y Olímpica, pero la comparación de precios se apoya en 13 productos cuya
+correspondencia entre comercios se fijó con el EAN y una revisión manual. Aquí se agregan tres funciones
+que solo leen el texto de los anuncios: un buscador en lenguaje natural, un emparejamiento automático de
+productos entre comercios y una agrupación de la categoría por temas. Todo el procesamiento está en
+`texto.py`; `construir_indices.py` reconstruye con un solo comando las tablas y los objetos que usan la
+aplicación y este documento (la reconstrucción tardó `{python} n(segundos_reconstruccion, 1)` s).
+
+# El corpus
+
+La unidad de análisis es el anuncio: cada anuncio de la categoría es un documento, aunque su precio se
+haya observado en varias recolecciones. No se hicieron recolecciones nuevas.
+
+```{python}
+#| label: tbl-anuncios
+#| tbl-cap: "Anuncios por comercio. Los excluidos quedaron por fuera de la categoría en los talleres anteriores."
+descripcion["resumen"]
+```
+
+El documento de cada anuncio es su nombre más la presentación y la descripción cuando existen y aportan
+algo. La Rebaja publica la presentación ("PAQUETE X 21 UND") y su descripción repite el nombre, así que no
+se usa; Olímpica junta el nombre visible y un nombre interno; en Éxito 69 anuncios tienen descripción
+(67 en HTML, que se convierte a texto plano con BeautifulSoup) y 82 solo nombre. Al final de varias
+descripciones de Éxito hay un párrafo del proveedor ("Contenido suministrado a Almacenes...") que se quita,
+y a los nombres de La Rebaja se les quita su código interno ("SKU157455"). El texto original de la tabla
+`anuncios` no se modifica: el documento y sus versiones procesadas están en la tabla `corpus`.
+
+```{python}
+#| label: tbl-campos
+#| tbl-cap: "Campos de texto usados en cada documento"
+descripcion["campos"]
+```
+
+```{python}
+#| label: tbl-calidad
+#| tbl-cap: "Calidad del texto: HTML, códigos internos, emojis, textos muy cortos (menos de 5 palabras) y palabras en inglés"
+descripcion["calidad"]
+```
+
+No hay emojis. Hay palabras en inglés en marcas y líneas ("pants", "discreet", "for men"), en algunas
+descripciones de Éxito copiadas del empaque y en un nombre completo de Éxito ("Box Of 48 Adult American
+Disposable Diapers Size M", anuncio 56); se conservan, porque son las palabras con las que el consumidor
+busca. Los 7 textos muy cortos son nombres de Éxito sin descripción; no se completan con texto
+inventado.
+
+```{python}
+#| label: repetidos
+repetidos = texto.documentos_repetidos(corpus)
+print(f"Anuncios con el mismo documento que otro del mismo comercio: {len(repetidos)}")
+repetidos
+```
+
+Los repetidos son anuncios distintos de una misma tienda con el mismo texto (por ejemplo, dos páginas de
+un mismo producto); se conservan como documentos separados porque cada uno tiene su precio.
+
+```{python}
+#| label: fig-longitud
+#| fig-cap: "Longitud de los documentos (palabras). Éxito mezcla nombres muy cortos con descripciones largas."
+fig = px.histogram(corpus, x="n_palabras", color="comercio", nbins=40, barmode="overlay",
+                   color_discrete_map={"Exito": "#E69F00", "La Rebaja": "#C8102E", "Olimpica": "#080AA3"},
+                   labels={"n_palabras": "Palabras del documento", "comercio": "Comercio"})
+fig.update_layout(separators=",.", yaxis_title="Anuncios")
+fig.show()
+```
+
+```{python}
+#| label: tbl-longitud
+#| tbl-cap: "Longitud de los documentos y tamaño del vocabulario (palabras distintas)"
+display(descripcion["longitud"].round(1))
+descripcion["vocabulario"]
+```
+
+El vocabulario de esta tabla cuenta palabras con la expresión `\w+` sobre el texto en minúsculas (sin
+signos). La tabla de la sección siguiente parte del texto separado solo por espacios, con mayúsculas y signos
+pegados, y por eso arranca con más palabras distintas.
+
+La mitad de los documentos tiene 10 palabras o menos. Con textos tan cortos casi todas las palabras
+aparecen una sola vez en cada documento, de modo que el peso TF-IDF depende sobre todo del IDF, y la
+similitud entre dos nombres se decide por pocas palabras: una talla o un número distinto pesa mucho.
+
+# Procesamiento del texto
+
+## Normalización y tokenización
+
+`texto.normalizar()` aplica estos pasos, iguales para los anuncios y para la consulta del buscador:
+
+1. **Minúsculas y sin tildes** con la normalización Unicode NFKD; la ñ pasa a n, así "pañal" y "panal"
+   (como escribe Olímpica: "PA#ALES", "PANAL") quedan iguales.
+2. **Número unido a su unidad**: "400 ml" queda "400ml", "1,5 L" queda "1.5l", y "x 21" y "21 unidades"
+   quedan "21und". La presentación decide si dos anuncios son el mismo producto, así que los números no se
+   borran. (En la extracción de atributos los litros sí se pasan a mL.)
+3. **Tokenización** con una expresión regular que conserva "400ml", "21und" y tallas como "g/xg".
+4. **Palabras vacías**: la lista de spaCy en español, revisada a mano (`recursos/stopwords_es.txt`). Se
+   sacaron de la lista "sin", "con", "para", "día", "largo", "grande" y los números escritos, porque cambian
+   el producto ("protector día", "extra largo", "talla grande"), y se agregaron palabras vacías en inglés de
+   las descripciones copiadas del empaque.
+5. **Raíces** con el stemmer Snowball en español, salvo números, tokens de una o dos letras (tallas) y las
+   palabras de las marcas.
+
+No se usan n-gramas: los nombres son cortos y las combinaciones que importan ("pants ultra", "talla l") ya
+quedan en el mismo documento; agregar bigramas casi duplica el vocabulario con términos que aparecen una
+sola vez.
+
+```{python}
+#| label: tbl-vocabulario
+#| tbl-cap: "Efecto de cada paso sobre el tamaño del vocabulario, aplicado en orden sobre los 262 documentos"
+texto.efecto_normalizacion(corpus["documento"], r["protegidas"])
+```
+
+## Raíces (Snowball) frente a lemas (spaCy)
+
+Se comparó la lematización de spaCy (`es_core_news_sm`) con Snowball sobre todas las palabras del corpus
+(`comparar_normalizacion.py`, tablas en `revision/normalizacion/`). Como los anuncios no son frases, el
+etiquetador de spaCy asigna categorías distintas a la misma palabra según lo que la rodea, y el lema cambia
+de un anuncio a otro:
+
+```{python}
+#| label: tbl-spacy
+#| tbl-cap: "Palabras con más de un lema de spaCy según el anuncio (las 10 más frecuentes), con un ejemplo real de cada forma"
+formas = pd.read_csv("revision/normalizacion/formas_por_palabra_spacy.csv", sep=";", encoding="utf-8-sig")
+inconsistentes = formas[formas["formas_distintas"] > 1]
+print(f"Palabras con lema inconsistente: spaCy {len(inconsistentes)}; Snowball "
+      f"{(pd.read_csv('revision/normalizacion/formas_por_palabra_snowball.csv', sep=';', encoding='utf-8-sig')['formas_distintas'] > 1).sum()}")
+inconsistentes.sort_values("apariciones", ascending=False).head(10)[["palabra", "apariciones", "formas", "ejemplos"]]
+```
+
+"tena" queda "tenar" (verbo) en 121 apariciones y "tena" en 106; "paquete" queda "paquetir", "paquete" o
+"paquetar". Para un buscador y un emparejamiento esto es grave: el mismo producto quedaría con términos
+distintos en dos tiendas. Snowball siempre da la misma raíz a la misma palabra; a cambio une algunas
+palabras distintas:
+
+```{python}
+#| label: tbl-snowball
+#| tbl-cap: "Raíces de Snowball que unen palabras distintas (las 10 con más apariciones)"
+pd.read_csv("revision/normalizacion/palabras_unidas_snowball.csv", sep=";", encoding="utf-8-sig").sort_values(
+    "apariciones", ascending=False).head(10)
+```
+
+La unión más peligrosa es "tena" y "teniendo" en "ten"; por eso las palabras de las marcas no pasan por el
+stemmer. Uniones como "large" y "largos" en "larg" no cambian el producto. Se eligió Snowball con las
+marcas protegidas.
+
+## Extracción de atributos con reglas
+
+`texto.extraer_atributos()` lee el nombre y luego el encabezado de la descripción (la primera frase, hasta
+"Características" o 25 palabras), y guarda cada atributo con la fuente de la que salió en la tabla nueva
+`atributos_texto`; los campos de los talleres anteriores no se tocan.
+
+**Marca.** El gazetteer se construye con el corpus: los valores del campo de marca de las tiendas,
+limpios, que aparecen escritos en algún nombre. Las variantes de una misma marca se unen si su distancia de
+Levenshtein normalizada (distancia / largo de la más larga) es a lo sumo `{python} n(texto.UMBRAL_MARCAS, 1)`, o
+si una contiene a la otra como palabra ("RELY EXPERT" y "Rely", "Lights Tena" y "Tena"). Los vendedores y
+fabricantes que algunas tiendas ponen en el campo (MUNDO BEBE, PRODUCTOS FAMILIA SA, GENERICO) no se
+escriben en los nombres y quedan fuera.
+
+```{python}
+#| label: tbl-gazetteer
+#| tbl-cap: "Gazetteer de marcas"
+r["gazetteer"]
+```
+
+```{python}
+#| label: tbl-levenshtein
+#| tbl-cap: "Distancia de Levenshtein normalizada: los valores del campo de marca más parecidos entre sí y las palabras de los documentos más cercanas a una marca"
+from rapidfuzz.distance import Levenshtein
+valores = sorted(r["gazetteer"]["variante"])
+entre_valores = sorted((Levenshtein.normalized_distance(a, b), a, b)
+                       for i, a in enumerate(valores) for b in valores[i + 1:])
+marcas_simples = [m for m in r["gazetteer"].loc[r["gazetteer"]["en_gazetteer"], "marca_unificada"].unique()
+                  if " " not in m]
+palabras = {p for d in corpus["documento"] for p in texto.texto_para_reglas(d).split()}
+en_documentos = sorted((Levenshtein.normalized_distance(p, m), p, m)
+                       for p in palabras for m in marcas_simples
+                       if p != m and Levenshtein.normalized_distance(p, m) <= 0.34)
+pd.DataFrame([{"comparación": "dos valores del campo de marca", "palabra": a, "marca": b, "distancia": round(d, 2)}
+              for d, a, b in entre_valores[:3]] +
+             [{"comparación": "palabra de los documentos y marca", "palabra": a, "marca": b, "distancia": round(d, 2)}
+              for d, a, b in en_documentos])
+```
+
+En esta categoría Levenshtein no tuvo nada que unir: las mayúsculas y las tildes ya las resuelve la
+normalización, los dos valores distintos más parecidos del campo de marca están a
+`{python} n(entre_valores[0][0], 2)` ("`{python} entre_valores[0][1]`" y "`{python} entre_valores[0][2]`"), y las dos
+uniones del gazetteer son por contención. El método queda listo para una variante mal escrita en una
+recolección futura. El umbral de `{python} n(texto.UMBRAL_MARCAS, 1)` se revisó con las palabras de los
+documentos: a 0,25 están "contener" y "tela", que no son marcas, y con un umbral de 0,25 o más un error como
+ese pasaría por marca.
+
+La marca se busca primero en el texto. Si el texto no la dice, se usa el campo de la tienda solo cuando es
+una marca del gazetteer; así quedan con marca cinco anuncios de Plenitud en Éxito cuyo nombre no la
+menciona.
+
+**Contenido, unidad y paquetes.** Varias expresiones regulares en un orden fijo: mL y litros, gramos,
+"(N und)", "N und", "x N", "por N", "caja de N" y un número al final del nombre (que no cuente "3 en 1" de
+las toallas húmedas). "Pack x 3 de 200 g" da 3 paquetes de 200 g (600 g). Si la descripción dice que se
+envían varios paquetes ("se envían 2 pacas de 30 unidades") y el total se divide exacto, el contenido por
+paquete es el total entre los paquetes. Para La Rebaja la cantidad sale de la presentación.
+
+**Variante.** En esta categoría la variante es el tipo de producto (pañal de cinta, ropa interior,
+toalla o protector, toallitas, protector de cama, crema), la talla (S, M, L, XL, P/M, G/XG; "grande" es L
+y "mediano" M), la línea (ultra, clásico, discreet, advanced, medical, ultrasec, nocturno, men, lights,
+protect plus, 3 en 1) y la absorción de toallas y protectores (mini, normal, medium, super, maxi,
+extralargo, noche). Los sinónimos de línea se unen: "comfort", "classic" y "basic" son la línea clásica
+(una misma referencia de TENA aparece con los tres nombres según la tienda) y "mujer" es "discreet". La
+talla escrita se conserva y se agrega una talla equivalente (P/M es S/M, G es L).
+
+### Exactitud frente a la referencia hecha a mano
+
+La referencia (`revision/referencia_atributos.csv`) tiene los 39 anuncios de los 13 comparables y una
+muestra aleatoria (semilla 42) de 30 anuncios no comparables. Cada anuncio se revisó sin ver lo extraído,
+leyendo el texto y, cuando hizo falta, la página y la foto del producto. Un "-" marca un dato que no se
+pudo confirmar y no se evalúa; una celda vacía significa que el atributo no aplica.
+
+```{python}
+#| label: tbl-exactitud
+#| tbl-cap: "Exactitud de cada atributo"
+referencia = pd.read_csv("revision/referencia_atributos.csv", sep=";", encoding="utf-8-sig", dtype=str)
+comparacion = evaluar_atributos.comparar(referencia, atributos.assign(anuncio_id=atributos["anuncio_id"].astype(str)))
+exactitud = evaluar_atributos.exactitud(comparacion)
+for grupo, datos in comparacion.groupby("grupo"):
+    exactitud[f"exactitud_% ({grupo})"] = evaluar_atributos.exactitud(datos)["exactitud_%"].values
+exactitud
+```
+
+```{python}
+#| label: tbl-errores
+#| tbl-cap: "Desacuerdos entre la extracción y la referencia"
+errores = comparacion[~comparacion["acierto"]]
+errores[["anuncio_id", "comercio", "nombre_texto", "atributo", "referencia", "extraido", "observacion"]].fillna("")
+```
+
+Casi todos los errores son de **información que el texto no trae**. Éxito no escribe "mujer" en sus
+toallas TENA Mujer (45, 47, 48), ni "Medical" en dos pañales Content (22, 25), ni "Ultrasec" en el 94, ni
+"Classic" en el 130; la referencia se tomó de la foto. El 127 dice "pañales" pero la foto muestra ropa
+interior (Plenitud Protect Plus). La línea "Per-Fit" de Prevail (66) no está escrita. En el 119 la palabra
+"Ultra" está en la descripción, pero después de "Características", fuera del encabezado que se lee. El 110
+("Pañal adul plen m resp multicie pe") no trae cantidad.
+
+Hay errores de la tienda que la referencia deja como están, porque la extracción debe leer el texto:
+Éxito publica "(1 und)" en dos pants clásicos que tienen 16 (anuncios 10 y 12), y en los anuncios 36 y 106
+el nombre y la descripción dan cantidades distintas.
+
+Dos fallas de las reglas se encontraron revisando la tabla completa y se corrigieron antes de la
+evaluación: "3 EN 1" daba 1 unidad, y "para hombres y mujeres" en la descripción daba la línea "men" a
+pañales unisex.
+
+Los anuncios 56 y 58 de Éxito quedan sin marca. El campo de la tienda dice FITRX, que no aparece en
+ningún texto. Se sospechó que era un vendedor, porque esos anuncios están en páginas de marketplace
+(terminan en "-mp/p"), igual que todos los de MUNDO BEBE; la foto del producto mostró que la marca es
+Fitright, abreviada en el campo. Ninguna regla sobre el texto llega a "Fitright", así que es un límite del
+método.
+
+## Corrección de la consulta
+
+`texto.corregir_consulta()` compara cada palabra de la consulta con el vocabulario del corpus (palabras sin
+tildes y en minúsculas, antes de sacar raíces, con su frecuencia). Una palabra **no se corrige** si:
+
+- está en el vocabulario, es un número o un número con unidad, es parte de una marca del gazetteer, es una
+  palabra vacía o tiene dos letras o menos;
+- es una talla ("xxl" no pasa a "xl", que es otra talla);
+- es una palabra válida en español aunque no esté en los anuncios ("dental", "papel", "silla"). La lista
+  de palabras válidas sale del vocabulario del modelo `es_core_news_sm` de spaCy
+  (`preparar_palabras_validas.py`, `{python} n(len(texto.palabras_validas()))` palabras sin tildes, en
+  `recursos/palabras_validas_es.txt.gz`), así la aplicación no necesita spaCy. spaCy trae unas formas de
+  una palabra y no otras ("calzones" pero no "calzon"), así que también cuenta como válida una palabra
+  cuyo plural está en la lista, y se agregó a mano una lista corta de palabras de la categoría que no
+  están ni en singular ni en plural ("curita", "orinal", "cojin"; `recursos/palabras_validas_extra.txt`).
+
+Las demás se reemplazan por la palabra del vocabulario a menor distancia de Levenshtein, si esa distancia es
+a lo sumo 1 (palabras de hasta 4 letras) o 2 (más largas), si empieza con la misma letra y si no es una
+palabra vacía; en un empate gana la más frecuente. La primera letra casi nunca es la del error de
+digitación, y exigirla evita que una marca de otra categoría se convierta en una palabra del corpus
+("pantene" quedaría "mantener"). Si no hay ninguna candidata, la palabra queda igual.
+
+```{python}
+#| label: tbl-correccion
+#| tbl-cap: "Ejemplos de corrección"
+ejemplos = ["tena pnts ultar", "toallitas humedaz", "contnt medical", "plenitd 21 und", "champu anticaspa",
+            "crema dental", "papel higienico", "silla de ruedas", "pañal xxl", "shampoo pantene 400 ml",
+            "protector solr", "calzon desechable", "curita", "drop table"]
+pd.DataFrame([{"consulta": c, "se buscó": texto.corregir_consulta(c, buscador["vocabulario_palabras"], buscador["protegidas"])[0],
+               "cambios": texto.corregir_consulta(c, buscador["vocabulario_palabras"], buscador["protegidas"])[1]}
+              for c in ejemplos])
+```
+
+"champu" y "anticaspa" no se corrigen porque ninguna palabra del corpus está a esa distancia. "dental",
+"papel", "silla", "ruedas" y "xxl" quedan iguales aunque una palabra del corpus esté cerca ("central",
+"panal", "talla", "humedas", "xl"); "pantene" no pasa a "mantener" ni "solr" a "solo"; "calzon" y
+"curita" quedan iguales ("calman" y "cuida" estaban a distancia 2). Un caso que la
+regla no cubre: "table" (inglés) no es una palabra válida en español y pasa a "talla". La aplicación
+muestra "Se buscó: ..." con un botón para buscar el texto original, y avisa cuando una palabra no aparece en
+ningún anuncio ("papel" en "papel higienico") o cuando ningún resultado cumple lo que pide la consulta.
+
+# Representación vectorial y buscador
+
+## Representación
+
+Cada documento normalizado se representa con TF-IDF de palabras (`TfidfVectorizer` sobre los tokens de
+`normalizar()`), en una matriz dispersa.
+
+```{python}
+#| label: tbl-representacion
+#| tbl-cap: "Matriz TF-IDF del buscador"
+texto.describir_representacion(buscador)
+```
+
+No se filtran términos por frecuencia en el buscador: con 262 documentos el vocabulario ya es pequeño
+(596 términos) y un término que aparece en un solo anuncio, como una talla rara o un número de unidades,
+es justo lo que distingue al producto que se busca. Ventajas para textos cortos: los términos raros
+("nocturno", "16und") pesan más que los que están en casi todo ("tena", "panal"). Limitaciones: no hay
+sinónimos ("pañitos" no se acerca a "toallitas"), una abreviatura ("adul", "plen") es otro término, y en
+un nombre de 8 palabras basta una palabra distinta para bajar mucho el coseno.
+
+## Estrategias de recuperación
+
+- **A. TF-IDF + coseno**: la consulta se normaliza igual, se transforma con el mismo vocabulario e IDF y se
+  ordena por similitud coseno.
+- **B. BM25** (`rank_bm25.BM25Okapi`) sobre los mismos tokens: el aporte de una palabra repetida se satura
+  y los documentos largos se penalizan, lo que importa por las descripciones de hasta 260 palabras de
+  Éxito.
+
+En las dos solo se devuelven anuncios con puntaje mayor que cero; si no queda ninguno, la aplicación lo
+dice. El ranking sale siempre de la representación numérica, no de un filtro con LIKE.
+
+```{python}
+#| label: tiempo
+consulta_prueba = "tena pants ultra talla l"
+tiempos = {}
+for estrategia in texto.ESTRATEGIAS:
+    inicio = time.perf_counter()
+    for _ in range(100):
+        texto.buscar(buscador, consulta_prueba, estrategia, 10)
+    tiempos[estrategia] = 1000 * (time.perf_counter() - inicio) / 100
+pd.Series(tiempos, name="milisegundos por consulta").round(2)
+```
+
+Los objetos del buscador (vectorizador, matriz, BM25 y vocabulario de la corrección) se guardan en
+`indices/buscador.joblib` y la aplicación los carga una sola vez con `st.cache_resource`; buscar solo
+transforma la consulta. Cuando el botón "Actualizar precios" agrega anuncios, la misma página llama a
+`construir_indices.construir()`, que vuelve a crear el corpus, los atributos, el emparejamiento, los temas y
+el archivo del buscador, y luego borra la caché.
+
+# Emparejamiento automático entre comercios
+
+Para cada par de anuncios de comercios distintos (`texto.pares_candidatos()`):
+
+1. **Similitud textual**: coseno entre sus vectores TF-IDF (y, como referencia, Jaccard entre sus
+   conjuntos de tokens).
+2. **Reglas sobre `atributos_texto`**: la misma marca, el mismo tipo, la misma talla equivalente y el
+   mismo contenido total con la misma unidad y el mismo número de paquetes (dos paquetes de 400 mL no
+   son la misma presentación que uno de 800 mL); la línea y la absorción deben coincidir cuando los dos
+   anuncios las tienen. Un anuncio sin marca o sin contenido no se empareja.
+
+Un par se propone si cumple las reglas y su coseno es al menos el umbral. El EAN, el SKU y el producto
+comparable no se leen en `texto.py` (una prueba automática lo verifica); solo se usan para armar la
+referencia.
+
+## Pares de referencia
+
+`revision/pares_referencia.csv` tiene los 39 pares de los 13 comparables en los tres comercios y los pares
+de comercios distintos que comparten EAN (sin los EAN internos de Éxito que empiezan por 22 o IZ). Los 86
+se revisaron a mano y todos son el mismo producto. Dos casos merecen nota: Éxito publica "(1 und)" en los
+pants clásicos que La Rebaja vende por 16 (anuncios 10 y 12), y La Rebaja llama "Discreet Extralargo" al
+mismo protector que Olímpica vende como "Lights by Tena Extra Largo" (230 y 307, mismo EAN y 50 unidades).
+
+## Precisión, recall y F1 según el umbral
+
+Se cuentan los pares entre los 112 anuncios de la referencia: un par propuesto entre ellos que no es de la
+referencia cuenta como error.
+
+```{python}
+#| label: tbl-curva
+#| tbl-cap: "Precisión, recall y F1 del emparejamiento frente a los 86 pares de referencia"
+positivos, en_referencia = evaluar_emparejamiento.leer_referencia()
+curva = evaluar_emparejamiento.curva(r["candidatos"], positivos, en_referencia)
+curva
+```
+
+```{python}
+#| label: fig-curva
+#| fig-cap: "Precisión, recall y F1 según el umbral de coseno"
+largo = curva.melt(id_vars="umbral", value_vars=["precision", "recall", "f1"], var_name="medida", value_name="valor")
+fig = px.line(largo, x="umbral", y="valor", color="medida", markers=True,
+              labels={"umbral": "Umbral de coseno", "valor": "Valor", "medida": "Medida"})
+fig.add_vline(x=texto.UMBRAL_EMPAREJAMIENTO, line_dash="dash")
+fig.update_layout(separators=",.")
+fig.show()
+```
+
+```{python}
+#| label: tbl-rechazados
+#| tbl-cap: "Pares de la referencia que las reglas rechazan"
+evaluar_emparejamiento.no_encontrados(r["candidatos"], positivos)
+```
+
+Las reglas hacen casi todo el trabajo: de 19.461 pares posibles solo 142 las cumplen, y la precisión
+sobre la referencia es alta en cualquier umbral. El coseno sirve para descartar pares que cumplen las
+reglas porque a uno de los dos le falta la línea: "Tena slip talla M x 21 und" de Éxito cumple las reglas
+con el slip clásico y con el slip ultra de las otras tiendas. Los cinco pares que las reglas rechazan son
+errores de la tienda ("(1 und)"), dos pañales Rely de Éxito cuyo nombre no dice la talla, y el protector
+con dos nombres de línea.
+
+## Revisión a mano fuera de la referencia
+
+Se revisaron 30 de los 61 pares que cumplen las reglas fuera de la referencia, tomados cada dos en orden de
+coseno para cubrir desde los más altos hasta los más bajos (`revision/pares_revisados.csv`); de ellos,
+`{python} int((pd.read_csv("revision/pares_revisados.csv", sep=";", encoding="utf-8-sig")["coseno"] >= texto.UMBRAL_EMPAREJAMIENTO).sum())` quedan por encima del umbral elegido,
+es decir, son pares que el método propone. Para cada par se
+miró la página y la foto de los dos anuncios cuando el enlace funcionaba; si no, el nombre y la descripción
+guardados en la base. Ningún par propuesto tiene el mismo EAN que no esté en la
+referencia.
+
+```{python}
+#| label: tbl-revisados
+#| tbl-cap: "Precisión de los pares revisados a mano que quedan en cada umbral"
+revisados = pd.read_csv("revision/pares_revisados.csv", sep=";", encoding="utf-8-sig")
+por_umbral = evaluar_emparejamiento.precision_por_umbral(revisados)
+en_umbral = por_umbral.set_index("umbral").loc[texto.UMBRAL_EMPAREJAMIENTO]
+por_linea = evaluar_emparejamiento.errores_por_linea(revisados, r["atributos"]).set_index("linea")
+correcto = revisados["mismo_producto"].str.strip().str.lower() == "si"
+pu = por_umbral.set_index("umbral")
+cu = curva.set_index("umbral")
+propuestos_revisados = pd.read_csv("revision/pares_propuestos_revisados.csv", sep=";", encoding="utf-8-sig")
+estados_fuera = evaluar_emparejamiento.precision_propuestos(r["emparejamientos"], positivos)
+por_umbral
+```
+
+```{python}
+#| label: tbl-revisados-linea
+#| tbl-cap: "Pares revisados según si los dos anuncios dicen la línea del producto"
+por_linea.reset_index()
+```
+
+De los `{python} int((~correcto).sum())` pares que no son el mismo producto,
+`{python} int(por_linea.loc["a uno le falta", "pares"] - por_linea.loc["a uno le falta", "correctos"])`
+tienen un anuncio que no dice la línea, y ese anuncio es siempre el de Éxito: "Tena slip talla M x 21 und" no
+dice si es el slip clásico o el Ultra Protect, y "Pañales para adultos CONTENT teconología rapisorb, talla M (9
+und)" no dice si es Medical o Ultrasec (la foto dice Medical). La regla deja pasar esos pares porque la línea solo se exige cuando los dos anuncios la tienen, y
+el coseno no los separa: un slip clásico y un Ultra Protect de la misma talla y cantidad comparten casi
+todas las palabras. Cuando los dos anuncios dicen la línea, `{python} int(por_linea.loc["los dos la dicen", "correctos"])`
+de `{python} int(por_linea.loc["los dos la dicen", "pares"])` pares son correctos; el que falla une unas
+toallas de Éxito que vienen con un jabón (anuncio 161) con las Mujer Medium x 10 de Olímpica.
+
+Los "Tena slip" de Éxito que no dicen la línea quedaron así en la revisión: 153 (M x 9) y 154 (M x 21) como
+el slip clásico de la misma talla y cantidad en las otras tiendas y distintos del Ultra Protect; 152
+("Large Pg17 Llev21", una promoción pague 17 lleve 21) y 107 (L x 21) distintos de los dos, porque nada en
+el anuncio permite decir cuál es. El EAN de Éxito tampoco lo resuelve: el de 152 (7702027478772) no es el
+del clásico L (7702027479731) ni el del Ultra Protect L (7702027478710), 107 trae un código interno de la
+tienda, y los de 153 y 154 no coinciden con los del clásico M.
+
+Al unir todas las revisiones se buscaron pares marcados como distintos cuyos dos anuncios quedaban unidos
+por una cadena de pares marcados como iguales. Había dos, y se corrigió el par que rompía la cadena: 161-239
+pasó a distinto (161 es el paquete con jabón, distinto de las Mujer Medium x 10 como 293, que tiene el mismo
+EAN que 239) y 133-249 pasó a igual (la descripción de 133 dice "TENA Pants Ultra Lx20", igual que 249).
+
+**Umbral elegido: `{python} n(texto.UMBRAL_EMPAREJAMIENTO, 1)`.** Sobre la referencia, el F1 más alto está en
+`{python} n(cu["f1"].idxmax(), 2)` (`{python} n(cu["f1"].max(), 2)`) y baja a medida que sube el umbral porque se
+pierden pares buenos y casi no se gana precisión; pero la referencia casi no tiene pares que cumplan las
+reglas y no sean el mismo producto, así que no mide bien los errores. Sobre los pares revisados la
+precisión sube de `{python} n(por_umbral["precision"].iloc[0], 2)` sin umbral a `{python} n(en_umbral["precision"], 2)`
+en `{python} n(texto.UMBRAL_EMPAREJAMIENTO, 1)`. Por encima sube y baja: `{python} n(pu.loc[0.3, "precision"], 2)` en
+0,3 con `{python} int(pu.loc[0.3, "pares"])` pares, `{python} n(pu.loc[0.4, "precision"], 2)` en 0,4 y
+`{python} n(pu.loc[0.5, "precision"], 2)` en 0,5, pero con solo `{python} int(pu.loc[0.5, "pares"])` pares, y a cambio
+el recall de la referencia baja de `{python} n(cu.loc[texto.UMBRAL_EMPAREJAMIENTO, "recall"], 2)` a
+`{python} n(cu.loc[0.3, "recall"], 2)` en 0,3 y a `{python} n(cu.loc[0.5, "recall"], 2)` en 0,5. En
+`{python} n(texto.UMBRAL_EMPAREJAMIENTO, 1)` el F1 de la referencia sigue en
+`{python} n(cu.loc[texto.UMBRAL_EMPAREJAMIENTO, "f1"], 2)`, y con tan pocos pares revisados por encima de 0,3 las
+diferencias de precisión no alcanzan para justificar perder más pares buenos. La precisión de
+`{python} n(en_umbral["precision"], 2)` se estima con los mismos 30 pares que sirvieron para elegir el umbral, así
+que es optimista. Para medir la precisión sin ese sesgo se revisaron a mano también los
+`{python} len(propuestos_revisados)` pares propuestos que no estaban en la muestra
+(`revision/pares_propuestos_revisados.csv`, con el mismo criterio: página y foto cuando el enlace funcionaba,
+y si no, el texto guardado en la base), así que
+todos los pares que el método propone fuera de la referencia quedaron revisados: de
+`{python} int(estados_fuera.sum())`, `{python} int(estados_fuera.get("validada", 0))` son el mismo producto, una precisión de
+`{python} n(estados_fuera.get("validada", 0) / estados_fuera.sum(), 2)`, algo menor que la estimada con la muestra. Para los
+errores que quedan el umbral no es la herramienta: haría falta saber la línea del anuncio de Éxito, que no está en el texto.
+
+```{python}
+#| label: tbl-propuestos-revisados
+#| tbl-cap: "Todos los pares propuestos fuera de la referencia, según la revisión a mano"
+estados_fuera.rename({"validada": "mismo producto", "rechazada": "distinto"}).rename("pares").rename_axis("revisión").reset_index()
+```
+
+## Desacuerdos con el EAN
+
+El EAN no entra al método, pero sirve para ver dónde el texto y el código del producto dicen cosas
+distintas. Además de los cinco pares de la referencia que las reglas rechazan, hay pares propuestos cuyos
+dos anuncios traen un EAN de fabricante y el EAN es distinto:
+
+```{python}
+#| label: tbl-ean
+#| tbl-cap: "Pares propuestos con EAN de fabricante distinto, según la revisión a mano"
+dif_ean = evaluar_emparejamiento.desacuerdos_ean(r["emparejamientos"], con_lectura, positivos,
+                                                 evaluar_emparejamiento.leer_todos_revisados())
+linea_a = dif_ean["anuncio_a"].map(r["atributos"].set_index("anuncio_id")["linea"])
+dif_ean["revision"].value_counts().rename("pares").reset_index()
+```
+
+```{python}
+#| label: tbl-ean-iguales
+#| tbl-cap: "Pares revisados como el mismo producto aunque el EAN es distinto"
+nombres_corpus = corpus.set_index("anuncio_id")["nombre_texto"]
+iguales = dif_ean[dif_ean["revision"] == "revisado: mismo producto"]
+iguales.assign(nombre_a=iguales["anuncio_a"].map(nombres_corpus), nombre_b=iguales["anuncio_b"].map(nombres_corpus))[
+    ["anuncio_a", "comercio_a", "nombre_a", "ean_a", "anuncio_b", "comercio_b", "nombre_b", "ean_b"]]
+```
+
+En los `{python} len(dif_ean)` pares el anuncio con el EAN que no coincide es siempre el de
+`{python} ", ".join(sorted(dif_ean["comercio_a"].unique())).replace("Exito", "Éxito")`. De los revisados a mano,
+`{python} int((dif_ean["revision"] == "revisado: mismo producto").sum())` son el mismo producto con EAN distinto: el
+EAN de Éxito no siempre es el de la presentación que venden las otras tiendas, y emparejar por EAN los habría
+perdido. De los `{python} int((dif_ean["revision"] == "revisado: distinto").sum())` que son productos distintos,
+`{python} int(((dif_ean["revision"] == "revisado: distinto") & linea_a.isna()).sum())` vienen del mismo problema de la
+sección anterior (el anuncio de Éxito no dice la línea); en todos ellos el EAN sí habría acertado.
+
+## Toda la categoría
+
+```{python}
+#| label: tbl-productos
+#| tbl-cap: "Productos que quedan en los tres comercios y en dos (grupos de anuncios unidos por pares)"
+filas = []
+for estados, nombre in [(("validada",), "pares validados a mano"),
+                        (("validada", "rechazada", "propuesta"), "todos los pares propuestos, sin revisión")]:
+    resumen = evaluar_emparejamiento.productos_nuevos(r["emparejamientos"], con_lectura, estados)
+    nuevos = resumen[resumen["comparables"] == ""]
+    filas.append({"con": nombre,
+                  "todos en 3 comercios": int((resumen["comercios"] == 3).sum()),
+                  "todos en 2 comercios": int((resumen["comercios"] == 2).sum()),
+                  "nuevos en 3 comercios": int((nuevos["comercios"] == 3).sum()),
+                  "nuevos en 2 comercios": int((nuevos["comercios"] == 2).sum()),
+                  "nuevos en 3 comercios con precio en los 3": int((nuevos["comercios_con_precio"] == 3).sum())})
+productos = pd.DataFrame(filas).set_index("con")
+mezclados = resumen[resumen["comparables"].str.contains(",")]
+productos
+```
+
+Un producto es un grupo de anuncios unidos por pares; "nuevos" son los grupos que no contienen ningún
+comparable. Con los pares validados a mano quedan
+`{python} int(productos.loc["pares validados a mano", "nuevos en 3 comercios"])` productos nuevos en los tres
+comercios y `{python} int(productos.loc["pares validados a mano", "nuevos en 2 comercios"])` en dos. Si se usaran
+todos los pares que propone el método, sin la revisión a mano, los productos en tres comercios bajarían de
+`{python} int(productos.loc["pares validados a mano", "todos en 3 comercios"])` a
+`{python} int(productos.loc["todos los pares propuestos, sin revisión", "todos en 3 comercios"])` en vez de subir, porque
+los pares se encadenan: un par equivocado une dos grupos que eran distintos, y hay grupos que terminan juntando
+comparables distintos (`{python} "; ".join(mezclados["comparables"])`: toallas TENA de absorción distinta y el slip
+clásico con el Ultra Protect). Por eso la canasta y la
+página de equivalentes solo usan pares validados.
+
+Que un producto tenga anuncio en los tres comercios no quiere decir que se pueda comprar en los tres: de
+los `{python} int(productos.loc["pares validados a mano", "nuevos en 3 comercios"])` nuevos en tres comercios, solo
+`{python} int(productos.loc["pares validados a mano", "nuevos en 3 comercios con precio en los 3"])` `{python} "tuvo" if productos.loc["pares validados a mano", "nuevos en 3 comercios con precio en los 3"] == 1 else "tuvieron"` precio en los
+tres en alguna recolección; los demás no tuvieron precio en La Rebaja o en Éxito en ninguna recolección.
+
+Los pares se guardan en la tabla `emparejamientos_auto` con el puntaje (coseno), el método y el estado:
+"validada" o "rechazada" si el par se revisó a mano y "propuesta" si no. Los productos con pares validados
+en los tres comercios que no eran comparables se pueden agregar a la canasta de la aplicación.
+
+# Temas
+
+Se usó K-means sobre una matriz TF-IDF propia de los temas: sin los términos de un solo documento
+(`min_df=2`), sin los que están en más de la mitad de los documentos (`max_df=0.5`, como "tena" o
+"panal", que no separan nada) y sin "con", "para" y "sin", que el buscador conserva pero que aquí solo
+agrupan las descripciones largas.
+
+```{python}
+#| label: tbl-silueta
+#| tbl-cap: "Silueta (distancia coseno) según el número de grupos"
+_, _, matriz_temas, vectorizador_temas = texto.construir_temas(corpus, atributos)
+silueta = texto.silueta_por_k(matriz_temas, range(3, 13))
+silueta
+```
+
+La silueta es baja para cualquier k (textos cortos y dispersos) y sube casi siempre al aumentar k, así que
+no señala un óptimo claro. Se eligió k = `{python} texto.K_TEMAS`, el primer máximo local, porque cada
+grupo se puede nombrar; con más grupos K-means separa los mismos productos por número de unidades
+("8und", "16und"), que no es un tema.
+
+```{python}
+#| label: tbl-temas
+#| tbl-cap: "Temas, términos de más peso en el centro de cada grupo y número de anuncios"
+r["temas_terminos"][["tema", "nombre_tema", "anuncios", "terminos"]]
+```
+
+```{python}
+#| label: tbl-ejemplos
+#| tbl-cap: "Tres anuncios de ejemplo por tema"
+temas = r["temas"].merge(corpus[["anuncio_id", "comercio", "nombre_texto"]], on="anuncio_id")
+temas.groupby("nombre_tema").head(3).sort_values("tema")[["nombre_tema", "comercio", "nombre_texto"]]
+```
+
+```{python}
+#| label: tbl-temas-tipo
+#| tbl-cap: "Temas frente al tipo de producto extraído del texto"
+por_tipo = pd.crosstab(temas["nombre_tema"], temas["anuncio_id"].map(atributos.set_index("anuncio_id")["tipo"]).fillna("(sin tipo)"))
+mayoritario = (por_tipo.max(axis=1) / por_tipo.sum(axis=1))
+por_tipo
+```
+
+El nombre de cada tema dice el tipo de producto más frecuente, pero ningún tema es puro: el tipo
+mayoritario va de `{python} n(100 * mayoritario.min(), 0)` % a `{python} n(100 * mayoritario.max(), 0)` % de los
+anuncios del tema. El de pañales de cinta recoge también ropa interior, toallitas y cremas con pocas palabras
+en común con el resto, y el de Content Medical recoge las toallitas Content, porque comparten la marca.
+
+```{python}
+#| label: tbl-cruce
+#| tbl-cap: "Temas frente a las subcategorías de cada comercio"
+cruce = temas.merge(subcategorias, on="anuncio_id")
+cruce["subcategoria"] = cruce["subcategoria"].str.strip("/").str.split("/").str[-1]
+pd.crosstab([cruce["comercio"], cruce["subcategoria"]], cruce["nombre_tema"])
+```
+
+Éxito y Olímpica ponen toda la categoría en una sola subcategoría ("Pañales y protección incontinencia" y
+"Protección Sanitaria"), así que los temas son la única forma de separar sus productos. La Rebaja
+clasifica por nivel de incontinencia (fuerte, moderada, leve) y no por tipo: los pañales de cinta (slip) y
+los Content Medical quedan en "fuerte", la ropa interior pants se reparte entre "fuerte" y "moderada", y
+toallas y protectores van a "leve". El tema "Anuncios con descripción larga" no coincide con ninguna
+subcategoría ni con un tipo de producto: reúne anuncios de Éxito y Olímpica de
+`{python} int(corpus.set_index("anuncio_id").loc[temas.loc[temas["nombre_tema"] == "Anuncios con descripción larga", "anuncio_id"], "n_palabras"].min())`
+palabras o más cuya descripción habla de absorción, piel y olor, y muestra que con textos de largo tan
+distinto la forma del anuncio también agrupa.
+
+# Evaluación del buscador
+
+**Criterio de relevancia**, fijado antes de ver los resultados: un anuncio es relevante si es el tipo de
+producto que pide la consulta y cumple todo lo que la consulta especifica (marca, talla, línea, contenido o
+cantidad). Lo que la consulta no especifica puede tener cualquier valor. Para una consulta de un producto
+que no es de la categoría ningún anuncio es relevante.
+
+```{python}
+#| label: tbl-consultas
+#| tbl-cap: "Consultas de la evaluación"
+pd.DataFrame(evaluar_buscador.CONSULTAS, columns=["tipo", "consulta"])
+```
+
+Se revisaron a mano los 5 primeros resultados de cada consulta y estrategia
+(`revision/evaluacion_consultas.csv`). Precision@5 = relevantes entre los 5 primeros / 5; MRR@5 es el
+promedio de 1 / posición del primer relevante (0 si no hay ninguno en los 5 primeros).
+
+La lista de consultas cambió una vez. Al principio la consulta de tipo 5 era "protector de cama" y la de tipo
+8 "crema antipañalitis". Pero "protector de cama" no es del nivel de una subcategoría (la categoría tiene un
+solo anuncio de ese tipo), y con "crema antipañalitis" las dos estrategias aciertan, así que no muestra una
+falla. "protector de cama" pasó a tipo 8 y "toallas higienicas" entró como tipo 5.
+
+En la primera revisión la planilla mostraba solo el nombre del anuncio. En La Rebaja la cantidad está en la
+presentación, y por eso quedaron en 0 pañales de 21 unidades que sí cumplen "pañal adulto x 21" y "tena slip
+comfort talla l 21 unidades". Además, dos cremas tenían marcas distintas en las dos estrategias. Se
+corrigieron 10 marcas (la primera revisión está en `revision/evaluacion_consultas_primera_revision.csv`), y
+la conclusión cambia:
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "Precision@5 y MRR@5 por consulta y estrategia"
+marcas = pd.read_csv("revision/evaluacion_consultas.csv", sep=";", encoding="utf-8-sig")
+if marcas["relevante"].isna().any():
+    print(f"Faltan {marcas['relevante'].isna().sum()} marcas de relevancia.")
+else:
+    metricas = evaluar_buscador.metricas(marcas)
+    display(metricas.pivot_table(index=["tipo", "consulta"], columns="estrategia",
+                                 values=["precision_5", "rr_5"], sort=False).round(2))
+    display(metricas.groupby("estrategia")[["precision_5", "rr_5"]].mean().round(3)
+            .rename(columns={"precision_5": "Precision@5", "rr_5": "MRR@5"}))
+```
+
+```{python}
+#| label: tbl-primera-revision
+#| tbl-cap: "Precision@5 y MRR@5 en las consultas originales, con las marcas de la primera revisión y con las corregidas"
+primera = pd.read_csv("revision/evaluacion_consultas_primera_revision.csv", sep=";", encoding="utf-8-sig")
+originales = primera["consulta"].unique()
+crema = primera[primera["consulta"] == "crema antipañalitis"].assign(relevante=1)
+corregidas = pd.concat([marcas[marcas["consulta"].isin(originales)], crema])
+comparacion = pd.concat({
+    "primera revisión": evaluar_buscador.metricas(primera).groupby("estrategia")[["precision_5", "rr_5"]].mean(),
+    "marcas corregidas": evaluar_buscador.metricas(corregidas).groupby("estrategia")[["precision_5", "rr_5"]].mean(),
+}).round(3).rename(columns={"precision_5": "Precision@5", "rr_5": "MRR@5"})
+comparacion
+```
+
+Con las marcas de la primera revisión BM25 ganaba, porque los pañales de La Rebaja que quedaron en 0
+aparecían más arriba en TF-IDF y las cremas quedaron en 0 solo en TF-IDF. Con las marcas corregidas las dos estrategias empatan en esas consultas.
+Esto muestra cuánto pesan pocas marcas en una evaluación con 8 consultas.
+
+```{python}
+#| label: posiciones
+def posicion(consulta, anuncio_id, estrategia):
+    """Posición de un anuncio en el ranking completo de una consulta."""
+    buscada, _ = texto.corregir_consulta(consulta, buscador["vocabulario_palabras"], buscador["protegidas"])
+    ranking = texto.buscar(buscador, buscada, estrategia, len(buscador["anuncio_id"]))
+    fila = ranking[ranking["anuncio_id"] == anuncio_id]
+    return int(fila["posicion"].iloc[0]) if len(fila) else None
+
+
+A, B = texto.ESTRATEGIAS
+promedio = metricas.groupby("estrategia")[["precision_5", "rr_5"]].mean()
+dentro = metricas[~metricas["tipo"].str.startswith("7.")].groupby("estrategia")[["precision_5", "rr_5"]].mean()
+sabanilla = int(corpus.loc[corpus["nombre_texto"].str.contains("sabanilla", case=False), "anuncio_id"].iloc[0])
+pd.DataFrame([{"consulta": c, "anuncio": a, "comercio": anuncios.set_index("anuncio_id").loc[a, "comercio"],
+               "palabras del documento": int(corpus.set_index("anuncio_id").loc[a, "n_palabras"]),
+               A: posicion(c, a, A), B: posicion(c, a, B)}
+              for c, a in [("protector de cama", sabanilla),
+                           ("tena slip comfort talla l 21 unidades", 26),
+                           ("tena slip comfort talla l 21 unidades", 302)]])
+```
+
+Las dos estrategias empatan: Precision@5 `{python} n(promedio.loc[A, "precision_5"], 2)` y MRR@5
+`{python} n(promedio.loc[A, "rr_5"], 2)` en las ocho consultas (`{python} n(dentro.loc[A, "precision_5"], 2)` y
+`{python} n(dentro.loc[A, "rr_5"], 2)` sin la consulta de un producto que no es de la categoría, que no
+devuelve resultados con ninguna). Cambian el orden, no el número de relevantes: en "pañitos humedos" BM25
+pone primero las toallitas Content y TF-IDF solo trae TENA, y las dos aciertan en los cinco.
+
+- **Términos literales y errores de digitación** funcionan con las dos: "tena pnts ultar" se busca como
+  "tena pants ultra" y los cinco primeros son TENA Pants Ultra.
+- **"pañitos humedos"** se busca como
+  "`{python} texto.corregir_consulta("pañitos humedos", buscador["vocabulario_palabras"], buscador["protegidas"])[0]`":
+  "pañitos" es una palabra válida que no está en los anuncios y no se corrige, así que no aporta nada, y
+  las dos estrategias encuentran las toallas húmedas solo por "humedas". Ninguna sabe que "pañitos" y
+  "toallitas" son sinónimos; acierta porque la otra palabra basta. Una versión anterior de la corrección
+  cambiaba "pañitos" por "pants" (la palabra del corpus más cercana) y acertaba igual porque "humed" pesa
+  más que "pants" (IDF `{python} n(buscador["vectorizador"].idf_[buscador["vectorizador"].vocabulary_["humed"]], 2)`
+  frente a `{python} n(buscador["vectorizador"].idf_[buscador["vectorizador"].vocabulary_["pants"]], 2)`).
+- **"pañal adulto x 21"**: el "21" de La Rebaja está en la presentación ("PAQUETE X 21 UND"), y como el
+  documento une nombre y presentación, sus pañales de 21 unidades salen arriba.
+- **"protector de cama" falla en las dos.** El único protector de cama de la categoría se publica como
+  "Sabanillas TENA" y queda en la posición `{python} posicion("protector de cama", sabanilla, A)` con TF-IDF
+  y `{python} posicion("protector de cama", sabanilla, B)` con BM25. Los cinco primeros son protectores de
+  incontinencia: comparten la palabra "protector" y ninguna estrategia sabe que "sabanilla" es un sinónimo.
+- **"tena slip comfort talla l 21 unidades"** tiene un solo relevante entre los cinco primeros: el pañal de
+  La Rebaja. Los otros cuatro fallan en un solo dato (talla M, 9 o 3 unidades, o la línea Ultra), porque
+  para las dos estrategias la talla y la cantidad son una palabra más. Los otros dos anuncios que cumplen
+  todo quedan lejos (tabla anterior) porque traen una descripción larga: en TF-IDF las palabras de la
+  consulta pesan menos en un vector con muchas palabras, y BM25 penaliza los documentos largos. BM25 sube el
+  de Olímpica más que TF-IDF, pero no lo mete entre los cinco primeros.
+- **"toallas higienicas"** (general): las dos traen solo toallas higiénicas en los cinco primeros, pero de
+  pocas tiendas: TF-IDF trae cinco de Éxito y BM25 dos de Éxito y tres de Olímpica. Ninguna trae La Rebaja,
+  que escribe "TOALLA TENA MUJER" sin "higiénica".
+
+# Aplicación
+
+La aplicación del Taller 2 conserva el resumen, la comparación, los cambios de precio, la canasta, la
+tabla de productos, la actualización y el catálogo, y agrega:
+
+- **Buscador**: consulta en lenguaje natural con corrección, estrategia A, B o las dos lado a lado, 5, 10 o
+  20 resultados y los filtros del panel (comercio, subcategoría, marca, precio, solo promociones, solo
+  comparables y texto en el nombre). Cada resultado muestra la
+  posición, el puntaje, el comercio, el nombre, la marca y la presentación extraídas, el último precio con
+  su fecha, el precio por unidad de contenido y el enlace. Los atributos que pide la consulta se leen con las
+  mismas reglas que los de los anuncios (`texto.atributos_de_consulta()`); se marcan los resultados que los
+  cumplen todos, el mismo criterio de relevancia de la evaluación, y entre ellos el menor precio por unidad,
+  comparando solo la misma unidad. Además de marca, tipo, talla, línea y cantidad, se lee la absorción
+  ("toalla nocturna" solo la cumplen las toallas con absorción de noche) y, si la consulta dice "toalla",
+  se excluyen los protectores masculinos, que tienen el mismo tipo; no se usa la palabra "protector" del
+  anuncio porque Olímpica llama "Protector Tena Mujer" a sus toallas.
+- **Equivalentes**: al elegir un anuncio muestra los anuncios de los otros comercios propuestos como el
+  mismo producto, con puntaje, precio, precio por unidad y estado.
+- **Temas**: términos de cada tema, composición por comercio, precio típico por unidad y tabla cruzada con
+  las subcategorías.
+- **Canasta**: además de los 13 comparables admite los productos con pares validados en los tres
+  comercios.
+
+# Consideraciones computacionales
+
+El corpus tiene 262 documentos: todas las matrices son dispersas y caben de sobra en memoria; nunca se
+convierten a densas salvo los centros de K-means. La reconstrucción completa tardó `{python} n(segundos_reconstruccion, 1)` s en este equipo y
+`indices/buscador.joblib` pesa unos 140 KB. Los pares de comercios distintos son 19.461 y se evalúan en una
+sola pasada. No se usa ningún servicio externo ni API.

@@ -1,0 +1,65 @@
+variable,grupo,momento,tipo,fuente,descripcion,pct_faltante,valores_distintos
+N_AIH,clave,-,texto,SIH,Número de la AIH (identifica la internación),0.0,34303
+VAL_TOT,objetivo,-,numérica,SIH,Valor total pagado por el SUS (R$),0.0,7007
+edad,paciente,ingreso,numérica,SIH,Edad en años (IDADE y COD_IDADE),0.0,82
+grupo_edad,paciente,ingreso,categórica,SIH,Grupo de edad,0.0,7
+sexo,paciente,ingreso,categórica,SIH,Sexo,0.0,2
+raza_cor,paciente,ingreso,categórica,SIH,Raza o color,0.0,5
+region_res,municipio,ingreso,categórica,SIH,Región de residencia,0.0,5
+fuera_municipio,municipio,ingreso,binaria,SIH,1 si se internó fuera de su municipio de residencia,0.0,2
+fuera_uf,municipio,ingreso,binaria,SIH,1 si se internó fuera de su estado,0.0,2
+log_pob_mun_res,municipio,ingreso,numérica,IBGE,Logaritmo de la población del municipio de residencia,0.0,4524
+log_pob_mun_hosp,municipio,ingreso,numérica,IBGE,Logaritmo de la población del municipio del hospital,0.0,312
+capital_hosp,municipio,ingreso,binaria,SIH,1 si el hospital está en una capital,0.0,2
+uf_hosp,hospital,ingreso,categórica,SIH,Estado del hospital,0.0,26
+region_hosp,hospital,ingreso,categórica,SIH,Región del hospital,0.0,5
+cnes,hospital,ingreso,categórica,SIH,Hospital (código CNES),0.0,320
+nat_jur_grupo,hospital,ingreso,categórica,SIH,"Naturaleza jurídica del hospital (pública, empresarial, sin fines de lucro)",0.0,3
+gestao,hospital,ingreso,categórica,SIH,Tipo de gestión (estatal o municipal),0.0,2
+tp_unid,hospital,ingreso,categórica,CNES,Tipo de establecimiento,0.0,2
+camas_total,hospital,ingreso,numérica,CNES,Camas existentes en el hospital,0.0,234
+camas_uti,hospital,ingreso,numérica,CNES,Camas de UCI en el hospital,0.0,94
+pct_camas_sus,hospital,ingreso,numérica,CNES,Porcentaje de camas del SUS,0.0,207
+anio_inter,internación,ingreso,numérica,SIH,Año de la internación,0.0,3
+mes_inter,internación,ingreso,numérica,SIH,Mes de la internación,0.0,12
+dia_semana_inter,internación,ingreso,categórica,SIH,Día de la semana de la internación,0.0,7
+car_int,internación,ingreso,categórica,SIH,Carácter (electiva o urgencia),0.0,2
+espec,internación,ingreso,categórica,SIH,Especialidad de la cama,0.0,6
+proc_solic,internación,ingreso,categórica,SIH,Procedimiento solicitado (SIGTAP),0.0,123
+dx_sub,internación,ingreso,categórica,SIH,Subcategoría del diagnóstico E66,0.0,6
+proc_rea,internación,alta,categórica,SIH,Procedimiento realizado (SIGTAP),0.0,104
+cambio_proc,internación,alta,binaria,SIH,1 si el procedimiento realizado difiere del solicitado,0.0,2
+complex,internación,alta,categórica,SIH,Complejidad del procedimiento,0.0,2
+financ,internación,alta,categórica,SIH,Tipo de financiación (MAC o FAEC),0.0,2
+faec_tp,internación,alta,categórica,SIH,Subtipo de financiación FAEC,0.0,7
+dias_perm,internación,alta,numérica,SIH,Días de permanencia,0.0,58
+uso_uti,internación,alta,binaria,SIH,1 si usó UCI,0.0,2
+dias_uti,internación,alta,numérica,SIH,Días en UCI,0.0,26
+uso_uti_int,internación,alta,binaria,SIH,1 si usó unidad intermedia,0.0,1
+desenlace,internación,alta,categórica,SIH,"Desenlace (alta, transferencia, muerte, permanencia)",0.0,6
+muerte,internación,alta,binaria,SIH,1 si murió en la internación,0.0,2
+n_diag_sec,internación,alta,numérica,SIH,Número de diagnósticos secundarios,0.0,8
+cap_diag_sec1,internación,alta,categórica,SIH,Capítulo CID-10 del primer diagnóstico secundario,0.0,19
+com_diabetes,internación,alta,binaria,SIH,Diabetes como diagnóstico secundario,0.0,2
+com_hipertension,internación,alta,binaria,SIH,Hipertensión como diagnóstico secundario,0.0,2
+com_apnea_sueno,internación,alta,binaria,SIH,Apnea del sueño como diagnóstico secundario,0.0,2
+com_dislipidemia,internación,alta,binaria,SIH,Dislipidemia como diagnóstico secundario,0.0,2
+com_higado_graso,internación,alta,binaria,SIH,Hígado graso como diagnóstico secundario,0.0,2
+rezago_cobro,internación,alta,numérica,SIH,Meses entre la salida y la competencia en que se pagó la AIH,0.0,6
+VAL_SH,proxy,-,numérica,SIH,Valor de servicios hospitalarios,0.0,5779
+VAL_SP,proxy,-,numérica,SIH,Valor de servicios profesionales,0.0,905
+VAL_UTI,proxy,-,numérica,SIH,Valor de UCI,0.0,49
+VAL_UCI,proxy,-,numérica,SIH,Valor de UCI (nueva codificación),0.0,1
+VAL_SH_FED,proxy,-,numérica,SIH,Complemento federal de servicios hospitalarios,0.0,166
+VAL_SP_FED,proxy,-,numérica,SIH,Complemento federal de servicios profesionales,0.0,172
+VAL_SH_GES,proxy,-,numérica,SIH,Complemento del gestor de servicios hospitalarios,0.0,7
+VAL_SP_GES,proxy,-,numérica,SIH,Complemento del gestor de servicios profesionales,0.0,4
+US_TOT,proxy,-,numérica,SIH,Valor total en dólares,0.0,12679
+QT_DIARIAS,proxy,-,numérica,SIH,Cantidad de diarias pagadas,0.0,59
+DIAR_ACOM,proxy,-,numérica,SIH,Diarias de acompañante pagadas,0.0,33
+grupo_estancia,descriptiva,-,categórica,SIH,Días de permanencia agrupados,0.0,7
+tipo_uti,descriptiva,-,categórica,SIH,Tipo de UCI utilizada,0.0,8
+grupo_proc,descriptiva,-,categórica,SIH,"Grupo del procedimiento realizado (bariátrica, plástica, múltiples, clínica, otra)",0.0,5
+uf_res,descriptiva,-,categórica,SIH,Estado de residencia,0.0,26
+extremo_alto,descriptiva,-,binaria,SIH,Costo extremo alto (escala log),0.0,2
+competencia,descriptiva,-,texto,SIH,Año y mes de competencia (AAAAMM),0.0,24

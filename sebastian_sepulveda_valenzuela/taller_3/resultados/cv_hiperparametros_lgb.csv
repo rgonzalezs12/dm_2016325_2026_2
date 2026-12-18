@@ -1,0 +1,6 @@
+cfg_id,objective,num_leaves,min_data_in_leaf,learning_rate,nrounds,wape_q1,wape_q2,wape_q3,wape_cv_media
+3,regression_l1,95,35,0.05,467,11.479,8.728,10.777,10.328
+2,regression_l1,63,40,0.05,429,11.734,8.719,11.278,10.577
+1,regression_l1,31,50,0.06,393,12.057,9.048,10.997,10.7
+4,tweedie,63,40,0.05,250,12.195,9.177,11.066,10.813
+5,huber,63,40,0.05,401,13.052,9.586,12.028,11.555

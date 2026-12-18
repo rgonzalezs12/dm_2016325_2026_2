@@ -1,0 +1,7 @@
+evidencia,pct_filas
+VAL_TOT = VAL_SH + VAL_SP (diferencia < 1 centavo),99.995
+VAL_UTI está incluido en VAL_SH (VAL_UTI <= VAL_SH),98.998
+VAL_UTI > 0 si y solo si hubo días de UCI,100.0
+Desviación máxima de VAL_TOT/US_TOT dentro de un mismo mes,0.0009
+QT_DIARIAS = DIAS_PERM,87.71
+Coeficiente de variación máximo de VAL_UTI / días de UCI por tipo de UCI,0.572

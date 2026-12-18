@@ -1,0 +1,69 @@
+﻿tipo;consulta;consulta_buscada;estrategia;posicion;anuncio_id;puntaje;nombre;relevante
+1. términos literales;tena pants talla l;tena pants talla l;TF-IDF + coseno;1.0;16.0;0.696;Exito | Pañales TENA pants ultra talla L (10 und);1
+1. términos literales;tena pants talla l;tena pants talla l;TF-IDF + coseno;2.0;17.0;0.696;Exito | Pañales TENA pants ultra talla L (20 und);1
+1. términos literales;tena pants talla l;tena pants talla l;TF-IDF + coseno;3.0;10.0;0.6184;Exito | Pañales TENA pants clásicos talla L (1 und);1
+1. términos literales;tena pants talla l;tena pants talla l;TF-IDF + coseno;4.0;14.0;0.579;Exito | Pañales TENA pants nocturnos talla L (8 und);1
+1. términos literales;tena pants talla l;tena pants talla l;TF-IDF + coseno;5.0;249.0;0.5762;Olimpica | Pañal Tena Pants Ultra L X20 Unds PAÑAL TENA PANTS ULTRA L X 20 UNIDADES;1
+1. términos literales;tena pants talla l;tena pants talla l;BM25;1.0;249.0;5.667;Olimpica | Pañal Tena Pants Ultra L X20 Unds PAÑAL TENA PANTS ULTRA L X 20 UNIDADES;1
+1. términos literales;tena pants talla l;tena pants talla l;BM25;2.0;320.0;5.667;Olimpica | Pañal Tena Pants Nocturno L X8 Unds Pañal Tena Pants Nocturno L X8;1
+1. términos literales;tena pants talla l;tena pants talla l;BM25;3.0;117.0;5.6495;Exito | Pañales Tena Pants Clasico Lx32;1
+1. términos literales;tena pants talla l;tena pants talla l;BM25;4.0;10.0;5.6171;Exito | Pañales TENA pants clásicos talla L (1 und);1
+1. términos literales;tena pants talla l;tena pants talla l;BM25;5.0;14.0;5.6171;Exito | Pañales TENA pants nocturnos talla L (8 und);1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;TF-IDF + coseno;1.0;155.0;0.3563;Exito | Toallas Humedas Clasicas TENA 20 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;TF-IDF + coseno;2.0;149.0;0.3412;Exito | TOALLA HUMEDA TENA 24 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;TF-IDF + coseno;3.0;39.0;0.3362;Exito | Toallas Humedas Clasicas TENA 60 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;TF-IDF + coseno;4.0;410.0;0.3239;Olimpica | TOALLAS TENA HUMEDAS CLASICA X100;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;TF-IDF + coseno;5.0;204.0;0.3169;La Rebaja | TOALLAS HUMEDAS TENA CLASICAS;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;BM25;1.0;55.0;3.0813;Exito | Toallitas Humedas CONTENT 100 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;BM25;2.0;149.0;3.0813;Exito | TOALLA HUMEDA TENA 24 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;BM25;3.0;251.0;3.0241;Olimpica | Toallas Húmedas Clásicas Tena X60 Unds TOALLA HUMEDA TENA CLASIC X 60 UNIDADES;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;BM25;4.0;39.0;2.992;Exito | Toallas Humedas Clasicas TENA 60 und;1
+2. sinónimo o abreviatura;pañitos humedos;pants humedas;BM25;5.0;155.0;2.992;Exito | Toallas Humedas Clasicas TENA 20 und;1
+3. errores de digitación;tena pnts ultar;tena pants ultra;TF-IDF + coseno;1.0;249.0;0.6871;Olimpica | Pañal Tena Pants Ultra L X20 Unds PAÑAL TENA PANTS ULTRA L X 20 UNIDADES;1
+3. errores de digitación;tena pnts ultar;tena pants ultra;TF-IDF + coseno;2.0;244.0;0.6845;Olimpica | Pañal Tena Pants Ultra M X20 Unds PAÑAL TENA PANTS ULTRA M X20 UNIDADES;1
+3. errores de digitación;tena pnts ultar;tena pants ultra;TF-IDF + coseno;3.0;16.0;0.65;Exito | Pañales TENA pants ultra talla L (10 und);1
+3. errores de digitación;tena pnts ultar;tena pants ultra;TF-IDF + coseno;4.0;17.0;0.65;Exito | Pañales TENA pants ultra talla L (20 und);1
+3. errores de digitación;tena pnts ultar;tena pants ultra;TF-IDF + coseno;5.0;18.0;0.6478;Exito | Pañales TENA pants ultra talla M (10 und);1
+3. errores de digitación;tena pnts ultar;tena pants ultra;BM25;1.0;244.0;6.4113;Olimpica | Pañal Tena Pants Ultra M X20 Unds PAÑAL TENA PANTS ULTRA M X20 UNIDADES;1
+3. errores de digitación;tena pnts ultar;tena pants ultra;BM25;2.0;249.0;6.4113;Olimpica | Pañal Tena Pants Ultra L X20 Unds PAÑAL TENA PANTS ULTRA L X 20 UNIDADES;1
+3. errores de digitación;tena pnts ultar;tena pants ultra;BM25;3.0;16.0;5.529;Exito | Pañales TENA pants ultra talla L (10 und);1
+3. errores de digitación;tena pnts ultar;tena pants ultra;BM25;4.0;17.0;5.529;Exito | Pañales TENA pants ultra talla L (20 und);1
+3. errores de digitación;tena pnts ultar;tena pants ultra;BM25;5.0;18.0;5.529;Exito | Pañales TENA pants ultra talla M (10 und);1
+4. con presentación;pañal adulto x 21;panal adulto 21und;TF-IDF + coseno;1.0;179.0;0.5856;La Rebaja | PAÑAL CONTENT MEDICAL ADULTO TALLA L;0
+4. con presentación;pañal adulto x 21;panal adulto 21und;TF-IDF + coseno;2.0;180.0;0.5841;La Rebaja | PAÑAL CONTENT MEDICAL ADULTO TALLA M;0
+4. con presentación;pañal adulto x 21;panal adulto 21und;TF-IDF + coseno;3.0;171.0;0.5813;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT L;0
+4. con presentación;pañal adulto x 21;panal adulto 21und;TF-IDF + coseno;4.0;174.0;0.5798;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT M;0
+4. con presentación;pañal adulto x 21;panal adulto 21und;TF-IDF + coseno;5.0;81.0;0.5575;Exito | Pañal Adulto CONTENT Ultrasec Talla L (21 und);1
+4. con presentación;pañal adulto x 21;panal adulto 21und;BM25;1.0;108.0;5.3274;Exito | Pañal Tena Slip Ultra Lx21und;1
+4. con presentación;pañal adulto x 21;panal adulto 21und;BM25;2.0;81.0;5.3207;Exito | Pañal Adulto CONTENT Ultrasec Talla L (21 und);1
+4. con presentación;pañal adulto x 21;panal adulto 21und;BM25;3.0;122.0;5.1789;Exito | Pañales adultos TENA Slip ultra talla S (21 und);1
+4. con presentación;pañal adulto x 21;panal adulto 21und;BM25;4.0;171.0;5.1789;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT L;0
+4. con presentación;pañal adulto x 21;panal adulto 21und;BM25;5.0;174.0;5.1789;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT M;0
+5. general (subcategoría);protector de cama;protector de cama;TF-IDF + coseno;1.0;137.0;0.2774;Exito | Protectores TENA Talla L (23 und);0
+5. general (subcategoría);protector de cama;protector de cama;TF-IDF + coseno;2.0;138.0;0.2767;Exito | Protectores TENA Talla M (23 und);0
+5. general (subcategoría);protector de cama;protector de cama;TF-IDF + coseno;3.0;35.0;0.2735;Exito | Protector TENA Hombre Noche (10 und);0
+5. general (subcategoría);protector de cama;protector de cama;TF-IDF + coseno;4.0;309.0;0.2637;Olimpica | Protector Tena Mujer Maxi X30 Unds PROTECTOR TENA MUJER MAXI X 30 UNIDADES;0
+5. general (subcategoría);protector de cama;protector de cama;TF-IDF + coseno;5.0;193.0;0.2509;La Rebaja | PROTECTOR TENA FOR MEN;0
+5. general (subcategoría);protector de cama;protector de cama;BM25;1.0;309.0;4.0053;Olimpica | Protector Tena Mujer Maxi X30 Unds PROTECTOR TENA MUJER MAXI X 30 UNIDADES;0
+5. general (subcategoría);protector de cama;protector de cama;BM25;2.0;336.0;4.0053;Olimpica | Protector Lights By Tena Normal X50 Unds PROTECTOR LIGHTS BY TENA NORMAL X 50 UNIDADES;0
+5. general (subcategoría);protector de cama;protector de cama;BM25;3.0;313.0;3.8781;Olimpica | Protector Tena Mujer Mini Alas X30 Unds PROTECTOR TENA MUJER MINI ALAS X 30 UNIDADES;0
+5. general (subcategoría);protector de cama;protector de cama;BM25;4.0;307.0;3.7987;Olimpica | Protector Lights By Tena Extra Largo X50 Unds PROTECTOR LIGHTS BY TENA EXTRA LARGO X 50 UNIDADES;0
+5. general (subcategoría);protector de cama;protector de cama;BM25;5.0;386.0;3.6474;Olimpica | Protector Masculino Tena Men Día X10 Unds PROTECTOR TENA FOR MEN DIA X 10 UNIDADES;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;TF-IDF + coseno;1.0;171.0;0.8265;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT L;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;TF-IDF + coseno;2.0;174.0;0.7097;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT M;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;TF-IDF + coseno;3.0;154.0;0.6778;Exito | Tena slip talla M x 21 und;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;TF-IDF + coseno;4.0;27.0;0.6007;Exito | Pañales para adultos TENA slip comfort L (9 und);0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;TF-IDF + coseno;5.0;173.0;0.5919;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT L;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;BM25;1.0;171.0;11.2304;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT L;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;BM25;2.0;174.0;9.9025;La Rebaja | PAÑAL ADULTO TENA SLIP COMFORT M;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;BM25;3.0;108.0;8.7388;Exito | Pañal Tena Slip Ultra Lx21und;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;BM25;4.0;169.0;8.3819;La Rebaja | PANAL TENA SLIP COMFORT L;0
+6. específica;tena slip comfort talla l 21 unidades;tena slip comfort talla l 21und;BM25;5.0;27.0;8.1585;Exito | Pañales para adultos TENA slip comfort L (9 und);0
+7. fuera de la categoría;champu anticaspa;champu anticaspa;TF-IDF + coseno;;;;(sin resultados);0
+7. fuera de la categoría;champu anticaspa;champu anticaspa;BM25;;;;(sin resultados);0
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;TF-IDF + coseno;1.0;57.0;0.5596;Exito | CREMA ZINC TENA 20 ml;0
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;TF-IDF + coseno;2.0;59.0;0.5221;Exito | Crema tena barrera zinc x 20 ml;0
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;TF-IDF + coseno;3.0;1.0;0.202;Exito | Crema Zinc TENA 100 ml;1
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;BM25;1.0;57.0;6.8947;Exito | CREMA ZINC TENA 20 ml;1
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;BM25;2.0;59.0;6.6949;Exito | Crema tena barrera zinc x 20 ml;1
+8. alguna estrategia falla;crema antipañalitis;crema antipanalitis;BM25;3.0;1.0;3.3739;Exito | Crema Zinc TENA 100 ml;1

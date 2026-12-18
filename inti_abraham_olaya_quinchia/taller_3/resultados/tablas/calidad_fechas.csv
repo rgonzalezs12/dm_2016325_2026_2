@@ -1,0 +1,8 @@
+indicador,registros
+DT_INTER inválida,0
+DT_SAIDA inválida,0
+DT_SAIDA < DT_INTER,0
+DIAS_PERM = DT_SAIDA - DT_INTER,1408365
+DIAS_PERM distinto de la diferencia,3
+DT_INTER anterior a 2023-01-01,3
+Permanencia > 365 días,7

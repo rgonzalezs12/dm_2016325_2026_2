@@ -1,0 +1,7 @@
+# datos descargados
+datos/
+
+# temporales
+__pycache__/
+.quarto/
+taller_3_files/

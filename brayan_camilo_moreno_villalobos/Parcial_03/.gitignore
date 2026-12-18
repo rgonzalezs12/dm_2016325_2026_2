@@ -1,0 +1,47 @@
+# Microdatos crudos y procesados locales (excluidos del repositorio; límite 100 MB)
+data_raw/
+data_filtrada/
+data_processed/
+data_clean/
+data/
+
+# Formatos pesados / binarios
+*.rds
+*.RDS
+*.parquet
+*.dbc
+*.DBC
+*.dbf
+*.DBF
+*.feather
+*.arrow
+*.RData
+*.rdata
+*.rda
+*.zip
+*.tar.gz
+*.7z
+
+# Permitir explícitamente los resúmenes ligeros en resultados/ y el diccionario
+!resultados/
+!resultados/*.rds
+!resultados/*.RDS
+!diccionario_sih_rd.csv
+
+# Temporales de R / RStudio / Quarto / renv
+.Rhistory
+.Rapp.history
+.Ruserdata
+*.Rproj.user/
+.Rproj.user/
+.quarto/
+*_cache/
+renv/library/
+renv/local/
+renv/staging/
+renv/python/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

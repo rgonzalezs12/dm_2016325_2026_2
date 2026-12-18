@@ -1,0 +1,4 @@
+estrategia,tiempo_medio_ms,tiempo_mediano_ms,tiempo_max_ms
+tfidf_coseno,16,10,50
+bm25,10,0,30
+hibrida,18,20,30

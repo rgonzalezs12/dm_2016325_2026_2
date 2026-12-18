@@ -1,0 +1,10 @@
+"indicador","valor"
+"Pares propuestos",81
+"Pares conocidos",24
+"Conocidos recuperados",24
+"Pares revisados",30
+"Equivalentes en revision",29
+"Distintos en revision",1
+"Precision en revision",0.966666666666667
+"Recall en conocidos",1
+"F1 aproximado",0.983050847457627

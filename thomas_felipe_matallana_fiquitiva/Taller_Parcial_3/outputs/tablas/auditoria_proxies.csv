@@ -1,0 +1,25 @@
+variable,tipo,n_no_nulo,distintos,spearman_con_VAL_TOT,fraccion_igual_a_VAL_TOT,decision
+VAL_SH,importe,360578,199284,0.9989071921976288,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SP,importe,360578,21306,0.9307779361254234,2.1354602887586042e-4,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SADT,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_RN,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_ACOMP,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_ORTP,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SANGUE,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SADTSR,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_TRANSP,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_OBSANG,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_PED1AC,importe,360578,1,,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_UTI,importe,360578,989,0.8476633440504121,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_UCI,importe,360578,396,0.09700123212040736,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SH_FED,importe,360578,30,0.009203104236426493,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SP_FED,importe,360578,29,0.009280060636722223,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SH_GES,importe,360578,100,0.024981975468119505,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+VAL_SP_GES,importe,360578,5,3.7246878434613225e-4,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+US_TOT,importe,360578,144595,0.9944816769309792,0,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+PROC_SOLIC,cC3digo/procedimiento,360578,764,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+PROC_REA,cC3digo/procedimiento,360578,407,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+TOT_PT_SP,cC3digo/procedimiento,360578,1,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+COMPLEX,cC3digo/procedimiento,360578,2,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+FINANC,cC3digo/procedimiento,360578,2,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.
+FAEC_TP,cC3digo/procedimiento,8020,7,,,Excluir del modelo final; valorar evidencia individual y ablaciC3n predictiva.

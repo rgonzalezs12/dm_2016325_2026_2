@@ -1,0 +1,244 @@
+id,index,pclass,survived,name,sex,age,sibsp,parch,ticket,fare,cabin,embarked,boat,body,home.dest,fila,global,robusto,log_iqr,por_clase
+0,138,1,0,"Graham, Mr. George Edward",male,38,0,1,PC 17582,153.4625,C91,S,NA,147,"Winnipeg, MB",1,TRUE,TRUE,FALSE,FALSE
+10,151,1,1,"Hassab, Mr. Hammad",male,27,0,0,PC 17572,76.7292,D49,C,3,NA,NA,11,TRUE,TRUE,FALSE,FALSE
+23,218,1,1,"Oliva y Ocana, Dona. Fermina",female,39,0,0,PC 17758,108.9,C105,C,8,NA,NA,24,TRUE,TRUE,FALSE,FALSE
+34,77,1,0,"Compton, Mr. Alexander Taylor Jr",male,37,1,1,PC 17756,83.1583,E52,C,NA,NA,"Lakewood, NJ",35,TRUE,TRUE,FALSE,FALSE
+38,39,1,0,"Brandeis, Mr. Emil",male,48,0,0,PC 17591,50.4958,B10,C,NA,208,"Omaha, NE",39,FALSE,TRUE,FALSE,FALSE
+48,102,1,1,"Earnshaw, Mrs. Boulton (Olive Potter)",female,23,0,1,11767,83.1583,C54,C,7,NA,"Mt Airy, Philadelphia, PA",49,TRUE,TRUE,FALSE,FALSE
+53,74,1,0,"Clifford, Mr. George Quincy",male,NA,0,0,110465,52,A14,S,NA,NA,"Stoughton, MA",54,FALSE,TRUE,FALSE,FALSE
+55,104,1,1,"Eustis, Miss. Elizabeth Mussey",female,54,1,0,36947,78.2667,D20,C,4,NA,"Brookline, MA",56,TRUE,TRUE,FALSE,FALSE
+56,65,1,1,"Chambers, Mrs. Norman Campbell (Bertha Griggs)",female,33,1,0,113806,53.1,E8,S,5,NA,"New York, NY / Ithaca, NY",57,FALSE,TRUE,FALSE,FALSE
+60,1103,3,0,"Panula, Master. Urho Abraham",male,2,4,1,3101295,39.6875,NA,S,NA,NA,NA,61,FALSE,FALSE,FALSE,TRUE
+61,1145,3,0,"Rice, Master. George Hugh",male,8,4,1,382652,29.125,NA,Q,NA,NA,NA,62,FALSE,FALSE,FALSE,TRUE
+68,858,3,1,"Hee, Mr. Ling",male,NA,0,0,1601,56.4958,NA,S,C,NA,NA,69,FALSE,TRUE,FALSE,TRUE
+70,640,3,0,"Asplund, Master. Clarence Gustaf Hugo",male,9,4,2,347077,31.3875,NA,S,NA,NA,"Sweden Worcester, MA",71,FALSE,FALSE,FALSE,TRUE
+74,140,1,1,"Greenfield, Mr. William Bertram",male,23,0,1,PC 17759,63.3583,D10 D12,C,7,NA,"New York, NY",75,FALSE,TRUE,FALSE,FALSE
+75,316,1,0,"Williams, Mr. Charles Duane",male,51,0,1,PC 17597,61.3792,NA,C,NA,NA,"Geneva, Switzerland / Radnor, PA",76,FALSE,TRUE,FALSE,FALSE
+76,280,1,1,"Stengel, Mr. Charles Emil Henry",male,54,1,0,11778,55.4417,C116,C,1,NA,"Newark, NJ",77,FALSE,TRUE,FALSE,FALSE
+87,42,1,1,"Brown, Mrs. John Murray (Caroline Lane Lamson)",female,59,2,0,11769,51.4792,C101,S,D,NA,"Belmont, MA",88,FALSE,TRUE,FALSE,FALSE
+114,246,1,0,"Rothschild, Mr. Martin",male,55,1,0,PC 17603,59.4,NA,C,NA,NA,"New York, NY",115,FALSE,TRUE,FALSE,FALSE
+115,831,3,0,"Goodwin, Mr. Charles Frederick",male,40,1,6,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",116,FALSE,FALSE,FALSE,TRUE
+117,62,1,0,"Chaffee, Mr. Herbert Fuller",male,46,1,0,W.E.P. 5734,61.175,E31,S,NA,NA,"Amenia, ND",118,FALSE,TRUE,FALSE,FALSE
+118,204,1,1,"Meyer, Mrs. Edgar Joseph (Leila Saks)",female,NA,1,0,PC 17604,82.1708,NA,C,6,NA,"New York, NY",119,TRUE,TRUE,FALSE,FALSE
+126,143,1,1,"Harder, Mr. George Achilles",male,25,1,0,11765,55.4417,E50,C,5,NA,"Brooklyn, NY",127,FALSE,TRUE,FALSE,FALSE
+127,43,1,1,"Bucknell, Mrs. William Robert (Emma Eliza Ward)",female,60,0,0,11813,76.2917,D15,C,8,NA,"Philadelphia, PA",128,TRUE,TRUE,FALSE,FALSE
+135,100,1,1,"Duff Gordon, Sir. Cosmo Edmund (""Mr Morgan"")",male,49,1,0,PC 17485,56.9292,A20,C,1,NA,London / Paris,136,FALSE,TRUE,FALSE,FALSE
+136,146,1,1,"Harper, Mrs. Henry Sleeper (Myna Haxtun)",female,49,1,0,PC 17572,76.7292,D33,C,3,NA,"New York, NY",137,TRUE,TRUE,FALSE,FALSE
+141,160,1,1,"Hippach, Mrs. Louis Albert (Ida Sophia Fischer)",female,44,0,1,111361,57.9792,B18,C,4,NA,"Chicago, IL",142,FALSE,TRUE,FALSE,FALSE
+142,644,3,0,"Asplund, Mr. Carl Oscar Vilhelm Gustafsson",male,40,1,5,347077,31.3875,NA,S,NA,142,"Sweden  Worcester, MA",143,FALSE,FALSE,FALSE,TRUE
+145,832,3,0,"Goodwin, Mrs. Frederick (Augusta Tyler)",female,43,1,6,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",146,FALSE,FALSE,FALSE,TRUE
+149,260,1,1,"Shutes, Miss. Elizabeth W",female,40,0,0,PC 17582,153.4625,C125,S,3,NA,"New York, NY / Greenwich CT",150,TRUE,TRUE,FALSE,FALSE
+153,311,1,1,"Wick, Mrs. George Dennick (Mary Hitchcock)",female,45,1,1,36928,164.8667,NA,S,8,NA,"Youngstown, OH",154,TRUE,TRUE,FALSE,FALSE
+154,124,1,1,"Frolicher-Stehli, Mrs. Maxmillian (Margaretha Emerentia Stehli)",female,48,1,1,13567,79.2,B41,C,5,NA,"Zurich, Switzerland",155,TRUE,TRUE,FALSE,FALSE
+155,322,1,1,"Young, Miss. Marie Grice",female,36,0,0,PC 17760,135.6333,C32,C,8,NA,"New York, NY / Washington, DC",156,TRUE,TRUE,FALSE,FALSE
+158,624,3,0,"Andersson, Miss. Ellis Anna Maria",female,2,4,2,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",159,FALSE,FALSE,FALSE,TRUE
+161,257,1,1,"Schabert, Mrs. Paul (Emma Mock)",female,35,1,0,13236,57.75,C28,C,11,NA,"New York, NY",162,FALSE,TRUE,FALSE,FALSE
+164,440,2,1,"Herman, Mrs. Samuel (Jane Laver)",female,48,1,2,220845,65,NA,S,9,NA,"Somerset / Bernardsville, NJ",165,FALSE,TRUE,FALSE,TRUE
+165,155,1,1,"Hays, Mrs. Charles Melville (Clara Jennings Gregg)",female,52,1,1,12749,93.5,B69,S,3,NA,"Montreal, PQ",166,TRUE,TRUE,FALSE,FALSE
+173,291,1,1,"Taussig, Mrs. Emil (Tillie Mandelbaum)",female,39,1,1,110413,79.65,E67,S,8,NA,"New York, NY",174,TRUE,TRUE,FALSE,FALSE
+177,134,1,1,"Goldenberg, Mrs. Samuel L (Edwiga Grabowska)",female,NA,1,0,17453,89.1042,C92,C,5,NA,"Paris, France / New York, NY",178,TRUE,TRUE,FALSE,FALSE
+184,192,1,1,"Lurette, Miss. Elise",female,58,0,0,PC 17569,146.5208,B80,C,NA,NA,NA,185,TRUE,TRUE,FALSE,FALSE
+188,96,1,0,"Douglas, Mr. Walter Donald",male,50,1,0,PC 17761,106.425,C86,C,NA,62,"Deephaven, MN / Cedar Rapids, IA",189,TRUE,TRUE,FALSE,FALSE
+194,141,1,1,"Greenfield, Mrs. Leo David (Blanche Strouse)",female,45,0,1,PC 17759,63.3583,D10 D12,C,7,NA,"New York, NY",195,FALSE,TRUE,FALSE,FALSE
+199,232,1,0,"Porter, Mr. Walter Chamberlain",male,47,0,0,110465,52,C110,S,NA,207,"Worcester, MA",200,FALSE,TRUE,FALSE,FALSE
+204,94,1,1,"Dodge, Master. Washington",male,4,0,2,33638,81.8583,A34,S,5,NA,"San Francisco, CA",205,TRUE,TRUE,FALSE,FALSE
+207,117,1,1,"Francatelli, Miss. Laura Mabel",female,30,0,0,PC 17485,56.9292,E36,C,1,NA,NA,208,FALSE,TRUE,FALSE,FALSE
+209,295,1,1,"Thayer, Mr. John Borland Jr",male,17,0,2,17421,110.8833,C70,C,B,NA,"Haverford, PA",210,TRUE,TRUE,FALSE,FALSE
+220,306,1,0,"White, Mr. Percival Wayland",male,54,0,1,35281,77.2875,D26,S,NA,NA,"Brunswick, ME",221,TRUE,TRUE,FALSE,FALSE
+225,44,1,1,"Burns, Miss. Elizabeth Margaret",female,41,0,0,16966,134.5,E40,C,3,NA,NA,226,TRUE,TRUE,FALSE,FALSE
+233,144,1,1,"Harder, Mrs. George Achilles (Dorothy Annan)",female,25,1,0,11765,55.4417,E50,C,5,NA,"Brooklyn, NY",234,FALSE,TRUE,FALSE,FALSE
+238,806,3,0,"Ford, Miss. Doolina Margaret ""Daisy""",female,21,2,2,W./C. 6608,34.375,NA,S,NA,NA,"Rotherfield, Sussex, England Essex Co, MA",239,FALSE,FALSE,FALSE,TRUE
+247,215,1,0,"Newell, Mr. Arthur Webster",male,58,0,2,35273,113.275,D48,C,NA,122,"Lexington, MA",248,TRUE,TRUE,FALSE,FALSE
+260,632,3,0,"Andersson, Mrs. Anders Johan (Alfrida Konstantia Brogren)",female,39,1,5,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",261,FALSE,FALSE,FALSE,TRUE
+261,829,3,0,"Goodwin, Miss. Lillian Amy",female,16,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",262,FALSE,FALSE,FALSE,TRUE
+262,569,2,0,"Sweet, Mr. George Frederick",male,14,0,0,220845,65,NA,S,NA,NA,"Somerset / Bernardsville, NJ",263,FALSE,TRUE,FALSE,TRUE
+263,108,1,1,"Fleming, Miss. Margaret",female,NA,0,0,17421,110.8833,NA,C,4,NA,NA,264,TRUE,TRUE,FALSE,FALSE
+265,76,1,1,"Compton, Miss. Sara Rebecca",female,39,1,1,PC 17756,83.1583,E49,C,14,NA,"Lakewood, NJ",266,TRUE,TRUE,FALSE,FALSE
+269,1,1,1,"Allison, Master. Hudson Trevor",male,0.9167,1,2,113781,151.55,C22 C26,S,11,NA,"Montreal, PQ / Chesterville, ON",270,TRUE,TRUE,FALSE,FALSE
+300,262,1,0,"Silvey, Mr. William Baird",male,50,1,0,13507,55.9,E44,S,NA,NA,"Duluth, MN",301,FALSE,TRUE,FALSE,FALSE
+302,639,3,0,"Asplund, Master. Carl Edgar",male,5,4,2,347077,31.3875,NA,S,NA,NA,"Sweden  Worcester, MA",303,FALSE,FALSE,FALSE,TRUE
+307,1101,3,0,"Panula, Master. Eino Viljami",male,1,4,1,3101295,39.6875,NA,S,NA,NA,NA,308,FALSE,FALSE,FALSE,TRUE
+314,57,1,1,"Carter, Mrs. William Ernest (Lucile Polk)",female,36,1,2,113760,120,B96 B98,S,4,NA,"Bryn Mawr, PA",315,TRUE,TRUE,FALSE,FALSE
+321,84,1,0,"Cumings, Mr. John Bradley",male,39,1,0,PC 17599,71.2833,C85,C,NA,NA,"New York, NY",322,TRUE,TRUE,FALSE,FALSE
+323,945,3,1,"Lam, Mr. Ali",male,NA,0,0,1601,56.4958,NA,S,C,NA,NA,324,FALSE,TRUE,FALSE,TRUE
+336,163,1,1,"Holverson, Mrs. Alexander Oskar (Mary Aline Towner)",female,35,1,0,113789,52,NA,S,8,NA,"New York, NY",337,FALSE,TRUE,FALSE,FALSE
+343,167,1,1,"Hoyt, Mrs. Frederick Maxfield (Jane Anne Forby)",female,35,1,0,19943,90,C93,S,D,NA,"New York, NY /  Stamford CT",344,TRUE,TRUE,FALSE,FALSE
+344,153,1,1,"Hays, Miss. Margaret Bechstein",female,24,0,0,11767,83.1583,C54,C,7,NA,"New York, NY",345,TRUE,TRUE,FALSE,FALSE
+348,81,1,0,"Crosby, Capt. Edward Gifford",male,70,1,1,WE/P 5735,71,B22,S,NA,269,"Milwaukee, WI",349,TRUE,TRUE,FALSE,FALSE
+361,201,1,0,"McCarthy, Mr. Timothy J",male,54,0,0,17463,51.8625,E46,S,NA,175,"Dorchester, MA",362,FALSE,TRUE,FALSE,FALSE
+368,228,1,0,"Penasco y Castellana, Mr. Victor de Satode",male,18,1,0,PC 17758,108.9,C65,C,NA,NA,"Madrid, Spain",369,TRUE,TRUE,FALSE,FALSE
+381,438,2,1,"Herman, Miss. Kate",female,24,1,2,220845,65,NA,S,9,NA,"Somerset / Bernardsville, NJ",382,FALSE,TRUE,FALSE,TRUE
+386,130,1,1,"Gibson, Miss. Dorothy Winifred",female,22,0,1,112378,59.4,NA,C,7,NA,"New York, NY",387,FALSE,TRUE,FALSE,FALSE
+391,71,1,0,"Clark, Mr. Walter Miller",male,27,1,0,13508,136.7792,C89,C,NA,NA,"Los Angeles, CA",392,TRUE,TRUE,FALSE,FALSE
+402,627,3,0,"Andersson, Miss. Ingeborg Constanzia",female,9,4,2,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",403,FALSE,FALSE,FALSE,TRUE
+404,642,3,0,"Asplund, Master. Filip Oscar",male,13,4,2,347077,31.3875,NA,S,NA,NA,"Sweden Worcester, MA",405,FALSE,FALSE,FALSE,TRUE
+406,36,1,1,"Bowerman, Miss. Elsie Edith",female,22,0,1,113505,55,E33,S,6,NA,"St Leonards-on-Sea, England Ohio",407,FALSE,TRUE,FALSE,FALSE
+407,277,1,1,"Spencer, Mrs. William Augustus (Marie Eugenie)",female,NA,1,0,PC 17569,146.5208,B78,C,6,NA,"Paris, France",408,TRUE,TRUE,FALSE,FALSE
+412,629,3,0,"Andersson, Mr. Anders Johan",male,39,1,5,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",413,FALSE,FALSE,FALSE,TRUE
+413,317,1,1,"Williams, Mr. Richard Norris II",male,21,0,1,PC 17597,61.3792,NA,C,A,NA,"Geneva, Switzerland / Radnor, PA",414,FALSE,TRUE,FALSE,FALSE
+414,1206,3,0,"Skoog, Master. Harald",male,4,3,2,347088,27.9,NA,S,NA,NA,NA,415,FALSE,FALSE,FALSE,TRUE
+417,178,1,1,"Kimball, Mrs. Edwin Nelson Jr (Gertrude Parsons)",female,45,1,0,11753,52.5542,D19,S,5,NA,"Boston, MA",418,FALSE,TRUE,FALSE,FALSE
+418,197,1,0,"Marvin, Mr. Daniel Warner",male,19,1,0,113773,53.1,D30,S,NA,NA,"New York, NY",419,FALSE,TRUE,FALSE,FALSE
+424,308,1,1,"White, Mrs. John Stuart (Ella Holmes)",female,55,0,0,PC 17760,135.6333,C32,C,8,NA,"New York, NY / Briarcliff Manor NY",425,TRUE,TRUE,FALSE,FALSE
+436,972,3,0,"Ling, Mr. Lee",male,28,0,0,1601,56.4958,NA,S,NA,NA,NA,437,FALSE,TRUE,FALSE,TRUE
+442,714,3,1,"Chip, Mr. Chang",male,32,0,0,1601,56.4958,NA,S,C,NA,"Hong Kong New York, NY",443,FALSE,TRUE,FALSE,TRUE
+446,233,1,1,"Potter, Mrs. Thomas Jr (Lily Alexenia Wilson)",female,56,0,1,11767,83.1583,C50,C,7,NA,"Mt Airy, Philadelphia, PA",447,TRUE,TRUE,FALSE,FALSE
+447,198,1,1,"Marvin, Mrs. Daniel Warner (Mary Graham Carmichael Farquarson)",female,18,1,0,113773,53.1,D30,S,10,NA,"New York, NY",448,FALSE,TRUE,FALSE,FALSE
+448,622,3,0,"Andersson, Master. Sigvard Harald Elias",male,4,4,2,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",449,FALSE,FALSE,FALSE,TRUE
+452,207,1,1,"Minahan, Miss. Daisy E",female,33,1,0,19928,90,C78,Q,14,NA,"Green Bay, WI",453,TRUE,TRUE,FALSE,FALSE
+454,1210,3,0,"Skoog, Mr. Wilhelm",male,40,1,4,347088,27.9,NA,S,NA,NA,NA,455,FALSE,FALSE,FALSE,TRUE
+459,165,1,1,"Hoyt, Mr. Frederick Maxfield",male,38,1,0,19943,90,C93,S,D,NA,"New York, NY /  Stamford CT",460,TRUE,TRUE,FALSE,FALSE
+461,1143,3,0,"Rice, Master. Eric",male,7,4,1,382652,29.125,NA,Q,NA,NA,NA,462,FALSE,FALSE,FALSE,TRUE
+464,93,1,1,"Dodge, Dr. Washington",male,53,1,1,33638,81.8583,A34,S,13,NA,"San Francisco, CA",465,TRUE,TRUE,FALSE,FALSE
+465,1142,3,0,"Rice, Master. Arthur",male,4,4,1,382652,29.125,NA,Q,NA,NA,NA,466,FALSE,FALSE,FALSE,TRUE
+466,126,1,0,"Futrelle, Mr. Jacques Heath",male,37,1,0,113803,53.1,C123,S,NA,NA,"Scituate, MA",467,FALSE,TRUE,FALSE,FALSE
+467,236,1,0,"Ringhini, Mr. Sante",male,22,0,0,PC 17760,135.6333,NA,C,NA,232,NA,468,TRUE,TRUE,FALSE,FALSE
+469,314,1,1,"Widener, Mrs. George Dunton (Eleanor Elkins)",female,50,1,1,113503,211.5,C80,C,4,NA,"Elkins Park, PA",470,TRUE,TRUE,FALSE,FALSE
+471,810,3,0,"Ford, Mr. William Neal",male,16,1,3,W./C. 6608,34.375,NA,S,NA,NA,"Rotherfield, Sussex, England Essex Co, MA",472,FALSE,FALSE,FALSE,TRUE
+475,206,1,0,"Minahan, Dr. William Edward",male,44,2,0,19928,90,C78,Q,NA,230,"Fond du Lac, WI",476,TRUE,TRUE,FALSE,FALSE
+476,646,3,1,"Asplund, Mrs. Carl Oscar (Selma Augusta Emilia Johansson)",female,38,1,5,347077,31.3875,NA,S,15,NA,"Sweden  Worcester, MA",477,FALSE,FALSE,FALSE,TRUE
+484,274,1,1,"Spedden, Mr. Frederic Oakley",male,45,1,1,16966,134.5,E34,C,3,NA,"Tuxedo Park, NY",485,TRUE,TRUE,FALSE,FALSE
+487,290,1,0,"Taussig, Mr. Emil",male,52,1,1,110413,79.65,E67,S,NA,NA,"New York, NY",488,TRUE,TRUE,FALSE,FALSE
+492,304,1,1,"Warren, Mrs. Frank Manley (Anna Sophia Atkinson)",female,60,1,0,110813,75.25,D37,C,5,NA,"Portland, OR",493,TRUE,TRUE,FALSE,FALSE
+503,54,1,1,"Carter, Master. William Thornton II",male,11,1,2,113760,120,B96 B98,S,4,NA,"Bryn Mawr, PA",504,TRUE,TRUE,FALSE,FALSE
+507,1211,3,0,"Skoog, Mrs. William (Anna Bernhardina Karlsson)",female,45,1,4,347088,27.9,NA,S,NA,NA,NA,508,FALSE,FALSE,FALSE,TRUE
+515,89,1,0,"Davidson, Mr. Thornton",male,31,1,0,F.C. 12750,52,B71,S,NA,NA,"Montreal, PQ",516,FALSE,TRUE,FALSE,FALSE
+516,213,1,1,"Newell, Miss. Madeleine",female,31,1,0,35273,113.275,D36,C,6,NA,"Lexington, MA",517,TRUE,TRUE,FALSE,FALSE
+520,245,1,1,"Rothes, the Countess. of (Lucy Noel Martha Dyer-Edwards)",female,33,0,0,110152,86.5,B77,S,8,NA,"London  Vancouver, BC",521,TRUE,TRUE,FALSE,FALSE
+535,161,1,1,"Hogeboom, Mrs. John C (Anna Andrews)",female,51,1,0,13502,77.9583,D11,S,10,NA,"Hudson, NY",536,TRUE,TRUE,FALSE,FALSE
+537,64,1,1,"Chambers, Mr. Norman Campbell",male,27,1,0,113806,53.1,E8,S,5,NA,"New York, NY / Ithaca, NY",538,FALSE,TRUE,FALSE,FALSE
+544,313,1,0,"Widener, Mr. Harry Elkins",male,27,0,2,113503,211.5,C82,C,NA,NA,"Elkins Park, PA",545,TRUE,TRUE,FALSE,FALSE
+548,55,1,1,"Carter, Miss. Lucile Polk",female,14,1,2,113760,120,B96 B98,S,4,NA,"Bryn Mawr, PA",549,TRUE,TRUE,FALSE,FALSE
+551,1208,3,0,"Skoog, Miss. Mabel",female,9,3,2,347088,27.9,NA,S,NA,NA,NA,552,FALSE,FALSE,FALSE,TRUE
+556,85,1,1,"Cumings, Mrs. John Bradley (Florence Briggs Thayer)",female,38,1,0,PC 17599,71.2833,C85,C,4,NA,"New York, NY",557,TRUE,TRUE,FALSE,FALSE
+565,641,3,1,"Asplund, Master. Edvin Rojj Felix",male,3,4,2,347077,31.3875,NA,S,15,NA,"Sweden Worcester, MA",566,FALSE,FALSE,FALSE,TRUE
+567,303,1,0,"Warren, Mr. Frank Manley",male,64,1,0,110813,75.25,D37,C,NA,NA,"Portland, OR",568,TRUE,TRUE,FALSE,FALSE
+593,193,1,1,"Madill, Miss. Georgette Alexandra",female,15,0,1,24160,211.3375,B5,S,2,NA,"St Louis, MO",594,TRUE,TRUE,FALSE,FALSE
+629,32,1,1,"Bonnell, Miss. Caroline",female,30,0,0,36928,164.8667,C7,S,8,NA,"Youngstown, OH",630,TRUE,TRUE,FALSE,FALSE
+638,132,1,0,"Giglio, Mr. Victor",male,24,0,0,PC 17593,79.2,B86,C,NA,NA,NA,639,TRUE,TRUE,FALSE,FALSE
+643,6,1,1,"Andrews, Miss. Kornelia Theodosia",female,63,1,0,13502,77.9583,D7,S,10,NA,"Hudson, NY",644,TRUE,TRUE,FALSE,FALSE
+649,209,1,1,"Mock, Mr. Philipp Edmund",male,30,1,0,13236,57.75,C78,C,11,NA,"New York, NY",650,FALSE,TRUE,FALSE,FALSE
+656,82,1,1,"Crosby, Miss. Harriet R",female,36,0,2,WE/P 5735,71,B22,S,7,NA,"Milwaukee, WI",657,TRUE,TRUE,FALSE,FALSE
+657,1147,3,0,"Riihivouri, Miss. Susanna Juhantytar ""Sanni""",female,22,0,0,3101295,39.6875,NA,S,NA,NA,NA,658,FALSE,FALSE,FALSE,TRUE
+658,214,1,1,"Newell, Miss. Marjorie",female,23,1,0,35273,113.275,D36,C,6,NA,"Lexington, MA",659,TRUE,TRUE,FALSE,FALSE
+663,119,1,1,"Frauenthal, Dr. Henry William",male,50,2,0,PC 17611,133.65,NA,S,5,NA,"New York, NY",664,TRUE,TRUE,FALSE,FALSE
+668,91,1,1,"Dick, Mr. Albert Adrian",male,31,1,0,17474,57,B20,S,3,NA,"Calgary, AB",669,FALSE,TRUE,FALSE,FALSE
+674,292,1,1,"Taylor, Mr. Elmer Zebley",male,48,1,0,19996,52,C126,S,5 7,NA,"London /  East Orange, NJ",675,FALSE,TRUE,FALSE,FALSE
+679,809,3,0,"Ford, Mr. Edward Watson",male,18,2,2,W./C. 6608,34.375,NA,S,NA,NA,"Rotherfield, Sussex, England Essex Co, MA",680,FALSE,FALSE,FALSE,TRUE
+687,239,1,0,"Roebling, Mr. Washington Augustus II",male,31,0,0,PC 17590,50.4958,A24,S,NA,NA,"Trenton, NJ",688,FALSE,TRUE,FALSE,FALSE
+694,286,1,0,"Straus, Mrs. Isidor (Rosalie Ida Blun)",female,63,1,0,PC 17483,221.7792,C55 C57,S,NA,NA,"New York, NY",695,TRUE,TRUE,FALSE,FALSE
+703,949,3,1,"Lang, Mr. Fang",male,26,0,0,1601,56.4958,NA,S,14,NA,NA,704,FALSE,TRUE,FALSE,TRUE
+704,2,1,0,"Allison, Miss. Helen Loraine",female,2,1,2,113781,151.55,C22 C26,S,NA,NA,"Montreal, PQ / Chesterville, ON",705,TRUE,TRUE,FALSE,FALSE
+705,312,1,0,"Widener, Mr. George Dunton",male,50,1,1,113503,211.5,C80,C,NA,NA,"Elkins Park, PA",706,TRUE,TRUE,FALSE,FALSE
+707,154,1,0,"Hays, Mr. Charles Melville",male,55,1,1,12749,93.5,B69,S,NA,307,"Montreal, PQ",708,TRUE,TRUE,FALSE,FALSE
+714,1105,3,0,"Panula, Mr. Jaako Arnold",male,14,4,1,3101295,39.6875,NA,S,NA,NA,NA,715,FALSE,FALSE,FALSE,TRUE
+720,159,1,1,"Hippach, Miss. Jean Gertrude",female,16,0,1,111361,57.9792,B18,C,4,NA,"Chicago, IL",721,FALSE,TRUE,FALSE,FALSE
+722,203,1,0,"Meyer, Mr. Edgar Joseph",male,28,1,0,PC 17604,82.1708,NA,C,NA,NA,"New York, NY",723,TRUE,TRUE,FALSE,FALSE
+734,157,1,0,"Hilliard, Mr. Herbert Henry",male,NA,0,0,17463,51.8625,E46,S,NA,NA,"Brighton, MA",735,FALSE,TRUE,FALSE,FALSE
+737,95,1,1,"Dodge, Mrs. Washington (Ruth Vidaver)",female,54,1,1,33638,81.8583,A34,S,5,NA,"San Francisco, CA",738,TRUE,TRUE,FALSE,FALSE
+752,168,1,1,"Icard, Miss. Amelie",female,38,0,0,113572,80,B28,NA,6,NA,NA,753,TRUE,TRUE,FALSE,FALSE
+759,1207,3,0,"Skoog, Master. Karl Thorsten",male,10,3,2,347088,27.9,NA,S,NA,NA,NA,760,FALSE,FALSE,FALSE,TRUE
+765,830,3,0,"Goodwin, Mr. Charles Edward",male,14,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",766,FALSE,FALSE,FALSE,TRUE
+767,811,3,0,"Ford, Mrs. Edward (Margaret Ann Watson)",female,48,1,3,W./C. 6608,34.375,NA,S,NA,NA,"Rotherfield, Sussex, England Essex Co, MA",768,FALSE,FALSE,FALSE,TRUE
+779,176,1,1,"Kenyon, Mrs. Frederick R (Marion)",female,NA,1,0,17464,51.8625,D21,S,8,NA,"Southington / Noank, CT",780,FALSE,TRUE,FALSE,FALSE
+780,281,1,1,"Stengel, Mrs. Charles Emil Henry (Annie May Morris)",female,43,1,0,11778,55.4417,C116,C,5,NA,"Newark, NJ",781,FALSE,TRUE,FALSE,FALSE
+783,230,1,1,"Perreault, Miss. Anne",female,30,0,0,12749,93.5,B73,S,3,NA,NA,784,TRUE,TRUE,FALSE,FALSE
+785,182,1,1,"LeRoy, Miss. Bertha",female,30,0,0,PC 17761,106.425,NA,C,2,NA,NA,786,TRUE,TRUE,FALSE,FALSE
+791,195,1,1,"Maioni, Miss. Roberta",female,16,0,0,110152,86.5,B79,S,8,NA,NA,792,TRUE,TRUE,FALSE,FALSE
+795,270,1,1,"Smith, Mrs. Lucien Philip (Mary Eloise Hughes)",female,18,1,0,13695,60,C31,S,6,NA,"Huntington, WV",796,FALSE,TRUE,FALSE,FALSE
+798,827,3,0,"Goodwin, Master. William Frederick",male,11,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",799,FALSE,FALSE,FALSE,TRUE
+801,149,1,1,"Harris, Mrs. Henry Birkhardt (Irene Wallach)",female,35,1,0,36973,83.475,C83,S,D,NA,"New York, NY",802,TRUE,TRUE,FALSE,FALSE
+803,3,1,0,"Allison, Mr. Hudson Joshua Creighton",male,30,1,2,113781,151.55,C22 C26,S,NA,135,"Montreal, PQ / Chesterville, ON",804,TRUE,TRUE,FALSE,FALSE
+809,297,1,1,"Thorne, Mrs. Gertrude Maybelle",female,NA,0,0,PC 17585,79.2,NA,C,D,NA,"New York, NY",810,TRUE,TRUE,FALSE,FALSE
+817,13,1,1,"Barber, Miss. Ellen ""Nellie""",female,26,0,0,19877,78.85,NA,S,6,NA,NA,818,TRUE,TRUE,FALSE,FALSE
+829,8,1,1,"Appleton, Mrs. Edward Dale (Charlotte Lamson)",female,53,2,0,11769,51.4792,C101,S,D,NA,"Bayside, Queens, NY",830,FALSE,TRUE,FALSE,FALSE
+838,238,1,1,"Robert, Mrs. Edward Scott (Elisabeth Walton McMillan)",female,43,0,1,24160,211.3375,B3,S,2,NA,"St Louis, MO",839,TRUE,TRUE,FALSE,FALSE
+850,268,1,0,"Smith, Mr. Lucien Philip",male,24,1,0,13695,60,C31,S,NA,NA,"Huntington, WV",851,FALSE,TRUE,FALSE,FALSE
+858,273,1,1,"Spedden, Master. Robert Douglas",male,6,0,2,16966,134.5,E34,C,3,NA,"Tuxedo Park, NY",859,TRUE,TRUE,FALSE,FALSE
+859,1102,3,0,"Panula, Master. Juha Niilo",male,7,4,1,3101295,39.6875,NA,S,NA,NA,NA,860,FALSE,FALSE,FALSE,TRUE
+866,98,1,1,"Douglas, Mrs. Walter Donald (Mahala Dutton)",female,48,1,0,PC 17761,106.425,C86,C,2,NA,"Deephaven, MN / Cedar Rapids, IA",867,TRUE,TRUE,FALSE,FALSE
+867,643,3,1,"Asplund, Miss. Lillian Gertrud",female,5,4,2,347077,31.3875,NA,S,15,NA,"Sweden Worcester, MA",868,FALSE,FALSE,FALSE,TRUE
+872,282,1,1,"Stephenson, Mrs. Walter Bertram (Martha Eustis)",female,52,1,0,36947,78.2667,D20,C,4,NA,"Haverford, PA",873,TRUE,TRUE,FALSE,FALSE
+881,1104,3,0,"Panula, Mr. Ernesti Arvid",male,16,4,1,3101295,39.6875,NA,S,NA,NA,NA,882,FALSE,FALSE,FALSE,TRUE
+882,437,2,1,"Herman, Miss. Alice",female,24,1,2,220845,65,NA,S,9,NA,"Somerset / Bernardsville, NJ",883,FALSE,TRUE,FALSE,TRUE
+898,133,1,1,"Goldenberg, Mr. Samuel L",male,49,1,0,17453,89.1042,C92,C,5,NA,"Paris, France / New York, NY",899,TRUE,TRUE,FALSE,FALSE
+901,12,1,1,"Aubart, Mme. Leontine Pauline",female,24,0,0,PC 17477,69.3,B35,C,9,NA,"Paris, France",902,TRUE,TRUE,FALSE,FALSE
+907,106,1,0,"Farthing, Mr. John",male,NA,0,0,PC 17483,221.7792,C95,S,NA,NA,NA,908,TRUE,TRUE,FALSE,FALSE
+911,24,1,1,"Bird, Miss. Ellen",female,29,0,0,PC 17483,221.7792,C97,S,8,NA,NA,912,TRUE,TRUE,FALSE,FALSE
+912,190,1,1,"Longley, Miss. Gretchen Fiske",female,21,0,0,13502,77.9583,D9,S,10,NA,"Hudson, NY",913,TRUE,TRUE,FALSE,FALSE
+0,226,1,1,"Pears, Mr. Thomas Clinton",male,29,1,0,113776,66.6,C2,S,NA,NA,"Isleworth, England",917,TRUE,TRUE,FALSE,FALSE
+7,69,1,0,"Chibnall, Mrs. (Edith Martha Bowerman)",female,NA,0,1,113505,55,E33,S,6,NA,"St Leonards-on-Sea, England Ohio",924,FALSE,TRUE,FALSE,FALSE
+8,310,1,0,"Wick, Mr. George Dennick",male,57,1,1,36928,164.8667,NA,S,NA,NA,"Youngstown, OH",925,TRUE,TRUE,FALSE,FALSE
+17,296,1,0,"Thayer, Mrs. John Borland (Marian Longstreth Morris)",female,39,1,1,17421,110.8833,C68,C,4,NA,"Haverford, PA",934,TRUE,TRUE,FALSE,FALSE
+19,142,1,1,"Guggenheim, Mr. Benjamin",male,46,0,0,PC 17593,79.2,B82 B84,C,NA,NA,"New York, NY",936,TRUE,TRUE,FALSE,FALSE
+20,67,1,0,"Cherry, Miss. Gladys",female,30,0,0,110152,86.5,B77,S,8,NA,"London, England",937,TRUE,TRUE,FALSE,FALSE
+28,439,2,1,"Herman, Mr. Samuel",male,49,1,2,220845,65,NA,S,NA,NA,"Somerset / Bernardsville, NJ",945,FALSE,TRUE,FALSE,TRUE
+42,145,1,1,"Harper, Mr. Henry Sleeper",male,48,1,0,PC 17572,76.7292,D33,C,3,NA,"New York, NY",959,TRUE,TRUE,FALSE,FALSE
+44,275,1,0,"Spedden, Mrs. Frederic Oakley (Margaretta Corning Stone)",female,40,1,1,16966,134.5,E34,C,3,NA,"Tuxedo Park, NY",961,TRUE,TRUE,FALSE,FALSE
+60,289,1,1,"Taussig, Miss. Ruth",female,18,0,2,110413,79.65,E68,S,8,NA,"New York, NY",977,TRUE,TRUE,FALSE,FALSE
+61,139,1,0,"Graham, Mrs. William Thompson (Edith Junkins)",female,58,0,1,PC 17582,153.4625,C125,S,3,NA,"Greenwich, CT",978,TRUE,TRUE,FALSE,FALSE
+62,18,1,1,"Bazzani, Miss. Albina",female,32,0,0,11813,76.2917,D15,C,8,NA,NA,979,TRUE,TRUE,FALSE,FALSE
+63,276,1,0,"Spencer, Mr. William Augustus",male,57,1,0,PC 17569,146.5208,B78,C,NA,NA,"Paris, France",980,TRUE,TRUE,FALSE,FALSE
+65,28,1,0,"Bissette, Miss. Amelia",female,35,0,0,PC 17760,135.6333,C99,S,8,NA,NA,982,TRUE,TRUE,FALSE,FALSE
+66,177,1,0,"Kimball, Mr. Edwin Nelson Jr",male,42,1,0,11753,52.5542,D19,S,5,NA,"Boston, MA",983,FALSE,TRUE,FALSE,FALSE
+73,78,1,1,"Compton, Mrs. Alexander Taylor (Mary Eliza Ingersoll)",female,64,0,2,PC 17756,83.1583,E45,C,14,NA,"Lakewood, NJ",990,TRUE,TRUE,FALSE,FALSE
+79,674,3,0,"Bing, Mr. Lee",male,32,0,0,1601,56.4958,NA,S,C,NA,"Hong Kong New York, NY",996,FALSE,TRUE,FALSE,TRUE
+80,129,1,1,"Geiger, Miss. Amalie",female,35,0,0,113503,211.5,C130,C,4,NA,NA,997,TRUE,TRUE,FALSE,FALSE
+82,272,1,0,"Snyder, Mrs. John Pillsbury (Nelle Stevenson)",female,23,1,0,21228,82.2667,B45,S,7,NA,"Minneapolis, MN",999,TRUE,TRUE,FALSE,FALSE
+93,807,3,1,"Ford, Miss. Robina Maggie ""Ruby""",female,9,2,2,W./C. 6608,34.375,NA,S,NA,NA,"Rotherfield, Sussex, England Essex Co, MA",1010,FALSE,FALSE,FALSE,TRUE
+94,121,1,0,"Frauenthal, Mrs. Henry William (Clara Heinsheimer)",female,NA,1,0,PC 17611,133.65,NA,S,5,NA,"New York, NY",1011,TRUE,TRUE,FALSE,FALSE
+95,20,1,0,"Beckwith, Mr. Richard Leonard",male,37,1,1,11751,52.5542,D35,S,5,NA,"New York, NY",1012,FALSE,TRUE,FALSE,FALSE
+98,307,1,1,"White, Mr. Richard Frasar",male,21,0,1,35281,77.2875,D26,S,NA,169,"Brunswick, ME",1015,TRUE,TRUE,FALSE,FALSE
+113,319,1,0,"Wilson, Miss. Helen Alice",female,31,0,0,16966,134.5,E39 E41,C,3,NA,NA,1030,TRUE,TRUE,FALSE,FALSE
+120,131,1,1,"Gibson, Mrs. Leonard (Pauline C Boeson)",female,45,0,1,112378,59.4,NA,C,7,NA,"New York, NY",1037,FALSE,TRUE,FALSE,FALSE
+133,175,1,0,"Kenyon, Mr. Frederick R",male,41,1,0,17464,51.8625,D21,S,NA,NA,"Southington / Noank, CT",1050,FALSE,TRUE,FALSE,FALSE
+134,294,1,1,"Thayer, Mr. John Borland",male,49,1,1,17421,110.8833,C68,C,NA,NA,"Haverford, PA",1051,TRUE,TRUE,FALSE,FALSE
+139,73,1,0,"Cleaver, Miss. Alice",female,22,0,0,113781,151.55,NA,S,11,NA,NA,1056,TRUE,TRUE,FALSE,FALSE
+140,826,3,1,"Goodwin, Master. Sidney Leonard",male,1,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",1057,FALSE,FALSE,FALSE,TRUE
+142,162,1,1,"Holverson, Mr. Alexander Oskar",male,42,1,0,113789,52,NA,S,NA,38,"New York, NY",1059,FALSE,TRUE,FALSE,FALSE
+153,284,1,0,"Stone, Mrs. George Nelson (Martha Evelyn)",female,62,0,0,113572,80,B28,NA,6,NA,"Cincinatti, OH",1070,TRUE,TRUE,FALSE,FALSE
+158,946,3,1,"Lam, Mr. Len",male,NA,0,0,1601,56.4958,NA,S,NA,NA,NA,1075,FALSE,TRUE,FALSE,TRUE
+169,26,1,0,"Bishop, Mr. Dickinson H",male,25,1,0,11967,91.0792,B49,C,7,NA,"Dowagiac, MI",1086,TRUE,TRUE,FALSE,FALSE
+174,127,1,1,"Futrelle, Mrs. Jacques Heath (Lily May Peel)",female,35,1,0,113803,53.1,C123,S,D,NA,"Scituate, MA",1091,FALSE,TRUE,FALSE,FALSE
+189,148,1,1,"Harris, Mr. Henry Birkhardt",male,45,1,0,36973,83.475,C83,S,NA,NA,"New York, NY",1106,TRUE,TRUE,FALSE,FALSE
+190,92,1,0,"Dick, Mrs. Albert Adrian (Vera Gillespie)",female,17,1,0,17474,57,B20,S,3,NA,"Calgary, AB",1107,FALSE,TRUE,FALSE,FALSE
+206,243,1,0,"Rosenshine, Mr. George (""Mr George Thorne"")",male,46,0,0,PC 17585,79.2,NA,C,NA,16,"New York, NY",1123,TRUE,TRUE,FALSE,FALSE
+210,123,1,0,"Frolicher-Stehli, Mr. Maxmillian",male,60,1,1,13567,79.2,B41,C,5,NA,"Zurich, Switzerland",1127,TRUE,TRUE,FALSE,FALSE
+211,61,1,0,"Cavendish, Mrs. Tyrell William (Julia Florence Siegel)",female,76,1,0,19877,78.85,C46,S,6,NA,"Little Onn Hall, Staffs",1128,TRUE,TRUE,FALSE,FALSE
+214,173,1,1,"Keeping, Mr. Edwin",male,32.5,0,0,113503,211.5,C132,C,NA,45,NA,1131,TRUE,TRUE,FALSE,FALSE
+217,56,1,0,"Carter, Mr. William Ernest",male,36,1,2,113760,120,B96 B98,S,C,NA,"Bryn Mawr, PA",1134,TRUE,TRUE,FALSE,FALSE
+221,27,1,1,"Bishop, Mrs. Dickinson H (Helen Walton)",female,19,1,0,11967,91.0792,B49,C,7,NA,"Dowagiac, MI",1138,TRUE,TRUE,FALSE,FALSE
+228,271,1,1,"Snyder, Mr. John Pillsbury",male,24,1,0,21228,82.2667,B45,S,7,NA,"Minneapolis, MN",1145,TRUE,TRUE,FALSE,FALSE
+230,1209,3,0,"Skoog, Miss. Margit Elizabeth",female,2,3,2,347088,27.9,NA,S,NA,NA,NA,1147,FALSE,FALSE,FALSE,TRUE
+235,255,1,1,"Sagesser, Mlle. Emma",female,24,0,0,PC 17477,69.3,B35,C,9,NA,NA,1152,TRUE,TRUE,FALSE,FALSE
+238,285,1,1,"Straus, Mr. Isidor",male,67,1,0,PC 17483,221.7792,C55 C57,S,NA,96,"New York, NY",1155,TRUE,TRUE,FALSE,FALSE
+241,828,3,1,"Goodwin, Miss. Jessie Allis",female,10,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",1158,FALSE,FALSE,FALSE,TRUE
+245,825,3,0,"Goodwin, Master. Harold Victor",male,9,5,2,CA 2144,46.9,NA,S,NA,NA,"Wiltshire, England Niagara Falls, NY",1162,FALSE,FALSE,FALSE,TRUE
+247,628,3,0,"Andersson, Miss. Sigrid Elisabeth",female,11,4,2,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",1164,FALSE,FALSE,FALSE,TRUE
+259,90,1,1,"Davidson, Mrs. Thornton (Orian Hays)",female,27,1,2,F.C. 12750,52,B71,S,3,NA,"Montreal, PQ",1176,FALSE,TRUE,FALSE,FALSE
+265,21,1,0,"Beckwith, Mrs. Richard Leonard (Sallie Monypeny)",female,47,1,1,11751,52.5542,D35,S,5,NA,"New York, NY",1182,FALSE,TRUE,FALSE,FALSE
+267,623,3,1,"Andersson, Miss. Ebba Iris Alfrida",female,6,4,2,347082,31.275,NA,S,NA,NA,"Sweden Winnipeg, MN",1184,FALSE,FALSE,FALSE,TRUE
+287,4,1,0,"Allison, Mrs. Hudson J C (Bessie Waldo Daniels)",female,25,1,2,113781,151.55,C22 C26,S,NA,NA,"Montreal, PQ / Chesterville, ON",1204,TRUE,TRUE,FALSE,FALSE
+291,227,1,0,"Pears, Mrs. Thomas (Edith Wearne)",female,22,1,0,113776,66.6,C2,S,8,NA,"Isleworth, England",1208,TRUE,TRUE,FALSE,FALSE
+297,200,1,0,"McCaffry, Mr. Thomas Francis",male,46,0,0,13050,75.2417,C6,C,NA,292,"Vancouver, BC",1214,TRUE,TRUE,FALSE,FALSE
+308,72,1,1,"Clark, Mrs. Walter Miller (Virginia McDowell)",female,26,1,0,13508,136.7792,C89,C,4,NA,"Los Angeles, CA",1225,TRUE,TRUE,FALSE,FALSE
+310,1106,3,1,"Panula, Mrs. Juha (Maria Emilia Ojala)",female,41,0,5,3101295,39.6875,NA,S,NA,NA,NA,1227,FALSE,FALSE,FALSE,TRUE
+313,229,1,0,"Penasco y Castellana, Mrs. Victor de Satode (Maria Josefa Perez de Soto y Vallejo)",female,17,1,0,PC 17758,108.9,C65,C,8,NA,"Madrid, Spain",1230,TRUE,TRUE,FALSE,FALSE
+315,263,1,1,"Silvey, Mrs. William Baird (Alice Munger)",female,39,1,0,13507,55.9,E44,S,11,NA,"Duluth, MN",1232,FALSE,TRUE,FALSE,FALSE
+324,309,1,1,"Wick, Miss. Mary Natalie",female,31,0,2,36928,164.8667,C7,S,8,NA,"Youngstown, OH",1241,TRUE,TRUE,FALSE,FALSE
+337,88,1,1,"Daniels, Miss. Sarah",female,33,0,0,113781,151.55,NA,S,8,NA,NA,1254,TRUE,TRUE,FALSE,FALSE
+340,225,1,0,"Payne, Mr. Vivian Ponsonby",male,23,0,0,12749,93.5,B24,S,NA,NA,"Montreal, PQ",1257,TRUE,TRUE,FALSE,FALSE
+348,180,1,1,"Kreuchen, Miss. Emilie",female,39,0,0,24160,211.3375,NA,S,2,NA,NA,1265,TRUE,TRUE,FALSE,FALSE
+349,208,1,1,"Minahan, Mrs. William Edward (Lillian E Thorpe)",female,37,1,0,19928,90,C78,Q,14,NA,"Fond du Lac, WI",1266,TRUE,TRUE,FALSE,FALSE
+351,805,3,0,"Foo, Mr. Choong",male,NA,0,0,1601,56.4958,NA,S,13,NA,"Hong Kong New York, NY",1268,FALSE,TRUE,FALSE,TRUE
+354,60,1,1,"Cavendish, Mr. Tyrell William",male,36,1,0,19877,78.85,C46,S,NA,172,"Little Onn Hall, Staffs",1271,TRUE,TRUE,FALSE,FALSE
+355,293,1,0,"Taylor, Mrs. Elmer Zebley (Juliet Cummins Wright)",female,NA,1,0,19996,52,C126,S,5 7,NA,"London /  East Orange, NJ",1272,FALSE,TRUE,FALSE,FALSE
+357,1141,3,1,"Rice, Master. Albert",male,10,4,1,382652,29.125,NA,Q,NA,NA,NA,1274,FALSE,FALSE,FALSE,TRUE
+363,1146,3,1,"Rice, Mrs. William (Margaret Norton)",female,39,0,5,382652,29.125,NA,Q,NA,327,NA,1280,FALSE,FALSE,FALSE,TRUE
+365,0,1,1,"Allen, Miss. Elisabeth Walton",female,29,0,0,24160,211.3375,B5,S,2,NA,"St Louis, MO",1282,TRUE,TRUE,FALSE,FALSE
+372,1144,3,1,"Rice, Master. Eugene",male,2,4,1,382652,29.125,NA,Q,NA,NA,NA,1289,FALSE,FALSE,FALSE,TRUE
+376,221,1,0,"Ostby, Mr. Engelhart Cornelius",male,65,0,1,113509,61.9792,B30,C,NA,234,"Providence, RI",1293,FALSE,TRUE,FALSE,FALSE
+384,247,1,1,"Rothschild, Mrs. Martin (Elizabeth L. Barrett)",female,54,1,0,PC 17603,59.4,NA,C,6,NA,"New York, NY",1301,FALSE,TRUE,FALSE,FALSE
+386,63,1,0,"Chaffee, Mrs. Herbert Fuller (Carrie Constance Toogood)",female,47,1,0,W.E.P. 5734,61.175,E31,S,4,NA,"Amenia, ND",1303,FALSE,TRUE,FALSE,FALSE
+388,220,1,1,"Ostby, Miss. Helene Ragnhild",female,22,0,1,113509,61.9792,B36,C,5,NA,"Providence, RI",1305,FALSE,TRUE,FALSE,FALSE
+389,19,1,1,"Beattie, Mr. Thomson",male,36,0,0,13050,75.2417,C6,C,A,NA,"Winnipeg, MN",1306,TRUE,TRUE,FALSE,FALSE

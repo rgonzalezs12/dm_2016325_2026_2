@@ -1,0 +1,12 @@
+# Reconstruye modelos, resultados derivados y tablas SQLite desde los anuncios guardados.
+source('01_corpus_t4.R')
+source('02_normalizacion_t4.R')
+source('03_buscador_t4.R')
+source('05_atributos_t4.R')
+source('07_emparejamiento_t4.R')
+source('09_evaluacion_emparejamiento_t4.R')
+source('10_agrupamiento_t4.R')
+source('12_metricas_buscador_t4.R')
+source('17_evaluacion_atributos_t4.R')
+source('14_guardar_sqlite_t4.R')
+cat('Reconstrucción del Taller 4 terminada.\n')

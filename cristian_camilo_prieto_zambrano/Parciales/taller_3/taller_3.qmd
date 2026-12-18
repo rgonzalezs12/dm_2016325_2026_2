@@ -1,0 +1,484 @@
+---
+title: "¿Cuánto cuesta una hospitalización por ACV en el SUS y qué la encarece?"
+subtitle: "Taller 3 · Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "Cristian Camilo Prieto Zambrano"
+date: "4 de diciembre de 2026"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+<!-- El documento lee tablas/ y figuras/, que generan los scripts R/01 a R/08. -->
+
+```{r setup}
+library(knitr)
+library(dplyr)
+
+leer <- function(f) read.csv(file.path("tablas", f), check.names = FALSE,
+                             encoding = "UTF-8")
+n_  <- function(x, d = 0) formatC(x, format = "f", digits = d,
+                                  big.mark = ".", decimal.mark = ",")
+p_  <- function(x, d = 1) paste0(n_(x, d), " %")
+r_  <- function(x, d = 0) paste0("R$ ", n_(x, d))
+tab <- function(d, ...) kable(d, format.args = list(big.mark = ".", decimal.mark = ","), ...)
+fig <- function(f) include_graphics(file.path("figuras", f))
+
+res  <- leer("resultados_modelos.csv")
+w    <- function(modelo, esc) res$WAPE[res$modelo == modelo & res$escenario == esc][1]
+vt   <- leer("val_tot_resumen.csv")
+vtv  <- function(m) vt$valor[vt$medida == m][1]
+logd <- leer("log_descarga.csv")
+flujo <- leer("flujo_limpieza.csv")
+anio <- leer("por_anio.csv")
+N    <- sum(anio$internaciones)
+costo <- leer("costo_segun.csv")
+cs   <- function(v, c, col) costo[[col]][costo$variable == v & costo$categoria == c][1]
+perf <- leer("perfil_poblacion.csv")
+pf   <- function(v, c, col) perf[[col]][perf$variable == v & perf$categoria == c][1]
+shp  <- leer("shap_importancia.csv")
+sh   <- function(v) shp$pct[shp$variable == v][1]
+gasto <- leer("modelos_gasto_agregado.csv")
+
+W_ALTA    <- w("XGBoost (log)", "Al alta")
+W_INGRESO <- w("XGBoost (log)", "Al ingreso")
+W_LM_ALTA <- w("Regresión lineal (log)", "Al alta")
+W_SIN_UCI <- w("XGBoost (log) sin días y tipo de UCI", "Al alta")
+W_SIN_PROC <- w("XGBoost (log) sin proc_rea", "Al alta")
+W_SIN_DIAS <- w("XGBoost (log) sin dias_perm", "Al alta")
+```
+
+# Resumen {.unnumbered}
+
+Se construyó, a partir de los microdatos del SIH-RD del DATASUS, la base de las **`r n_(N)` internaciones por accidente cerebrovascular (ACV) agudo** (CIE-10 I60–I64) que el Sistema Único de Salud de Brasil pagó en 2024 y 2025, y se entrenaron modelos para predecir su costo (`VAL_TOT`).
+
+- Con la información disponible al **alta**, un modelo XGBoost predice el costo de internaciones que no vio en el entrenamiento con un **WAPE de `r p_(W_ALTA, 2)`**, por debajo de la meta del 15 %.
+- Con la información disponible al **ingreso**, el error sube a **`r p_(W_INGRESO, 1)`**: el costo se decide sobre todo durante la internación.
+- Lo que más explica el costo es el **uso de UCI** y su duración, seguido del **hospital** donde se atiende el paciente, el **procedimiento realizado** y los **días de estancia**. Las características clínicas del paciente pesan poco en el modelo, en parte porque su efecto pasa por esas decisiones de atención y en parte porque la base las registra mal.
+
+# El problema
+
+En un sistema de salud el presupuesto es finito y la demanda no. El ACV es una de las principales causas de muerte y discapacidad en Brasil y en el mundo, y su atención aguda (urgencias, imágenes, UCI, cirugía en algunos casos) es costosa. Saber cuánto cuesta una internación por ACV y qué la encarece sirve para presupuestar, negociar con hospitales, detectar cobros atípicos y priorizar la prevención.
+
+**Pregunta del taller:** ¿qué tan bien se puede predecir el costo final de una internación por ACV en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+# Selección de la enfermedad
+
+Se seleccionó el **accidente cerebrovascular agudo**, definido por el diagnóstico principal (`DIAG_PRINC`) en el bloque I60–I64 del capítulo IX de la CIE-10 (Organización Mundial de la Salud):
+
+| Código | Descripción (CIE-10) |
+|--------|----------------------|
+| I60 | Hemorragia subaracnoidea |
+| I61 | Hemorragia intraencefálica |
+| I62 | Otras hemorragias intracraneales no traumáticas |
+| I63 | Infarto cerebral |
+| I64 | Accidente vascular encefálico agudo, no especificado como hemorrágico o isquémico |
+
+**Por qué este grupo y no todo el bloque I60–I69.** Los códigos I60–I64 corresponden al evento agudo, que es lo que genera una internación. Se excluyen I65–I66 (oclusión o estenosis de arterias sin infarto), I67–I68 (otras enfermedades cerebrovasculares y trastornos en enfermedades clasificadas en otra parte) e I69 (secuelas), que no son el episodio agudo, así como G45 (isquemia cerebral transitoria), que está en otro capítulo. Es la delimitación habitual del ACV agudo en estudios epidemiológicos.
+
+La población cumple con holgura el mínimo de 10.000 internaciones y la enfermedad quedó registrada en la planilla del curso.
+
+# Datos y descarga
+
+**Fuente.** Archivo SIH-RD (AIH reducida) del Sistema de Información Hospitalaria del SUS. Cada registro es una Autorización de Internación Hospitalaria (AIH) pagada; la base no identifica a la persona, así que la unidad de análisis es la internación. Los archivos se publican por estado (UF) y por **mes de competencia**, es decir, el mes en que se procesó el pago.
+
+**Descarga** (`R/01_descarga.R`). Se descargaron con `microdatasus::fetch_datasus()` los archivos de las 27 UF para los 24 meses de 2024 y 2025. Como suman `r n_(sum(logd$n_total))` registros, no se cargaron completos en memoria: cada archivo se descargó, se filtró por `DIAG_PRINC` I60–I64 y se guardó por separado antes de pasar al siguiente. El script se puede reanudar si se interrumpe y registra en un log el total de filas de cada archivo.
+
+```{r}
+#| fig-cap: "Los 648 archivos (27 estados × 24 meses) se descargaron completos."
+fig("descarga_completitud.png")
+```
+
+- Archivos completos: **`r sum(logd$estado == "completo")` de 648**; ninguno vacío.
+- Internaciones por ACV: **`r n_(sum(logd$n_acv))`**, el `r p_(100 * sum(logd$n_acv) / sum(logd$n_total), 2)` de todas las internaciones del SUS en el periodo.
+- `r sum(logd$n_columnas == 113)` archivos tienen 113 columnas y `r sum(logd$n_columnas == 114)` tienen 114: la columna `FONTE_ORC` solo existe desde marzo de 2025.
+
+# Calidad de los datos y limpieza
+
+Cada decisión quedó registrada en `decisiones.md`. Lo principal (`R/02_union_diagnostico.R` y `R/03_limpieza.R`):
+
+| Aspecto | Hallazgo | Decisión |
+|---------|----------|----------|
+| Completitud | 27 UF × 24 meses presentes. | — |
+| Codificación | 679 valores de `AUD_JUST` (texto libre) venían en latin1. | Se convirtieron a UTF-8; luego la columna se elimina. |
+| Columnas vacías o constantes | 5 vacías y 22 constantes, casi todas campos descontinuados según el diccionario (`UTI_MES_IN`, `VAL_SADT`, `DIAG_SECUN`, `NATUREZA`…). `FONTE_ORC` solo existe desde marzo de 2025. `MARCA_UCI` es 00 en el 99,99 %. | Eliminadas. |
+| Identificadores | `N_AIH`, `CNES`, `CGC_HOSP`, `CNPJ_MANT`, `CEP`, `GESTOR_CPF`, `SEQUENCIA`, `REMESSA`, `AUD_JUST`, `SIS_JUST`. | Eliminados, salvo `N_AIH` (llave) y `CNES` (para construir el volumen del hospital). |
+| Campos de otros tipos de AIH | `NUM_FILHOS`, `INSTRU`, `CONTRACEP1`, `IND_VDRL`: solo se llenan en AIH de esterilización o gestación. | Eliminados. |
+| Categóricas | Códigos de sexo, raza, carácter de la internación, especialidad, motivo de salida, naturaleza jurídica, UF y región. | Decodificadas según la documentación del SIH. |
+| Edad | `IDADE` en días (`COD_IDADE` = 2), meses (3), años (4) o años sobre 100 (5). La edad resultante coincide con la calculada con `NASC` en el 100 % de los casos. 37 edades no plausibles (un código 0 y 36 registros de 111 a 129 años). | Edad en años; se excluyen las 37. |
+| Fechas | Sin fechas inválidas ni salidas antes de la internación. `DIAS_PERM` = `DT_SAIDA` − `DT_INTER` en el 99,87 %; los que no coinciden son todos AIH de larga permanencia. | Se resuelve con la fila siguiente. |
+| Internaciones repetidas | 120 `N_AIH` con más de un registro (769 registros), sin duplicados exactos. Son AIH de **larga permanencia** (`IDENT` = 5): una estancia crónica facturada por tramos mensuales con la misma `DT_INTER`. | Se excluyen los 681 registros `IDENT` = 5: no son el episodio agudo y su costo total no se puede reconstruir dentro de la ventana. Tras esto no queda ningún `N_AIH` repetido. |
+| Periodo | Los archivos van por competencia: 19.011 internaciones empezaron antes de 2024 y se pagaron en 2024; las de fines de 2025 facturadas en 2026 no están. | La población son las internaciones **pagadas** en 2024–2025. |
+| `VAL_TOT` | 7 registros con costo cero; muy asimétrico; el 1 % cuesta menos de R$ 44 (estancias de 0–1 día, sobre todo altas rápidas y traslados). | Se eliminan los ceros; se conservan los extremos y los costos bajos, que son pagos reales. |
+
+```{r}
+flujo_tab <- rbind(flujo, data.frame(paso = "Edad válida (población de estudio)", filas = N))
+names(flujo_tab) <- c("Paso", "Registros")
+tab(flujo_tab, caption = "Flujo de registros")
+```
+
+# Construcción de variables
+
+| Variable | Construcción |
+|----------|--------------|
+| `edad`, `grupo_edad` | Edad en años (ver limpieza); grupos <18, 18–39, 40–59, 60–69, 70–79 y 80+. |
+| `diag3` | Código CID-10 de tres caracteres del diagnóstico principal. |
+| `sexo`, `raza_color`, `caracter_int`, `especialidad` | Decodificadas. |
+| `desenlace` | Motivo de salida (`COBRANCA`) agrupado: alta, permanencia, transferencia, óbito, cierre administrativo. |
+| `dias_uci`, `tipo_uci` | `UTI_MES_TO` y `MARCA_UTI` (coinciden exactamente: toda internación con días de UCI tiene un tipo de UCI distinto de 00). |
+| `uf_hosp`, `region` | Estado del hospital y región IBGE. |
+| `fuera_municipio`, `fuera_uf` | El paciente se atiende fuera de su municipio o estado de residencia (`MUNIC_RES` vs. `MUNIC_MOV`). |
+| `mes_inter`, `dia_semana` | Mes y día de la semana de `DT_INTER`. |
+| `n_diag_sec`, `cap_diag_sec1` | Número de diagnósticos secundarios (`DIAGSEC1`–`9`) y capítulo CIE-10 del primero. |
+| `hta`, `diabetes`, `fibrilacion` | Algún diagnóstico secundario de hipertensión (I10–I15), diabetes (E10–E14) o fibrilación auricular (I48), factores de riesgo clásicos del ACV. |
+| `vol_hosp` | Internaciones por ACV del hospital (`CNES`), contadas **solo en el conjunto de entrenamiento** para no filtrar información de prueba. |
+| `nat_juridica`, `gestion` | Naturaleza jurídica (pública, empresarial, sin fines de lucro) y tipo de gestión del hospital (`GESTAO`, valores 1 y 2; según el diccionario, gestión estatal o municipal). |
+
+En el modelamiento, las categorías con menos de 200 casos en entrenamiento se agrupan en "Otro".
+
+# Identificación de variables proxy
+
+Una variable proxy contiene el costo, lo reconstruye o lo expresa en otra unidad. Se reunieron cuatro tipos de evidencia (`R/04_proxies.R` y `R/05_modelos.R`): relaciones exactas, correlaciones, el error que se logra usando solo esa variable y la comparación del modelo con y sin ella.
+
+**1. Relaciones exactas.** El costo total es la suma de sus componentes:
+
+```{r}
+tab(setNames(leer("proxy_identidades.csv"),
+             c("Combinación", "% de registros donde reproduce VAL_TOT (± R$ 0,01)")))
+```
+
+`VAL_SH + VAL_SP + complementos` reproduce `VAL_TOT` en el 100 % de los registros. Sumar `VAL_UTI` rompe la identidad: el valor de UCI ya viene dentro de `VAL_SH`. Además, `US_TOT / VAL_TOT` es la tasa de cambio del mes (dentro de cada competencia no varía).
+
+**2. Correlaciones con `VAL_TOT`.**
+
+```{r}
+tab(head(leer("proxy_correlaciones.csv"), 10),
+    col.names = c("Variable", "% distinto de 0", "Pearson", "Spearman"))
+```
+
+**3. Una sola variable.** Se predice `VAL_TOT` con la mediana de cada grupo de la variable (calculada en entrenamiento) y se mide el WAPE en prueba. Una variable que por sí sola lograra un WAPE muy bajo "contendría" el costo.
+
+```{r}
+tab(setNames(leer("proxy_wape_grupos.csv"),
+             c("Variable(s)", "WAPE (%)", "Grupos", "% de prueba con grupo conocido")))
+```
+
+**4. Tarifa diaria de UCI.** Para saber si los días de UCI son el costo "en otra unidad", se calculó `VAL_UTI / días de UCI` por tipo de UCI:
+
+```{r}
+tab(head(leer("proxy_tarifa_uci.csv"), 8),
+    col.names = c("Tipo de UCI", "n", "Mediana R$/día", "P10", "P90", "% igual a la mediana"))
+```
+
+```{r}
+tar <- leer("proxy_tarifa_uci.csv")
+t75 <- tar[tar$MARCA_UTI %in% c("75", 75), ]
+```
+
+La UCI se paga con una **tarifa diaria casi fija según el tipo de UCI**: en el tipo más frecuente (código `r t75$MARCA_UTI`, `r n_(t75$n)` internaciones), el `r p_(t75$pct_igual_mediana)` paga exactamente `r r_(t75$mediana)` por día. Además, el componente de UCI (`VAL_UTI`) representa el **44,5 % del gasto total**. En consecuencia, los días de UCI multiplicados por la tarifa del tipo de UCI reconstruyen casi exactamente ese componente del costo; no reconstruyen el costo total.
+
+**5. Modelo con y sin cada variable** (XGBoost con la información al alta):
+
+```{r}
+abl <- res |> filter(grepl("XGBoost", modelo), escenario == "Al alta") |>
+  select(Modelo = modelo, WAPE)
+tab(abl)
+```
+
+**Decisión.**
+
+| Variable | Decisión | Motivo |
+|----------|----------|--------|
+| `VAL_SH`, `VAL_SP`, `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES` | Eliminar | Su suma reconstruye `VAL_TOT` exactamente. |
+| `VAL_UTI`, `VAL_UCI` | Eliminar | Son componentes del costo. |
+| `US_TOT` | Eliminar | Es el costo en dólares. |
+| `QT_DIARIAS`, `DIAR_ACOM` | Eliminar | Son conteos de diarias pagadas (facturación) y aportan poco. |
+| `PROC_REA` (y `COMPLEX`, `FINANC`) | Conservar (escenario "al alta") | Por sí solo deja un WAPE de `r with(leer("proxy_wape_grupos.csv"), p_(wape[variables == "PROC_REA"], 1))`: no reconstruye el costo. El 80 % de los casos tiene el mismo procedimiento (tratamiento clínico del ACV) y dentro de él el costo varía de forma amplia. |
+| Días de UCI, tipo de UCI, días de estancia | Conservar (escenario "al alta") | No reconstruyen la variable respuesta: los días de UCI solos dejan un WAPE de 35,5 % y junto con el procedimiento, de 25,7 %. Son cantidades de atención que reflejan la gravedad del paciente y el uso de recursos, es decir, características de la propia internación, que es lo que la pregunta permite usar. **Se reconoce** que, por la tarifa diaria casi fija, reconstruyen el componente de UCI (44,5 % del gasto). Por eso se reporta su aporte con la ablación (sin ellos el WAPE sube a `r p_(W_SIN_UCI, 1)`) y se entrena también un modelo **al ingreso**, sin ellos. |
+
+
+# Análisis descriptivo
+
+La población de estudio son **`r n_(N)` internaciones** (`r n_(anio$internaciones[1])` pagadas en `r anio$anio_cmpt[1]` y `r n_(anio$internaciones[2])` en `r anio$anio_cmpt[2]`), con un gasto total de **`r r_(vtv("Gasto total (R$ millones)"), 1)` millones**.
+
+## Internaciones por año, mes, estado y región
+
+```{r}
+fig("desc_por_mes.png")
+```
+
+```{r}
+reg <- leer("por_region.csv")
+tab(reg, col.names = c("Región", "Internaciones", "Mediana (R$)", "Media (R$)",
+                       "% con UCI", "% de internaciones"))
+```
+
+```{r}
+#| fig-height: 6
+fig("desc_por_uf.png")
+```
+
+El Sudeste concentra el `r p_(reg$pct[reg$region == "Sudeste"])` de las internaciones. El costo mediano es mayor en el Sur (`r r_(reg$mediana[reg$region == "Sur"])`) y menor en el Norte (`r r_(reg$mediana[reg$region == "Norte"])`), y el uso de UCI va del `r p_(reg$pct_uci[reg$region == "Nordeste"])` en el Nordeste a cerca del 25 % en el Sudeste y el Centro-Oeste, lo que sugiere diferencias regionales en el acceso a cuidados intensivos.
+
+## Distribución del costo
+
+```{r}
+tab(vt, col.names = c("Medida", "Valor"))
+```
+
+El costo es muy asimétrico: la media (`r r_(vtv("Media"))`) casi triplica la mediana (`r r_(vtv("Mediana"))`). El **10 % de internaciones más caras concentra el `r p_(vtv("% del gasto en el 10 % más caro"))` del gasto** y el 1 % más caro, el `r p_(vtv("% del gasto en el 1 % más caro"))`. Por la cola larga, la regla Q3 + 3·RIC marca como extremas `r n_(vtv("Internaciones sobre el límite"))` internaciones (`r p_(100 * vtv("Internaciones sobre el límite") / N)`) con costo mayor a `r r_(vtv("Límite de extremos (Q3 + 3·RIC)"))`. Se conservaron porque son pagos reales y no errores de registro; como muestra la sección siguiente, el costo alto se asocia con el uso de UCI y con las estancias largas. El modelo trabaja en escala log, lo que reduce su influencia en el ajuste.
+
+```{r}
+fig("desc_val_tot.png")
+```
+
+```{r}
+#| out-width: "70%"
+fig("desc_concentracion.png")
+```
+
+## Perfil de la población
+
+```{r}
+tab(perf, col.names = c("Variable", "Categoría", "n", "%", "Mediana (R$)",
+                        "Media (R$)", "P90 (R$)", "% del gasto"))
+```
+
+```{r}
+fig("desc_edad.png")
+```
+
+```{r}
+med_edad <- function(g) pf("grupo_edad", g, "mediana")
+```
+
+El costo **disminuye con la edad**: la mediana pasa de `r r_(med_edad("18-39"))` entre los 18 y 39 años a `r r_(med_edad("80+"))` en los mayores de 80, y las pocas internaciones de menores de 18 años son las más costosas (mediana de `r r_(med_edad("<18"))`). Entre hombres y mujeres no hay diferencias relevantes. La mayoría de las internaciones son de urgencia (`r p_(pf("caracter_int", "Urgencia", "pct"))`) y en camas clínicas (`r p_(pf("especialidad", "Clínica", "pct"))`). El `r p_(pf("tipo_acv", "I64 No especificado", "pct"))` está codificado como I64, ACV **no especificado** como hemorrágico o isquémico: en la mayoría de los casos el registro no distingue el tipo de ACV, lo que limita lo que se puede concluir sobre el diagnóstico.
+
+## Costo según UCI, días de permanencia, desenlace, estado y hospital
+
+```{r}
+tab(costo, col.names = c("Variable", "Categoría", "n", "%", "Mediana (R$)",
+                         "Media (R$)", "P90 (R$)", "% del gasto"))
+```
+
+Las internaciones con UCI son el `r p_(cs("uso_uci", "Con UCI", "pct"))` del total, pero concentran el `r p_(cs("uso_uci", "Con UCI", "pct_gasto"))` del gasto; su costo mediano es `r r_(cs("uso_uci", "Con UCI", "mediana"))`, frente a `r r_(cs("uso_uci", "Sin UCI", "mediana"))` sin UCI.
+
+::: {layout-ncol=2}
+```{r}
+fig("desc_costo_uci.png")
+```
+
+```{r}
+fig("desc_costo_dias.png")
+```
+
+```{r}
+fig("desc_costo_desenlace.png")
+```
+
+```{r}
+fig("desc_costo_tipo_acv.png")
+```
+:::
+
+```{r}
+#| fig-height: 6
+fig("desc_costo_uf.png")
+```
+
+```{r}
+hr <- leer("costo_hospital_resumen.csv"); hv <- function(i) hr$valor[i]
+tab(hr, col.names = c("Medida", "Valor"))
+fig("desc_costo_hospital.png")
+```
+
+Las internaciones se reparten en `r n_(hv(1))` hospitales, pero el `r p_(hv(3))` ocurre en los `r n_(hv(2))` que atendieron 100 o más casos. Entre estos, el costo mediano por internación va de `r r_(hv(5))` (percentil 10) a `r r_(hv(6))` (percentil 90), y los hospitales con más casos tienden a tener costos más altos (correlación de Spearman `r n_(hv(7), 2)`), consistente con que los centros de referencia reciben los casos más complejos.
+
+## Faltantes
+
+```{r}
+falt <- leer("faltantes.csv")
+tab(head(falt, 15), col.names = c("Variable", "Faltantes", "%"))
+```
+
+Tras la limpieza, los faltantes se concentran en los diagnósticos secundarios (`DIAGSEC1`–`9`), que la AIH no exige llenar; en `FAEC_TP`, que solo se llena cuando el procedimiento se financia con el FAEC (el 2 % de los casos), y en las 37 edades no plausibles, que se excluyeron. Son faltantes por diseño de la base, no pérdidas de información. Las demás variables usadas en el modelo están completas.
+
+# Modelamiento predictivo
+
+**Diseño.**
+
+- **Partición:** 80 % entrenamiento y 20 % prueba, aleatoria con semilla 2026 (`data/particion.rds`). Todos los modelos se evalúan sobre el mismo conjunto de prueba, que no se usa para ajustar nada.
+- **Respuesta:** log(`VAL_TOT`); la predicción se devuelve con exp(·), que estima la mediana condicional: la que minimiza el error absoluto en que se basa el WAPE.
+- **Dos escenarios:** *al ingreso* (paciente, hospital, municipio, diagnóstico y procedimiento solicitado) y *al alta* (además procedimiento realizado, días de estancia, días y tipo de UCI, desenlace, complejidad y financiamiento).
+- **Modelos:** regresión lineal (línea base interpretable) y XGBoost. Para XGBoost se usó *early stopping* con el 15 % del entrenamiento como validación y luego se reentrenó con todo el entrenamiento y el número óptimo de rondas. SVM con kernel y k-NN se descartaron por el tamaño de la base (más de 400.000 filas de entrenamiento).
+- **Métrica:** WAPE = 100 · Σ|yᵢ − ŷᵢ| / Σyᵢ, con meta < 15 % en prueba.
+
+```{r}
+tab(res |> select(Modelo = modelo, Escenario = escenario, `WAPE (%)` = WAPE,
+                  `MAE (R$)` = MAE, `RMSE (R$)` = RMSE, R2))
+```
+
+```{r}
+fig("modelos_wape.png")
+```
+
+**El modelo final es el XGBoost al alta, con WAPE de `r p_(W_ALTA, 2)` en prueba.** Supera por mucho a la regresión lineal (`r p_(W_LM_ALTA, 1)`), que no captura las no linealidades ni las interacciones, por ejemplo entre los días de UCI y el tipo de UCI.
+
+```{r}
+fig("modelos_obs_pred.png")
+```
+
+**¿Qué tan confiable es fuera de la muestra?** Por decil de costo observado:
+
+```{r}
+tab(leer("modelo_final_por_decil.csv"),
+    col.names = c("Decil de costo", "n", "Costo mediano (R$)", "% del gasto",
+                  "WAPE (%)", "Sesgo (%)"))
+```
+
+```{r}
+dec <- leer("modelo_final_por_decil.csv")
+```
+
+El error relativo es mayor en las internaciones más baratas (decil 1: WAPE de `r p_(dec$WAPE[1])`, sobreestimadas en `r p_(dec$sesgo_pct[1])`) y en el tramo medio-alto (deciles 6 a 8), y menor en el decil más caro (`r p_(dec$WAPE[10])`), que concentra el `r p_(dec$pct_gasto[10])` del gasto y por eso pesa más en el WAPE. El modelo tiende a sobreestimar las internaciones baratas y a subestimar las de costo medio y alto.
+
+Para presupuestar, lo que importa es el total. En el conjunto de prueba:
+
+```{r}
+tab(gasto, col.names = c("Modelo", "Gasto observado (R$)", "Gasto predicho (R$)", "Diferencia (%)"))
+```
+
+El modelo al alta reproduce el gasto total con un error de `r p_(gasto$diferencia_pct[1], 2)`. El modelo al ingreso lo subestima en `r p_(abs(gasto$diferencia_pct[2]), 1)`: al trabajar en escala log, exp(·) estima la **mediana** del costo, que en una distribución tan asimétrica queda muy por debajo de la media. Para estimar totales a partir de ese modelo habría que corregir la retransformación (por ejemplo, con el factor de *smearing* de Duan).
+
+# Interpretación con SHAP
+
+Se calcularon valores SHAP (TreeSHAP de `xgboost`) para 5.000 internaciones del conjunto de prueba. Los valores de las columnas indicadoras de una misma variable se sumaron, lo que conserva la propiedad aditiva: la predicción de cada internación es el valor base más la suma de sus SHAP (se verificó con diferencia máxima de 3·10⁻⁵).
+
+Como el modelo predice log(`VAL_TOT`), los SHAP están en escala log: **un SHAP de +0,5 multiplica el costo predicho por e^0,5 ≈ 1,65** frente al costo base (e^7,02 ≈ R$ 1.117). Por eso los ejes de los gráficos se muestran directamente como factor multiplicativo (×1 = sin efecto, ×2 = duplica el costo, ×0,5 = lo reduce a la mitad).
+
+## Importancia global
+
+```{r}
+fig("shap_importancia.png")
+```
+
+```{r}
+#| fig-height: 6
+fig("shap_beeswarm.png")
+```
+
+Los **días de UCI** explican el `r p_(sh("dias_uci"))` de la importancia total. Les siguen el **volumen del hospital** (`r p_(sh("vol_hosp"))`), el **procedimiento realizado** (`r p_(sh("proc_rea"))`) y los **días de estancia** (`r p_(sh("dias_perm"))`). La edad (`r p_(sh("edad"))`), el tipo de ACV (`r p_(sh("diag3"))`) y las comorbilidades registradas pesan muy poco.
+
+En el beeswarm, el color solo es interpretable para variables numéricas; para las categóricas (procedimiento, UF, especialidad) el color corresponde al código de la categoría, no a un orden.
+
+## Dependencia
+
+::: {layout-ncol=2}
+```{r}
+fig("shap_dependencia_dias_uci.png")
+```
+
+```{r}
+fig("shap_dependencia_dias_perm.png")
+```
+
+```{r}
+fig("shap_dependencia_vol_hosp.png")
+```
+
+```{r}
+fig("shap_dependencia_edad.png")
+```
+:::
+
+- **Días de UCI.** El salto más grande ocurre entre 0 y 1 día: no usar UCI resta alrededor de 0,4 (costo × 0,67) y el primer día ya suma entre 0,2 y 0,8. Después, cada día adicional suma menos en escala log, y el efecto llega a cerca de +2,5 (costo × 12) para estancias de más de 40 días en UCI.
+- **Días de estancia.** Efecto creciente y cóncavo. Para la misma estancia, el efecto es mayor en pacientes **sin** UCI: cuando hubo UCI, buena parte del costo ya la explican los días de UCI.
+- **Volumen del hospital.** Los hospitales con pocas internaciones por ACV tienen costos menores (SHAP de hasta −0,6, costo × 0,55); el efecto crece rápido hasta unas 500 internaciones y luego se estabiliza en +0,2 a +0,4. Es consistente con que los hospitales grandes son centros de referencia que reciben los casos más complejos y disponen de más recursos.
+- **Edad.** Efecto casi nulo, con una leve disminución después de los 80 años, que podría reflejar tratamientos menos agresivos o una mayor mortalidad temprana en los pacientes de más edad.
+
+## Dos internaciones explicadas
+
+```{r}
+fig("shap_caso_alto.png")
+```
+
+**Costo alto (observado R$ 22.513, predicho R$ 25.209).** Hombre de 43 años, internado de urgencia en cama quirúrgica en Santa Catarina, con **tratamiento del ACV isquémico agudo con trombectomía mecánica** (SIGTAP 04.03.07.017-1), alta complejidad, financiado por el FAEC y 22 días de estancia, sin UCI. Lo que más sube su costo es la especialidad quirúrgica (SHAP +1,08: multiplica el costo por 2,9), la alta complejidad (+0,53: ×1,7) y el procedimiento (+0,43: ×1,5): el efecto de la trombectomía se reparte entre variables que van juntas. Llama la atención que el diagnóstico esté codificado como I64 (ACV no especificado) cuando el procedimiento corresponde a un ACV isquémico, que debería registrarse como I63: otro ejemplo de la baja calidad de la codificación del diagnóstico.
+
+```{r}
+fig("shap_caso_bajo.png")
+```
+
+**Costo bajo (observado R$ 427, predicho R$ 421).** Mujer de 77 años con hemorragia intraencefálica (I61), **tratamiento conservador de la hemorragia cerebral** (SIGTAP 03.03.04.007-6), 4 días de estancia y sin UCI, en un hospital de bajo volumen de Amazonas. Lo que más baja su costo es no haber usado UCI (SHAP −0,39: ×0,68), el tipo de procedimiento (−0,22: ×0,81) y el bajo volumen del hospital (−0,13: ×0,88).
+
+## ¿Tienen sentido clínico y administrativo?
+
+- **Administrativo: sí.** El SUS paga por procedimiento (tabla SIGTAP), con valores adicionales por día de UCI y por estancias largas. Que la UCI, el procedimiento y los días dominen es exactamente lo que se espera del mecanismo de pago.
+- **Clínico: con matices.** Que el tipo de ACV, la edad o la hipertensión pesen poco **no significa que no influyan en el costo**. Su efecto pasa por las decisiones de atención: un ACV hemorrágico encarece porque lleva a UCI o a cirugía, y SHAP le atribuye ese efecto a la UCI y a la cirugía, que están en el modelo. Además, las comorbilidades están muy subregistradas: solo el 6,9 % de los pacientes tiene hipertensión registrada, cuando en pacientes con ACV su prevalencia es mucho mayor. La AIH es un documento de cobro y los diagnósticos secundarios no cambian el pago.
+- **Asociación no es causalidad.** El volumen del hospital se asocia con costos mayores, pero no indica que el mismo paciente costaría más en un hospital grande: los hospitales grandes reciben casos más graves. Los SHAP describen cómo usa el modelo cada variable, no el efecto de intervenir sobre ella.
+
+# Conclusiones
+
+**¿Qué tan bien se logró predecir el costo?** Con la información al alta, el XGBoost predice el costo de internaciones que no vio con un WAPE de `r p_(W_ALTA, 2)`, por debajo de la meta del 15 %. Con la información al ingreso, el WAPE es de `r p_(W_INGRESO, 1)`: el costo de una internación por ACV **se explica bien, pero no se anticipa bien** desde la admisión.
+
+**¿Qué variables explican en mayor medida el costo?** El uso y la duración de la UCI, el hospital (su volumen y su estado), el procedimiento realizado y los días de estancia.
+
+**¿Qué tan confiable es con datos que no usó para entrenar?** Todas las métricas se calcularon en un conjunto de prueba de `r n_(sum(leer("modelo_final_por_decil.csv")$n))` internaciones que no participó en el ajuste. El error relativo es mayor en las internaciones más baratas y en el tramo de costo medio-alto, y menor en las más caras, que concentran el gasto; en el agregado, el gasto predicho difiere del observado en `r p_(gasto$diferencia_pct[1], 2)`.
+
+**¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron el desempeño?** Se eliminaron los componentes del valor (`VAL_SH`, `VAL_SP`, `VAL_UTI` y complementos), el costo en dólares (`US_TOT`) y los conteos de facturación (`QT_DIARIAS`, `DIAR_ACOM`), que reconstruyen o expresan el costo. Se conservaron el procedimiento realizado y los días de estancia y de UCI, que son características de la internación. Sin los días y el tipo de UCI, el WAPE sube a `r p_(W_SIN_UCI, 1)`; sin el procedimiento, a `r p_(W_SIN_PROC, 2)`; sin los días de estancia, a `r p_(W_SIN_DIAS, 2)`.
+
+**¿Qué limitaciones tienen la base y la estrategia de modelamiento?** Ver la sección siguiente.
+
+**¿Qué mejoras podrían realizarse?** Ver trabajos futuros.
+
+## Respuesta a la gerente financiera
+
+> Una hospitalización por ACV le cuesta al SUS, en el caso típico, unos `r r_(vtv("Mediana"))`, pero el promedio es de `r r_(vtv("Media"))` porque una minoría de casos muy caros pesa mucho: el 10 % más costoso se lleva el `r p_(vtv("% del gasto en el 10 % más caro"), 0)` del gasto. Lo que encarece una internación es, sobre todo, que el paciente pase por UCI y cuántos días esté allí; después pesan el tipo de hospital, si hubo cirugía y cuántos días dura la estancia. Con esa información, al cierre de cada caso podemos estimar su costo con un error promedio cercano al `r n_(W_ALTA, 0)` %, lo que sirve para presupuestar, auditar cobros atípicos y comparar hospitales. Lo que no podemos hacer con estos datos es anticipar con precisión el costo de un paciente al momento de ingresar: la clave del costo se decide durante la atención. Por eso, para el presupuesto conviene planear con el volumen esperado de casos y la proporción que requerirá UCI, y para reducir el gasto, la palanca está en prevenir el ACV y en la gestión de la UCI.
+
+# Limitaciones y trabajos futuros
+
+**Limitaciones de la base.**
+
+- La AIH es un documento de cobro: mide lo que se paga, no el estado clínico. Las comorbilidades están subregistradas y el 76 % de los ACV no especifica si fue hemorrágico o isquémico.
+- `VAL_TOT` es lo que paga el SUS según su tabla, no el costo real del hospital.
+- La población se define por mes de pago: incluye internaciones de finales de 2023 y no incluye las de finales de 2025 que se cobraron en 2026.
+- No hay identificador del paciente, así que no se pueden seguir reingresos ni el costo total de un mismo paciente.
+- Se excluyeron las AIH de larga permanencia, cuyo costo no se puede reconstruir en la ventana.
+
+**Limitaciones del modelamiento.**
+
+- El buen desempeño al alta depende de variables que solo se conocen al cierre (UCI, días, procedimiento), así que el modelo explica más de lo que anticipa. En particular, los días y el tipo de UCI reconstruyen, por la tarifa diaria casi fija, el componente de UCI del costo (44,5 % del gasto); sin ellos el modelo no alcanza la meta.
+- Los modelos en escala log estiman la mediana del costo: subestiman los totales si no se corrige la retransformación (−29 % en el modelo al ingreso).
+- La partición es aleatoria: no se evaluó la estabilidad en el tiempo (por ejemplo, entrenar en 2024 y probar en 2025).
+- No se hizo una búsqueda exhaustiva de hiperparámetros.
+- Los SHAP reparten el efecto entre variables correlacionadas (especialidad, complejidad, procedimiento) y no tienen interpretación causal.
+
+**Trabajos futuros.**
+
+- Integrar características de los hospitales del CNES (camas, camas de UCI, si es unidad de ACV habilitada) y de los municipios (población del IBGE, distancia al hospital).
+- Validación temporal y monitoreo del desempeño mes a mes.
+- Modelos de dos etapas: primero la probabilidad de usar UCI y los días esperados, luego el costo.
+- Predicción de intervalos (regresión cuantílica) en lugar de un único valor, y corrección de la retransformación para estimar totales.
+- Comparar con otras enfermedades cerebrovasculares (I65–I69) y con las secuelas.
+
+# Reproducibilidad
+
+El análisis se reproduce, desde la descarga, ejecutando en orden los scripts de `R/` y luego renderizando este documento; el `README.md` describe los pasos, los tiempos y las dependencias (`renv.lock`). Los datos descargados no se incluyen en el repositorio. La bitácora completa de decisiones está en `decisiones.md`.
+
+# Referencias {.unnumbered}
+
+- DATASUS. Transferência de arquivos e documentação do SIH/SUS. <https://datasus.saude.gov.br/transferencia-de-arquivos/>
+- Organización Mundial de la Salud. Clasificación Internacional de Enfermedades, 10.ª revisión (CIE-10). <https://icd.who.int/browse10/2019/en>
+- Ministério da Saúde. SIGTAP — Tabela de procedimentos do SUS. <http://sigtap.datasus.gov.br>
+- Saldanha, R. F., Bastos, R. R. y Barcellos, C. (2019). Microdatasus: pacote para download e pré-processamento de microdados do DATASUS. *Cadernos de Saúde Pública*, 35(9). <https://github.com/rfsaldanha/microdatasus>
+- Chen, T. y Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *KDD '16*.
+- Lundberg, S. M. y Lee, S.-I. (2017). A unified approach to interpreting model predictions. *NeurIPS*.
+- Mayer, M. shapviz: SHAP visualizations. Paquete de R.

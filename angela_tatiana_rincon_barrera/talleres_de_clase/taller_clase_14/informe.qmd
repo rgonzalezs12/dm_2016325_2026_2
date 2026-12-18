@@ -1,0 +1,253 @@
+---
+title: "Taller 14: alerta temprana de deserción con árboles de decisión"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: paquetes
+#| include: false
+if (!requireNamespace("rpart.plot", quietly = TRUE)) install.packages("rpart.plot")
+library(rpart)
+usar_rpart_plot <- requireNamespace("rpart.plot", quietly = TRUE)
+
+f <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+pct <- function(x, d = 1) paste0(f(100 * x, d), " %")
+dibujar <- function(arbol, titulo) {
+  if (usar_rpart_plot) {
+    rpart.plot::rpart.plot(arbol, type = 2, extra = 104, box.palette = "GnRd",
+                           main = titulo, roundint = FALSE)
+  } else {
+    plot(arbol, uniform = TRUE, margin = 0.1, main = titulo)
+    text(arbol, use.n = TRUE, cex = 0.8)
+  }
+}
+```
+
+## Contexto y datos
+
+Bienestar Universitario quiere identificar a los estudiantes en riesgo de desertar para ofrecerles tutorías. Los datos son simulados: 1.200 estudiantes con su promedio (PAPA), créditos perdidos, estrato, horas de trabajo, distancia al campus, semestre, si tienen un retiro registrado en el SIA y si desertaron. Como la carpeta `data/` no viaja por Git, el informe genera los datos con el código de la clase, los guarda en `data/desercion.csv` y los lee desde ahí.
+
+```{r}
+#| label: datos
+set.seed(2026)
+n <- 1200
+estrato <- sample(1:6, n, replace = TRUE, prob = c(.20, .32, .28, .12, .05, .03))
+papa <- round(pmin(5, pmax(2, rnorm(n, 3.7, 0.45))), 1)
+creditos_perdidos <- rpois(n, lambda = pmax(0.2, 3 * (4.2 - papa)))
+horas_trabajo <- ifelse(runif(n) < ifelse(estrato <= 2, 0.45, 0.15),
+                        sample(seq(8, 48, 4), n, replace = TRUE), 0)
+distancia_km <- round(rgamma(n, shape = 2, rate = 0.25), 1)
+semestre <- sample(1:10, n, replace = TRUE)
+
+p <- ifelse(papa < 3.3 & creditos_perdidos >= 3, 0.75,
+     ifelse(papa < 3.3, 0.40,
+     ifelse(horas_trabajo >= 24 & estrato <= 2, 0.50, 0.06)))
+deserta <- ifelse(runif(n) < p, "Sí", "No")
+retiro_registrado <- ifelse(deserta == "Sí",
+                            ifelse(runif(n) < 0.9, "Sí", "No"),
+                            ifelse(runif(n) < 0.02, "Sí", "No"))
+
+desercion <- data.frame(papa, creditos_perdidos, estrato, horas_trabajo,
+                        distancia_km, semestre, retiro_registrado, deserta)
+dir.create("data", showWarnings = FALSE)
+write.csv(desercion, "data/desercion.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+desercion <- read.csv("data/desercion.csv", encoding = "UTF-8")
+desercion$deserta <- factor(desercion$deserta, levels = c("No", "Sí"))
+desercion$retiro_registrado <- factor(desercion$retiro_registrado, levels = c("No", "Sí"))
+str(desercion)
+```
+
+La simulación usa tres reglas para la probabilidad de desertar: (1) PAPA menor a 3,3 con 3 o más créditos perdidos (0,75); (2) PAPA menor a 3,3 con menos créditos perdidos (0,40); y (3) 24 horas de trabajo o más en estratos 1 y 2 (0,50). El resto tiene una probabilidad de 0,06. La distancia al campus y el semestre no intervienen.
+
+## a. Tasa de deserción y línea base
+
+```{r}
+#| label: tasa
+table(desercion$deserta)
+tasa <- mean(desercion$deserta == "Sí")
+tasa
+```
+
+`r sum(desercion$deserta == "Sí")` de los `r f(n, 0)` estudiantes desertan, una tasa de `r pct(tasa)`. Quien predice siempre "No" acierta en el `r pct(1 - tasa)` de los casos sin identificar a ningún desertor. Esa es la exactitud mínima que cualquier árbol debe superar.
+
+## b. Variable que no estaría disponible al predecir
+
+`retiro_registrado` **se excluye**. El retiro queda registrado en el SIA *después* de que el estudiante deserta, así que en el momento en que Bienestar necesita la alerta todavía no existe. Usarla es una fuga de información: el modelo aprendería a reconocer la deserción cuando ya ocurrió, no a anticiparla.
+
+```{r}
+#| label: particion
+set.seed(2026)
+idx <- sample(n, size = 0.7 * n)
+entrenamiento <- desercion[idx, ]
+prueba <- desercion[-idx, ]
+c(entrenamiento = nrow(entrenamiento), prueba = nrow(prueba))
+
+exactitud <- function(arbol, datos) mean(predict(arbol, datos, type = "class") == datos$deserta)
+sensibilidad <- function(arbol, datos) {
+  pred <- predict(arbol, datos, type = "class")
+  mean(pred[datos$deserta == "Sí"] == "Sí")
+}
+hojas <- function(arbol) sum(arbol$frame$var == "<leaf>")
+base_prueba <- mean(prueba$deserta == "No")
+```
+
+```{r}
+#| label: fuga
+arbol_fuga <- rpart(deserta ~ ., data = entrenamiento, method = "class")
+arbol_fuga$frame$var[1]   # variable de la raíz
+c(exactitud = exactitud(arbol_fuga, prueba), sensibilidad = sensibilidad(arbol_fuga, prueba))
+```
+
+Si se incluyera, `retiro_registrado` sería la raíz del árbol y la exactitud en prueba subiría a `r pct(exactitud(arbol_fuga, prueba))`, con sensibilidad de `r pct(sensibilidad(arbol_fuga, prueba))`. Es un resultado irreal, que no se repetiría al usar el modelo para anticipar casos nuevos.
+
+## c. Árbol sin restricciones y árbol podado
+
+La partición es 70/30 con semilla 2026: `r nrow(entrenamiento)` estudiantes para entrenar y `r nrow(prueba)` para probar. En la prueba, predecir siempre "No" da `r pct(base_prueba)` de exactitud.
+
+```{r}
+#| label: arboles
+formula_modelo <- deserta ~ . - retiro_registrado
+
+set.seed(2026)
+arbol_completo <- rpart(formula_modelo, data = entrenamiento, method = "class",
+                        control = rpart.control(cp = 0, minsplit = 2, minbucket = 1))
+
+arbol_defecto <- rpart(formula_modelo, data = entrenamiento, method = "class")  # cp = 0,01
+
+# Poda: cp con el menor error de validación cruzada (xerror)
+tabla_cp <- arbol_completo$cptable
+cp_optimo <- tabla_cp[which.min(tabla_cp[, "xerror"]), "CP"]
+cp_optimo
+arbol_podado <- prune(arbol_completo, cp = cp_optimo)
+```
+
+```{r}
+#| label: comparacion
+comparacion <- data.frame(
+  arbol = c("Sin restricciones (cp = 0)", "Por defecto (cp = 0,01)", "Podado con validación cruzada"),
+  hojas = sapply(list(arbol_completo, arbol_defecto, arbol_podado), hojas),
+  exactitud_entrenamiento = sapply(list(arbol_completo, arbol_defecto, arbol_podado),
+                                   exactitud, datos = entrenamiento),
+  exactitud_prueba = sapply(list(arbol_completo, arbol_defecto, arbol_podado),
+                            exactitud, datos = prueba)
+)
+knitr::kable(comparacion, digits = 3, format.args = list(decimal.mark = ","), col.names = c("Árbol", "Hojas", "Exactitud entrenamiento", "Exactitud prueba"))
+```
+
+El árbol sin restricciones tiene `r hojas(arbol_completo)` hojas y acierta el `r pct(exactitud(arbol_completo, entrenamiento))` en entrenamiento, pero solo el `r pct(exactitud(arbol_completo, prueba))` en prueba, **menos que predecir siempre "No"** (`r pct(base_prueba)`): memorizó el ruido de los datos de entrenamiento. El árbol podado con el cp de menor `xerror` (cp = `r f(cp_optimo, 4)`) se reduce a `r hojas(arbol_podado)` hojas, con `r pct(exactitud(arbol_podado, entrenamiento))` en entrenamiento y `r pct(exactitud(arbol_podado, prueba))` en prueba. La diferencia entre las dos muestras es mucho menor, señal de que generaliza mejor. El árbol por defecto queda en un punto intermedio (`r hojas(arbol_defecto)` hojas, `r pct(exactitud(arbol_defecto, prueba))` en prueba).
+
+```{r}
+#| label: fig-podado
+#| fig-cap: "Árbol podado con validación cruzada"
+#| fig-width: 7
+#| fig-height: 4.5
+dibujar(arbol_podado, "Árbol podado")
+```
+
+## d. Reglas del árbol podado
+
+```{r}
+#| label: reglas
+arbol_podado
+importancia <- arbol_podado$variable.importance
+round(importancia, 1)
+```
+
+```{r}
+#| label: tabla-reglas
+#| include: false
+fr <- arbol_podado$frame
+nodos <- as.integer(rownames(fr))
+hojas_fr <- fr[fr$var == "<leaf>", ]
+prob_si <- hojas_fr$yval2[, 5]
+cobertura <- hojas_fr$n / nrow(entrenamiento)
+n2 <- which(nodos[fr$var == "<leaf>"] == 2); n6 <- which(nodos[fr$var == "<leaf>"] == 6); n7 <- which(nodos[fr$var == "<leaf>"] == 7)
+```
+
+| Regla | P(deserta = Sí) | Cobertura | Predicción |
+|---|---|---|---|
+| PAPA ≥ 3,25 | `r f(prob_si[n2], 2)` | `r pct(cobertura[n2], 0)` | No |
+| PAPA < 3,25 y créditos perdidos < 2,5 | `r f(prob_si[n6], 2)` | `r pct(cobertura[n6], 0)` | No |
+| PAPA < 3,25 y créditos perdidos ≥ 2,5 | `r f(prob_si[n7], 2)` | `r pct(cobertura[n7], 0)` | **Sí** |
+
+La cobertura es la proporción de estudiantes de entrenamiento que cae en cada hoja. El árbol solo marca en riesgo al grupo con PAPA bajo y varios créditos perdidos, donde casi 8 de cada 10 desertan. Las variables más importantes son el PAPA (`r f(importancia["papa"])`) y los créditos perdidos (`r f(importancia["creditos_perdidos"])`).
+
+## e. ¿Recupera las reglas de la simulación?
+
+- **Regla 1 (PAPA < 3,3 y 3 o más créditos perdidos): sí.** El árbol la encuentra con cortes en 3,25 y 2,5. Como el PAPA tiene un decimal y los créditos son enteros, esos cortes equivalen a "PAPA de 3,2 o menos" y "3 créditos o más", exactamente la misma regla de la simulación aunque el umbral se reporte como 3,25 en lugar de 3,3.
+- **Regla 2 (PAPA < 3,3 con pocos créditos perdidos): en parte.** El árbol separa ese grupo y estima una probabilidad de `r f(prob_si[n6], 2)`, cercana al 0,40 de la simulación, pero como es menor a 0,5 lo clasifica como "No".
+- **Regla 3 (24 horas de trabajo o más en estratos 1 y 2): no.** Afecta a pocos estudiantes, y la mejora que aporta al ajuste no compensa la complejidad que añade, así que la poda la descarta. El árbol por defecto, más grande, sí usa `horas_trabajo` y `estrato`.
+
+```{r}
+#| label: variables-arboles
+variables_usadas <- function(arbol) setdiff(unique(as.character(arbol$frame$var)), "<leaf>")
+list(sin_restricciones = variables_usadas(arbol_completo),
+     por_defecto = variables_usadas(arbol_defecto),
+     podado = variables_usadas(arbol_podado))
+```
+
+## f. ¿Aparece `distancia_km`?
+
+```{r}
+#| label: distancia
+sapply(list(sin_restricciones = arbol_completo, por_defecto = arbol_defecto, podado = arbol_podado),
+       function(a) "distancia_km" %in% a$frame$var)
+```
+
+`distancia_km` aparece en el árbol sin restricciones (y en el árbol por defecto), pero **no en el podado**. En la simulación la distancia no influye en la deserción, así que esas divisiones son ruido memorizado: el árbol encontró por azar diferencias en los datos de entrenamiento que no se repiten en datos nuevos. Que la poda la elimine es una muestra de que la validación cruzada sirve para quedarse con las variables que realmente importan.
+
+## g. Sensibilidad y matriz de costos
+
+```{r}
+#| label: costos
+# Equivocarse con un desertor (predecir "No" cuando es "Sí") cuesta 3; una falsa alarma cuesta 1
+perdida <- matrix(c(0, 3, 1, 0), 2)
+set.seed(2026)
+arbol_completo_costos <- rpart(formula_modelo, data = entrenamiento, method = "class",
+                               parms = list(loss = perdida),
+                               control = rpart.control(cp = 0, minsplit = 2, minbucket = 1))
+arbol_costos <- prune(arbol_completo_costos, cp = cp_optimo)
+dibujar(arbol_costos, "Árbol con matriz de costos")
+
+matriz_confusion <- function(arbol) table(Real = prueba$deserta,
+                                          Predicho = predict(arbol, prueba, type = "class"))
+matriz_confusion(arbol_podado)
+matriz_confusion(arbol_costos)
+
+metricas <- function(arbol) {
+  mc <- matriz_confusion(arbol)
+  c(hojas = hojas(arbol),
+    exactitud = sum(diag(mc)) / sum(mc),
+    sensibilidad = mc["Sí", "Sí"] / sum(mc["Sí", ]),
+    precision = mc["Sí", "Sí"] / sum(mc[, "Sí"]),
+    falsas_alarmas = mc["No", "Sí"])
+}
+resumen_costos <- rbind(Podado = metricas(arbol_podado), `Con costos` = metricas(arbol_costos))
+round(resumen_costos, 3)
+```
+
+```{r}
+#| label: valores-costos
+#| include: false
+mp <- metricas(arbol_podado); mcst <- metricas(arbol_costos)
+```
+
+El árbol podado solo detecta el `r pct(mp["sensibilidad"])` de los desertores de la prueba: deja sin alerta a la mayoría de quienes necesitan la tutoría. Con la matriz de pérdida, que hace que dejar pasar a un desertor cueste tres veces más que una falsa alarma, el árbol (con el mismo cp) pasa a `r mcst["hojas"]` hojas y la sensibilidad sube a `r pct(mcst["sensibilidad"])`, con una exactitud de `r pct(mcst["exactitud"])`, casi igual a la del podado (`r pct(mp["exactitud"])`).
+
+Lo que se pierde es **precisión**: las falsas alarmas pasan de `r mp["falsas_alarmas"]` a `r mcst["falsas_alarmas"]` estudiantes y la precisión baja de `r pct(mp["precision"])` a `r pct(mcst["precision"])`. Es decir, Bienestar citaría a más estudiantes que no iban a desertar. Para un programa de tutorías ese costo es bajo comparado con perder a un estudiante que sí iba a desertar.
+
+## Recomendación
+
+Le recomendaría a Bienestar el **árbol con costos**. El árbol podado tiene una exactitud similar, pero deja sin detectar a la mayoría de los desertores, que son justamente a quienes el programa busca. El árbol con costos identifica cerca de tres de cada cuatro a cambio de citar a algunos estudiantes que no lo necesitaban, un error barato cuando la intervención es una tutoría.

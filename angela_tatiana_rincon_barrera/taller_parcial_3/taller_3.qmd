@@ -1,0 +1,646 @@
+---
+title: "¿Cuánto cuesta una internación por fractura de fémur en el SUS?"
+subtitle: "Taller 3 · Minería de Datos · Predicción del costo de las internaciones (SIH/DATASUS)"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    code-summary: "Ver código"
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: preparacion
+#| echo: false
+
+import json
+import re
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from IPython.display import Markdown, display
+
+import funciones as fn
+
+sns.set_theme(style="whitegrid", palette="colorblind")
+TABLAS = Path("salidas/tablas")
+
+df = pd.read_parquet("datos/procesados/fractura_femur.parquet")
+flujo = json.loads((TABLAS / "flujo_limpieza.json").read_text(encoding="utf-8"))
+conf = json.loads((TABLAS / "confiabilidad.json").read_text(encoding="utf-8"))
+columnas = pd.read_csv(TABLAS / "auditoria_columnas.csv")
+completitud = pd.read_csv(TABLAS / "completitud_uf_mes.csv")
+registro = pd.read_csv(TABLAS / "registro_descarga.csv")
+metricas = pd.read_csv(TABLAS / "metricas_modelos.csv")
+proxies = pd.read_csv(TABLAS / "proxies_correlaciones.csv")
+importancia = pd.read_csv(TABLAS / "importancia_shap_por_variable.csv")
+casos = pd.read_csv(TABLAS / "shap_casos_individuales.csv")
+wape_grupos = pd.read_csv(TABLAS / "wape_por_grupo.csv")
+
+
+def f(x, d=0):
+    """Número con formato colombiano: punto de miles y coma decimal."""
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def tabla(d):
+    d = d.copy()
+    for c in d.columns:
+        if pd.api.types.is_float_dtype(d[c]):
+            d[c] = d[c].map(lambda x: "—" if pd.isna(x) else f(x, 2 if abs(x) < 100 else 0))
+    return Markdown(d.to_markdown(index=False))
+
+
+def dias(n):
+    n = int(n)
+    return f"{n} día" if n == 1 else f"{n} días"
+
+
+NOMBRES = {
+    "procedimiento": "el procedimiento realizado", "dias_estancia": "los días de estancia",
+    "dias_uci": "los días de UCI", "uso_uci": "el uso de UCI", "tipo_uci": "el tipo de UCI",
+    "edad": "la edad", "grupo_edad": "el grupo de edad", "uf": "el estado", "region": "la región",
+    "complejidad": "la complejidad del procedimiento", "subcategoria_s72": "el tipo de fractura",
+    "naturaleza": "la naturaleza jurídica del hospital", "gestion": "el tipo de gestión",
+    "volumen_hospital": "el volumen de casos del hospital", "costo_hist_hospital": "el costo histórico del hospital",
+    "desenlace": "el desenlace",
+    "murio": "el fallecimiento", "especialidad": "la especialidad de la cama",
+    "caracter_inter": "el carácter de la internación", "camas_total": "el tamaño del hospital",
+    "camas_uci": "las camas de UCI del hospital", "n_diag_secundarios": "el número de diagnósticos secundarios",
+    "capitulo_diag_sec1": "el diagnóstico secundario", "acompanante": "la presencia de acompañante",
+    "fuera_municipio": "la internación fuera del municipio", "fuera_estado": "la internación fuera del estado",
+    "proc_cambiado": "el cambio de procedimiento", "sexo": "el sexo", "raza_color": "la raza o color",
+    "mes": "el mes", "dia_semana": "el día de la semana", "fin_de_semana": "el ingreso en fin de semana",
+    "caida_registrada": "el registro de caída", "infeccion_hosp": "la infección hospitalaria",
+}
+
+
+def enumerar(items):
+    items = list(items)
+    if not items:
+        return ""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+
+
+NUM_TXT = {1: "uno", 2: "dos", 3: "tres", 4: "cuatro"}
+
+
+def corto(nombre):
+    return re.sub(r" \(.*\)$", "", nombre)
+
+
+def de_articulo(texto):
+    return "del " + texto[3:] if texto.startswith("el ") else "de " + texto
+
+
+MESES_ES = {
+    1: "enero", 2: "febrero", 3: "marzo", 4: "abril", 5: "mayo", 6: "junio",
+    7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre", 11: "noviembre", 12: "diciembre",
+}
+
+
+def fmt_ym(anio, mes):
+    return f"{MESES_ES[int(mes)]} de {int(anio)}"
+
+
+def fmt_rango_ym(df_ym):
+    if df_ym.empty:
+        return ""
+    prim = fmt_ym(df_ym.iloc[0]["anio"], df_ym.iloc[0]["mes"])
+    ult = fmt_ym(df_ym.iloc[-1]["anio"], df_ym.iloc[-1]["mes"])
+    return prim if len(df_ym) == 1 else f"de {prim} a {ult}"
+
+
+archivos_presentes_disk = sorted(Path("datos/crudos").glob("S72_*.csv.gz"))
+comp_ym = (
+    completitud.assign(presente=completitud["archivo_presente"].astype(bool))
+    .groupby(["anio", "mes"], as_index=False)
+    .agg(n_presentes=("presente", "sum"), n_esperados=("uf", "count"))
+    .sort_values(["anio", "mes"])
+)
+n_archivos_esperados = int(len(completitud))
+n_archivos_presentes = int(len(archivos_presentes_disk)) if archivos_presentes_disk else int(comp_ym["n_presentes"].sum())
+n_reg_ok = int((registro["estado"] == "ok").sum())
+n_reg_error = int((registro["estado"] == "error").sum())
+ym_con_datos = comp_ym[comp_ym["n_presentes"] > 0]
+ym_completos = comp_ym[comp_ym["n_presentes"] == comp_ym["n_esperados"]]
+ym_parciales = comp_ym[(comp_ym["n_presentes"] > 0) & (comp_ym["n_presentes"] < comp_ym["n_esperados"])]
+ym_faltantes = comp_ym[comp_ym["n_presentes"] == 0]
+descarga_completa = (n_archivos_presentes == n_archivos_esperados) and ym_parciales.empty and ym_faltantes.empty
+
+if descarga_completa:
+    texto_periodo_corto = f"{fmt_rango_ym(comp_ym)} ({len(comp_ym)} meses completos)"
+else:
+    partes_per = []
+    if not ym_completos.empty:
+        partes_per.append(f"{len(ym_completos)} meses completos ({fmt_rango_ym(ym_completos)})")
+    if not ym_parciales.empty:
+        det_parcial = enumerar(
+            f"{fmt_ym(r.anio, r.mes)} ({int(r.n_presentes)} de {int(r.n_esperados)} estados)"
+            for r in ym_parciales.itertuples()
+        )
+        partes_per.append(f"cobertura parcial en {det_parcial}")
+    texto_periodo_corto = f"{fmt_rango_ym(ym_con_datos)}: " + " y ".join(partes_per)
+
+val = df["VAL_TOT"]
+n_final = len(df)
+xgb_rows = metricas[metricas["modelo"].str.startswith("XGBoost (") & ~metricas["modelo"].str.contains("alternativo|CON variables proxy|sin ")]
+final = xgb_rows.iloc[0] if not xgb_rows.empty else metricas.iloc[2]
+wape_final = final["WAPE_%"]
+cumple = wape_final < 15
+
+modelos_principales = metricas[~metricas["modelo"].str.contains("CON variables proxy|sin el procedimiento|sin días|alternativo")]
+modelos_validos = metricas[~metricas["modelo"].str.contains("CON variables proxy|sin el procedimiento|sin días")]
+cumplen_principales = modelos_principales[modelos_principales["WAPE_%"] < 15].sort_values("WAPE_%")
+cumplen_validos = modelos_validos[modelos_validos["WAPE_%"] < 15].sort_values("WAPE_%")
+cumple_dos_meta = len(cumplen_principales) >= 2
+```
+
+# Introducción y definición del problema
+
+La fractura de fémur es una de las causas de internación más costosas y frecuentes en personas mayores: casi siempre requiere cirugía, estancias de varios días y, en una parte de los casos, cuidados intensivos. Por eso es una buena candidata para el problema que plantea el taller: estimar cuánto le cuesta al SUS cada internación, qué la encarece y si es posible anticiparlo.
+
+**Pregunta.** ¿Qué tan bien se puede predecir el costo final (`VAL_TOT`) de una internación por fractura de fémur en el SUS, a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?
+
+**Población y códigos.** Según la CIE-10 de la OMS, la categoría **S72 (fractura del fémur)** pertenece al capítulo XIX (traumatismos) e incluye todas sus subcategorías: S72.0 cuello del fémur, S72.1 pertrocantérica, S72.2 subtrocantérica, S72.3 diáfisis, S72.4 extremidad distal, S72.7 fracturas múltiples, S72.8 otras partes y S72.9 parte no especificada. El estudio está diseñado para cubrir todas las internaciones pagadas por el SUS en los 27 estados de Brasil en las competencias de enero de 2024 a diciembre de 2025 (24 meses) cuyo diagnóstico principal (`DIAG_PRINC`) empieza por S72. Con los archivos disponibles en esta ejecución, los datos analizados cubren las competencias `{python} texto_periodo_corto`. Después de la limpieza quedan **`{python} f(n_final)` internaciones**, por encima del mínimo de 10.000 exigido. Ningún otro estudiante registró códigos del grupo S72.
+
+# Adquisición de los datos
+
+Los datos se descargan con el script `01_descarga.R`, que usa el paquete `microdatasus`. El script recorre los 27 estados y los 24 meses (648 archivos SIH-RD), descarga cada archivo, conserva solo las internaciones con diagnóstico S72 y guarda el resultado por separado. Así nunca se carga en memoria la base completa de Brasil (decenas de millones de registros), y si la descarga se interrumpe, el script continúa donde quedó. El registro de cada archivo queda en `salidas/tablas/registro_descarga.csv`. Opcionalmente, `02_cnes_camas.R` descarga del CNES el número de camas y camas de UCI de cada establecimiento.
+
+```{python}
+#| label: completitud
+sin_casos_con_archivo = completitud[completitud["archivo_presente"].astype(bool) & (completitud["registros"] == 0)]
+if descarga_completa:
+    texto_cobertura = (
+        f"Se descargaron los {f(n_archivos_presentes)} archivos esperados "
+        f"({f(n_reg_ok)} registros `ok` en `salidas/tablas/registro_descarga.csv`), "
+        f"con {f(flujo['registros_descargados'])} internaciones S72 en los 24 meses."
+    )
+    if not sin_casos_con_archivo.empty:
+        texto_cobertura += (
+            f" Hubo {len(sin_casos_con_archivo)} combinaciones estado-mes con 0 casos S72: "
+            + ", ".join(f"{r.uf} {r.anio}-{r.mes:02d}" for r in sin_casos_con_archivo.itertuples())
+            + "."
+        )
+    texto_limitacion_descarga = ""
+else:
+    n_pendientes = n_archivos_esperados - n_reg_ok - n_reg_error
+    rango_falt = fmt_rango_ym(ym_faltantes) if not ym_faltantes.empty else ""
+    texto_cobertura = (
+        f"De los {f(n_archivos_esperados)} archivos esperados (27 estados × 24 meses), "
+        f"hay {f(n_archivos_presentes)} presentes en `datos/crudos` "
+        f"({f(n_reg_ok)} marcados como `ok` y {f(n_reg_error)} con `error` en `salidas/tablas/registro_descarga.csv`, "
+        f"más {f(n_pendientes)} aún sin intentar), con un total de {f(flujo['registros_descargados'])} registros S72. "
+        f"Los archivos obtenidos cubren las competencias {texto_periodo_corto}"
+        + (f"; faltan competencias {rango_falt}." if rango_falt else ".")
+    )
+    texto_limitacion_descarga = (
+        f"\n\n**Limitación en la adquisición de datos.** Durante la descarga, el servidor FTP de DATASUS "
+        f"dejó de responder (cierres de conexión), por lo que solo se obtuvieron {f(n_archivos_presentes)} de los "
+        f"{f(n_archivos_esperados)} archivos previstos antes de que el servidor interrumpiera las transferencias. "
+        f"Tanto `01_descarga.R` (que omite los archivos ya descargados y registra el avance en `registro_descarga.csv`) "
+        f"como el resto del flujo (`03_limpieza.py`, `04_modelos.py` y `taller_3.qmd`) son reanudables y reproducibles, "
+        f"de modo que el análisis puede repetirse con el período completo 2024–2025 sin modificar el código."
+    )
+display(Markdown(texto_cobertura + texto_limitacion_descarga))
+```
+
+# Calidad de datos y limpieza
+
+## Columnas vacías, constantes e identificadores
+
+```{python}
+#| label: tbl-columnas
+#| tbl-cap: "Decisión sobre las columnas del SIH-RD"
+resumen_col = columnas.groupby("decision").agg(
+    columnas=("variable", "count"),
+    ejemplos=("variable", lambda s: ", ".join(s.head(6)))).reset_index()
+tabla(resumen_col.rename(columns={"decision": "Decisión", "columnas": "Columnas", "ejemplos": "Ejemplos"}))
+```
+
+De las `{python} len(columnas)` variables del diccionario, `{python} int((columnas["decision"] == "Vacía o constante: se elimina").sum())` están vacías, en cero o son constantes en esta población (en su mayoría, campos descontinuados como `VAL_SADT`, `VAL_ORTP` o `UTI_MES_IN`). Los identificadores (`N_AIH`, `CNPJ`, `CEP`, `CPF`, remesa y secuencial) no se usan como predictores porque no describen la internación y llevarían al modelo a memorizar casos. Los campos de planificación familiar y gestación solo se diligencian en otro tipo de internaciones. La tabla completa está en `salidas/tablas/auditoria_columnas.csv`.
+
+## Registros repetidos, edades, fechas y costos
+
+```{python}
+#| label: tbl-flujo
+#| tbl-cap: "Flujo de registros durante la limpieza"
+pasos = pd.DataFrame([
+    ("Registros S72 descargados", flujo["registros_descargados"]),
+    ("Filas idénticas eliminadas", -flujo["filas_identicas"]),
+    ("AIH de larga permanencia (tipo 5) o continuación (tipo 3)",
+     -(flujo["aih_tipo_5_larga_permanencia"] + flujo["aih_tipo_3_continuacion"])),
+    ("N_AIH repetidos: se conserva la competencia más reciente",
+     -(flujo["registros_con_n_aih_repetido"] - flujo["n_aih_repetidos"])),
+    ("Fechas inválidas o salida antes de la internación",
+     -(flujo["despues_de_duplicados"] - flujo["despues_de_fechas"])),
+    ("VAL_TOT nulo o en cero", -flujo["val_tot_nulo_o_cero"]),
+    ("Base final", flujo["registros_finales"]),
+], columns=["Paso", "Registros"])
+pasos["Registros"] = pasos["Registros"].map(lambda x: f(x))
+tabla(pasos)
+```
+
+- **Registros repetidos.** Se eliminaron `{python} f(flujo["filas_identicas"])` filas idénticas. Las AIH de tipo 5 (larga permanencia) son cuentas de continuación de una internación ya registrada, así que se conserva solo la AIH principal (tipo 1). Cuando un mismo `N_AIH` aparece en más de una competencia (reprocesamiento o corrección), se conserva la versión más reciente, porque es la que refleja el valor finalmente aprobado.
+- **Edad.** `IDADE` viene en distintas unidades según `COD_IDADE` (días, meses, años o más de 100 años); se convirtió todo a años. Quedaron `{python} f(flujo["edad_faltante"])` edades faltantes o fuera de rango.
+- **Fechas.** El `{python} f(flujo["pct_dias_coherentes"], 1)` % de las internaciones tiene `DIAS_PERM` igual a la diferencia entre `DT_SAIDA` y `DT_INTER`. Como las fechas son el registro primario, la estancia se recalculó a partir de ellas. Se descartaron `{python} f(flujo["salida_antes_de_inter"])` internaciones con salida anterior a la entrada y `{python} f(flujo["fechas_invalidas"])` con fechas inválidas.
+- **Costos.** Se eliminaron `{python} f(flujo["val_tot_nulo_o_cero"])` internaciones con `VAL_TOT` nulo o en cero (no representan un pago). Hay `{python} f(flujo["costos_extremos"])` costos extremos según la regla de 3 rangos intercuartílicos en escala logarítmica; se conservan porque son pagos reales (estancias largas, UCI, complicaciones) y los modelos finales optimizan el error absoluto, que es menos sensible a ellos que el error cuadrático.
+
+## Valores faltantes
+
+```{python}
+#| label: tbl-faltantes
+#| tbl-cap: "Variables usadas con valores faltantes"
+usadas = ["edad", "sexo", "raza_color", "caracter_inter", "especialidad", "complejidad",
+          "naturaleza", "dias_estancia", "dias_uci", "procedimiento", "uf"]
+if df["camas_total"].notna().any():
+    usadas.append("camas_total")
+falt = (df[usadas].isna().mean() * 100).round(2)
+cat_sin_dato = {c: round(100 * df[c].astype(str).str.contains("sin dato|Sin información|Ignorado",
+                case=False).mean(), 2) for c in usadas if df[c].dtype == object or str(df[c].dtype).startswith(("string", "str"))}
+tab_falt = pd.DataFrame({"Variable": falt.index, "% NA": falt.values,
+                         "% sin dato / ignorado": [cat_sin_dato.get(c, 0.0) for c in falt.index]})
+tab_falt = tab_falt[(tab_falt["% NA"] > 0) | (tab_falt["% sin dato / ignorado"] > 0)]
+if tab_falt.empty:
+    display(Markdown("Ninguna de las variables principales usadas en el modelo tiene valores faltantes ni categorías «sin dato» o «ignorado»."))
+else:
+    tabla(tab_falt)
+```
+
+En las variables categóricas los faltantes se tratan como una categoría propia ("sin dato"), porque en una base administrativa la falta de registro puede ser informativa. En XGBoost e HistGradientBoosting los faltantes numéricos se manejan de forma nativa; en la regresión lineal y en Random Forest se imputan con la mediana del conjunto de entrenamiento. `{python} "Las camas del CNES no se integraron (falta datos/cnes_camas.csv)." if df["camas_total"].isna().all() else f"Las camas del CNES se encontraron para el {f(100 * df['camas_total'].notna().mean(), 1)} % de las internaciones."`
+
+# Construcción de variables
+
+| Variable | Construcción |
+|---|---|
+| `edad`, `grupo_edad` | Edad en años a partir de `IDADE` y `COD_IDADE`; grupos de 0-17 a 90+ |
+| `uf`, `region` | Estado y región del establecimiento (dos primeros dígitos de `MUNIC_MOV`, código IBGE) |
+| `fuera_municipio`, `fuera_estado` | Internación fuera del municipio o del estado de residencia |
+| `mes`, `dia_semana`, `fin_de_semana` | A partir de la fecha de internación |
+| `subcategoria_s72` | Cuarto carácter del CIE-10: cuello, pertrocantérica, diáfisis, etc. |
+| `n_diag_secundarios`, `capitulo_diag_sec1`, `caida_registrada` | Número y capítulo CIE-10 de los diagnósticos secundarios; caída (W00-W19) como causa externa |
+| `procedimiento`, `proc_grupo`, `proc_cambiado` | Procedimiento realizado (SIGTAP), su grupo y si difiere del solicitado |
+| `dias_estancia`, `dias_uci`, `uso_uci`, `tipo_uci` | Estancia recalculada con las fechas y uso de UCI |
+| `desenlace`, `murio` | Motivo de salida agrupado (alta, transferencia, óbito) |
+| `naturaleza`, `gestion`, `complejidad`, `especialidad` | Características decodificadas del hospital y de la internación |
+| `volumen_hospital`, `camas_total`, `camas_uci` | Internaciones S72 del hospital en el período y camas del CNES (opcional) |
+| `costo_hist_hospital` | Media suavizada (*m* = 20) de `log(VAL_TOT)` por `CNES` con codificación fuera de pliegue (5 pliegues) solo en entrenamiento |
+
+# Identificación de variables proxy
+
+Una variable proxy contiene el costo, lo reconstruye o lo expresa en otra unidad. Si entra al modelo, el error baja de forma artificial y el modelo no responde la pregunta, porque no explica qué determina el costo.
+
+```{python}
+#| label: proxies
+rel = conf["relaciones_proxy"]
+con_proxy = metricas[metricas["modelo"].str.contains("CON variables proxy")].iloc[0]
+sin_proc = metricas[metricas["modelo"].str.contains("sin el procedimiento")].iloc[0]
+sin_dias = metricas[metricas["modelo"].str.contains("sin días")].iloc[0]
+tabla(proxies.rename(columns={"variable": "Variable", "pct_distinto_de_cero": "% distinto de 0",
+                              "spearman_con_val_tot": "Spearman con VAL_TOT",
+                              "pearson_con_val_tot": "Pearson con VAL_TOT"}))
+```
+
+**Evidencia.**
+
+- `VAL_TOT` es igual a `VAL_SH + VAL_SP` en el `{python} f(rel["pct_val_tot_igual_sh_mas_sp"], 1)` % de las internaciones, y a esa suma más los complementos federales y del gestor en el `{python} f(rel["pct_val_tot_igual_sh_sp_complementos"], 1)` %. Los servicios hospitalarios y profesionales son las partes del costo.
+- `US_TOT` es `VAL_TOT` en dólares: el cociente `VAL_TOT / US_TOT` tiene mediana `{python} f(rel["val_tot_sobre_us_tot_mediana"], 2)` y un coeficiente de variación de solo `{python} f(rel["val_tot_sobre_us_tot_cv_pct"], 2)` %, es decir, es la tasa de cambio.
+- `VAL_UTI` (y `VAL_UCI`) es menor o igual que `VAL_SH` en el `{python} f(rel["pct_val_uti_menor_igual_val_sh"], 1)` % de los casos: es una parte de los servicios hospitalarios.
+- Con estas variables, XGBoost llega a un WAPE de `{python} f(con_proxy["WAPE_%"], 2)` % frente a `{python} f(wape_final, 2)` % sin ellas: casi toda la "mejora" viene de reconstruir el costo.
+
+```{python}
+#| label: tbl-decision-proxy
+#| tbl-cap: "Decisión sobre las variables proxy y las variables límite"
+decisiones = pd.DataFrame([
+    ("VAL_SH, VAL_SP", "Componentes que suman VAL_TOT", "Se eliminan"),
+    ("VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES", "Complementos que se suman al valor pagado", "Se eliminan"),
+    ("VAL_UTI, VAL_UCI", "Valor de la UCI, incluido en VAL_SH", "Se eliminan"),
+    ("US_TOT", "VAL_TOT en dólares", "Se elimina"),
+    ("Campos VAL_* descontinuados", "Vacíos en el período; además serían parte del costo", "Se eliminan"),
+    ("QT_DIARIAS", "Cantidad de diarias pagadas (unidad de facturación, redundante con la estancia)", "Se elimina"),
+    ("dias_estancia, dias_uci",
+     f"Cantidades clínicas, no dinero. Sin ellas el WAPE pasa a {f(sin_dias['WAPE_%'], 1)} %",
+     "Se conservan"),
+    ("procedimiento (PROC_REA)",
+     f"Describe qué cirugía se hizo; no contiene el valor. Sin él el WAPE pasa a {f(sin_proc['WAPE_%'], 1)} %",
+     "Se conserva"),
+], columns=["Variable", "Evidencia o razón", "Decisión"])
+tabla(decisiones)
+```
+
+Los días de estancia, los días de UCI y el procedimiento realizado no son dinero: son características de la internación que el taller pide usar, y explicar el costo a partir de ellas es justamente lo que le sirve a la gerente financiera (por ejemplo, cuánto encarece un día más de UCI o una prótesis frente a una osteosíntesis). Se reconoce que el procedimiento está muy ligado a la tarifa de la tabla SIGTAP, y por eso se reporta también el desempeño sin él. Tampoco es proxy `costo_hist_hospital`, porque se calcula con codificación fuera de pliegue (5 pliegues en entrenamiento, suavizada con *m* = 20 hacia la media global) usando únicamente el costo de otros pacientes del hospital y nunca el de la propia internación. En cambio, los valores en reales o dólares sí reconstruyen la variable objetivo y se excluyen del modelo final.
+
+# Análisis descriptivo
+
+## Internaciones por año, mes, estado y región
+
+```{python}
+#| label: fig-tiempo
+#| fig-cap: "Internaciones por fractura de fémur por mes de ingreso (DT_INTER)"
+por_mes = df.groupby(["anio", "mes"]).size().rename("internaciones").reset_index()
+fig, ax = plt.subplots(figsize=(8, 3.5))
+for a, g in por_mes.groupby("anio"):
+    ax.plot(g["mes"], g["internaciones"], marker="o", label=str(int(a)))
+ax.set_xticks(range(1, 13)); ax.set_xlabel("Mes"); ax.set_ylabel("Internaciones"); ax.legend(title="Año de ingreso")
+plt.tight_layout(); plt.show()
+por_anio = df["anio"].value_counts().sort_index()
+texto_anios = ", ".join(f"{f(v)} en {int(k)}" for k, v in por_anio.items())
+nota_anios = ""
+if 2023 in por_anio.index:
+    nota_anios += " (los registros de 2023 corresponden a ingresos de finales de ese año procesados en competencias de 2024)"
+if 2025 not in por_anio.index:
+    nota_anios += "; no hay registros de 2025 porque los archivos descargados llegan hasta las competencias de " + fmt_ym(ym_con_datos.iloc[-1]["anio"], ym_con_datos.iloc[-1]["mes"])
+texto_anios_completo = texto_anios + nota_anios
+```
+
+```{python}
+#| label: fig-regiones
+#| fig-cap: "Internaciones y costo mediano por estado"
+por_uf = df.groupby(["region", "uf"]).agg(internaciones=("VAL_TOT", "size"),
+                                         costo_mediano=("VAL_TOT", "median")).reset_index()
+por_uf = por_uf.sort_values("internaciones", ascending=False)
+fig, axes = plt.subplots(1, 2, figsize=(10, 6), sharey=True)
+sns.barplot(data=por_uf, y="uf", x="internaciones", hue="region", dodge=False, ax=axes[0])
+sns.barplot(data=por_uf, y="uf", x="costo_mediano", hue="region", dodge=False, ax=axes[1], legend=False)
+axes[0].set_xlabel("Internaciones"); axes[1].set_xlabel("Costo mediano (R$)"); axes[0].set_ylabel("")
+plt.tight_layout(); plt.show()
+por_region = df.groupby("region").agg(internaciones=("VAL_TOT", "size"),
+                                      costo_mediano=("VAL_TOT", "median")).sort_values("internaciones", ascending=False)
+```
+
+Por año de fecha de ingreso (`DT_INTER`) hay `{python} texto_anios_completo`. La región con más internaciones es `{python} por_region.index[0]` (`{python} f(100 * por_region["internaciones"].iloc[0] / n_final, 1)` %), y el estado con más casos es `{python} por_uf.iloc[0]["uf"]`.
+
+## Distribución del costo
+
+```{python}
+#| label: costo
+asim = ((val - val.mean()) ** 3).mean() / val.std() ** 3
+resumen_costo = pd.DataFrame({
+    "Medida": ["Media", "Mediana", "Desviación estándar", "Coef. de variación", "Asimetría",
+               "Percentil 25", "Percentil 75", "Percentil 99", "Máximo"],
+    "Valor": [f"R$ {f(val.mean())}", f"R$ {f(val.median())}", f"R$ {f(val.std())}",
+              f"{f(100 * val.std() / val.mean(), 1)} %", f(asim, 2),
+              f"R$ {f(val.quantile(.25))}", f"R$ {f(val.quantile(.75))}",
+              f"R$ {f(val.quantile(.99))}", f"R$ {f(val.max())}"]})
+tabla(resumen_costo)
+```
+
+```{python}
+#| label: fig-costo
+#| fig-cap: "Distribución de VAL_TOT (escala logarítmica)"
+fig, ax = plt.subplots(figsize=(8, 3.5))
+sns.histplot(val, bins=80, log_scale=True, ax=ax, color="#0072B2")
+ax.axvline(val.median(), color="black", label="Mediana")
+ax.axvline(val.mean(), color="#b2182b", ls="--", label="Media")
+ax.set_xlabel("Valor total pagado (R$, escala log)"); ax.legend()
+plt.tight_layout(); plt.show()
+```
+
+El costo típico (mediana) de una internación por fractura de fémur es de R$ `{python} f(val.median())`, mientras la media es de R$ `{python} f(val.mean())`. La distribución tiene asimetría positiva (`{python} f(asim, 2)`): unas pocas internaciones muy caras, con estancias largas o UCI, elevan la media. Por eso el costo típico se reporta con la mediana y los modelos se evalúan con el WAPE, que pondera cada error por su peso en el costo total.
+
+## Perfil de los pacientes
+
+```{python}
+#| label: fig-perfil
+#| fig-cap: "Internaciones por grupo de edad y sexo, raza o color, carácter de la internación y especialidad"
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+sns.countplot(data=df, x="grupo_edad", hue="sexo", ax=axes[0, 0]); axes[0, 0].set_xlabel("Grupo de edad")
+for ax, v, t in [(axes[0, 1], "raza_color", "Raza o color"), (axes[1, 0], "caracter_inter", "Carácter"),
+                 (axes[1, 1], "especialidad", "Especialidad de la cama")]:
+    orden = df[v].value_counts().index
+    sns.countplot(data=df, y=v, order=orden, ax=ax, color="#0072B2"); ax.set_ylabel(""); ax.set_title(t)
+plt.tight_layout(); plt.show()
+pct_mujer = 100 * (df["sexo"] == "Femenino").mean()
+pct_60 = 100 * (df["edad"] >= 60).mean()
+pct_urg = 100 * (df["caracter_inter"] == "Urgencia").mean()
+```
+
+El `{python} f(pct_mujer, 1)` % de las internaciones corresponde a mujeres y el `{python} f(pct_60, 1)` % a personas de 60 años o más, lo que coincide con el perfil de las fracturas por fragilidad ósea. El `{python} f(pct_urg, 1)` % ingresa por urgencia.
+
+## Costo según UCI, estancia, desenlace, hospital y tipo de fractura
+
+```{python}
+#| label: fig-costo-factores
+#| fig-cap: "Costo según uso de UCI, desenlace, subcategoría de la fractura y días de estancia"
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+sns.boxplot(data=df, x="uso_uci", y="VAL_TOT", ax=axes[0, 0], log_scale=True, showfliers=False)
+axes[0, 0].set_xticklabels(["Sin UCI", "Con UCI"]); axes[0, 0].set_xlabel("")
+sns.boxplot(data=df, y="desenlace", x="VAL_TOT", ax=axes[0, 1], log_scale=True, showfliers=False); axes[0, 1].set_ylabel("")
+sns.boxplot(data=df, y="subcategoria_s72", x="VAL_TOT", ax=axes[1, 0], log_scale=True, showfliers=False); axes[1, 0].set_ylabel("")
+est = df.assign(estancia=pd.cut(df["dias_estancia"], [-1, 2, 5, 10, 20, 1000],
+                                labels=["0-2", "3-5", "6-10", "11-20", "21+"]))
+sns.boxplot(data=est, x="estancia", y="VAL_TOT", ax=axes[1, 1], log_scale=True, showfliers=False)
+axes[1, 1].set_xlabel("Días de estancia")
+for ax in axes.flat:
+    ax.set_title("")
+plt.tight_layout(); plt.show()
+
+med_uci = df.groupby("uso_uci")["VAL_TOT"].median()
+pct_uci = 100 * df["uso_uci"].mean()
+mort = 100 * df["murio"].mean()
+hosp_n = df.groupby("CNES")["VAL_TOT"].agg(["median", "size"])
+hosp = hosp_n.loc[hosp_n["size"] >= 30, "median"]
+rho_dias = df["dias_estancia"].corr(df["VAL_TOT"], method="spearman")
+```
+
+El `{python} f(pct_uci, 1)` % de las internaciones usó UCI; su costo mediano (R$ `{python} f(med_uci.get(1, np.nan))`) es `{python} f(med_uci.get(1, np.nan) / med_uci.get(0, np.nan), 1)` veces el de las que no la usaron (R$ `{python} f(med_uci.get(0, np.nan))`). La correlación de Spearman entre días de estancia y costo es `{python} f(rho_dias, 2)`. La mortalidad hospitalaria es de `{python} f(mort, 1)` %. Entre los `{python} f(len(hosp))` hospitales con al menos 30 internaciones, el costo mediano varía mucho: el 10 % más barato tiene una mediana inferior a R$ `{python} f(hosp.quantile(.1))` y el 10 % más caro superior a R$ `{python} f(hosp.quantile(.9))`, en buena parte por el tipo de cirugía que realiza cada uno.
+
+# Modelamiento predictivo
+
+```{python}
+#| label: texto-modelos-intro
+xgb_usa_log = conf.get("xgb_usa_log", True)
+texto_escala_modelos = (
+    "con Ridge, Random Forest y XGBoost ajustados sobre el logaritmo del costo (con recorte al rango de entrenamiento en Ridge) e HistGradientBoosting ajustado directamente sobre VAL_TOT con loss='absolute_error'"
+    if xgb_usa_log else
+    "con Ridge y Random Forest ajustados sobre el logaritmo del costo (con recorte al rango de entrenamiento en Ridge), y XGBoost e HistGradientBoosting ajustados directamente sobre VAL_TOT optimizando el error absoluto"
+)
+texto_escala_xgb = (
+    f"boosting de árboles sobre log(VAL_TOT) con parada temprana sobre un conjunto de validación ({conf['rondas_xgb']} árboles)"
+    if xgb_usa_log else
+    f"boosting de árboles optimizando error absoluto (reg:absoluteerror) directamente sobre VAL_TOT, elegido en validación sobre la variante en escala log ({conf['rondas_xgb']} árboles)"
+)
+texto_shap_escala = (
+    "Como el modelo predice el logaritmo del costo, un valor SHAP de +0,10 equivale aproximadamente a un costo 10 % mayor (exactamente, a multiplicarlo por e^0,10 ≈ 1,105)."
+    if xgb_usa_log else
+    "Como el modelo final (reg:absoluteerror) predice directamente en reales (R$), cada valor SHAP indica cuántos reales suma o resta esa variable respecto al costo base."
+)
+```
+
+Se compararon cuatro modelos principales para predecir `VAL_TOT`, `{python} texto_escala_modelos`, todos evaluados en la escala original con el WAPE en un conjunto de prueba del 20 % que no se usó para entrenar (`{python} f(conf["n_prueba"])` internaciones):
+
+- **Regresión lineal regularizada (Ridge):** modelo de referencia, interpretable (con recorte de las predicciones en log al rango de entrenamiento).
+- **Random Forest:** captura no linealidades e interacciones (ajustado en validación).
+- **HistGradientBoosting (`absolute_error`):** boosting por histogramas de `scikit-learn` con soporte nativo para categóricas, optimizando error absoluto directamente sobre `VAL_TOT`.
+- **XGBoost:** `{python} texto_escala_xgb`.
+
+Para Ridge, Random Forest y XGBoost, las variables categóricas se codificaron con *one-hot* agrupando las categorías con menos de 30 casos, de modo que los procedimientos poco frecuentes no generan columnas vacías; en `HistGradientBoosting` se usó codificación ordinal con manejo nativo de variables categóricas. La tabla siguiente también reporta, como diagnóstico, las variantes de XGBoost con variables proxy (inválida), sin procedimiento, sin días de estancia/UCI y la variante alternativa de objetivo.
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "Desempeño en el conjunto de prueba"
+m = metricas.copy()
+m["WAPE_%"] = m["WAPE_%"].map(lambda x: f(x, 2))
+for c in ["MAE", "RMSE"]:
+    m[c] = m[c].map(lambda x: f"R$ {f(x)}")
+for c in ["R2", "R2_log"]:
+    m[c] = m[c].map(lambda x: f(x, 3))
+tabla(m.rename(columns={"modelo": "Modelo", "WAPE_%": "WAPE (%)", "R2_log": "R² (log)", "R2": "R²"}))
+```
+
+```{python}
+#| label: texto-modelos
+mejor_valido = modelos_principales.sort_values("WAPE_%").iloc[0]
+texto_mejor = (f"{mejor_valido['modelo']} obtiene el menor error ({f(mejor_valido['WAPE_%'], 2)} %) y se elige como modelo final"
+               if mejor_valido["modelo"].startswith("XGBoost") else
+               f"{mejor_valido['modelo']} obtiene un WAPE ligeramente menor ({f(mejor_valido['WAPE_%'], 2)} %) que {final['modelo']} ({f(wape_final, 2)} %), "
+               f"pero se conserva XGBoost como modelo final para el análisis SHAP y el desglose por grupos porque la diferencia es de solo "
+               f"{f(wape_final - mejor_valido['WAPE_%'], 2)} puntos" +
+               (" y XGBoost tuvo el menor error en el conjunto de validación, que es donde se eligen los modelos"
+                if min(conf.get("wape_val_xgb_abs", 99), conf.get("wape_val_xgb_log", 99)) <= conf.get("wape_val_hgb", 99)
+                else ""))
+temporal = conf["temporal"]
+lista_cumplen = enumerar(f"{corto(r['modelo'])} ({f(r['WAPE_%'], 2)} %)" for _, r in cumplen_principales.iterrows())
+if len(cumplen_principales) == 0:
+    texto_meta = f"ninguno de los modelos principales alcanza la meta de WAPE < 15 % (el modelo final queda en {f(wape_final, 2)} %)"
+elif len(cumplen_principales) == 1:
+    texto_meta = (f"solo un modelo principal cumple la meta de WAPE < 15 % ({lista_cumplen}), "
+                  f"por debajo del objetivo de al menos dos modelos bajo ese umbral")
+else:
+    texto_meta = (f"se cumple la meta de tener al menos dos modelos con WAPE < 15 % en prueba: "
+                  f"{NUM_TXT.get(len(cumplen_principales), len(cumplen_principales))} de los cuatro modelos principales la alcanzan ({lista_cumplen})")
+if len(cumplen_validos) > len(cumplen_principales):
+    extras = cumplen_validos[~cumplen_validos["modelo"].isin(cumplen_principales["modelo"])]
+    texto_meta += " —además de " + enumerar(f"{r['modelo']} ({f(r['WAPE_%'], 2)} %)" for _, r in extras.iterrows()) + "—"
+
+texto_temporal = (
+    f"Al entrenar solo con 2024 y evaluar en 2025 el WAPE es {f(temporal['WAPE_%'], 2)} %, "
+    + ("muy parecido al de la partición aleatoria, así que el modelo se sostiene en un año que no vio."
+       if abs(temporal["WAPE_%"] - wape_final) < 3 else
+       "distinto al de la partición aleatoria, señal de que los costos cambiaron entre años (por ejemplo, por ajustes de tarifas).")
+    if "WAPE_%" in temporal else
+    "no disponible en esta ejecución, porque los archivos descargados aún no contienen registros de 2025."
+)
+```
+
+`{python} texto_mejor`. En relación con el umbral de desempeño, `{python} texto_meta`. La regresión lineal queda en `{python} f(metricas.iloc[0]["WAPE_%"], 2)` %, lo que muestra que la relación entre las variables y el costo no es aditiva: el efecto de un día adicional, por ejemplo, depende de si hubo UCI o del procedimiento. En prueba, el `{python} f(conf["pct_prueba_error_menor_10"], 1)` % de las internaciones tiene un error menor al 10 % y el `{python} f(conf["pct_prueba_error_menor_25"], 1)` % menor al 25 %. El costo total predicho para las internaciones de prueba (R$ `{python} f(conf["costo_total_pred_prueba"])`) es cercano al observado (R$ `{python} f(conf["costo_total_obs_prueba"])`), lo que importa para presupuestar. **Validación temporal (2024 → 2025):** `{python} texto_temporal`
+
+![Costo observado frente a predicho en el conjunto de prueba](salidas/figuras/observado_vs_predicho.png){width=60%}
+
+```{python}
+#| label: tbl-wape-grupos
+#| tbl-cap: "WAPE del modelo final por grupo (conjunto de prueba)"
+wg = wape_grupos.copy()
+wg["WAPE_%"] = wg["WAPE_%"].map(lambda x: f(x, 1))
+wg["internaciones"] = wg["internaciones"].map(lambda x: f(x))
+tabla(wg.rename(columns={"variable": "Variable", "categoria": "Categoría",
+                         "internaciones": "Internaciones", "WAPE_%": "WAPE (%)"}))
+peor = wape_grupos[wape_grupos["internaciones"] >= 100].sort_values("WAPE_%", ascending=False).iloc[0]
+```
+
+El error no es igual en todos los grupos: el más alto se da en `{python} peor["variable"]` = `{python} peor["categoria"]` (WAPE de `{python} f(peor["WAPE_%"], 1)` %), donde los costos son más variables.
+
+# Interpretación con SHAP
+
+Los valores SHAP descomponen cada predicción en el aporte de cada variable. `{python} texto_shap_escala`
+
+```{python}
+#| label: shap-top
+top = importancia.head(5)["variable"].tolist()
+texto_top = enumerar(NOMBRES.get(v, v) for v in top)
+texto_top3 = enumerar(NOMBRES.get(v, v) for v in top[:3])
+```
+
+## Importancia global
+
+::: {layout-ncol=2}
+![Importancia global (media del valor SHAP absoluto)](salidas/figuras/shap_importancia.png)
+
+![Beeswarm](salidas/figuras/shap_beeswarm.png)
+:::
+
+Agrupando las columnas *one-hot* de cada variable original, las cinco variables más influyentes son `{python} texto_top`. En el beeswarm, los puntos rojos (valores altos de la variable) a la derecha indican que aumentan el costo.
+
+## Dependencia
+
+::: {layout-ncol=2}
+![Días de estancia](salidas/figuras/shap_dependencia_dias_estancia.png)
+
+![Edad](salidas/figuras/shap_dependencia_edad.png)
+:::
+
+![Días de UCI](salidas/figuras/shap_dependencia_dias_uci.png){width=50%}
+
+## Explicaciones individuales
+
+::: {layout-ncol=2}
+![Internación de costo alto](salidas/figuras/shap_caso_alto.png)
+
+![Internación de costo bajo](salidas/figuras/shap_caso_bajo.png)
+:::
+
+```{python}
+#| label: tbl-casos
+#| tbl-cap: "Internaciones explicadas individualmente"
+c = casos.copy()
+for v in ["costo_observado", "costo_predicho"]:
+    c[v] = c[v].map(lambda x: f"R$ {f(x)}")
+c["edad"] = c["edad"].map(lambda x: f(x))
+tabla(c.rename(columns={"caso": "Caso", "costo_observado": "Observado", "costo_predicho": "Predicho",
+                        "dias_estancia": "Días", "dias_uci": "Días UCI", "subcategoria": "Fractura",
+                        "principales_aportes": "Principales aportes (SHAP)"}))
+alto, bajo = casos.iloc[0], casos.iloc[1]
+```
+
+La internación más cara de la muestra costó R$ `{python} f(alto["costo_observado"])`: un paciente de `{python} f(alto["edad"])` años, con `{python} dias(alto["dias_estancia"])` de estancia y `{python} dias(alto["dias_uci"])` de UCI. La más barata costó R$ `{python} f(bajo["costo_observado"])`, con `{python} dias(bajo["dias_estancia"])` de estancia y `{python} dias(bajo["dias_uci"])` de UCI. En ambos casos, los aportes que más pesan están en la tabla.
+
+## ¿Tienen sentido las variables más influyentes?
+
+Desde el punto de vista clínico y administrativo, los resultados son coherentes con cómo paga el SUS una internación. El **procedimiento realizado** fija la tarifa base de la tabla SIGTAP: una artroplastia (prótesis de cadera) cuesta más que una osteosíntesis o un tratamiento conservador. Los **días de estancia** y los **días de UCI** suman diarias y servicios hospitalarios, y la UCI es el componente más caro por día. La **edad** se asocia con más comorbilidades y estancias más largas, y la **subcategoría de la fractura** orienta el tipo de cirugía. Las variables del hospital (naturaleza jurídica, volumen, estado) recogen diferencias de complejidad y de complementos de financiación.
+
+Estas son asociaciones, no efectos causales: el modelo muestra que las internaciones con más días de UCI cuestan más, no que reducir un día de UCI a cualquier paciente baje el costo en esa misma proporción. Además, variables como la estancia y el desenlace solo se conocen al alta, así que el modelo sirve para explicar y auditar costos y para presupuestar con casos ya caracterizados, no para estimar el costo el día del ingreso.
+
+# Conclusiones
+
+```{python}
+#| label: conclusiones
+err_total = 100 * abs(conf["costo_total_pred_prueba"] - conf["costo_total_obs_prueba"]) / conf["costo_total_obs_prueba"]
+texto_conf = (f"en un 20 % de internaciones que no usó para entrenar, el WAPE fue de {f(wape_final, 2)} %"
+              + (f", y al predecir 2025 con un modelo entrenado solo con 2024, de {f(temporal['WAPE_%'], 2)} %"
+                 if "WAPE_%" in temporal else
+                 ", mientras que la validación temporal 2024 → 2025 queda no disponible porque aún no hay datos de 2025"))
+if len(cumplen_principales) == 0:
+    texto_meta_conc = "Ninguno de los cuatro modelos principales alcanza la meta de WAPE < 15 %."
+elif len(cumplen_principales) == 1:
+    texto_meta_conc = f"Solo 1 de los cuatro modelos principales cumple la meta de WAPE < 15 % ({lista_cumplen}); no se alcanza aún el objetivo de al menos dos modelos por debajo del 15 %."
+else:
+    texto_meta_conc = f"{str(NUM_TXT.get(len(cumplen_principales), len(cumplen_principales))).capitalize()} de los cuatro modelos principales cumplen la meta de WAPE < 15 % ({lista_cumplen}); se alcanza el objetivo de al menos dos modelos por debajo del 15 %."
+texto_lim_periodo = (
+    "Se usó la competencia (mes de procesamiento) para delimitar el período, así que algunas internaciones de finales de 2025 pueden aparecer en archivos de 2026."
+    if descarga_completa else
+    f"Por interrupciones del FTP de DATASUS, la base analizada cubre solo {f(n_archivos_presentes)} de los {f(n_archivos_esperados)} archivos previstos ({texto_periodo_corto}), sin datos de 2025."
+)
+```
+
+- **¿Qué tan bien se predijo el costo?** `{python} texto_meta_conc` El modelo final (`{python} final["modelo"]`) logra un WAPE de `{python} f(wape_final, 2)` %, sin usar variables que reconstruyan el costo.
+- **¿Qué variables lo explican?** Principalmente `{python} texto_top`.
+- **¿Qué tan confiable es con datos nuevos?** Se evaluó fuera de muestra: `{python} texto_conf`. El error es mayor en los grupos de costos más variables (ver la tabla por grupos).
+- **¿Qué se decidió sobre las proxy?** Se eliminaron los componentes del valor (`VAL_SH`, `VAL_SP`, `VAL_UTI`/`VAL_UCI`, complementos), `US_TOT` y `QT_DIARIAS`. Con ellas el WAPE bajaba a `{python} f(con_proxy["WAPE_%"], 2)` %, una precisión engañosa. Se conservaron los días, la UCI y el procedimiento porque son características de la internación y no dinero.
+- **Limitaciones.** La base es administrativa: registra lo que se cobra, no la gravedad clínica, y no identifica al paciente (no se pueden seguir reingresos). El valor pagado sigue la tabla SIGTAP y no el costo real del hospital. `{python} texto_lim_periodo` Las variables más predictivas solo se conocen al alta.
+- **Trabajo futuro.** Integrar de forma completa el CNES (camas, tipo de establecimiento) y la población del IBGE, construir un modelo con solo la información disponible al ingreso para presupuestar antes del alta, ajustar los valores por inflación, y probar intervalos de predicción (regresión cuantílica) para cuantificar la incertidumbre de cada estimación.
+
+**Respuesta a la gerente financiera.** `{python} f"Una internación típica por fractura de fémur en el SUS cuesta alrededor de R$ {f(val.median())} (mediana), aunque una de cada cien supera los R$ {f(val.quantile(.99))}. El costo depende sobre todo {de_articulo(texto_top3)}; además, con UCI, la internación cuesta en la mediana {f(med_uci.get(1, np.nan) / med_uci.get(0, np.nan), 1)} veces más. Con esa información podemos anticipar el costo de cada caso con un error promedio cercano al {f(wape_final, 0)} %, y en el costo total de un grupo grande de pacientes el error fue de apenas {f(err_total, 1)} %, así que el modelo sirve para presupuestar y para detectar cobros fuera de lo esperado. Como son asociaciones y no efectos causales, lo que sugiere el análisis es revisar con el equipo médico dónde se pueden acortar las estancias y prevenir las complicaciones que llevan a la UCI, sobre todo en adultos mayores."`

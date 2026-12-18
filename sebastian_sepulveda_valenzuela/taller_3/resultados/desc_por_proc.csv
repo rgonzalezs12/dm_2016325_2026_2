@@ -1,0 +1,12 @@
+categoria,n,pct_n,gasto_total_rs,pct_gasto,media,mediana,iqr,p95,pct_uci,tasa_obito_pct
+Hernioplastia inguinal unilateral,313539,75,320353922.61,72.84,1021.74,747.97,625.27,2551.88,1.2,0.082
+Hernioplastia inguinal bilateral,47539,11.37,49619347.51,11.28,1043.76,720.06,602.06,2496.8,2.8,0.065
+Cirugías múltiples,27866,6.67,45388859.79,10.32,1628.83,1116.32,773.03,3952.18,3.36,0.667
+Otra hernioplastia abdominal/pediátrica,8491,2.03,7509735.25,1.71,884.43,664.92,432.06,2140.29,2.76,0.271
+Atención clínica/urgencia sin cirugía,6693,1.6,1103271.77,0.25,164.84,48.38,31.09,400.85,0.96,0.493
+Cirugías secuenciales,4392,1.05,7936057.79,1.8,1806.93,1207.73,1027.71,4351.6,5.67,1.093
+Herniorrafia inguinal videolaparoscópica,3494,0.84,1910039.09,0.43,546.66,384.95,72.8,1138.85,1.77,0.114
+Hernioplastia recidivante,2618,0.63,2255475.48,0.51,861.53,698.33,167.37,1789.73,1.68,0.038
+Otros procedimientos,1460,0.35,2059364.97,0.47,1410.52,769.32,948.14,5088.46,11.44,4.795
+Herniorrafia estrangulada sin resección,1418,0.34,1106238.43,0.25,780.14,435.94,136.02,1765.05,7.05,1.763
+Herniorrafia estrangulada con resección,546,0.13,556600.82,0.13,1019.42,426.04,454.41,3374.96,10.62,4.212

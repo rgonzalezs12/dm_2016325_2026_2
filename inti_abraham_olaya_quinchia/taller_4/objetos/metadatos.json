@@ -1,0 +1,84 @@
+{
+  "construido": "2026-12-11T20:50:23-05:00",
+  "db": "comparador_precios.sqlite",
+  "representaciones": {
+    "tfidf_palabras": {
+      "docs": 4607,
+      "dimension": 20044,
+      "vocab_sin_filtro": 51265,
+      "min_df": 2,
+      "max_df": 0.5,
+      "nnz": 214978,
+      "densidad": 0.00232804522041957
+    },
+    "bm25": {
+      "dimension": 20044,
+      "k1": 1.5,
+      "b": 0.75,
+      "nnz": 214978
+    },
+    "tfidf_caracteres": {
+      "dimension": 14691,
+      "ngram": [
+        3,
+        5
+      ],
+      "min_df": 2,
+      "nnz": 557455,
+      "densidad": 0.008236453371993269
+    },
+    "segundos": 8.63
+  },
+  "emparejamiento": {
+    "umbral": 0.65,
+    "pares_candidatos": 1187,
+    "pares_sobre_umbral": 245,
+    "pares_referencia": 207,
+    "pares_ean": 253,
+    "segundos": 10.86
+  },
+  "temas": {
+    "metodo": "NMF sobre TF-IDF de unigramas del nombre",
+    "k": 8,
+    "dimension": 884,
+    "evaluacion_k": [
+      {
+        "k": 4,
+        "npmi": 0.20470373981577433,
+        "error_reconstruccion": 63.816588300072574
+      },
+      {
+        "k": 6,
+        "npmi": 0.19799143910297365,
+        "error_reconstruccion": 62.684512631722534
+      },
+      {
+        "k": 8,
+        "npmi": 0.17906284809840542,
+        "error_reconstruccion": 61.76405959502073
+      },
+      {
+        "k": 10,
+        "npmi": 0.1608679480040736,
+        "error_reconstruccion": 60.891840063232095
+      },
+      {
+        "k": 12,
+        "npmi": 0.12054249171849796,
+        "error_reconstruccion": 60.23292267853366
+      },
+      {
+        "k": 14,
+        "npmi": 0.09367447885988629,
+        "error_reconstruccion": 59.639656649474766
+      },
+      {
+        "k": 16,
+        "npmi": 0.10047142615926563,
+        "error_reconstruccion": 59.1242198417008
+      }
+    ],
+    "segundos": 1.82
+  },
+  "segundos_total": 36.09
+}

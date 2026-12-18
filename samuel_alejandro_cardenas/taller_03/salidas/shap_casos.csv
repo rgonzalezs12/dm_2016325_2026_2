@@ -1,0 +1,3 @@
+caso,observado,predicho,base,principales_aportes_en_R
+alto,55762.15,54863.18359375,2146.50805664063,"PROC_SOLIC (+29617.81), especialidad (+14905.16), dias_uci (+3838.55)"
+bajo,346.18,295.216033935547,2146.50805664063,"estancia (-1056.57), dias_uci (-670.72), especialidad (-138.23)"

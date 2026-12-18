@@ -1,0 +1,25 @@
+# Datos descargados y archivos grandes (NUNCA subir al repositorio)
+data/
+*.parquet
+*.dbc
+*.dbf
+*.csv.gz
+*.rds
+!resultados/*.rds
+*.RData
+*.Rhistory
+*.Rproj.user/
+
+# Archivos temporales de Quarto y R
+.quarto/
+*_cache/
+*_files/
+.Renviron
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+*.log

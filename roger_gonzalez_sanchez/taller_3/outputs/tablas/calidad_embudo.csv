@@ -1,0 +1,8 @@
+paso,registros,excluidos,pct_del_inicial
+Registros N40 descargados,61953,0,100
+Sin duplicados exactos,61953,0,100
+Una fila por internación (N_AIH),61953,0,100
+Fechas válidas (salida >= ingreso),61953,0,100
+Costo válido (VAL_TOT > 0),61953,0,100
+Sexo compatible con N40 (excluye femenino),61614,339,99.45281100188853
+Edad válida (>= 18 años),61578,36,99.39470243571739

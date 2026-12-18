@@ -1,0 +1,4 @@
+"modelo","wape_train","wape_valid"
+"Constante (mediana de train)",74.5225991390158,74.7839291366307
+"GLM Gamma (log1p en conteos)",25.3371146824919,25.7839211750222
+"xgboost (principal)",3.39816088611899,6.52601478921364

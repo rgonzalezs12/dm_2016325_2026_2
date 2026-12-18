@@ -1,0 +1,254 @@
+anuncio_a,anuncio_b,origen,comercio_a,nombre_a,comercio_b,nombre_b,misma_presentacion,motivo
+76,5577,ean,Locatel,Máquina De Afeitar Schick Íntima X 2 Unidades,Carulla,Maquina De Afeitar SCHICK Intima (2  und),1,
+77,5498,comparable_t2+ean,Locatel,Bandas Cera Veet Depilacion Facial Piel Sensible X 16,Jumbo,Bandas Depilatorias Veet Facial Piel Sensible x16 Und,1,
+77,6233,comparable_t2+ean,Locatel,Bandas Cera Veet Depilacion Facial Piel Sensible X 16,Carulla,"Bandas de cera depilatoria VEET Faciales, piel sensible (19  UNIDAD)",0,unidades distintas (16 vs 19)
+78,5412,comparable_t2+ean,Locatel,Repuestos de Afeitar Gillette Fusion5 X 2Und,Jumbo,Repuestos Cuchilla de Afeitar Gillette Fusión 5 2Und,1,
+78,5646,comparable_t2+ean,Locatel,Repuestos de Afeitar Gillette Fusion5 X 2Und,Carulla,Repuesto cuchilla de afeitar FUSION Gillette 5 (2  und),1,
+79,5451,comparable_t2+ean,Locatel,Maquina Afeitar Schick Hydro 5 Hojas X 2Und,Jumbo,Máquina para Afeitar Desechables x2 und Schick Hydro 5 hojas,1,
+79,5645,comparable_t2+ean,Locatel,Maquina Afeitar Schick Hydro 5 Hojas X 2Und,Carulla,Máquina de afeitar SCHICK hydro 5 piel sensible (2  und),1,
+80,5409,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar  x4und,1,
+80,5661,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),1,
+81,5537,comparable_t2+ean,Locatel,Repuesto Máquina Afeitar Schick Women Sensitive X 2 Unidades,Jumbo,Repuestos para Máquina de afeitar Schick Quattro Mujer x2 und,,información insuficiente (Locatel 'Women Sensitive' no indica línea Quattro)
+81,5662,comparable_t2+ean,Locatel,Repuesto Máquina Afeitar Schick Women Sensitive X 2 Unidades,Carulla,Repuesto máquina de afeitar SCHICK quattro for women (2  und),,información insuficiente (Locatel 'Women Sensitive' no indica línea Quattro)
+83,5614,ean,Locatel,Crema Afeitar Gillette Cara Y Cuerpo X 150Ml,Carulla,Crema de afeitar GILLETTE cara y cuerpo (150  ml),1,
+84,5505,ean,Locatel,Repuesto Maquina Afeitar Schick Intuition Piel Suave X 2Und,Jumbo,Repuesto intuition sensitive x 2und,1,
+84,5684,ean,Locatel,Repuesto Maquina Afeitar Schick Intuition Piel Suave X 2Und,Carulla,Máquina de afeitar SCHICK intuition sensitive + repuestos (2  und),0,kit vs unidad (repuestos x2 vs máquina + repuestos)
+85,5408,ean,Locatel,Espuma De Afeitar Para Piel Sensible Gillette Sensitive X 150g,Jumbo,Espuma de Afeitar Gillette Sensitive Piel Sensible x155ml,0,unidad de medida distinta (g vs mL) (150 g vs 155 mL)
+85,5543,ean,Locatel,Espuma De Afeitar Para Piel Sensible Gillette Sensitive X 150g,Carulla,Espuma de afeitar GILLETTE sensitive (150  gr),1,
+87,5454,ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 6Und,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 6 Und Cartuchos para afeitar Gillette Mach3 Sensitive x6und,1,
+87,6127,ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 6Und,Carulla,Repuesto cuchilla de afeitar MACH 3 sensitive (6  und),1,
+88,5493,comparable_t2+ean,Locatel,Maquina De Afeitar Desechable Venus Tropical X 3Und,Jumbo,Cuchilla de Afeitar  Gillette Venus Extra Suave 3 Uds Máquina Afeitar Desechable Gillette Venus Tropical x3und,0,variante distinta (Venus Tropical vs Venus Extra Suave; Jumbo mezcla ambos nombres)
+88,5644,comparable_t2+ean,Locatel,Maquina De Afeitar Desechable Venus Tropical X 3Und,Carulla,Cuchilla de afeitar VENUS extra suave (3  und),0,variante distinta (Venus Tropical vs Venus Extra Suave)
+90,5435,comparable_t2+ean,Locatel,After Shave Nivea For Men Pos/Sensitive 100Ml,Jumbo,Bálsamo After Shave Nivea Men Sensitive x100ml,1,
+90,5689,comparable_t2+ean,Locatel,After Shave Nivea For Men Pos/Sensitive 100Ml,Carulla,Bálsamo pos afeitada NIVEA sensitive (100  ml),1,
+91,5517,comparable_t2+ean,Locatel,Maquina Afeitar Schick Xtreme3 Hawaiian Tropic X 2Und,Jumbo,Máquina Desechable x2 und Xtreme 3 Mujer Hawaiian Tropic,1,
+91,5673,comparable_t2+ean,Locatel,Maquina Afeitar Schick Xtreme3 Hawaiian Tropic X 2Und,Carulla,Máquina de afeitar SCHICK xtreme3 piel delicada (2  und),1,
+92,5506,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro 4 Piel Delicada x 2und,Jumbo,Máquina de afeitar Desechable x2 und Quattro Mujer Sensitive x2,1,
+92,5562,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro 4 Piel Delicada x 2und,Carulla,Máquina de afeitar SCHICK quattro for women sensitive (2  und),1,
+95,5511,comparable_t2+ean,Locatel,Bandas Cera Veet Piel Sensible X 12,Jumbo,Bandas Depilatorias Veet Piernas Cuerpo x12 Und,1,
+95,6231,comparable_t2+ean,Locatel,Bandas Cera Veet Piel Sensible X 12,Carulla,Bandas de cera depilatoria VEET piernas & cuerpo (14  UNIDAD),0,unidades distintas (12 vs 14)
+96,5471,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Mach3 Carbono X 1und,Jumbo,Cuchilla de Afeitar con Carbón Gillette Mach 3 Carbono x1und,1,
+96,5607,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Mach3 Carbono X 1und,Carulla,Cuchilla de afeitar MACH 3 gillette carbono (1  und),1,
+97,6236,ean,Locatel,Crema De Afeitar Corporal Venus X 150ml,Carulla,Crema de afeitar VENUS con aceite almendras (150  ml),1,
+98,5509,comparable_t2+ean,Locatel,Maquina de Afeitar Recargable Schick Intuition Mujer x 1und,Jumbo,Máquina de Afeitar para Mujer Schick Intuition x1 und,1,
+98,5647,comparable_t2+ean,Locatel,Maquina de Afeitar Recargable Schick Intuition Mujer x 1und,Carulla,Máquina de afeitar SCHICK intuition sensitive (1  und),1,
+100,5432,comparable_t2+ean,Locatel,Gel De Afeitar Nivea Men Deep Clean Shave X 200Ml,Jumbo,Gel para Afeitar Antibacterial Nivea Men Deep Carbón Activo x200ml,1,
+100,5560,comparable_t2+ean,Locatel,Gel De Afeitar Nivea Men Deep Clean Shave X 200Ml,Carulla,Gel de afeitar NIVEA men deep carbón (200  ml),1,
+101,5456,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 X 6Und,Jumbo,Repuestos para Cuchilla de Afeitar Gillette Mach 3 con 3 Hojas x6und,1,
+101,5657,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 X 6Und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette con 3 hojas  (6  und),1,
+102,5485,comparable_t2+ean,Locatel,Recortadora Afeitadora y Perfiladora De Barba Gillette Styler X 1Und,Jumbo,Afeitadora Eléctrica Gillette Styler Afeitado Barba y Cuerpo x1und,1,
+102,5669,comparable_t2+ean,Locatel,Recortadora Afeitadora y Perfiladora De Barba Gillette Styler X 1Und,Carulla,Afeitadora GILLETTE eléctrica styler (1  und),1,
+102,5904,comparable_t2+ean,Locatel,Recortadora Afeitadora y Perfiladora De Barba Gillette Styler X 1Und,Carulla,Maquina De Afeitar Gillette Styler 3En1 Original,1,
+103,5504,comparable_t2+ean,Locatel,Maquina De Afeitar Venus Spa X 1Und,Jumbo,Cuchilla de Afeitar Mujer Gillette Venus Ultra Comfort Spa 1 Ud Máquina de Afeitar Gillette Venus Spa Cuchilla de Afeitar 1 Ud,1,
+103,5643,comparable_t2+ean,Locatel,Maquina De Afeitar Venus Spa X 1Und,Carulla,Cuchilla de afeitar VENUS ultra comfort spa (1  und),1,
+104,5489,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 2Und,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 2 Und Repuestos de afeitar Gillette Mach3 Sensitive con Aloe x2und,1,
+104,5660,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 2Und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (2  und),1,
+105,5437,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro Titanium x 2und,Jumbo,Máquina de Afeitar Desechable x2 und Schick Quattro Titanium para Piel Normal,1,
+105,5678,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro Titanium x 2und,Carulla,Máquina de afeitar SCHICK quattro titanium (2  und),1,
+106,5439,ean,Locatel,Repuesto Maquina Afeitar Mach3 X 4Und,Jumbo,Repuestos Cuchilla de Afeitar Gillette Mach3 4 Und,1,
+106,7000,ean,Locatel,Repuesto Maquina Afeitar Mach3 X 4Und,Carulla,Gillette GILLETTE MACH 3 4pz,1,
+107,5541,ean,Locatel,Máquina De Afeitar Schick First X 2 Unidades,Carulla,Maquina De Afeitar SCHICK Para Pieles Sensibles (2  und),,información insuficiente (Schick First vs 'para pieles sensibles' sin línea)
+110,5663,ean,Locatel,Máquina de Afeitar Schick Quattro Piel Sensible X 2Und,Carulla,Máquina de afeitar SCHICK quattro titanium sensible (2  und),1,
+111,5475,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro 4 You X 2Und,Jumbo,Maquina Schick Desechable x2und,,información insuficiente (Jumbo: 'Maquina Schick Desechable x2und' sin línea)
+111,5621,comparable_t2+ean,Locatel,Maquina de Afeitar Schick Quattro 4 You X 2Und,Carulla,Máquina de afeitar SCHICK quattro you raspberry rain (2  und),,información insuficiente (Locatel no indica aroma; Carulla Raspberry Rain)
+112,5579,ean,Locatel,Maquina de Afeitar Schick Quattro Rainbow X 3Und,Carulla,Máquina de afeitar SCHICK quattro you aloe vera y vitamina E (1  und),0,unidades distintas (3 vs 1); además variante distinta (Rainbow vs aloe vera)
+113,5428,comparable_t2+ean,Locatel,Máquina De Afeitar Gillete Prestobarba 3 Carbón X 2Und,Jumbo,Cuchillas de Afeitar GILLETTE Prestobarba 3 Carbono con Carbón 2 Uds,1,
+113,5586,comparable_t2+ean,Locatel,Máquina De Afeitar Gillete Prestobarba 3 Carbón X 2Und,Carulla,Cuchilla de afeitar GILLETTE prestobarba 3 carbono (2  und),1,
+114,5529,comparable_t2+ean,Locatel,Bandas Cera Veet Axilas Y Bikini X 16,Jumbo,Bandas Depilatorias Veet Axilas Bikini x16 Und,1,
+114,6232,comparable_t2+ean,Locatel,Bandas Cera Veet Axilas Y Bikini X 16,Carulla,Bandas de cera depilatoria VEET axilas & bikini (19  UNIDAD),0,unidades distintas (16 vs 19)
+116,5452,ean,Locatel,After Shave Babaria Men Gel X 150Ml,Jumbo,Gel para después de afeitar Babaria 3 effects con aloe x150ml,1,
+116,5949,ean,Locatel,After Shave Babaria Men Gel X 150Ml,Carulla,After Shave 3 Effects For Men 150 Ml,1,
+117,5445,comparable_t2+ean,Locatel,Repuesto Maquina De Afeitar Gillette Mach3 Carbon X 4und,Jumbo,"Repuestos para Cuchilla de Afeitar  GILLETTE Mach 3 Carbono con 3 Hojas, 4 Und Repuesto para Máquina de Afeitar Gillette Mach3 Carbono x4und",1,
+117,5608,comparable_t2+ean,Locatel,Repuesto Maquina De Afeitar Gillette Mach3 Carbon X 4und,Carulla,Repuesto cuchilla de afeitar MACH 3 carbono (4  und),1,
+118,5472,ean,Locatel,Maquina Afeitar Gillette Mach 3 Cuerpo X 1Und,Jumbo,Cuchilla Afeitado Corporal Gillette Mach3 Cuerpo x1und,1,
+118,5616,ean,Locatel,Maquina Afeitar Gillette Mach 3 Cuerpo X 1Und,Carulla,Cuchilla de afeitar MACH 3 gillette cuerpo (1  und),1,
+121,5468,ean,Locatel,Maquina Afeitar Groomen 300 1 Mango + 1 Repuesto,Jumbo,Maquina De Afeitar Groomen 300 + 1 Repuesto,1,
+122,6031,ean,Locatel,Maquina Afeitar Gillette Derma Proteccion X 4Und,Carulla,Máquina De Afeitar GILLETTE Derma Protección  (4  und),1,
+123,5640,ean,Locatel,Maquina De Afeitar Recargable Schick Quattro Piel Sensible +2 Repuestos,Carulla,Máquina de afeitar SCHICK quattro titanium + repuesto (1  und),,información insuficiente (piel sensible +2 repuestos vs titanium + repuesto)
+124,5508,comparable_t2+ean,Locatel,Maquina de Afeitar Venus Breeze X 1Und,Jumbo,Cuchilla de Afeitar Gillette Venus Breeze Máquina de Afeitar x1und,1,
+124,5658,comparable_t2+ean,Locatel,Maquina de Afeitar Venus Breeze X 1Und,Carulla,Cuchilla de afeitar VENUS ultra comfort breeze (1  und),1,
+125,5422,ean,Locatel,Maquina De Afeitar Gillette Mach3 AquaGrip + Repuesto X 2Und,Jumbo,Máquina de afeitar Gillette Mach3 aquagrip x1und+ repuesto,1,mismo kit: máquina + 1 repuesto (Locatel lo escribe 'X 2Und')
+125,6102,ean,Locatel,Maquina De Afeitar Gillette Mach3 AquaGrip + Repuesto X 2Und,Carulla,Máquina de afeitar MACH 3 aquagrip recargable (1  und),,información insuficiente (Locatel máquina + repuesto; Carulla no dice si trae repuesto)
+126,6101,ean,Locatel,Maquina De Afeitar Gillette Mach3 Sensitive AquaGrip + Repuesto X 2Und,Carulla,Máquina de afeitar MACH 3 gillette sensitive aquagrip (1  und),,información insuficiente ('+ repuesto x2und' vs '+ 2 repuestos')
+128,5486,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Proshield X 1Und,Jumbo,Cuchilla de Afeitar Gillette Proshield 5 Hojas x1und,1,
+128,5650,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Proshield X 1Und,Carulla,Cuchilla de afeitar FUSION gillette proshield (1  und),1,
+129,5434,ean,Locatel,Repuestos De Afeitar Gillette Proshield X 4Und,Jumbo,Repuestos Cuchilla de Afeitar Gillette Proshield 4 Und,1,
+129,5642,ean,Locatel,Repuestos De Afeitar Gillette Proshield X 4Und,Carulla,Repuesto cuchilla de afeitar FUSION Gillette Proshield (4  und),1,
+130,5488,ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 Sensitive X 4Und,Jumbo,Máquina de afeitar Gillette Prestobarba3 SenseCare Desechables x 4und,1,
+130,6122,ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 Sensitive X 4Und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette sensitive (4  und),1,
+131,5465,ean,Locatel,Maquina De Afeitar Gillette Mach3 Sensitive 1Und + 2 Repuestos,Jumbo,Maquina Gillette Mach3 Sensitive Aloe,,información insuficiente (Jumbo no indica unidades ni repuestos)
+131,6124,ean,Locatel,Maquina De Afeitar Gillette Mach3 Sensitive 1Und + 2 Repuestos,Carulla,Máquina de Afeitar MACH 3 Sensitive (2  und),0,kit vs unidad (máquina + 2 repuestos vs 2 und)
+132,5515,ean,Locatel,Repuesto Maquina De Afeitar Venus Spa X 2Und,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Spa 2 Uds Repuesto Cuchilla de Afeitar Gillette Venus Spa x2und,1,
+132,6096,ean,Locatel,Repuesto Maquina De Afeitar Venus Spa X 2Und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort spa (2  und),1,
+133,5484,ean,Locatel,Repuestos De Afeitar Gillette Proshield X 2Und,Jumbo,Repuestos Cuchilla de Afeitar GILLETTE Proshield 2 Uds Repuestos Cuchilla de Afeitar Gillette Proshield x2und,1,
+133,5649,ean,Locatel,Repuestos De Afeitar Gillette Proshield X 2Und,Carulla,Repuesto cuchilla de afeitar FUSION gillette proshield (2  und),1,
+134,6095,ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba Ultragrip2 X 10Und,Carulla,Máquina De Afeitar Gillette PRESTOBARBA Ultragrip2 Desechable (10  und),1,
+135,5417,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Fusion5 Recargable X 1Und,Jumbo,Cuchilla de Afeitar Hombre Gillette Fusión 5 1Und,1,
+135,5636,comparable_t2+ean,Locatel,Maquina De Afeitar Gillette Fusion5 Recargable X 1Und,Carulla,Cuchilla de afeitar FUSION 5 gillette  (1  und),1,
+136,5450,ean,Locatel,Maquina De Afeitar Gillette Mach3 + 2 Repuestos,Jumbo,Gillette Mach 3 Cuchilla de Afeitar Hombre 1 Und + 2 Repuestos,1,
+136,5655,ean,Locatel,Maquina De Afeitar Gillette Mach3 + 2 Repuestos,Carulla,Cuchilla de afeitar MACH 3 gillette (2  und),1,mismo kit: la descripción de Carulla dice 'hombre + 2 repuestos'
+138,5426,ean,Locatel,Espuma Afeitar Babaria Aloe Vera X 300ml,Jumbo,Espuma de afeitar Babaria aloe x300ml,1,
+138,5941,ean,Locatel,Espuma Afeitar Babaria Aloe Vera X 300ml,Carulla,Espuma De Afeitar Aloe 300 Ml,,información insuficiente (Carulla no indica marca)
+139,5441,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 4Und,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Ud Repuestos para afeitar Gillette Mach3 Sensitive x4und,1,
+139,5659,comparable_t2+ean,Locatel,Repuestos De Afeitar Gillette Mach3 Sensitive X 4Und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (4  und),1,
+140,5438,comparable_t2+ean,Locatel,Gillette Prestobarba Sense Care X 2 Und,Jumbo,Cuchilla de Afeitar con Aloe Gillette Prestobarba 3 Sensitive x2und,1,
+140,5656,comparable_t2+ean,Locatel,Gillette Prestobarba Sense Care X 2 Und,Carulla,Máquina De Afeitar Gillette PRESTOBARBA 3 Sensitive Aloe  (2  und),1,
+142,6187,ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 Body Sense X 4Und,Carulla,Máquina De Afeitar GILLETTE Prestobarba3 Body Desechable (4  und),1,
+144,6153,ean,Locatel,Repuestos Para Afeitar Gillette Mach3 Turbo X 4Und,Carulla,Máquina De Afeitar Gillette MACH 3 Turbo Repuestos  (4  und),1,
+145,5455,ean,Locatel,Repuestos de Afeitar Gillette Mach3 X 2Und,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 con 3 Hojas 2 Und Repuesto Máquina Afeitar Gillette Mach3 x2und,1,
+147,5339,ean,Locatel,Maquina Afeitar Gama Eggo Negra Inalambrica,Jumbo,Cortadora Personal Eggo USB,1,
+148,5405,ean,Locatel,Kit Recortadora Remington Todo En 1,Jumbo,Kit corte recargable Remington todo en 1 PG6125-F,,información insuficiente (Locatel: nombre kit todo en 1 pero descripción de recortadora nariz/oídos)
+151,6021,ean,Locatel,Locion Aftershave Para Piel Sensible Gillette Sensitive X 75ml,Carulla,Loción aftershave GILLETTE sensitive para piel sensible (75  ml),1,
+153,5513,comparable_t2+ean,Locatel,Repuesto Maquina De Afeitar Intima Venus X 2und,Jumbo,Repuestos Cuchilla de Afeitar Mujer GILLETTE Venus Área Íntima 2 Und Repuestos para afeitar Gillette Venus Especial Para Area íntima x2und,1,
+153,5619,comparable_t2+ean,Locatel,Repuesto Maquina De Afeitar Intima Venus X 2und,Carulla,Repuesto cuchilla de afeitar VENUS íntima (2  und),1,
+154,5492,comparable_t2+ean,Locatel,Maquina De Afeitar Intima Venus Intima Desechable X 2und,Jumbo,Cuchilla de Afeitar Mujer GILLETTE Venus Íntima 2Und Cuchilla de Afeitar Gillette Venus íntima Máquina Afeitar íntima x2und,1,
+154,5555,comparable_t2+ean,Locatel,Maquina De Afeitar Intima Venus Intima Desechable X 2und,Carulla,Cuchilla de afeitar VENUS íntima (2  und),1,
+155,5512,ean,Locatel,Maquina De Afeitar Intima Venus Recargable X 1und,Jumbo,Cuchilla de Afeitar Gillette Venus área íntima Máquina Afeitar x1und,1,
+155,5618,ean,Locatel,Maquina De Afeitar Intima Venus Recargable X 1und,Carulla,Cuchilla de afeitar VENUS íntima (1  und),1,
+156,5507,comparable_t2+ean,Locatel,Repuestos de Afeitar Venus Breeze X 2Und,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Breeze 2 Uds Repuesto Cuchilla de Afeitar Gillette Venus Breeze x2und,1,
+156,5550,comparable_t2+ean,Locatel,Repuestos de Afeitar Venus Breeze X 2Und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort breeze (2  und),1,
+157,5503,comparable_t2+ean,Locatel,Maquina De Afeitar Schick Xtreme 3 Beauty X 2und,Jumbo,Maquina schick xtreme3 beauty mujer x2 unidades,1,
+157,5679,comparable_t2+ean,Locatel,Maquina De Afeitar Schick Xtreme 3 Beauty X 2und,Carulla,Máquina de afeitar SCHICK xtreme3 beauty (2  und),1,
+158,5502,comparable_t2+ean,Locatel,Crema Depilatoria Axilas y Bikini Veet X 100ML,Jumbo,Crema Veet depilatoria piel sensible con espatula x100ml,1,
+158,6239,comparable_t2+ean,Locatel,Crema Depilatoria Axilas y Bikini Veet X 100ML,Carulla,Crema depilatoria VEET axilas y bikini (100  ml),1,
+159,5480,ean,Locatel,Maquina de Afeitar Recargable Schick Quattro 4 Piel Delicada + 2 repuestos,Jumbo,Maquina Schick quattro mujer sensitive + repuesto x2und,1,mismo kit: máquina + repuestos escrito de otra forma
+159,5675,ean,Locatel,Maquina de Afeitar Recargable Schick Quattro 4 Piel Delicada + 2 repuestos,Carulla,Máquina de afeitar SCHICK quattro women + repuestos (1  und),1,mismo kit: máquina + repuestos; sin contradicción
+160,5495,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Venus Sensitive X 2Und,Jumbo,Cuchilla de Afeitar Gillette Venus Extra Suave Sensitive 2 Uds Cuchilla de Afeitar Gillette Venus Sensitive Aloe x2und,1,
+160,5667,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Venus Sensitive X 2Und,Carulla,Cuchilla de afeitar VENUS extra suave sensitive (2  und),1,
+161,5501,comparable_t2+ean,Locatel,Crema Depilatoria Veet Pure Piel Normal X 200ml,Jumbo,Crema depilatoria Veet para pieles normales x200ml,1,
+161,6234,comparable_t2+ean,Locatel,Crema Depilatoria Veet Pure Piel Normal X 200ml,Carulla,Crema depilatoria VEET piernas & cuerpo piel normal (200  ml),1,
+162,5491,comparable_t2+ean,Locatel,Crema Depilatoria Veet Pure Piel Sensible X 200ml,Jumbo,Crema depilatoria Veet para pieles sensibles x200ml,1,
+162,6207,comparable_t2+ean,Locatel,Crema Depilatoria Veet Pure Piel Sensible X 200ml,Carulla,Crema depilatoria VEET piernas & cuerpo piel sensible (200  ml),1,
+163,5532,ean,Locatel,Maquina Afeitar Schick Exacta 2 Delicada X 3Und,Jumbo,Maquina schick depilación desechable exacta2 x3und,1,
+163,5654,ean,Locatel,Maquina Afeitar Schick Exacta 2 Delicada X 3Und,Carulla,Máquina de afeitar SCHICK exacta piel delicada (3  und),1,
+164,5516,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Jumbo,"Cuchilla de Afeitar Gillette Prestobarba 3, 4 Uds Máquina de afeitar desechable Mujer Gillette Prestobarba3 x4und",1,
+164,6134,comparable_t2+ean,Locatel,Maquinas De Afeitar Desechables Gillette Prestobarba3 X 4Und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),1,
+165,5519,ean,Locatel,Repuestos De Afeitar Venus Original X 2Und,Jumbo,Repuesto de Máquina de Afeitar Gillette Venus x2un.,1,
+165,6165,ean,Locatel,Repuestos De Afeitar Venus Original X 2Und,Carulla,Repuesto máquina de afeitar VENUS essential care original (2  und),1,
+168,5531,ean,Locatel,Kit De Depilacion Veet Pure & Fresh Piel Normal,Jumbo,Crema depilatoria Veet kit facial x2und x50ml,1,mismo kit facial: crema + post-depilatoria (100 mL = 2 x 50 mL)
+168,6235,ean,Locatel,Kit De Depilacion Veet Pure & Fresh Piel Normal,Carulla,Crema depilatoria VEET facial + crema post depilatoria (50  ml),1,mismo kit facial: crema + post-depilatoria (Carulla anota 50 mL por tubo)
+169,6084,ean,Locatel,Maquinas de Afeitar Desechables Venus Suave Sensitive X 2Und,Carulla,Máquina De Afeitar Gillette VENUS Suave Sensitive 3 Hojas (2  und),1,
+170,5523,ean,Locatel,Maquina de Afeitar Venus Original X 1Und,Jumbo,Máquina de afeitar recargable Venus Original con Aloe x1und,1,
+170,6145,ean,Locatel,Maquina de Afeitar Venus Original X 1Und,Carulla,Cuchilla de afeitar VENUS original con aloe (1  und),1,
+171,5542,ean,Locatel,Máquina Afeitar Gillette Venus Extra Suave X 4 Und,Carulla,Cuchilla de afeitar VENUS extra suave (4  und),1,
+174,5597,ean,Locatel,Maquina De Afteitar Electrica Philips Oneblade + Peine X2,Carulla,Afeitadora electrica PHILIPS one blade + 2 peines (1  und),1,
+214,5388,ean,Locatel,Combo Maquina y Patillera Para Corte de Cabello Wahl,Jumbo,Combo Maquina y Patillera Para Corte de Cabello Wahl,1,
+215,5396,ean,Locatel,Combo Maquina y Patillera Wahl Para Corte de Cabello,Jumbo,Combo Maquina y Patillera Wahl Para Corte de Cabello,1,
+216,5359,ean,Locatel,Afeitadora Depilador Rasurador De Oidos Nariz y Cejas,Jumbo,Afeitadora Depilador Rasurador De Oidos Nariz y Cejas,1,
+225,5993,ean,Locatel,Repuesto Cuchilla Philips OneBlade X3 Und + Accesorio,Carulla,Repuesto cuchillas afeitadora PHILIPS kit cuerpo (1  und),,información insuficiente (repuesto x3 + accesorio vs 'kit cuerpo (1 und)')
+5408,5543,ean,Jumbo,Espuma de Afeitar Gillette Sensitive Piel Sensible x155ml,Carulla,Espuma de afeitar GILLETTE sensitive (150  gr),0,unidad de medida distinta (g vs mL) (155 mL vs 150 g)
+5409,5661,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar  x4und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),1,
+5410,5540,ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar x2und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (2  und),1,
+5411,5578,ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 8Und,Carulla,Rasuradora Desechabl PRESTOBARBA Pb3 Regular 8ct Wb (8  und),1,
+5412,5646,comparable_t2+ean,Jumbo,Repuestos Cuchilla de Afeitar Gillette Fusión 5 2Und,Carulla,Repuesto cuchilla de afeitar FUSION Gillette 5 (2  und),1,
+5413,5683,ean,Jumbo,Nivea For Men Gel Sensitive Afeitar 200ml,Carulla,Gel de afeitar NIVEA men sensitive (200  ml),1,
+5414,5554,ean,Jumbo,Repuestos Cuchilla de Afeitar GILLETTE Venus área íntima  Mujer 4 Uds,Carulla,Repuesto cuchilla de afeitar VENUS íntima (4  und),1,
+5416,6032,ean,Jumbo,"Cuchilla de Afeitar GILLETTE Mach 3 Repuestos para con 3 Hojas, 8 Uds",Carulla,Repuesto cuchilla de afeitar MACH 3 gillette (8  und),1,
+5417,5636,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Hombre Gillette Fusión 5 1Und,Carulla,Cuchilla de afeitar FUSION 5 gillette  (1  und),1,
+5418,5641,ean,Jumbo,Máquina de Afeitar Gillette Prestobarba Ultragrip2 x3und,Carulla,Máquina de afeitar PRESTOBARBA ultragrip2 (3  und),1,
+5419,6034,ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 8 Und Respuesto Gillette Mach3 Sensitive,Carulla,Repuesto cuchilla de afeitar MACH 3 sensitive (8  und),1,
+5420,5630,ean,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Breeze 4 Uds Repuestos de afeitar Venus Breeze con aceites botánicos x4und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort breeze (1  und),0,unidades distintas (4 vs 1)
+5422,6102,ean,Jumbo,Máquina de afeitar Gillette Mach3 aquagrip x1und+ repuesto,Carulla,Máquina de afeitar MACH 3 aquagrip recargable (1  und),,información insuficiente (Jumbo máquina + repuesto; Carulla no dice si trae repuesto)
+5424,5653,ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar x4und,Carulla,Cuchilla de afeitar PRESTOBARBA Gillette 3 (3  und),0,unidades distintas (4 vs 3)
+5425,5648,ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba Ultragrip2 con 2 Hojas y Cabeza Fija 10 Und Máquina de Afeitar Gillette Prestobarba Ultragrip2 x10und,Carulla,Cuchilla de Afeitar PRESTOBARBA Gillette ultragrip 2 (7  und),0,unidades distintas (10 vs 7)
+5426,5941,ean,Jumbo,Espuma de afeitar Babaria aloe x300ml,Carulla,Espuma De Afeitar Aloe 300 Ml,,información insuficiente (Carulla no indica marca)
+5427,5665,ean,Jumbo,Gel para Afeitar Gillette Mach3 Extra Comfort para Afeitado 200ml,Carulla,Gel de afeitar GILLETTE extra comfort (200  ml),1,
+5428,5586,comparable_t2+ean,Jumbo,Cuchillas de Afeitar GILLETTE Prestobarba 3 Carbono con Carbón 2 Uds,Carulla,Cuchilla de afeitar GILLETTE prestobarba 3 carbono (2  und),1,
+5429,5605,ean,Jumbo,Espuma de Afeitar Gillette Carbono x155mL,Carulla,Espuma de afeitar GILLETTE carbono (150  gr),0,unidad de medida distinta (g vs mL) (155 mL vs 150 g)
+5431,5629,ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 con 3 Hojas 4 Und Repuesto Máquina Afeitar Gillette Mach3 4 Und,Carulla,Repuesto cuchilla de afeitar MACH 3 Gillete 3 (4  und),1,
+5432,5560,comparable_t2+ean,Jumbo,Gel para Afeitar Antibacterial Nivea Men Deep Carbón Activo x200ml,Carulla,Gel de afeitar NIVEA men deep carbón (200  ml),1,
+5433,6189,ean,Jumbo,Máquina de Afeitar Desechable x3 und Schick Quattro Titanium para Piel Normal,Carulla,Máquina de afeitar SCHICK quattro titanium (3  und),1,
+5434,5642,ean,Jumbo,Repuestos Cuchilla de Afeitar Gillette Proshield 4 Und,Carulla,Repuesto cuchilla de afeitar FUSION Gillette Proshield (4  und),1,
+5435,5689,comparable_t2+ean,Jumbo,Bálsamo After Shave Nivea Men Sensitive x100ml,Carulla,Bálsamo pos afeitada NIVEA sensitive (100  ml),1,
+5436,5548,ean,Jumbo,Gel de afeitar Gillette Mach3 Extra Comfort x71g,Carulla,Gel de afeitar MACH 3 gillette extra comfor (72  ml),0,unidad de medida distinta (g vs mL) (71 g vs 72 mL)
+5437,5678,comparable_t2+ean,Jumbo,Máquina de Afeitar Desechable x2 und Schick Quattro Titanium para Piel Normal,Carulla,Máquina de afeitar SCHICK quattro titanium (2  und),1,
+5438,5656,comparable_t2+ean,Jumbo,Cuchilla de Afeitar con Aloe Gillette Prestobarba 3 Sensitive x2und,Carulla,Máquina De Afeitar Gillette PRESTOBARBA 3 Sensitive Aloe  (2  und),1,
+5439,7000,ean,Jumbo,Repuestos Cuchilla de Afeitar Gillette Mach3 4 Und,Carulla,Gillette GILLETTE MACH 3 4pz,1,
+5440,5671,ean,Jumbo,Repuestos para Máquina de Afeitar Schick Quattro Titanium x4 und,Carulla,Repuesto máquina de afeitar SCHICK quattro titanium (4  und),1,
+5441,5659,comparable_t2+ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Ud Repuestos para afeitar Gillette Mach3 Sensitive x4und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (4  und),1,
+5442,5988,ean,Jumbo,Repuesto Gillette Fusion 5 x 4 Und,Carulla,Rasuradora Recargabl  FUSION Na (4  und),,información insuficiente (Carulla 'Rasuradora Recargabl FUSION Na' no dice si son repuestos)
+5443,5989,ean,Jumbo,Maquina Venus Desechable Extra Suave,Carulla,Cuchilla de afeitar VENUS extra suave (6  und),,información insuficiente (Jumbo no indica unidades)
+5444,5588,ean,Jumbo,Cuchillas de Afeitar GILLETTE Prestobarba 3 Carbono con Carbón 4 uds,Carulla,Cuchilla de afeitar GILLETTE prestobarba 3 carbono (4  und),1,
+5445,5608,comparable_t2+ean,Jumbo,"Repuestos para Cuchilla de Afeitar  GILLETTE Mach 3 Carbono con 3 Hojas, 4 Und Repuesto para Máquina de Afeitar Gillette Mach3 Carbono x4und",Carulla,Repuesto cuchilla de afeitar MACH 3 carbono (4  und),1,
+5446,5617,ean,Jumbo,Cuchilla de Afeitar Gillette Cuerpo Máquina de Afeitar x2und,Carulla,Cuchilla de afeitar GILLETTE cuerpo (2  und),1,
+5447,5627,ean,Jumbo,Máquinas de Afeitar Desechables Gillete Prestobarba UltraGrip3 x4unds,Carulla,Máquina de afeitar PRESTOBARBA 3 gillette ultragrip (3  und),0,unidades distintas (4 vs 3)
+5448,5690,ean,Jumbo,Maquina Schick xtreme3 sensible pague 4llleve 6,Carulla,Máquina de afeitar SCHICK xtreme3 piel sencible (4  und),0,unidades distintas (pague 4 lleve 6 vs 4)
+5449,6082,ean,Jumbo,Cuchilla de Afeitar Mujer Gillette Venus Snap Estuche Portatil x1und,Carulla,Máquina de afeitar VENUS gillette snap con estuche (1  und),1,
+5450,5655,ean,Jumbo,Gillette Mach 3 Cuchilla de Afeitar Hombre 1 Und + 2 Repuestos,Carulla,Cuchilla de afeitar MACH 3 gillette (2  und),1,mismo kit: la descripción de Carulla dice 'hombre + 2 repuestos'
+5451,5645,comparable_t2+ean,Jumbo,Máquina para Afeitar Desechables x2 und Schick Hydro 5 hojas,Carulla,Máquina de afeitar SCHICK hydro 5 piel sensible (2  und),1,
+5452,5949,ean,Jumbo,Gel para después de afeitar Babaria 3 effects con aloe x150ml,Carulla,After Shave 3 Effects For Men 150 Ml,1,
+5453,5688,ean,Jumbo,Maquina afeitar Schick Ultrex 5 Repuestos + Máquina de Afeitar,Carulla,Máquina de afeitar SCHICK ultrex recargable + repuestos (1  und),1,mismo kit: máquina Ultrex + repuestos
+5454,6127,ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 6 Und Cartuchos para afeitar Gillette Mach3 Sensitive x6und,Carulla,Repuesto cuchilla de afeitar MACH 3 sensitive (6  und),1,
+5456,5657,comparable_t2+ean,Jumbo,Repuestos para Cuchilla de Afeitar Gillette Mach 3 con 3 Hojas x6und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette con 3 hojas  (6  und),1,
+5457,5670,ean,Jumbo,Cuchilla de Afeitar Gillette Mach3 1 Und,Carulla,Cuchilla de afeitar MACH 3 gillette (1  und),0,kit vs unidad (máquina 1 und vs máquina + repuestos)
+5459,5538,ean,Jumbo,Máquina de Afeitar Gillette Prestobarba3 con 3 Hojas Afeitada al Ras 3 Und Gillette Prestobarba3 Afeitadora Desechable con Afeitadas Suaves 3 Und,Carulla,Máquina de afeitar PRESTOBARBA 3 gillette (3  und),1,
+5460,5592,ean,Jumbo,Maquina Shick Desechable Extreme Piel Sensible x6und,Carulla,Máquina de afeitar SCHICK xtreme3 piel sensible (6  und),1,
+5461,5609,ean,Jumbo,Repuestos para Cuchilla de Afeitar Gillette Mach 3 Carbono x2und,Carulla,Repuesto cuchilla de afeitar MACH 3 carbono (2  und),1,
+5462,5691,ean,Jumbo,Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar x8und,Carulla,Cuchilla de Afeitar PRESTOBARBA Gillette 3 (6  und),0,unidades distintas (8 vs 6)
+5463,6125,ean,Jumbo,Máquina de Afeitar x1 Und Schick Quattro Titanium Sensitive,Carulla,Maquina SCHICK  (1  und),,información insuficiente (Carulla: 'Maquina SCHICK' sin línea)
+5464,5672,ean,Jumbo,Repuesto maquina Quattro titanium x 2 und,Carulla,Repuesto máquina de afeitar SCHICK quattro titanium (2  und),1,
+5465,6124,ean,Jumbo,Maquina Gillette Mach3 Sensitive Aloe,Carulla,Máquina de Afeitar MACH 3 Sensitive (2  und),,información insuficiente (Jumbo no indica unidades ni repuestos)
+5466,5585,ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Carbono con 3 Hojas 6 Uds,Carulla,Repuesto cuchilla de afeitar MACH 3 carbono (6  und),1,
+5471,5607,comparable_t2+ean,Jumbo,Cuchilla de Afeitar con Carbón Gillette Mach 3 Carbono x1und,Carulla,Cuchilla de afeitar MACH 3 gillette carbono (1  und),1,
+5472,5616,ean,Jumbo,Cuchilla Afeitado Corporal Gillette Mach3 Cuerpo x1und,Carulla,Cuchilla de afeitar MACH 3 gillette cuerpo (1  und),1,
+5473,5615,ean,Jumbo,"Cuchilla de Afeitar Gillette Mach 3 Cuerpo Repuestos , Afeitar Corporal, 2 Uds",Carulla,Repuesto cuchilla de afeitar MACH 3 gillette cuerpo (2  und),1,
+5474,6007,ean,Jumbo,Cuchilla de Afeitar GILLETTE Cuerpo Zona Intima 4 Und Cuchilla de Afeitar Gillette Cuerpo Máquina de Afeitar x4und,Carulla,Cuchilla de afeitar GILLETTE cuerpo (4  und),1,
+5475,5621,comparable_t2+ean,Jumbo,Maquina Schick Desechable x2und,Carulla,Máquina de afeitar SCHICK quattro you raspberry rain (2  und),,información insuficiente (Jumbo: 'Maquina Schick Desechable x2und' sin línea)
+5476,5623,ean,Jumbo,Maquina afeitar Schick Xtreme 3 beauty pague 3 lleve 4,Carulla,Xtreme 3 Beauty P3 SCHICK PG 3 LL 4 (3  und),1,mismo paquete promocional pague 3 lleve 4
+5477,5628,ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 4Und Repuestos de afeitar Gillette Mach3 Sensitive x4und,Carulla,Repuesto máquina de afeitar MACH 3 sensitive (1  und),1,la descripción de Carulla dice 4 unidades (el '1 und' es el paquete)
+5478,6180,ean,Jumbo,Máquina de afeitar desechable Gillette Prestobarba UltraGrip x3und,Carulla,Máquina de afeitar PRESTOBARBA ultragrip desechables (3  und),1,
+5480,5675,ean,Jumbo,Maquina Schick quattro mujer sensitive + repuesto x2und,Carulla,Máquina de afeitar SCHICK quattro women + repuestos (1  und),1,mismo kit: máquina + repuestos
+5481,5557,ean,Jumbo,Máquina de Afeitar Gillette Prestobarba3 6 Und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (6  und),1,
+5482,5547,ean,Jumbo,Repuestos para afeitar Gillette Mach3 Sensitive x6und,Carulla,Repuesto cuchilla de afeitar MACH 3 sensitive (6  und),1,
+5483,5544,ean,Jumbo,Gel para Afeitar Gillette Mach3 Sensitive para Hombres con Piel Sensible 400mL Gel Para Afeitar Gillette Mach3 Sensitive 400ml,Carulla,Gel de afeitar MACH 3 sensitive (400  ml),1,
+5484,5649,ean,Jumbo,Repuestos Cuchilla de Afeitar GILLETTE Proshield 2 Uds Repuestos Cuchilla de Afeitar Gillette Proshield x2und,Carulla,Repuesto cuchilla de afeitar FUSION gillette proshield (2  und),1,
+5485,5669,comparable_t2+ean,Jumbo,Afeitadora Eléctrica Gillette Styler Afeitado Barba y Cuerpo x1und,Carulla,Afeitadora GILLETTE eléctrica styler (1  und),1,
+5485,5904,comparable_t2+ean,Jumbo,Afeitadora Eléctrica Gillette Styler Afeitado Barba y Cuerpo x1und,Carulla,Maquina De Afeitar Gillette Styler 3En1 Original,1,
+5486,5650,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Gillette Proshield 5 Hojas x1und,Carulla,Cuchilla de afeitar FUSION gillette proshield (1  und),1,
+5487,5624,ean,Jumbo,Máquina de Afeitar Desechable Prestobarba Ultragrip3 8 Und Máquina de afeitar Gillette prestobarba 3 ultra pague 6 lleve 8,Carulla,Máquina de afeitar PRESTOBARBA ultragrip3 desechable (6  und),0,unidades distintas (pague 6 lleve 8 vs 6)
+5488,6122,ean,Jumbo,Máquina de afeitar Gillette Prestobarba3 SenseCare Desechables x 4und,Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette sensitive (4  und),1,
+5489,5660,comparable_t2+ean,Jumbo,Repuestos para Cuchilla de Afeitar GILLETTE Mach 3 Sensitive Piel Sensible 2 Und Repuestos de afeitar Gillette Mach3 Sensitive con Aloe x2und,Carulla,Repuesto cuchilla de afeitar MACH 3 gillette sensitive (2  und),1,
+5491,6207,comparable_t2+ean,Jumbo,Crema depilatoria Veet para pieles sensibles x200ml,Carulla,Crema depilatoria VEET piernas & cuerpo piel sensible (200  ml),1,
+5492,5555,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Mujer GILLETTE Venus Íntima 2Und Cuchilla de Afeitar Gillette Venus íntima Máquina Afeitar íntima x2und,Carulla,Cuchilla de afeitar VENUS íntima (2  und),1,
+5493,5644,comparable_t2+ean,Jumbo,Cuchilla de Afeitar  Gillette Venus Extra Suave 3 Uds Máquina Afeitar Desechable Gillette Venus Tropical x3und,Carulla,Cuchilla de afeitar VENUS extra suave (3  und),1,
+5494,5559,ean,Jumbo,"Cuchilla de Afeitar Gillette Prestobarba 3, 2 Uds Cuchilla de Afeitar Gillette Prestobarba 3 Máquina de Afeitar x2und",Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (2  und),1,
+5495,5667,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Gillette Venus Extra Suave Sensitive 2 Uds Cuchilla de Afeitar Gillette Venus Sensitive Aloe x2und,Carulla,Cuchilla de afeitar VENUS extra suave sensitive (2  und),1,
+5496,6107,ean,Jumbo,"Cuchilla de Afeitar Gillette Prestobarba 3, 4 Uds Máquina de afeitar desechable Mujer Gillette Prestobarba3 x4und",Carulla,Cuchilla de afeitar PRESTOBARBA Gillette 3 (3  und),0,unidades distintas (4 vs 3)
+5497,5676,ean,Jumbo,Cuchillas Desechable x4 und Xtreme 3 Mujer Hawaiian Tropic,Carulla,Máquina de afeitar SCHICK xtreme3 piel delicada (4  und),1,
+5498,6233,comparable_t2+ean,Jumbo,Bandas Depilatorias Veet Facial Piel Sensible x16 Und,Carulla,"Bandas de cera depilatoria VEET Faciales, piel sensible (19  UNIDAD)",0,unidades distintas (16 vs 19)
+5499,6573,ean,Jumbo,Crema depilatoria Veet ducha piel sensible x150ml,Carulla,Crema depilatoria VEET para ducha pure & fresh (150  ml),1,
+5501,6234,comparable_t2+ean,Jumbo,Crema depilatoria Veet para pieles normales x200ml,Carulla,Crema depilatoria VEET piernas & cuerpo piel normal (200  ml),1,
+5502,6239,comparable_t2+ean,Jumbo,Crema Veet depilatoria piel sensible con espatula x100ml,Carulla,Crema depilatoria VEET axilas y bikini (100  ml),1,
+5503,5679,comparable_t2+ean,Jumbo,Maquina schick xtreme3 beauty mujer x2 unidades,Carulla,Máquina de afeitar SCHICK xtreme3 beauty (2  und),1,
+5504,5643,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Mujer Gillette Venus Ultra Comfort Spa 1 Ud Máquina de Afeitar Gillette Venus Spa Cuchilla de Afeitar 1 Ud,Carulla,Cuchilla de afeitar VENUS ultra comfort spa (1  und),1,
+5505,5684,ean,Jumbo,Repuesto intuition sensitive x 2und,Carulla,Máquina de afeitar SCHICK intuition sensitive + repuestos (2  und),0,kit vs unidad (repuestos x2 vs máquina + repuestos)
+5506,5562,comparable_t2+ean,Jumbo,Máquina de afeitar Desechable x2 und Quattro Mujer Sensitive x2,Carulla,Máquina de afeitar SCHICK quattro for women sensitive (2  und),1,
+5507,5550,comparable_t2+ean,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Breeze 2 Uds Repuesto Cuchilla de Afeitar Gillette Venus Breeze x2und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort breeze (2  und),1,
+5508,5658,comparable_t2+ean,Jumbo,Cuchilla de Afeitar Gillette Venus Breeze Máquina de Afeitar x1und,Carulla,Cuchilla de afeitar VENUS ultra comfort breeze (1  und),1,
+5509,5647,comparable_t2+ean,Jumbo,Máquina de Afeitar para Mujer Schick Intuition x1 und,Carulla,Máquina de afeitar SCHICK intuition sensitive (1  und),1,
+5510,6230,ean,Jumbo,Crema Depilatoria Depilex Corporal Vello Grueso 200g,Carulla,Crema depilatoria DEPILEX 3 en 1 vello grueso (200  gr),1,
+5511,6231,comparable_t2+ean,Jumbo,Bandas Depilatorias Veet Piernas Cuerpo x12 Und,Carulla,Bandas de cera depilatoria VEET piernas & cuerpo (14  UNIDAD),0,unidades distintas (12 vs 14)
+5512,5618,ean,Jumbo,Cuchilla de Afeitar Gillette Venus área íntima Máquina Afeitar x1und,Carulla,Cuchilla de afeitar VENUS íntima (1  und),1,
+5513,5619,comparable_t2+ean,Jumbo,Repuestos Cuchilla de Afeitar Mujer GILLETTE Venus Área Íntima 2 Und Repuestos para afeitar Gillette Venus Especial Para Area íntima x2und,Carulla,Repuesto cuchilla de afeitar VENUS íntima (2  und),1,
+5514,6238,ean,Jumbo,Crema depilatoria Veet for men x200ml,Carulla,Crema depilatoria VEET corporal para hombre (200  ml),1,
+5515,6096,ean,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Spa 2 Uds Repuesto Cuchilla de Afeitar Gillette Venus Spa x2und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort spa (2  und),1,
+5516,6134,comparable_t2+ean,Jumbo,"Cuchilla de Afeitar Gillette Prestobarba 3, 4 Uds Máquina de afeitar desechable Mujer Gillette Prestobarba3 x4und",Carulla,Cuchilla de afeitar PRESTOBARBA 3 gillette (4  und),1,
+5517,5673,comparable_t2+ean,Jumbo,Máquina Desechable x2 und Xtreme 3 Mujer Hawaiian Tropic,Carulla,Máquina de afeitar SCHICK xtreme3 piel delicada (2  und),1,
+5518,5552,ean,Jumbo,Cuchilla de Afeitar Gillette Venus Suave 2 Uds Máquinas para afeitar Gillette Venus Simply3 Desechables x2und,Carulla,Cuchilla de afeitar VENUS suave (2  und),1,
+5519,6165,ean,Jumbo,Repuesto de Máquina de Afeitar Gillette Venus x2un.,Carulla,Repuesto máquina de afeitar VENUS essential care original (2  und),1,
+5520,6227,ean,Jumbo,Crema Depilatoria Depilex Bikini Axilas Aloe 100g,Carulla,Crema depilatoria DEPILEX 3 en 1 bikini y axilas (100  gr),1,
+5521,6000,ean,Jumbo,"Venus Suave Afeitadoras Desechables, 4 Uds + Afeitadora Venus Íntima, 1 Ud Venus Suave Afeitadoras Desechables 4 un + Afeitadora Venus Íntima 1 un",Carulla,Cuchilla de afeitar VENUS suave axilas y piernas + 1 íntima (1  und),1,mismo kit: Venus Suave x4 + Venus Íntima x1
+5523,6145,ean,Jumbo,Máquina de afeitar recargable Venus Original con Aloe x1und,Carulla,Cuchilla de afeitar VENUS original con aloe (1  und),1,
+5524,6229,ean,Jumbo,Crema Depilatoria Depilex Corporal Piel Sensible 200g,Carulla,Crema depilatoria DEPILEX 3 en 1 piel sensible (200  gr),1,
+5525,6226,ean,Jumbo,Bandas Depilatorias Depilex Piel Todo Tipo 16Und,Carulla,Bandas depilatorias DEPILEX todo tipo de piel (16  und),1,
+5527,6228,ean,Jumbo,Crema Depilatoria Depilex Corporal Pl.Todo Tipo 200g,Carulla,Crema depilatoria DEPILEX 3 en 1 todo tipo de piel (200  gr),1,
+5528,6013,ean,Jumbo,Cuchilla de Afeitar GILLETTE Venus Tropical 6 uds Maquina Venus Tropical Aft. Desechablex6Und Pr.Esp,Carulla,Cuchilla de afeitar VENUS tropical (6  und),1,
+5529,6232,comparable_t2+ean,Jumbo,Bandas Depilatorias Veet Axilas Bikini x16 Und,Carulla,Bandas de cera depilatoria VEET axilas & bikini (19  UNIDAD),0,unidades distintas (16 vs 19)
+5530,5995,ean,Jumbo,Maquina Schick Piel Normal,Carulla,Máquina de afeitar SCHICK quattro titanium (4  und),,información insuficiente (Jumbo: 'Maquina Schick Piel Normal' sin línea ni unidades)
+5531,6235,ean,Jumbo,Crema depilatoria Veet kit facial x2und x50ml,Carulla,Crema depilatoria VEET facial + crema post depilatoria (50  ml),1,mismo kit facial: crema + post-depilatoria de 50 mL
+5532,5654,ean,Jumbo,Maquina schick depilación desechable exacta2 x3und,Carulla,Máquina de afeitar SCHICK exacta piel delicada (3  und),1,
+5533,6054,ean,Jumbo,Cuchilla de Afeitar Gillette Venus Suave 6 Uds Cuchilla de Afeitar Mujer Gillette Venus Suave x6und,Carulla,Cuchilla de afeitar VENUS suave (5  und),0,unidades distintas (6 vs 5)
+5534,5685,ean,Jumbo,Maquina schick quattro mujer sensitive x3und,Carulla,Máquina de afeitar SCHICK quattro for women sensitive (3  und),1,
+5535,5652,ean,Jumbo,Afeitadoras Desechables Venus Suave 4 Und,Carulla,Cuchilla de afeitar VENUS suave aloe vera (4  und),1,
+5536,5639,ean,Jumbo,Repuesto Cuchilla de Afeitar Gillette Venus Ultra Comfort Spa 4 Uds Repuesto Cuchilla de Afeitar Gillette Venus Spa 4 Und,Carulla,Repuesto cuchilla de afeitar VENUS ultra comfort spa (4  und),1,
+5537,5662,comparable_t2+ean,Jumbo,Repuestos para Máquina de afeitar Schick Quattro Mujer x2 und,Carulla,Repuesto máquina de afeitar SCHICK quattro for women (2  und),1,

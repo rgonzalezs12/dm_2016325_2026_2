@@ -1,0 +1,96 @@
+consulta,estrategia,posicion,id_anuncio,relevante
+galletas saltin noel tradicional,bm25,1,96,1
+galletas saltin noel tradicional,bm25,2,97,1
+galletas saltin noel tradicional,bm25,3,98,1
+galletas saltin noel tradicional,bm25,4,237,1
+galletas saltin noel tradicional,bm25,5,238,1
+galletas saltin noel tradicional,hibrida,1,96,1
+galletas saltin noel tradicional,hibrida,2,97,1
+galletas saltin noel tradicional,hibrida,3,98,1
+galletas saltin noel tradicional,hibrida,4,237,1
+galletas saltin noel tradicional,hibrida,5,238,1
+cacahuates con pasas,bm25,1,343,1
+cacahuates con pasas,bm25,2,82,1
+cacahuates con pasas,bm25,3,219,1
+cacahuates con pasas,bm25,4,4,1
+cacahuates con pasas,bm25,5,141,1
+cacahuates con pasas,hibrida,1,4,1
+cacahuates con pasas,hibrida,2,141,1
+cacahuates con pasas,hibrida,3,343,1
+cacahuates con pasas,hibrida,4,82,1
+cacahuates con pasas,hibrida,5,219,1
+galetas ocreo,bm25,1,366,1
+galetas ocreo,bm25,2,364,1
+galetas ocreo,bm25,3,93,1
+galetas ocreo,bm25,4,234,1
+galetas ocreo,bm25,5,355,1
+galetas ocreo,hibrida,1,93,1
+galetas ocreo,hibrida,2,234,1
+galetas ocreo,hibrida,3,365,1
+galetas ocreo,hibrida,4,366,1
+galetas ocreo,hibrida,5,364,1
+ponque chocoramo x 5,bm25,1,50,1
+ponque chocoramo x 5,bm25,2,189,1
+ponque chocoramo x 5,bm25,3,311,1
+ponque chocoramo x 5,bm25,4,48,1
+ponque chocoramo x 5,bm25,5,187,1
+ponque chocoramo x 5,hibrida,1,50,1
+ponque chocoramo x 5,hibrida,2,189,1
+ponque chocoramo x 5,hibrida,3,311,1
+ponque chocoramo x 5,hibrida,4,312,0
+ponque chocoramo x 5,hibrida,5,48,1
+frutos secos,bm25,1,75,1
+frutos secos,bm25,2,79,1
+frutos secos,bm25,3,80,1
+frutos secos,bm25,4,81,1
+frutos secos,bm25,5,216,1
+frutos secos,hibrida,1,79,1
+frutos secos,hibrida,2,80,1
+frutos secos,hibrida,3,81,1
+frutos secos,hibrida,4,216,1
+frutos secos,hibrida,5,217,1
+granola tosh almendras 300 g,bm25,1,131,1
+granola tosh almendras 300 g,bm25,2,389,1
+granola tosh almendras 300 g,bm25,3,380,0
+granola tosh almendras 300 g,bm25,4,135,0
+granola tosh almendras 300 g,bm25,5,273,0
+granola tosh almendras 300 g,hibrida,1,131,1
+granola tosh almendras 300 g,hibrida,2,389,1
+granola tosh almendras 300 g,hibrida,3,132,0
+granola tosh almendras 300 g,hibrida,4,270,0
+granola tosh almendras 300 g,hibrida,5,135,0
+cereal de chocolate,bm25,1,158,1
+cereal de chocolate,bm25,2,298,1
+cereal de chocolate,bm25,3,20,1
+cereal de chocolate,bm25,4,21,1
+cereal de chocolate,bm25,5,156,1
+cereal de chocolate,hibrida,1,158,1
+cereal de chocolate,hibrida,2,280,0
+cereal de chocolate,hibrida,3,289,0
+cereal de chocolate,hibrida,4,291,0
+cereal de chocolate,hibrida,5,298,1
+sardinas en salsa de tomate,bm25,1,328,1
+sardinas en salsa de tomate,bm25,2,62,1
+sardinas en salsa de tomate,bm25,3,63,1
+sardinas en salsa de tomate,bm25,4,64,1
+sardinas en salsa de tomate,bm25,5,66,1
+sardinas en salsa de tomate,hibrida,1,328,1
+sardinas en salsa de tomate,hibrida,2,62,1
+sardinas en salsa de tomate,hibrida,3,63,1
+sardinas en salsa de tomate,hibrida,4,196,1
+sardinas en salsa de tomate,hibrida,5,197,1
+barra de cereal sin azucar,bm25,1,3,1
+barra de cereal sin azucar,bm25,2,7,1
+barra de cereal sin azucar,bm25,3,140,1
+barra de cereal sin azucar,bm25,4,143,1
+barra de cereal sin azucar,bm25,5,293,1
+barra de cereal sin azucar,hibrida,1,3,1
+barra de cereal sin azucar,hibrida,2,140,1
+barra de cereal sin azucar,hibrida,3,7,1
+barra de cereal sin azucar,hibrida,4,143,1
+barra de cereal sin azucar,hibrida,5,293,1
+chocokrispis 570,hibrida,1,298,1
+chocokrispis 570,hibrida,2,21,1
+chocokrispis 570,hibrida,3,157,1
+chocokrispis 570,hibrida,4,158,0
+chocokrispis 570,hibrida,5,20,0

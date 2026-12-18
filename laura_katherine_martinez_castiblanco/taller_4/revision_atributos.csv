@@ -1,0 +1,139 @@
+"nombre","id_anuncio","marca","contenido","unidad","unidades","variante","marca_ok","contenido_ok","unidades_ok","variante_ok"
+"Gaseosa COLOMBIANA botella (400 ml)","Carulla|CAR-1058142","colombiana",400,"mL",1,"BASE",1,1,1,1
+"Gaseosa CANADA DRY botella (400 ml)","Carulla|CAR-1125869","canada dry",400,"mL",1,"BASE",1,1,1,1
+"Refresco DEL VALLE mango (500 ml)","Carulla|CAR-1487722","del valle",500,"mL",1,"MANGO",1,1,1,1
+"Soda HATSU sandía y albahaca botella (300 ml)","Carulla|CAR-1506455","hatsu",300,"mL",1,"SANDIA+SODA",1,1,1,0
+"Soda HATSU uva blanca y romero (300 ml)","Carulla|CAR-1506456","hatsu",300,"mL",1,"SODA+UVA",1,1,1,0
+"Gaseosa COCA COLA original (2500 ml)","Carulla|CAR-1554891","coca cola",2500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original (1500 ml)","Carulla|CAR-1554892","coca cola",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original + Sprite x2und (6000 ml)","Carulla|CAR-1554893","coca cola",6000,"mL",2,"MIXTO",1,1,1,1
+"Bebida DEL VALLE fresh frutas cítricas (2500 ml)","Carulla|CAR-1559371","del valle",2500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original x2und 3lt (6000 ml)","Carulla|CAR-1559991","coca cola",6000,"mL",2,"BASE",1,1,1,1
+"Bebida DEL VALLE fresh frutas cítricas x2und 2.5l (5000 ml)","Carulla|CAR-1571192","del valle",5000,"mL",2,"BASE",1,1,1,1
+"Refresco HIT mora caja (1000 ml)","Carulla|CAR-16093","hit",1000,"mL",1,"MORA",1,1,1,1
+"Refresco HIT mango caja (1000 ml)","Carulla|CAR-16136","hit",1000,"mL",1,"MANGO",1,1,1,1
+"Bebida energizante RED BULL sin azúcar lata (250 ml)","Carulla|CAR-164052","red bull",250,"mL",1,"SIN_AZUCAR",1,1,1,1
+"Gaseosa Coca Cola ZERO x2und 1.5lt (3000 ml)","Carulla|CAR-1745955","coca cola",3000,"mL",2,"SIN_AZUCAR",1,1,1,1
+"Gaseosa Coca Cola ZERO botella personal (400 ml)","Carulla|CAR-1752942","coca cola",400,"mL",1,"SIN_AZUCAR",1,1,1,1
+"Refresco HIT mora botella (1500 ml)","Carulla|CAR-1764769","hit",1500,"mL",1,"MORA",1,1,1,1
+"Refresco HIT mango botella (1500 ml)","Carulla|CAR-1764771","hit",1500,"mL",1,"MANGO",1,1,1,1
+"Bebida energizante SPEED MAX botella (1000 ml)","Carulla|CAR-1774291","speed max",1000,"mL",1,"BASE",1,1,1,1
+"Gaseosa POSTOBON manzana botella (2500 ml)","Carulla|CAR-223182","postobon",2500,"mL",1,"MANZANA",1,1,1,1
+"Té HATSU rosa botella vidrio (400 ml)","Carulla|CAR-2673","hatsu",400,"mL",1,"BASE",1,1,1,0
+"Gaseosa SCHWEPPES ginger ale botella vidrio (300 ml)","Carulla|CAR-279101","schweppes",300,"mL",1,"JENGIBRE",1,1,1,1
+"Gaseosa POSTOBON naranja botella (1500 ml)","Carulla|CAR-279358","postobon",1500,"mL",1,"NARANJA",1,1,1,1
+"Refresco HIT naranja piña botella (1500 ml)","Carulla|CAR-3048928","naranja",1500,"mL",1,"NARANJA+PINA",0,1,1,1
+"Refresco HIT frutas tropicales botella (1500 ml)","Carulla|CAR-3049451","hit",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original x2und 2.5L (5000 ml)","Carulla|CAR-3381681","coca cola",5000,"mL",2,"BASE",1,1,1,1
+"Gaseosa POSTOBON uva sin azúcar botella (1500 ml)","Carulla|CAR-341561","postobon",1500,"mL",1,"SIN_AZUCAR+UVA",1,1,1,1
+"Bebida energizante MONSTER ultra paradise (473 ml)","Carulla|CAR-3537280","monster",473,"mL",1,"BASE",1,1,1,0
+"Agua con gas MANANTIAL botella (600 ml)","Carulla|CAR-364484","manantial",600,"mL",1,"CON_GAS",1,1,1,1
+"Bebida TAMPICO citrus punch (4000 ml)","Carulla|CAR-483851","tampico",4000,"mL",1,"CITRICO",1,1,1,1
+"Gaseosa SPRITE sabor original (3000 ml)","Carulla|CAR-64216","sprite",3000,"mL",1,"BASE",1,1,1,1
+"Té HATSU blanco botella vidrio (400 ml)","Carulla|CAR-661852","hatsu",400,"mL",1,"BLANCO",1,1,1,1
+"Té HATSU rojo botella vidrio (400 ml)","Carulla|CAR-724894","hatsu",400,"mL",1,"ROJO",1,1,1,1
+"Gaseosa POSTOBON manzana botella (1500 ml)","Carulla|CAR-836180","postobon",1500,"mL",1,"MANZANA",1,1,1,1
+"Gaseosa CANADA DRY botella (1500 ml)","Carulla|CAR-839879","canada dry",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COLOMBIANA botella (1500 ml)","Carulla|CAR-840597","colombiana",1500,"mL",1,"BASE",1,1,1,1
+"BEBIDA ENERGIZANTE MONSTER ULTRA *473 ML.","Supermercado Comunal|SCO-070847030805","monster",473,"mL",1,"BASE",1,1,1,1
+"JUGO TAMPICO CITRUS *4000 ML .","Supermercado Comunal|SCO-095188011351","tampico",4000,"mL",1,"CITRICO",1,1,1,1
+"GASEOSA POSTOBON COLOMBIANA*1.5 LT.","Supermercado Comunal|SCO-7702090029505","colombiana",1500,"mL",1,"BASE",0,1,1,1
+"GASEOSA MANZANA POSTOBON *1.5 LT.","Supermercado Comunal|SCO-7702090029512","postobon",1500,"mL",1,"MANZANA",1,1,1,1
+"GASEOSA POSTOBON NARANJA *1.5 LT.","Supermercado Comunal|SCO-7702090029529","postobon",1500,"mL",1,"NARANJA",1,1,1,1
+"GASEOSA CANADA DRY *1.5 LT.","Supermercado Comunal|SCO-7702090029581","canada dry",1500,"mL",1,"BASE",1,1,1,1
+"GASEOSA COLOMBIANA POSTOBON *400 ML.","Supermercado Comunal|SCO-7702090032017","colombiana",400,"mL",1,"BASE",0,1,1,1
+"JUGO HIT MORA*1 LT.","Supermercado Comunal|SCO-7702090038064","hit",1000,"mL",1,"MORA",1,1,1,1
+"JUGO HIT MANGO*1 LT.","Supermercado Comunal|SCO-7702090038071","hit",1000,"mL",1,"MANGO",1,1,1,1
+"GASEOSA POSTOBON UVA ZERO *1.5 LT.","Supermercado Comunal|SCO-7702090041316","postobon",1500,"mL",1,"SIN_AZUCAR+UVA",1,1,1,1
+"JUGO HIT MORA *1.5 LT.","Supermercado Comunal|SCO-7702090041514","hit",1500,"mL",1,"MORA",1,1,1,1
+"JUGO HIT MANGO *1.5 LT.","Supermercado Comunal|SCO-7702090041521","hit",1500,"mL",1,"MANGO",1,1,1,1
+"GASEOSA CANADA DRY *400 ML .","Supermercado Comunal|SCO-7702090042818","canada dry",400,"mL",1,"BASE",1,1,1,1
+"TE HATSU SODA SANDIA *300 ML.","Supermercado Comunal|SCO-7702090048650","hatsu",300,"mL",1,"SANDIA+SODA",1,1,1,1
+"TE HATSU SODA UVA *300 ML.","Supermercado Comunal|SCO-7702090048704","hatsu",300,"mL",1,"SODA+UVA",1,1,1,1
+"BEBIDA ENERGIZANTE SPEED MAX*1000 ML.","Supermercado Comunal|SCO-7702090050974","speed max",1000,"mL",1,"BASE",1,1,1,1
+"GASEOSA MANZANA POSTOBON *2.5 LT.","Supermercado Comunal|SCO-7702090064186","postobon",2500,"mL",1,"MANZANA",1,1,1,1
+"JUGO HIT FRUTOS TROPICALES *1.5 LT.","Supermercado Comunal|SCO-7702090064599","hit",1500,"mL",1,"BASE",1,1,1,1
+"JUGO HIT NARANJA PIÑA* 1.5 LT.","Supermercado Comunal|SCO-7702090064605","naranja",1500,"mL",1,"NARANJA+PINA",0,1,1,1
+"GASEOSA SPRITE *3 LTS.","Supermercado Comunal|SCO-7702535005910","sprite",3000,"mL",1,"BASE",1,1,1,1
+"GASEOSA GINGER SCHWEPPES VIDRIO *300 ML .","Supermercado Comunal|SCO-7702535006863","schweppes",300,"mL",1,"JENGIBRE",1,1,1,1
+"GASEOSA COCA COLA ZERO *400 ML.","Supermercado Comunal|SCO-7702535011119","coca cola",400,"mL",1,"SIN_AZUCAR",1,1,1,1
+"JUGO DEL VALLE FRESH *2.5 LT .","Supermercado Comunal|SCO-7702535022078","del valle",2500,"mL",1,"BASE",1,1,1,1
+"JUGO DEL VALLE MANGO *500 ML.","Supermercado Comunal|SCO-7702535022511","del valle",500,"mL",1,"MANGO",1,1,1,1
+"GASEOSA COCA COLA SIN AZU *1.5 LT *2 UND.","Supermercado Comunal|SCO-7702535023129","coca cola",3000,"mL",2,"SIN_AZUCAR",1,1,1,1
+"GASEOSA COCA COLA ORIGINAL *1.5 LT.","Supermercado Comunal|SCO-7702535024423","coca cola",1500,"mL",1,"BASE",1,1,1,1
+"GASEOSA COCA COLA ORIGINAL*2.5 LT .","Supermercado Comunal|SCO-7702535024430","coca cola",2500,"mL",1,"BASE",1,1,1,1
+"GASEOSA COCA COLA + SPRITE *3 LT *2 UND.","Supermercado Comunal|SCO-7702535024461","coca cola",6000,"mL",2,"MIXTO",1,1,1,1
+"GASEOSA COCA COLA ORIGI *2.5 LT *2 UND.","Supermercado Comunal|SCO-7702535024515","coca cola",5000,"mL",2,"BASE",1,1,1,1
+"GASEOSA COCA COLA ORI*3 LT*2 UND.","Supermercado Comunal|SCO-7702535024522","coca cola",6000,"mL",2,"BASE",1,1,1,1
+"JUGO DEL VALLE FRESH *2.5 LT *2 UND.","Supermercado Comunal|SCO-7702535024577","del valle",5000,"mL",2,"BASE",1,1,1,1
+"AGUA MANANTIAL CON GAS*600 ML.","Supermercado Comunal|SCO-7702609005488","manantial",600,"mL",1,"CON_GAS",1,1,1,1
+"TE HATSU BLANCO *400 ML.","Supermercado Comunal|SCO-7707362390079","hatsu",400,"mL",1,"BLANCO",1,1,1,1
+"TE HATSU ROJO *400 ML.","Supermercado Comunal|SCO-7707362390086","hatsu",400,"mL",1,"ROJO",1,1,1,1
+"TE HATSU LILA *400 ML.","Supermercado Comunal|SCO-7709990073836","hatsu",400,"mL",1,"BASE",1,1,1,0
+"BEBIDA ENERGIZAN RED BULL SIN/AZU*250 ML.","Supermercado Comunal|SCO-9002490206666","red bull",250,"mL",1,"SIN_AZUCAR",1,1,1,1
+"Gaseosa COLOMBIANA botella (400 ml)","Éxito|EXI-1058142","colombiana",400,"mL",1,"BASE",1,1,1,1
+"Gaseosa CANADA DRY botella (400 ml)","Éxito|EXI-1125869","canada dry",400,"mL",1,"BASE",1,1,1,1
+"Refresco DEL VALLE mango (500 ml)","Éxito|EXI-1487722","del valle",500,"mL",1,"MANGO",1,1,1,1
+"Soda HATSU sandía y albahaca botella (300 ml)","Éxito|EXI-1506455","hatsu",300,"mL",1,"SANDIA+SODA",1,1,1,0
+"Soda HATSU uva blanca y romero (300 ml)","Éxito|EXI-1506456","hatsu",300,"mL",1,"SODA+UVA",1,1,1,0
+"Gaseosa COCA COLA original (2500 ml)","Éxito|EXI-1554891","coca cola",2500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original (1500 ml)","Éxito|EXI-1554892","coca cola",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original + Sprite x2und (6000 ml)","Éxito|EXI-1554893","coca cola",6000,"mL",2,"MIXTO",1,1,1,1
+"Bebida DEL VALLE fresh frutas cítricas (2500 ml)","Éxito|EXI-1559371","del valle",2500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original x2und 3lt (6000 ml)","Éxito|EXI-1559991","coca cola",6000,"mL",2,"BASE",1,1,1,1
+"Bebida DEL VALLE fresh frutas cítricas x2und 2.5l (5000 ml)","Éxito|EXI-1571192","del valle",5000,"mL",2,"BASE",1,1,1,1
+"Refresco HIT mora caja (1000 ml)","Éxito|EXI-16093","hit",1000,"mL",1,"MORA",1,1,1,1
+"Refresco HIT mango caja (1000 ml)","Éxito|EXI-16136","hit",1000,"mL",1,"MANGO",1,1,1,1
+"Bebida energizante RED BULL sin azúcar lata (250 ml)","Éxito|EXI-164052","red bull",250,"mL",1,"SIN_AZUCAR",1,1,1,1
+"Gaseosa Coca Cola ZERO x2und 1.5lt (3000 ml)","Éxito|EXI-1745955","coca cola",3000,"mL",2,"SIN_AZUCAR",1,1,1,1
+"Gaseosa Coca Cola ZERO botella personal (400 ml)","Éxito|EXI-1752942","coca cola",400,"mL",1,"SIN_AZUCAR",1,1,1,1
+"Refresco HIT mora botella (1500 ml)","Éxito|EXI-1764769","hit",1500,"mL",1,"MORA",1,1,1,1
+"Refresco HIT mango botella (1500 ml)","Éxito|EXI-1764771","hit",1500,"mL",1,"MANGO",1,1,1,1
+"Bebida energizante SPEED MAX botella (1000 ml)","Éxito|EXI-1774291","speed max",1000,"mL",1,"BASE",1,1,1,1
+"Gaseosa POSTOBON manzana botella (2500 ml)","Éxito|EXI-223182","postobon",2500,"mL",1,"MANZANA",1,1,1,1
+"Té HATSU rosa botella vidrio (400 ml)","Éxito|EXI-2673","hatsu",400,"mL",1,"BASE",1,1,1,0
+"Gaseosa SCHWEPPES ginger ale botella vidrio (300 ml)","Éxito|EXI-279101","schweppes",300,"mL",1,"JENGIBRE",1,1,1,1
+"Gaseosa POSTOBON naranja botella (1500 ml)","Éxito|EXI-279358","postobon",1500,"mL",1,"NARANJA",1,1,1,1
+"Refresco HIT naranja piña botella (1500 ml)","Éxito|EXI-3048928","naranja",1500,"mL",1,"NARANJA+PINA",0,1,1,1
+"Refresco HIT frutas tropicales botella (1500 ml)","Éxito|EXI-3049451","hit",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COCA COLA original x2und 2.5L (5000 ml)","Éxito|EXI-3381681","coca cola",5000,"mL",2,"BASE",1,1,1,1
+"Gaseosa POSTOBON uva sin azúcar botella (1500 ml)","Éxito|EXI-341561","postobon",1500,"mL",1,"SIN_AZUCAR+UVA",1,1,1,1
+"Bebida energizante MONSTER ultra paradise (473 ml)","Éxito|EXI-3537280","monster",473,"mL",1,"BASE",1,1,1,0
+"Agua con gas MANANTIAL botella (600 ml)","Éxito|EXI-364484","manantial",600,"mL",1,"CON_GAS",1,1,1,1
+"Bebida TAMPICO citrus punch (4000 ml)","Éxito|EXI-483851","tampico",4000,"mL",1,"CITRICO",1,1,1,1
+"Gaseosa SPRITE sabor original (3000 ml)","Éxito|EXI-64216","sprite",3000,"mL",1,"BASE",1,1,1,1
+"Té HATSU blanco botella vidrio (400 ml)","Éxito|EXI-661852","hatsu",400,"mL",1,"BLANCO",1,1,1,1
+"Té HATSU rojo botella vidrio (400 ml)","Éxito|EXI-724894","hatsu",400,"mL",1,"ROJO",1,1,1,1
+"Gaseosa POSTOBON manzana botella (1500 ml)","Éxito|EXI-836180","postobon",1500,"mL",1,"MANZANA",1,1,1,1
+"Gaseosa CANADA DRY botella (1500 ml)","Éxito|EXI-839879","canada dry",1500,"mL",1,"BASE",1,1,1,1
+"Gaseosa COLOMBIANA botella (1500 ml)","Éxito|EXI-840597","colombiana",1500,"mL",1,"BASE",1,1,1,1
+"Malta PONY MALTA lata x6und (1980 ml)","Éxito|EXI-3043136","pony malta",1980,"mL",6,"BASE",1,1,1,1
+"Gaseosa COLOMBIANA botella (250 ml)","Éxito|EXI-531038","colombiana",250,"mL",1,"BASE",1,1,1,1
+"Bebida hidratante HIDRALYTE con electrolitos, fresakiwi (640 ml)","Carulla|CAR-3728648","hidralyte",640,"mL",1,"BASE",1,1,1,0
+"Agua con gas HATSU mineral botella vidrio (300 ml)","Carulla|CAR-3176046","hatsu",300,"mL",1,"CON_GAS",1,1,1,1
+"Agua CRISTAL sin gas garrafa (5000 ml)","Carulla|CAR-609138","cristal",5000,"mL",1,"SIN_GAS",1,1,1,1
+"Gaseosa SEVEN UP lima limón (2500 ml)","Carulla|CAR-3716963","seven up",2500,"mL",1,"LIMON",1,1,1,1
+"Jugo Fresa banano TAEQ Jugo Fresa banano (400 ml)","Éxito|EXI-3484182","taeq",400,"mL",1,"FRESA",1,1,1,0
+"Energizante MAHATI UNLOCK YOUR GREATNESS pink power fresa kiwi (295 ml)","Carulla|CAR-3776054","mahati unlock your greatness",295,"mL",1,"FRESA",1,1,1,0
+"Bebida Hidratante LIT Frutos Amarillos (500 ml)","Éxito|EXI-3641252","lit",500,"mL",1,"BASE",1,1,1,0
+"Bebida hidratante FLASHLYTE F energética para deportistas (625 ml)","Éxito|EXI-3773294","flashlyte f",625,"mL",1,"BASE",1,1,1,1
+"Soda BRETANA botella vidrio (300 ml)","Carulla|CAR-178613","bretana",300,"mL",1,"SODA",1,1,1,1
+"Soda BRETANA Oferta (3000 ml)","Carulla|CAR-3890853","bretana",3000,"mL",1,"SODA",1,1,1,1
+"Soda INAAM arándanosalbahacaenebro (269 ml)","Éxito|EXI-3744966","inaam",269,"mL",1,"SODA",1,1,1,0
+"Agua CRISTAL botella x6und (3000 ml)","Carulla|CAR-720042","cristal",3000,"mL",6,"BASE",1,1,1,1
+"Agua Rain Forest Water artesiana (500 ml)","Carulla|CAR-3725171","rain forest water",500,"mL",1,"BASE",1,1,1,1
+"Té negro FUZE limón (1200 ml)","Éxito|EXI-515608","fuze",1200,"mL",1,"LIMON+NEGRO",1,1,1,1
+"Bebida Saborizada POSTOBON ACQUA Sandía (600 ml)","Carulla|CAR-3902226","postobon acqua",600,"mL",1,"SANDIA",1,1,1,1
+"TE MR TEA DURAZNO *1.5 LT.","Supermercado Comunal|SCO-7702090031294","mr tea",1500,"mL",1,"DURAZNO",1,1,1,1
+"Energizante MAHATI UNLOCK YOUR GREATNESS green passion manzana verde pera (295 ml)","Carulla|CAR-3776052","mahati unlock your greatness",295,"mL",1,"MANZANA+PERA+VERDE",1,1,1,1
+"Bebida hidratante TAO sandía cereza con electrolitos (600 ml)","Éxito|EXI-3487073","tao",600,"mL",1,"CEREZA+SANDIA",1,1,1,1
+"BEBIDA GASEOSA SODA SCHWEPPES *300 ML .","Supermercado Comunal|SCO-7702535006856","schweppes",300,"mL",1,"SODA",1,1,1,1
+"Energizante SPEED MAX energizante sabor borondo (473 ml)","Carulla|CAR-3778328","speed max",473,"mL",1,"BASE",1,1,1,0
+"Agua BRISA sin gas botella x6und (6000 ml)","Éxito|EXI-1258259","brisa",6000,"mL",6,"SIN_GAS",1,1,1,1
+"Bebida TAMPICO citrus punch (1000 ml)","Carulla|CAR-324728","tampico",1000,"mL",1,"CITRICO",1,1,1,1
+"Gaseosa PEPSI botella (3125 ml)","Carulla|CAR-3540022","pepsi",3125,"mL",1,"BASE",1,1,1,1
+"Bebida energizante PURE ENERGY X FOCUS X RECOVERY berrymelón (355 ml)","Éxito|EXI-3684898","pure energy",355,"mL",1,"BASE",1,1,1,0
+"Bebida energizante VIVE100% ultra blueberry (380 ml)","Carulla|CAR-3428507","vive100%",380,"mL",1,"BASE",1,1,1,0
+"Coca Cola Original Bebida Gaseosa en Lata 24 Unidades / 269 mL","PriceSmart|PSM-491285","coca cola",6456,"mL",24,"BASE",1,1,1,1
+"Agua tónica FRANKLIN &amp; SONS LTD natural indian (200 ml)","Éxito|EXI-3110658","franklin sons ltd",200,"mL",1,"TONICA",1,1,1,1
+"Tea HATSU Surtido (310 ml)","Éxito|EXI-3890851","hatsu",310,"mL",1,"SURTIDO",1,1,1,1

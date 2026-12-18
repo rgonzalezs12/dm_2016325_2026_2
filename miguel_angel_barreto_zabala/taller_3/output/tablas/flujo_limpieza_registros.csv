@@ -1,0 +1,8 @@
+paso,n,eliminados,pct_conservado
+1. Registros crudos SIH-RD D25 (2024-2025),236704,0,100
+2. Tras eliminar filas exactamente duplicadas,236704,0,100
+3. Tras consolidar N_AIH repetidos por episodio,236704,0,100
+4. Tras excluir fechas inconsistentes (DT_SAIDA < DT_INTER),236704,0,100
+5. Tras excluir edades biologicamente implausibles (<10 o >105 anios),236673,31,99.99
+6. Tras excluir registros con SEXO != Femenino (error de codificacion en D25),235753,920,99.6
+7. Base final modelable (VAL_TOT > 0; pago por produccion SUS),235753,0,99.6

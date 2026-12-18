@@ -1,0 +1,176 @@
+---
+title: "¿Cuánto paga el SUS por una internación por migraña u otros síndromes de cefalea?"
+subtitle: "Brasil · SIH-RD · competencias de 2024 y 2025"
+author: "Juan Camilo Bonilla Rodríguez"
+lang: es
+jupyter: python3
+format:
+  html:
+    toc: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+import json
+from pathlib import Path
+import pandas as pd
+from IPython.display import display, Markdown
+
+carpeta = Path("resultados")
+def leer(nombre):
+    return pd.read_csv(carpeta / f"{nombre}.csv")
+def texto(mensaje):
+    display(Markdown(mensaje))
+def formato(valor, decimales=0):
+    return f"{valor:,.{decimales}f}".translate(str.maketrans(",.", ".,"))
+def tabla(datos):
+    display(datos.style.hide(axis="index").format(precision=2, decimal=",", thousands=".", na_rep="—"))
+def resumen(variable):
+    return desc.loc[desc.variable.eq(variable), ["categoría", "n", "media", "mediana", "total"]].copy()
+def figura(nombre):
+    from IPython.display import Image
+    display(Image(filename=str(carpeta / (nombre + ".png"))))
+
+flujo, desc, modelos = map(leer, ["flujo", "descriptivos", "modelos"])
+a = leer("auditoria").iloc[0]
+d = leer("distribucion").iloc[0]
+m = modelos.loc[modelos.etapa.eq("Prueba")].iloc[0]
+ref = modelos.loc[modelos.etapa.eq("Prueba")].iloc[1]
+aud = json.loads((carpeta / "modelo.json").read_text())
+imp = leer("importancia").iloc[::-1]
+cob = leer("cobertura")
+particiones = leer("particiones").set_index("muestra")
+media_previa = particiones.at["Reajuste 2024", "pago"] / particiones.at["Reajuste 2024", "n"]
+sesgo_media = 100 * (media_previa * m.n / m.observado - 1)
+uci = resumen("UCI").set_index("categoría")
+```
+
+## Respuesta para el comité financiero
+
+```{python}
+texto(f"""En las {formato(d.n)} internaciones analizadas, el SUS pagó en promedio **R$ {formato(d.media,2)}** y la mitad recibió hasta **R$ {formato(d.mediana,2)}**. Al usar únicamente información disponible al ingreso, el modelo obtuvo **{formato(m.WAPE,1)} % de WAPE** en {formato(m.n)} ingresos de 2025. Por cada R$ 100 pagados, sus errores individuales sumaron R$ {formato(m.WAPE,1)} en valor absoluto. En el conjunto de prueba el presupuesto predicho quedó **{formato(abs(m.sesgo),1)} % {'por debajo' if m.sesgo < 0 else 'por encima'}** del pago observado. {imp.variable.iloc[0]} y {imp.variable.iloc[1].lower()} fueron los dos factores que más movieron sus estimaciones. Con esta subestimación, usaría la media observada como referencia inicial y analizaría por separado la exposición a episodios de alto pago antes de adoptar el modelo para presupuestar. El error individual {'superó' if m.WAPE >= 15 else 'cumplió'} el umbral del taller.""")
+```
+
+## Población, pago y momento de predicción
+
+La unidad es la internación documentada mediante una AIH inicial. El objetivo es el pago final observado en reales nominales, sumando `VAL_TOT` de la AIH inicial y de sus continuaciones identificables dentro del período. El valor describe el reembolso administrativo. Medir los recursos económicos consumidos por el prestador requeriría información contable adicional.
+
+La categoría G43 reúne las migrañas y G44 otros síndromes de cefalea. La cohorte comprende las subcategorías de ambas familias en el diagnóstico principal de la AIH. El síntoma inespecífico R51 y los diagnósticos exclusivamente secundarios quedan fuera. El diagnóstico definitivo permite seleccionar retrospectivamente la cohorte. Una aplicación al ingreso dependería de que el equipo asistencial identifique correctamente los casos sospechosos. Por eso el subcódigo final se reserva para la definición de población. [CIE-10, capítulo VI](https://icd.who.int/browse10/2019/en#/G43)
+
+Se descargaron archivos reducidos de las AIH desde el catálogo de PySUS. Cada archivo se validó por competencia y se procesó en lotes. Un archivo con cero casos genera una partición vacía y una fila en el inventario. Las características hospitalarias y municipales proceden del identificador CNES y de los códigos de ubicación de SIH. La población residente en el municipio de origen se tomó del censo de 2022 mediante el código municipal de seis dígitos del SIH y los primeros seis del IBGE. [DATASUS](https://datasus.saude.gov.br/transferencia-de-arquivos/) · [PySUS](https://github.com/AlertaDengue/PySUS) · [Censo IBGE, tabla 4709](https://sidra.ibge.gov.br/tabela/4709)
+
+```{python}
+texto(f"El inventario contiene **{len(cob)} combinaciones** de {cob.uf.nunique()} UF y 24 competencias, con {formato(cob.fuente.sum())} filas fuente. Hubo {sum(cob.cohorte == 0)} archivos completos sin casos elegibles.")
+tabla(flujo)
+```
+
+## Calidad y construcción de variables
+
+```{python}
+perfil = leer("perfil_columnas")
+texto(f"""Los {a.columnas_fuente} campos fuente distintos coincidieron uno por uno con el diccionario del curso. UF_ARCHIVO es un campo adicional derivado del nombre del archivo. Los esquemas por archivo variaron entre {cob.campos_fuente.min()} y {cob.campos_fuente.max()} campos. Según el diccionario del curso, FONTE_ORC identifica la fuente presupuestaria desde marzo de 2025. La concatenación por nombre conserva ese campo cuando aparece. En la cohorte cruda hubo {(perfil.distintos == 0).sum()} columnas completamente vacías y {(perfil.distintos == 1).sum()} constantes con algún valor. El inventario anexo registra faltantes, cardinalidad y uso de cada campo. Las cadenas vacías y los espacios se trataron como ausentes. Se conservaron los ceros cuando representan cantidades observadas. La raza o color registra {formato(a.raza_ausente)} valores sin información tras decodificar los códigos administrativos.""")
+texto(f"""Se identificaron {formato(a.aih_repetidas)} números de AIH repetidos que abarcaban {formato(a.filas_repetidas)} filas, y {formato(a.continuidades)} registros de continuidad. Se retuvieron AIH iniciales con número informado. Ante varias liquidaciones iniciales con el mismo número, se conservó la última por competencia y secuencia. La única continuidad enlazó con una AIH inicial por número, hospital y fecha de ingreso. Se sumaron sus pagos y días, y se tomó la última fecha de salida. El mes descriptivo corresponde a la AIH inicial. El corte de entrenamiento respeta el mes de la liquidación final. Los identificadores personales, administrativos y de remesa se excluyeron. El CNES identifica un hospital y representa diferencias entre prestadores.""")
+texto(f"""La edad se convirtió a años según la unidad declarada: días / 365,25, meses / 12, años o 100 + edad para el código 5. Quedaron {formato(a.edad_ausente)} edades sin información. La diferencia entre salida e ingreso difirió de DIAS_PERM en {formato(a.dias_distintos)} filas crudas. Hubo {formato(a.fecha_invalida)} pares de fechas incompletos o inválidos y {formato(a.salida_anterior)} salidas anteriores al ingreso. La única diferencia corresponde a una continuación: su fecha de ingreso conserva la fecha original, mientras DIAS_PERM cubre el tramo adicional. La fecha de ingreso fija el corte predictivo. La estancia declarada se usa para describir. Se detectaron {formato(a.pago_ausente)} pagos ausentes, {formato(a.pago_negativo)} negativos y {formato(a.pago_cero)} iguales a cero. Se conservaron los ceros y los extremos positivos, que también afectan el presupuesto.""")
+texto(f"""Se derivaron región, grupo de edad, mes y día del ingreso, diferencia entre municipios y presencia de diagnósticos secundarios. El primer código secundario válido se clasificó por capítulo CIE-10. La ausencia de un código indica falta de registro. {formato(a.sin_poblacion)} AIH quedaron sin población municipal enlazada. Los modelos tratan las categorías ausentes explícitamente. Ridge imputa la mediana de entrenamiento a los predictores numéricos y CatBoost admite valores numéricos ausentes.""")
+```
+
+La decodificación de sexo, raza o color, especialidad, carácter de la internación y unidad de edad sigue las definiciones del SIH. [Notas técnicas de morbilidad hospitalaria](https://tabnet.datasus.gov.br/cgi/sih/Morb_geral_loc_int_2008.pdf) · [Documentación técnica del SIH](https://wiki.saude.gov.br/sih/index.php/P%C3%A1gina_principal) · [Tabulaciones del Ministerio de Salud](https://bvsms.saude.gov.br/bvs/publicacoes/tabulacoes.pdf) · [Procesamiento documentado en microdatasus](https://github.com/rfsaldanha/microdatasus/blob/master/R/process_sih.R)
+
+## Frecuencia y distribución del pago
+
+```{python}
+tabla(resumen("Año"))
+figura("volumen_pago")
+texto(f"El 50 % central de los pagos se situó entre R$ {formato(d.p25,2)} y R$ {formato(d.p75,2)}. La desviación estándar fue R$ {formato(d.desviacion,2)} y la asimetría {formato(d.asimetria,2)}. El rango fue R$ {formato(d.minimo,2)} a R$ {formato(d.maximo,2)}. El percentil 99 ascendió a R$ {formato(d.p99,2)} y el 1 % superior concentró {formato(100*d.cuota_superior,1)} % del pago.")
+tabla(resumen("Familia diagnóstica"))
+tabla(resumen("Región"))
+```
+
+Los conteos descriptivos usan el mes de **procesamiento**. El análisis predictivo usa el año de **ingreso**. Una internación de diciembre puede facturarse en enero. La consulta nacional de referencia de TabNet para esta categoría arrojó 11.874 internaciones en 2024 y 13.367 en 2025. [TabNet, morbilidad hospitalaria del SUS](https://tabnet.datasus.gov.br/cgi/deftohtm.exe?sih/cnv/nruf.def)
+
+```{python}
+anuales = resumen("Año").set_index("categoría").n
+texto(f"Diferencias del conteo analítico frente a TabNet por año de procesamiento: {int(anuales['2024'])-11874:+d} en 2024 y {int(anuales['2025'])-13367:+d} en 2025.")
+for grupo in ["Mes de procesamiento", "Estado", "Sexo", "Grupo de edad", "Raza o color", "Carácter", "Especialidad", "UCI", "Estancia", "Desenlace"]:
+    texto(f"### {grupo}")
+    tabla(resumen(grupo))
+texto("### Hospitales con mayor volumen")
+tabla(resumen("Hospital").nlargest(10,"n"))
+```
+
+
+```{python}
+texto(f"Las {formato(uci.at['Sí','n'])} internaciones con UCI representaron el {formato(100*uci.at['Sí','n']/d.n,1)} % de la cohorte y concentraron el {formato(100*uci.at['Sí','total']/uci.total.sum(),1)} % del pago. Su pago medio fue R$ {formato(uci.at['Sí','media'],2)}, frente a R$ {formato(uci.at['No','media'],2)} en las demás. Esta diferencia ayuda a explicar por qué los episodios graves pesan tanto en el presupuesto.")
+```
+
+La tabla completa por CNES está en `resultados/descriptivos.csv`. Las diferencias entre hospitales, UCI, estancia y desenlace pueden reflejar tanto mezcla de pacientes como reglas de pago. No identifican el efecto de trasladar a un paciente ni de alterar su atención.
+
+## Auditoría de variables que revelan el pago
+
+SIGTAP descompone el valor de referencia del procedimiento hospitalario en servicios hospitalarios y profesionales. Esa definición motiva comprobar si VAL_SH y VAL_SP reconstruyen el pago registrado en la AIH. [Atributos generales de SIGTAP](https://wiki.saude.gov.br/sigtap/index.php/Gerais)
+
+```{python}
+texto(f"""La suma VAL_SH + VAL_SP coincidió con VAL_TOT, con tolerancia de un centavo, en {formato(100*aud['fraccion_suma_exacta'],2)} % del conjunto de ajuste. La diferencia absoluta media fue R$ {formato(aud['error_medio_suma'],2)}. Para US_TOT positivo, la razón VAL_TOT / US_TOT varió entre {formato(aud['cambio_p05'],2)} y {formato(aud['cambio_p95'],2)} reales por dólar entre los percentiles 5 y 95. Los componentes monetarios y la conversión en dólares quedan fuera. Los complementos y puntos de facturación también se excluyen por conocerse al liquidar. La tabla presenta evidencia por campo en los datos de ajuste; los campos constantes carecen de correlación definida.""")
+tabla(leer("proxies"))
+comparacion = modelos.loc[modelos.etapa.eq("Auditoría de fuga")].iloc[0]
+limpio = modelos.loc[modelos.modelo.eq(comparacion.modelo.replace(" con importes","")) & modelos.etapa.eq("Validación")].iloc[0]
+texto(f"En la misma validación y con la misma arquitectura, agregar VAL_SH, VAL_SP, US_TOT y VAL_UTI produjo WAPE de {formato(comparacion.WAPE,2)} %. Al retirarlos fue {formato(limpio.WAPE,2)} %. El primer resultado solo cuantifica la fuga.")
+```
+
+La estancia final, el uso observado de UCI, la muerte, el procedimiento efectivamente realizado y los diagnósticos registrados al egreso se reservaron para descripción. El procedimiento solicitado y la especialidad de cama podrían ser informativos, pero la AIH liquidada por sí sola no acredita qué versión estaba disponible al ingreso.
+
+## Evaluación temporal
+
+Se compararon la mediana de ajuste, una regresión Ridge con categorías codificadas mediante indicadores y CatBoost con profundidades 4 y 7. Ridge penaliza los coeficientes y CatBoost optimiza el error absoluto. Minimizar la suma de errores absolutos minimiza WAPE sobre una misma muestra. La población municipal, edad, sexo, raza o color, hospital, municipios, estado, región, carácter, calendario y atención fuera del municipio fueron los únicos predictores.
+
+El ajuste inicial usa ingresos desde enero hasta septiembre de 2024 que ya estaban procesados en septiembre. La validación usa ingresos de octubre a diciembre procesados antes del cierre de 2024. Se seleccionó la configuración de regresión o CatBoost con menor WAPE de validación, se reajustó con los ingresos de 2024 procesados en ese año y se evaluó una vez sobre ingresos de 2025 procesados en 2025. Cada AIH aparece en un solo conjunto. Las AIH de años anteriores y las liquidaciones tardías que caen fuera de esas ventanas se conservan en la descripción según competencia.
+
+```{python}
+tabla(leer("particiones"))
+tabla(modelos[["etapa","modelo","n","WAPE","MAE","sesgo"]])
+lo, hi = aud["wape_ic"]
+texto(f"En prueba, {m.modelo} obtuvo un error absoluto medio de R$ {formato(m.MAE,2)} y WAPE de {formato(m.WAPE,2)} %, frente a {formato(ref.WAPE,2)} % de la mediana. El intervalo percentil de WAPE al remuestrear hospitales completos 1.000 veces fue {formato(lo,1)}–{formato(hi,1)} %. Mide variación entre prestadores dentro de 2025. Cambios futuros de tarifa o de composición podrían ampliar el error.")
+texto(f"Para un presupuesto con el volumen real de 2025 ya conocido, multiplicar los {formato(m.n)} ingresos por el pago medio del entrenamiento (R$ {formato(media_previa,2)}) habría dado un total {formato(abs(sesgo_media),2)} % {'superior' if sesgo_media > 0 else 'inferior'} al observado. Es una comparación de pago agregado condicionada al volumen. El modelo que minimiza errores absolutos tiende a la mediana condicional y subestima episodios extremos; una previsión financiera completa también debe estimar la frecuencia de ingresos.")
+tabla(leer("errores").query("variable != 'Mes de procesamiento'")[["variable","grupo","n","WAPE","MAE","sesgo"]])
+```
+
+## Qué mueve las predicciones
+
+Los valores SHAP se expresan en reales. El signo indica cuánto se desplaza la predicción respecto al valor base del modelo. La importancia global es el promedio del valor absoluto sobre una muestra reproducible de hasta 1.000 ingresos de prueba. Los gráficos de dependencia muestran dispersión por valor numérico o la distribución por las diez categorías más frecuentes. Los puntos grises del beeswarm representan categorías. Para valores numéricos, azul indica rangos bajos y rojo rangos altos.
+
+```{python}
+tabla(imp.head(6))
+for grafico in ["importancia", "beeswarm", "dependencia_1", "dependencia_2"]:
+    figura(grafico)
+```
+
+### Dos internaciones de prueba
+
+Se eligieron las internaciones más cercanas a los percentiles observados 10 y 95. La selección ilustra pagos bajos y altos sin escoger los casos por acierto del modelo. La suma de las contribuciones y el valor base reproduce la predicción. Se publican las contribuciones sin los identificadores ni los valores individuales de entrada.
+
+```{python}
+casos = leer("casos")
+for caso in ["bajo","alto"]:
+    z = casos.loc[casos.caso.eq(caso)]
+    principal = z.iloc[z.aporte.abs().argmax()]
+    texto(f"**Pago {caso}.** El SUS pagó R$ {formato(principal.observado,2)} y el modelo estimó R$ {formato(principal.predicho,2)}. El aporte de mayor magnitud fue {principal.variable}, con un cambio de R$ {formato(principal.aporte,2)} sobre una base de R$ {formato(principal.base,2)}.")
+    figura(f"caso_{caso}")
+```
+
+## Alcance y mejoras
+
+La prueba representa el año siguiente y abarca hospitales conocidos y nuevos. El modelo aprende del comportamiento administrativo histórico. El establecimiento y el territorio pueden reflejar servicios disponibles, rutas de remisión y prácticas de facturación. La edad y el carácter de ingreso pueden recoger diferencias de complejidad. Son interpretaciones plausibles de asociaciones. Atribuir una causa requeriría medir gravedad y comparar pacientes clínicamente equivalentes.
+
+El SIH registra internaciones financiadas por el SUS y carece de una clave longitudinal de persona. No permite identificar reingresos del mismo paciente ni estimar el costo de atención privada o ambulatoria. El retraso de facturación puede subrepresentar ingresos tardíos, especialmente en diciembre de 2025. El WAPE nacional depende mucho de episodios costosos y puede ocultar errores locales. Las continuaciones que pudieran quedar fuera de las competencias o del filtro diagnóstico también limitarían la reconstrucción del pago. La calidad del código diagnóstico y la falta de medidas clínicas de gravedad al ingreso limitan el pronóstico individual.
+
+Una mejora sería integrar capacidad y camas de UCI del CNES vigentes antes del ingreso, registrar síntomas y gravedad iniciales y evaluar estabilidad por prestador en un año posterior. Un modelo para el egreso tendría otro uso operativo y exigiría fijar cuáles campos de la liquidación ya se conocen.
+
+## Anexo de calidad
+
+```{python}
+tabla(perfil)
+```

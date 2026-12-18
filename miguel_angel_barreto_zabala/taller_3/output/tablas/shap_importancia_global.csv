@@ -1,0 +1,118 @@
+ranking,variable,shap_medio_abs_BRL,pct_importancia,pct_acumulado
+1,Hospital CNES x Financiamiento FAEC/MAC,462.54,32.99,32.99
+2,Procedimiento x Financiamiento FAEC/MAC,358.26,25.55,58.54
+3,Procedimiento realizado (perfil SIGTAP),89.35,6.37,64.91
+4,Anio 2025 vs. 2024,62.02,4.42,69.33
+5,Mes de competencia,51.15,3.65,72.98
+6,Gestor territorial UF_ZI (perfil historico),40,2.85,75.83
+7,Hospital CNES (perfil historico),29.74,2.12,77.95
+8,Dias en UCI,25.26,1.8,79.76
+9,Volumen de casos del hospital (log),24.63,1.76,81.51
+10,Estado UF (perfil historico),23.19,1.65,83.17
+11,Procedimiento solicitado (perfil SIGTAP),16.64,1.19,84.35
+12,Frecuencia del procedimiento (log),15.05,1.07,85.43
+13,Poblacion municipio hospital (log10 IBGE),13.37,0.95,86.38
+14,Municipio del hospital (perfil historico),13.25,0.94,87.32
+15,Camas totales del hospital (CNES),12.44,0.89,88.21
+16,Subtipo FAEC: No aplica MAC,10.26,0.73,88.94
+17,Financiamiento: Media y Alta Complejidad MAC,10.07,0.72,89.66
+18,Proporcion camas SUS del hospital (CNES),8.74,0.62,90.28
+19,Dias de permanencia,8.61,0.61,90.9
+20,Camas SUS del hospital (CNES),8.55,0.61,91.51
+21,Dias con acompanante,8.53,0.61,92.12
+22,Tipo gestor: 1,7.78,0.55,92.67
+23,Region: Sudeste,7.58,0.54,93.21
+24,Region: Nordeste,7.5,0.54,93.75
+25,Gestion: Gestion municipal,6.19,0.44,94.19
+26,Region: Sur,6.11,0.44,94.62
+27,Subtipo FAEC: FAEC 040080 PNRF Cirugias Electivas,5.86,0.42,95.04
+28,Camas UCI del hospital (CNES),5.85,0.42,95.46
+29,Nat. juridica: Filantropico Sin fines de lucro,5.82,0.41,95.87
+30,Grupo proc.: Cirugias multiples,5.42,0.39,96.26
+31,Proporcion de estancia en UCI,4.68,0.33,96.59
+32,Nat. juridica: Publico Estatal DF,3.26,0.23,96.83
+33,Edad de la paciente (anios),3.24,0.23,97.06
+34,Nat. juridica: Publico Otros,2.92,0.21,97.27
+35,Region: Norte,2.41,0.17,97.44
+36,Grupo proc.: Histerectomia c anexectomia,2.4,0.17,97.61
+37,Tipo CNES: Hospital Especializado,2.26,0.16,97.77
+38,Nat. juridica: Privado Empresarial,2.13,0.15,97.92
+39,Numero de diagnosticos secundarios,2.12,0.15,98.07
+40,Grupo proc.: Histerectomia subtotal,1.91,0.14,98.21
+41,Grupo proc.: Histerectomia total abdominal,1.81,0.13,98.34
+42,Uso de UCI (Si/No),1.53,0.11,98.45
+43,Hospital universitario / ensenanza (CNES),1.43,0.1,98.55
+44,Cambio de procedimiento vs. solicitado,1.41,0.1,98.65
+45,Complejidad: Media complejidad,1.34,0.1,98.75
+46,Presencia de acompanante,1.19,0.08,98.83
+47,Regla contractual: REGCT 7102,1.15,0.08,98.91
+48,Dia de semana del ingreso,1.1,0.08,98.99
+49,Distancia paciente-hospital (km),0.93,0.07,99.06
+50,Tipo CNES: Hospital General,0.91,0.06,99.12
+51,Nat. juridica: Publico Municipal,0.89,0.06,99.18
+52,Subtipo: D25 9 No especificado,0.86,0.06,99.25
+53,Grupo proc.: Histeroscopia legrado,0.84,0.06,99.31
+54,Hospital con urgencias (CNES),0.77,0.05,99.36
+55,Subtipo: D25 0 Submucoso,0.65,0.05,99.41
+56,Subtipo FAEC: FAEC 40089,0.65,0.05,99.45
+57,Grupo proc.: Miomectomia,0.62,0.04,99.5
+58,Grupo proc.: Histerectomia vaginal,0.61,0.04,99.54
+59,Raza/color: Blanca,0.56,0.04,99.58
+60,Caracter: Urgencia,0.52,0.04,99.62
+61,Grupo proc.: Cirugias secuenciales,0.51,0.04,99.66
+62,Hospital cuenta con UCI (CNES),0.47,0.03,99.69
+63,Raza/color: Parda,0.37,0.03,99.72
+64,Presencia de diagnostico secundario,0.32,0.02,99.74
+65,Grupo proc.: Otros procedimientos,0.3,0.02,99.76
+66,Regla contractual: REGCT 7110,0.28,0.02,99.78
+67,Atencion fuera del municipio de residencia,0.22,0.02,99.8
+68,Diag. sec.: Sistema genitourinario N00 N99,0.19,0.01,99.81
+69,Complicacion adquirida intrahospitalaria,0.19,0.01,99.82
+70,Subtipo: D25 sin 4o digito,0.19,0.01,99.84
+71,Diag. sec.: Sistema digestivo K00 K93,0.18,0.01,99.85
+72,Especialidad cama: Quirurgica,0.18,0.01,99.86
+73,Subtipo: D25 1 Intramural,0.17,0.01,99.87
+74,Subtipo: D25 2 Subseroso,0.16,0.01,99.89
+75,Especialidad cama: Hospital dia quirurgico,0.16,0.01,99.9
+76,Grupo proc.: Tratamiento clinico conservador,0.16,0.01,99.91
+77,Desenlace: Alta clinica,0.15,0.01,99.92
+78,Regla contractual: REGCT 7109,0.14,0.01,99.93
+79,Diag. sec.: Otros capitulos,0.1,0.01,99.94
+80,Regla contractual: REGCT 7106,0.1,0.01,99.94
+81,Ingreso en fin de semana,0.1,0.01,99.95
+82,Tipo CNES: Unidad Mixta,0.09,0.01,99.96
+83,Diag. sec.: Factores de estado de salud Z00 Z99,0.08,0.01,99.96
+84,Nat. juridica: Publico Federal,0.08,0.01,99.97
+85,Raza/color: Negra,0.07,0,99.97
+86,Diag. sec.: Sintomas lesiones y complicaciones R00 T98,0.07,0,99.98
+87,Grupo proc.: Histerectomia videolaparoscopica,0.06,0,99.98
+88,Diag. sec.: Neoplasias C00 D48,0.05,0,99.98
+89,Desenlace: Permanencia reoperacion,0.04,0,99.99
+90,Regla contractual: REGCT 7113,0.04,0,99.99
+91,Diag. sec.: Sin diagnostico secundario,0.03,0,99.99
+92,Obito hospitalario,0.03,0,99.99
+93,Especialidad cama: Obstetrica,0.01,0,100
+94,Diag. sec.: Sistema circulatorio I00 I99,0.01,0,100
+95,Anemia secundaria (D50-D64),0.01,0,100
+96,Diag. sec.: Sangre y anemias D50 D89,0.01,0,100
+97,Desenlace: Obito,0.01,0,100
+98,Atencion fuera del estado de residencia,0.01,0,100
+99,Desenlace: Transferencia,0,0,100
+100,Regla contractual: REGCT 7105,0,0,100
+101,Diag. sec.: Trastornos mentales F00 F99,0,0,100
+102,Raza/color: Indigena,0,0,100
+103,Diag. sec.: Endocrinas y metabolicas E00 E90,0,0,100
+104,Especialidad cama: Pediatrica,0,0,100
+105,Desenlace: Cierre administrativo,0,0,100
+106,Tipo CNES: Otro establecimiento,0,0,100
+107,Diag. sec.: Sistema respiratorio J00 J99,0,0,100
+108,Hospital con centro quirurgico (CNES),0,0,100
+109,Tipo CNES: Sin registro CNES,0,0,100
+110,Infeccion hospitalaria,0,0,100
+111,Camas quirurgicas del hospital (CNES),0,0,100
+112,Subtipo FAEC: FAEC 40071,0,0,100
+113,Regla contractual: REGCT 7104,0,0,100
+114,Desenlace: Otro desenlace,0,0,100
+115,Diag. sec.: Infecciosas A00 B99,0,0,100
+116,Diag. sec.: Sistema nervioso G00 G99,0,0,100
+117,Grupo proc.: Otra histerectomia,0,0,100

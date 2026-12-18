@@ -1,0 +1,10 @@
+variables,que_es,evidencia,decision
+"VAL_SH, VAL_SP",Valor de servicios hospitalarios y profesionales,Su suma reproduce VAL_TOT (tabla de relaciones exactas),Eliminar
+"VAL_UTI, VAL_UCI",Valor pagado por la UCI,"Es una parte del costo, en reales",Eliminar
+US_TOT,VAL_TOT en dólares,VAL_TOT / US_TOT es casi constante en cada mes (tasa de cambio),Eliminar
+"VAL_SH_FED, VAL_SP_FED, VAL_SH_GES, VAL_SP_GES",Complementos federales y del gestor,Son valores en reales que se suman al pago,Eliminar
+"VAL_SADT ... VAL_PED1AC, TOT_PT_SP",Componentes históricos descontinuados,"Vacíos o en cero; si tuvieran dato, serían partes del costo",Eliminar
+"QT_DIARIAS, DIAR_ACOM",Diarias cobradas (paciente y acompañante),Registran lo facturado; la estancia real ya está en estancia_dias,Eliminar
+"PROC_REA y derivadas (COMPLEX, FINANC, FAEC_TP)",Procedimiento realizado,"No contiene dinero; define la tarifa, por eso pesa mucho (escenario D)",Conservar
+"estancia_dias, dias_uci, dias_ui",Uso de recursos durante la internación,Correlación alta pero no reproducen el valor; son características de la internación,Conservar
+Tarifa SIGTAP del procedimiento,Precio oficial del procedimiento,Unirla reconstruiría el costo; solo se usa el nombre del procedimiento,No incorporar

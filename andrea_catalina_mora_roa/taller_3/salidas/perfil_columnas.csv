@@ -1,0 +1,115 @@
+variable,pct_vacio,pct_vacio_o_cero,n_distintos,ejemplo,grupo,descripcion,descontinuada,clasificacion
+UF_ZI,0,0,167,120000 | 270430 | 270030,Gestión,Código del municipio gestor de la AIH,FALSE,Útil
+ANO_CMPT,0,0,2,2024 | 2025,Gestión,Año de competencia (procesamiento) de la AIH,FALSE,Útil
+MES_CMPT,0,0,12,05 | 01 | 02,Gestión,Mes de competencia (procesamiento) de la AIH,FALSE,Útil
+ESPEC,0,0,4,03 | 01 | 09,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",FALSE,Útil
+CGC_HOSP,4.354004433581538,4.354004433581538,358,04034526000224 | 00122256000171 | 12305371000160,Hospital,CNPJ (identificación tributaria) del establecimiento,FALSE,Identificador / dato personal
+N_AIH,0,0,87965,1224100183471 | 1225100155037 | 2724102211622,Internación,Número de la AIH,FALSE,Identificador / dato personal
+IDENT,0,0,1,1,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),FALSE,Constante
+CEP,0,0,44500,69985000 | 69900970 | 57040230,Paciente,Código postal de residencia del paciente,FALSE,Identificador / dato personal
+MUNIC_RES,0,0,4190,120042 | 120040 | 270430,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),FALSE,Útil
+NASC,0,0,20035,19640618 | 20091205 | 19770514,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),FALSE,Identificador / dato personal
+SEXO,0,0,2,1 | 3,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),FALSE,Útil
+UTI_MES_IN,0,100,1,0,UCI,Días de UCI en el mes inicial (campo descontinuado),TRUE,Constante
+UTI_MES_AN,0,100,1,0,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),TRUE,Constante
+UTI_MES_AL,0,100,1,0,UCI,Días de UCI en el mes del alta (campo descontinuado),TRUE,Constante
+UTI_MES_TO,0,99.93520150059683,13,0 | 2 | 1,UCI,Total de días en UCI,FALSE,Casi vacía (>= 95 %)
+MARCA_UTI,0,99.93520150059683,8,00 | 76 | 75,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",FALSE,Casi vacía (>= 95 %)
+UTI_INT_IN,0,100,1,0,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),TRUE,Constante
+UTI_INT_AN,0,100,1,0,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),TRUE,Constante
+UTI_INT_AL,0,100,1,0,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),TRUE,Constante
+UTI_INT_TO,0,99.98749502643096,10,0 | 31 | 9,UCI,Total de días en unidad intermedia,FALSE,Casi vacía (>= 95 %)
+DIAR_ACOM,0,92.38219746490081,21,0 | 35 | 1,Estancia,Cantidad de diarias de acompañante,FALSE,Útil
+QT_DIARIAS,0,17.70590575797192,36,28 | 35 | 1,Estancia,Cantidad de diarias pagadas,FALSE,Útil
+PROC_SOLIC,0,0,61,0301060070 | 0301060010 | 0405030177,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),FALSE,Útil
+PROC_REA,0,0,54,0301060070 | 0301060010 | 0405030177,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),FALSE,Útil
+VAL_SH,0,0,1187,30.47 | 315.65 | 3698.94,Valores,Valor de los servicios hospitalarios (R$),FALSE,Útil
+VAL_SP,0,0,717,9.91 | 11.62 | 1002.9,Valores,Valor de los servicios profesionales (R$),FALSE,Útil
+VAL_SADT,0,100,1,0,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),TRUE,Constante
+VAL_RN,0,100,1,0,Valores,Valor del recién nacido (campo descontinuado),TRUE,Constante
+VAL_ACOMP,0,100,1,0,Valores,Valor del acompañante (campo descontinuado),TRUE,Constante
+VAL_ORTP,0,100,1,0,Valores,Valor de órtesis y prótesis (campo descontinuado),TRUE,Constante
+VAL_SANGUE,0,100,1,0,Valores,Valor de sangre (campo descontinuado),TRUE,Constante
+VAL_SADTSR,0,100,1,0,Valores,Valor de SADT sin remuneración (campo descontinuado),TRUE,Constante
+VAL_TRANSP,0,100,1,0,Valores,Valor de trasplante (campo descontinuado),TRUE,Constante
+VAL_OBSANG,0,100,1,0,Valores,Valor de analgesia obstétrica (campo descontinuado),TRUE,Constante
+VAL_PED1AC,0,100,1,0,Valores,Valor de la primera consulta pediátrica (campo descontinuado),TRUE,Constante
+VAL_TOT,0,0,1671,40.38 | 327.27 | 4701.84,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,FALSE,Útil
+VAL_UTI,0,99.93520150059683,22,0 | 1400 | 1200,Valores,Valor de UCI (R$),FALSE,Casi vacía (>= 95 %)
+US_TOT,0,0,5252,7.27 | 60.04 | 949.86,Valores,Valor total de la AIH en dólares,FALSE,Útil
+DT_INTER,0,0,805,20240413 | 20250416 | 20240116,Internación,Fecha de internación (AAAAMMDD),FALSE,Útil
+DT_SAIDA,0,0,805,20240511 | 20250521 | 20240116,Internación,Fecha de salida (AAAAMMDD),FALSE,Útil
+DIAG_PRINC,0,0,7,H33 | H330 | H332,Diagnósticos,Diagnóstico principal (CID-10),FALSE,Útil
+DIAG_SECUN,0,100,1,0000,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),TRUE,Constante
+COBRANCA,0,0,16,12 | 11 | 15,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",FALSE,Útil
+NATUREZA,0,100,1,00,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),TRUE,Constante
+NAT_JUR,0,0,20,1023 | 2240 | 2062,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",FALSE,Útil
+GESTAO,0,0,2,2 | 1,Hospital,Tipo de gestión del establecimiento (estatal o municipal),FALSE,Útil
+RUBRICA,0,100,1,0,Gestión,Rúbrica de financiación (campo descontinuado),TRUE,Constante
+IND_VDRL,0,100,1,0,Gestación,Indica si se realizó el examen VDRL (sífilis),FALSE,Constante
+MUNIC_MOV,0,0,222,120040 | 270430 | 270030,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),FALSE,Útil
+COD_IDADE,0,0,4,4 | 2 | 3,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),FALSE,Útil
+IDADE,0,0.10117660433126813,100,59 | 15 | 46,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",FALSE,Útil
+DIAS_PERM,0,85.0952083214915,40,28 | 35 | 0,Estancia,Días de permanencia,FALSE,Útil
+MORTE,0,99.998863184221,2,0 | 1,Internación,Indicador de óbito durante la internación (1: sí; 0: no),FALSE,Casi vacía (>= 95 %)
+NACIONAL,0,0,40,010 | 082 | 081,Paciente,Código de nacionalidad del paciente,FALSE,Útil
+NUM_PROC,100,100,0,,Gestión,Número de procesamiento (campo descontinuado),TRUE,Vacía
+CAR_INT,0,0,2,02 | 01,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",FALSE,Útil
+TOT_PT_SP,0,100,1,0,Valores,Total de puntos de servicios profesionales (campo descontinuado),TRUE,Constante
+CPF_AUT,100,100,0,,Gestión,CPF del autorizador (campo descontinuado),TRUE,Vacía
+HOMONIMO,0,99.998863184221,2,0 | 2,Paciente,Indicador de paciente homónimo,FALSE,Casi vacía (>= 95 %)
+NUM_FILHOS,0,100,1,0,Planificación familiar,Número de hijos (solo en AIH de esterilización),FALSE,Constante
+INSTRU,0,100,1,0,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),FALSE,Constante
+CID_NOTIF,100,100,0,,Diagnósticos,CID de notificación (planificación familiar y gestación),FALSE,Vacía
+CONTRACEP1,0,100,1,00,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),FALSE,Constante
+CONTRACEP2,0,100,1,00,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),FALSE,Constante
+GESTRISCO,0,0,1,1,Gestación,Indicador de gestante de riesgo,FALSE,Constante
+INSC_PN,0,0,1,000000000000,Gestación,Número de inscripción de la gestante en el programa de prenatal,FALSE,Constante
+SEQ_AIH5,0,100,1,000,Internación,Secuencial de la AIH de larga permanencia,FALSE,Constante
+CBOR,0,0,2,000000 | 225265,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),FALSE,Útil
+CNAER,0,99.04507474563748,2,000 | 851,Paciente,Código de accidente de trabajo,FALSE,Casi vacía (>= 95 %)
+VINCPREV,0,99.04507474563748,4,0 | 6 | 5,Paciente,Vínculo con la previsión social,FALSE,Casi vacía (>= 95 %)
+GESTOR_COD,0,0,5,00000 | 00007 | 00008,Gestión,Motivo de autorización de la AIH por el gestor,FALSE,Útil
+GESTOR_TP,0,95.0161996248508,2,0 | 1,Gestión,Tipo de gestor (estatal o municipal),FALSE,Casi vacía (>= 95 %)
+GESTOR_CPF,0,0,175,000000000000000 | 000035289724591 | 000016440692453,Gestión,CPF del gestor,FALSE,Identificador / dato personal
+GESTOR_DT,100,100,0,,Gestión,Fecha de autorización del gestor,FALSE,Vacía
+CNES,0,0,394,2001578 | 2006979 | 2006944,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),FALSE,Útil
+CNPJ_MANT,89.7720684363099,89.7720684363099,64,04034526000143 | 23086176000103 | 15180714000104,Hospital,CNPJ de la entidad mantenedora del establecimiento,FALSE,Identificador / dato personal
+INFEHOSP,100,100,0,,Internación,Indicador de infección hospitalaria,FALSE,Vacía
+CID_ASSO,0,100,1,0000,Diagnósticos,CID de la causa asociada,FALSE,Constante
+CID_MORTE,0,100,1,0000,Diagnósticos,CID de la causa de la muerte,FALSE,Constante
+COMPLEX,0,0,2,02 | 03,Procedimientos,Complejidad del procedimiento (media o alta),FALSE,Útil
+FINANC,0,0,2,06 | 04,Procedimientos,Tipo de financiación del procedimiento,FALSE,Útil
+FAEC_TP,80.33422383902689,80.33422383902689,4,040032 | 040080 | 000000,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),FALSE,Útil
+REGCT,0,92.42084920138691,7,0000 | 7109 | 7102,Hospital,Régimen contractual del establecimiento,FALSE,Útil
+RACA_COR,0,0,5,03 | 04 | 02,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),FALSE,Útil
+ETNIA,0,99.98067413175696,11,0000 | 0005 | 0207,Paciente,Etnia del paciente indígena,FALSE,Casi vacía (>= 95 %)
+SEQUENCIA,0,0,34743,3236 | 3397 | 933,Gestión,Número secuencial del registro en la remesa,FALSE,Identificador / dato personal
+REMESSA,0,0,2157,HE12000001N202405.DTS | HE12000001N202505.DTS | HM27043001N202401.DTS,Gestión,Número de la remesa enviada por el establecimiento,FALSE,Identificador / dato personal
+AUD_JUST,99.9613482635139,99.9613482635139,13,"CNS CORRESPONDE COM O DO PACIENTE EM QUESTAO. | PORTARIA GM/MS N§ 2.236, DE 2 DE SETEMBRO DE 2021. | PORTARIA GM/MS N§ 2.236, DE 2 DE SETEMBRO DE 2021",Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,FALSE,Identificador / dato personal
+SIS_JUST,100,100,0,,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,FALSE,Vacía
+VAL_SH_FED,0,90.941851872904,137,0 | 3301.25 | 3698.94,Valores,Complemento federal de los servicios hospitalarios (R$),FALSE,Útil
+VAL_SP_FED,0,91.26470755414086,118,0 | 881.87 | 1002.9,Valores,Complemento federal de los servicios profesionales (R$),FALSE,Útil
+VAL_SH_GES,0,99.34064684817825,8,0 | 20000 | 9403.68,Valores,Complemento del gestor de los servicios hospitalarios (R$),FALSE,Casi vacía (>= 95 %)
+VAL_SP_GES,0,99.36565679531631,6,0 | 559.49 | 1305.48,Valores,Complemento del gestor de los servicios profesionales (R$),FALSE,Casi vacía (>= 95 %)
+VAL_UCI,0,99.98749502643096,10,0 | 5580 | 1620,Valores,Valor de UCI (R$),FALSE,Casi vacía (>= 95 %)
+MARCA_UCI,0,99.98749502643096,2,00 | 01,UCI,Tipo de UCI utilizada (nueva codificación),FALSE,Casi vacía (>= 95 %)
+DIAGSEC1,92.9847098277724,92.9847098277724,169,H279 | H335 | H360,Diagnósticos,Diagnóstico secundario 1 (CID-10),FALSE,Útil
+DIAGSEC2,99.57710453021087,99.57710453021087,79,H331 | H269 | H448,Diagnósticos,Diagnóstico secundario 2 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC3,99.91360200079578,99.91360200079578,47,P072 | Z762 | K21,Diagnósticos,Diagnóstico secundario 3 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC4,99.97044278974592,99.97044278974592,19,P229 | J959 | P916,Diagnósticos,Diagnóstico secundario 4 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC5,99.98976865798898,99.98976865798898,8,A419 | R001 | Z010,Diagnósticos,Diagnóstico secundario 5 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC6,99.99317910532598,99.99317910532598,6,P27 | P285 | E104,Diagnósticos,Diagnóstico secundario 6 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC7,99.996589552663,99.996589552663,2,E103 | C61,Diagnósticos,Diagnóstico secundario 7 (CID-10),FALSE,Casi vacía (>= 95 %)
+DIAGSEC8,99.998863184221,99.998863184221,1,I500,Diagnósticos,Diagnóstico secundario 8 (CID-10),FALSE,Constante
+DIAGSEC9,99.998863184221,99.998863184221,1,E,Diagnósticos,Diagnóstico secundario 9 (CID-10),FALSE,Constante
+TPDISEC1,0,92.9847098277724,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 1,FALSE,Útil
+TPDISEC2,0,99.57710453021087,3,0 | 1 | 2,Diagnósticos,Tipo del diagnóstico secundario 2,FALSE,Casi vacía (>= 95 %)
+TPDISEC3,0,99.91360200079578,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 3,FALSE,Casi vacía (>= 95 %)
+TPDISEC4,0,99.97044278974592,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 4,FALSE,Casi vacía (>= 95 %)
+TPDISEC5,0,99.98976865798898,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 5,FALSE,Casi vacía (>= 95 %)
+TPDISEC6,0,99.99317910532598,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 6,FALSE,Casi vacía (>= 95 %)
+TPDISEC7,0,99.996589552663,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 7,FALSE,Casi vacía (>= 95 %)
+TPDISEC8,0,99.998863184221,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 8,FALSE,Casi vacía (>= 95 %)
+TPDISEC9,0,99.998863184221,2,0 | 1,Diagnósticos,Tipo del diagnóstico secundario 9,FALSE,Casi vacía (>= 95 %)
+FONTE_ORC,53.9259932927869,99.99431592110498,3,00 | 03 | 04,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),FALSE,Casi vacía (>= 95 %)

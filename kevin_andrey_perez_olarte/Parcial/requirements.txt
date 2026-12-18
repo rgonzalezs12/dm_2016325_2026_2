@@ -1,0 +1,11 @@
+pandas==3.0.5
+numpy==2.5.3
+plotly==7.1.0
+pandera==0.36.0
+requests==2.34.2
+pytest==9.1.1
+# solo para compilar el documento sin Quarto (opcional)
+nbformat==5.11.1
+nbclient==0.11.0
+nbconvert==7.17.2
+ipykernel==7.4.0

@@ -1,0 +1,956 @@
+﻿consulta,estrategia,posicion,id_anuncio,caso,consulta_ejecutada,criterio_relevancia,comercio,nombre_original,puntaje,texto_evidencia
+jabon protex avena,tfidf,1,6dce319cc708da6a9005,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",colsubsidio,Jabon Protex Avena 110g,0.37024304270744324,"Jabon Protex Avena 110g
+UNIDAD X110G
+Presentación: UNIDAD X110G
+Marca Comercial: Protex
+Talla: Talla
+Concentración: N/A N/A
+Unidades: 110.000"
+jabon protex avena,tfidf,2,2caf9742e28ebb6c13b3,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",cafam,Jabón en Barra Protex Avena 3 Unds,0.3071215748786926,"Jabón en Barra Protex Avena 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 1 Empaque"
+jabon protex avena,tfidf,3,476b9a3767711cb66aac,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",cafam,Jabón en Barra Protex Avena 110 G,0.29622241854667664,"Jabón en Barra Protex Avena 110 G
+Empaque
+Unidad de medida: GR
+Cantidad por unidad de medida: 110
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 1 Empaque"
+jabon protex avena,tfidf,4,24e3d5ccd433efad70d1,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",cafam,Jabón Líquido Protex Avena 221 Ml,0.24503645300865173,"Jabón Líquido Protex Avena 221 Ml
+Frasco
+Unidad de medida: ML
+Cantidad por unidad de medida: 221
+Presentación: Frasco
+Contenido: 221 Mililitros
+Unidades por Empaque: 1 Frasco"
+jabon protex avena,tfidf,5,817ef29659f3057f255b,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",larebaja,JABON PROTEX AVENA,0.22471162676811218,"JABON PROTEX AVENA
+BARRA X 110 GR
+En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 110.00
+Presentacionunidadmedida: BARRA X 110 GR
+tituloContenido: Descripción
+DescripcionContenido: En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+PresentacionProducto: BARRA"
+jabon protex avena,bm25,1,fdcd4b7ba0d9955f9ac3,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",larebaja,JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U,14.913557052612305,"JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+TRIPACK X 330 GR
+Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+Contenido: GR
+Presentacion: TRIPACK
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GR
+tituloContenido: Descripción
+DescripcionContenido: Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+ML_Nombre: JABON BARRA PROTEX AVENA X 3 U
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 340
+ML_VolumenUnidad: 470
+ML_PesoNeto: 340
+ML_VolumenNeto: 470
+ML_TipoUnidad: GR
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES"
+jabon protex avena,bm25,2,817ef29659f3057f255b,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",larebaja,JABON PROTEX AVENA,14.386582374572754,"JABON PROTEX AVENA
+BARRA X 110 GR
+En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 110.00
+Presentacionunidadmedida: BARRA X 110 GR
+tituloContenido: Descripción
+DescripcionContenido: En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+PresentacionProducto: BARRA"
+jabon protex avena,bm25,3,5582cf9b3f88e87a4042,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",larebaja,JABON LIQUIDO CORPORAL PROTEX AVENA,14.376643180847168,"JABON LIQUIDO CORPORAL PROTEX AVENA
+FRASCO X 250 ML
+Protege tu piel y la de tu familia durante la ducha con el Jabón Líquido Corporal Antibacterial de Protex, que cuenta con una fórmula especialmente diseñada para asegurar un aseo profundo de la cabeza a los pies. Todo lo que necesitas está en su presentación de 250 ml con Avena. Consigue una protección natural mientras disfrutas del baño, debido a que Protex está elaborado por una fórmula que mezcla los beneficios del óleo de linaza y avena, creando una barrera natural a tu piel contra las agresiones externas, suciedad y sudor. Este jabón líquido elimina hasta el 99% de las bacterias que amenazan tu salud. Cuida cada parte de tu cuerpo con el jabón Protex que le dará a tu piel suavidad y seguridad, desprendiendo impurezas de forma eficaz
+Contenido: ML
+Presentacion: Frasco
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 250.00
+Presentacionunidadmedida: FRASCO X 250 ML
+tituloContenido: Descripción
+DescripcionContenido: Protege tu piel y la de tu familia durante la ducha con el Jabón Líquido Corporal Antibacterial de Protex, que cuenta con una fórmula especialmente diseñada para asegurar un aseo profundo de la cabeza a los pies. Todo lo que necesitas está en su presentación de 250 ml con Avena. Consigue una protección natural mientras disfrutas del baño, debido a que Protex está elaborado por una fórmula que mezcla los beneficios del óleo de linaza y avena, creando una barrera natural a tu piel contra las agresiones externas, suciedad y sudor. Este jabón líquido elimina hasta el 99% de las bacterias que amenazan tu salud. Cuida cada parte de tu cuerpo con el jabón Protex que le dará a tu piel suavidad y seguridad, desprendiendo impurezas de forma eficaz
+PresentacionProducto: FRASCO
+ML_Titulo: JABON LIQUIDO CORPORAL PROTEX AVENA
+ML_Nombre: JABON LIQ PROTEX CORPOR AVENA
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 250
+ML_UnidadesPorEnvase: 250
+ML_PesoUnidad: 286
+ML_VolumenUnidad: 457
+ML_PesoNeto: 286
+ML_VolumenNeto: 457
+ML_TipoUnidad: ML
+ML_Marca: PROTEX
+ML_PresentacionProducto: Frasco
+ML_Linea: JABON LIQUIDO CORPORAL"
+jabon protex avena,bm25,4,3f729a3c145c81255a50,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",colsubsidio,Jabón Antibacterial Protex Avena 3x110 Gr,14.346078872680664,"Jabón Antibacterial Protex Avena 3x110 Gr
+TRIPACK X330G
+Jabón Antibacterial Protex Avena 3x110 Gr Descubre la protección y el cuidado que tu piel necesita con el Jabón Antibacterial Protex Avena en su práctica presentación de trípack con 3 unidades de 110 gramos cada una ( ), proporcionado por Colgate. Este producto se encuentra en la categoría de Jabones, y es esencial para mantener una higiene personal óptima. Para qué sirve: El Jabón Antibacterial Protex con Avena está formulado para ofrecerte una limpieza profunda y efectiva, eliminando las bacterias y dejando tu piel suave y protegida. La avena presente en su fórmula brinda un cuidado adicional, ayudando a mantener la piel hidratada y fresca, perfecto para el uso diario. Forma de uso: Utiliza este jabón durante tu rutina de baño diaria para una limpieza completa. Frota suavemente sobre la piel mojada, crea espuma y luego enjuaga con abundante agua. Para obtener los mejores resultados, sigue las instrucciones del empaque y ""Lee detalladamente las instrucciones del empaque antes de usar"". Con el respaldo del , puedes confiar en la eficacia y seguridad de este jabón antibacterial. Disfruta de una piel limpia, suave y protegida con el Jabón Antibacterial Protex Avena. ¡Mantén tu higiene personal al máximo nivel!
+Presentación: TRIPACK X330G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 330.000"
+jabon protex avena,bm25,5,6dce319cc708da6a9005,literal,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño.",colsubsidio,Jabon Protex Avena 110g,12.81014347076416,"Jabon Protex Avena 110g
+UNIDAD X110G
+Presentación: UNIDAD X110G
+Marca Comercial: Protex
+Talla: Talla
+Concentración: N/A N/A
+Unidades: 110.000"
+dte rexona,tfidf,1,9c0efce4f21e112de3d8,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA CLINICAL EXPERT MEN AEROSOL,0.17501166462898254,"DESODORANTE REXONA CLINICAL EXPERT MEN AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA CLINICAL EXPERT MEN
+ML_Nombre: DTE REXONA CLINICAL EXPERT MEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 120
+ML_VolumenUnidad: 360
+ML_PesoNeto: 120
+ML_VolumenNeto: 360
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: CLINICAL"
+dte rexona,tfidf,2,c963ec2417b1507054ca,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA CLINICAL EXPERT WOMEN AEROSOL,0.1728290170431137,"DESODORANTE REXONA CLINICAL EXPERT WOMEN AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA CLINICAL EXPERT WOMEN
+ML_Nombre: DTE REXONA CLINICAL EXPERT WOM
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 120
+ML_VolumenUnidad: 368
+ML_PesoNeto: 120
+ML_VolumenNeto: 368
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: CLINICAL"
+dte rexona,tfidf,3,19fdda2deaf4175cfc4f,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL AEROSOL,0.15801478922367096,"OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL
+ML_Nombre: OF DTE REXONA BAMBOO 2 PREC ES
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 301
+ML_VolumenUnidad: 405
+ML_PesoNeto: 301
+ML_VolumenNeto: 405
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL"
+dte rexona,tfidf,4,d78ca5aeb3589db7745e,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,OFERTA DESODORANTE REXONA V8 AEROSOL LLEVE 2 PRECIO ESPECIAL,0.14578112959861755,"OFERTA DESODORANTE REXONA V8 AEROSOL LLEVE 2 PRECIO ESPECIAL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: OFERTA DESODORANTE REXONA V8 AEROSOL LLEVE 2 PRECIO ESPECIAL
+ML_Nombre: OF DTE REXONA V8PRECIO ESPE X2
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 301
+ML_VolumenUnidad: 515
+ML_PesoNeto: 301
+ML_VolumenNeto: 515
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL"
+dte rexona,tfidf,5,ac7874aa51707ffd9090,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,OFERTA DESODORANTE REXONA V8 MEN LLEVE 2 X PRECIO ESPECIAL BARRA,0.14376379549503326,"OFERTA DESODORANTE REXONA V8 MEN LLEVE 2 X PRECIO ESPECIAL BARRA
+BARRA X 50 GR
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 50.00
+Presentacionunidadmedida: BARRA X 50 GR
+PresentacionProducto: BARRA
+ML_Titulo: OFERTA DESODORANTE REXONA V8 MEN LLEVE 2 X PRECIO ESPECIAL
+ML_Nombre: OF 2 DTE REXONA V8
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 50
+ML_UnidadesPorEnvase: 50
+ML_PesoUnidad: 205
+ML_VolumenUnidad: 582
+ML_PesoNeto: 205
+ML_VolumenNeto: 582
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Barra
+ML_Linea: BARRA"
+dte rexona,bm25,1,9c0efce4f21e112de3d8,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA CLINICAL EXPERT MEN AEROSOL,6.146681785583496,"DESODORANTE REXONA CLINICAL EXPERT MEN AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA CLINICAL EXPERT MEN
+ML_Nombre: DTE REXONA CLINICAL EXPERT MEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 120
+ML_VolumenUnidad: 360
+ML_PesoNeto: 120
+ML_VolumenNeto: 360
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: CLINICAL"
+dte rexona,bm25,2,c963ec2417b1507054ca,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA CLINICAL EXPERT WOMEN AEROSOL,6.146681785583496,"DESODORANTE REXONA CLINICAL EXPERT WOMEN AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA CLINICAL EXPERT WOMEN
+ML_Nombre: DTE REXONA CLINICAL EXPERT WOM
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 120
+ML_VolumenUnidad: 368
+ML_PesoNeto: 120
+ML_VolumenNeto: 368
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: CLINICAL"
+dte rexona,bm25,3,19fdda2deaf4175cfc4f,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL AEROSOL,6.0526275634765625,"OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL AEROSOL
+LATA X 150 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+PresentacionProducto: LATA
+ML_Titulo: OFERTA DESODORANTE REXONA BAMBOO 2 PRECIO ESPECIAL
+ML_Nombre: OF DTE REXONA BAMBOO 2 PREC ES
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 301
+ML_VolumenUnidad: 405
+ML_PesoNeto: 301
+ML_VolumenNeto: 405
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL"
+dte rexona,bm25,4,b1bb1791c31c83ae0fd1,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA AEROSOL AP XTRACOOL,5.957548141479492,"DESODORANTE REXONA AEROSOL AP XTRACOOL
+LATA X 150 ML
+Rexona, la marca número uno de desodorantes en Colombia, presenta la nueva variedad de desodorantes antitranspirantes: XTRACOOL. La nueva y exclusiva fórmula de Rexona Xtracool se activa con el movimiento, manteniéndote seco, fresco y protegido como nunca antes.
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+tituloContenido: Descripción
+DescripcionContenido: Rexona, la marca número uno de desodorantes en Colombia, presenta la nueva variedad de desodorantes antitranspirantes: XTRACOOL. La nueva y exclusiva fórmula de Rexona Xtracool se activa con el movimiento, manteniéndote seco, fresco y protegido como nunca antes.
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA AEROSOL AP XTRACOOL
+ML_Nombre: DTE REXONA AEROSOL AP XTRACOOL
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 150
+ML_VolumenUnidad: 342
+ML_PesoNeto: 150
+ML_VolumenNeto: 342
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL"
+dte rexona,bm25,5,f033e9cb0aa549b714f3,abreviatura,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.,larebaja,DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA,5.957548141479492,"DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA
+FRASCO X 48 GR
+Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN FRASCO X 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN SPORT
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 113
+ML_VolumenUnidad: 333
+ML_PesoNeto: 113
+ML_VolumenNeto: 333
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+desodorante rexnoa,tfidf,1,24a05c1f4bf2aab36f50,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,cafam,Desodorante Rexona,0.26377877593040466,"Desodorante Rexona
+Spray
+Unidad de medida: ML
+Cantidad por unidad de medida: 150
+Presentación: Spray
+Contenido: 150 Mililitros
+Unidades por Empaque: 1 Spray"
+desodorante rexnoa,tfidf,2,5c6404ba7f052a8d73fb,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,cafam,Desodorante Rexona Motionsense,0.23985418677330017,"Desodorante Rexona Motionsense
+Spray
+Unidad de medida: ml
+Cantidad por unidad de medida: 150
+Presentación: Spray
+Contenido: 150 Mililitros
+Unidades por Empaque: 1 Spray"
+desodorante rexnoa,tfidf,3,f89adbac572d73c327a9,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,cafam,Desodorante Rexona Aerosol Xtracool 150 Ml,0.2168969362974167,"Desodorante Rexona Aerosol Xtracool 150 Ml
+Spray
+Unidad de medida: ml
+Cantidad por unidad de medida: 150
+Presentación: Spray
+Contenido: 150 Mililitros
+Unidades por Empaque: 1 Spray"
+desodorante rexnoa,tfidf,4,b710463cd9fa63c9d943,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,cafam,Desodorante Rexona Clinical,0.2150791734457016,"Desodorante Rexona Clinical
+Tubo
+Unidad de medida: GR
+Cantidad por unidad de medida: 30
+Presentación: Tubo
+Contenido: 30 Gramos
+Unidades por Empaque: 1 Tubo"
+desodorante rexnoa,tfidf,5,c99002de747af8d118d3,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,cafam,Desodorante Rexona Clinical,0.2150791734457016,"Desodorante Rexona Clinical
+Tubo
+Unidad de medida: GR
+Cantidad por unidad de medida: 30
+Presentación: Tubo
+Contenido: 30 Gramos
+Unidades por Empaque: 1 Tubo"
+desodorante rexnoa,bm25,1,87e1c210b8635b11f8de,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,larebaja,DESODORANTE REXONA CLINICAL CLASSIC WOMEN BARRA CREMA,4.871099948883057,"DESODORANTE REXONA CLINICAL CLASSIC WOMEN BARRA CREMA
+FRASCO X 48 GR
+En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL CLASSIC WOMEN
+ML_Nombre: DTE REXONA CLINICAL WOMEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 112
+ML_VolumenUnidad: 336
+ML_PesoNeto: 112
+ML_VolumenNeto: 336
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+desodorante rexnoa,bm25,2,0d527ecfa3b02ec68caf,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,larebaja,DESODORANTE REXONA CLINICAL MEN BARRA CREMA,4.86561918258667,"DESODORANTE REXONA CLINICAL MEN BARRA CREMA
+FRASCO X 48 GR
+En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL MEN FRASCO 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 112
+ML_VolumenUnidad: 332
+ML_PesoNeto: 112
+ML_VolumenNeto: 332
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+desodorante rexnoa,bm25,3,0143f4d950b62d6d7f59,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,larebaja,DESODORANTE REXONA CLINICAL EXPERT CLASSIC BARRA,4.852001190185547,"DESODORANTE REXONA CLINICAL EXPERT CLASSIC BARRA
+BARRA X 46 GR
+Rexona la marca #1 en desodorantes, ofrece Clinical Expert: la máxima protección antitranspirante , ahora en dos nuevos formatos: BARRA y ROLL ON. Queremos seguir desarrollando el segmento de extraprotección llevándolo a nuevos consumidores y fortalecer nuestro liderazgo de Rexona en este segmento.
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 46.00
+Presentacionunidadmedida: BARRA X 46 GR
+tituloContenido: Descripción
+DescripcionContenido: Rexona la marca #1 en desodorantes, ofrece Clinical Expert: la máxima protección antitranspirante , ahora en dos nuevos formatos: BARRA y ROLL ON. Queremos seguir desarrollando el segmento de extraprotección llevándolo a nuevos consumidores y fortalecer nuestro liderazgo de Rexona en este segmento.
+PresentacionProducto: BARRA
+ML_Titulo: DESODORANTE REXONA CLINICAL EXPERT CLASSIC
+ML_Nombre: DESODORANTE REXONA CLINICAL EX
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 46
+ML_UnidadesPorEnvase: 46
+ML_PesoUnidad: 81
+ML_VolumenUnidad: 137
+ML_PesoNeto: 81
+ML_VolumenNeto: 137
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Barra
+ML_Linea: CLINICAL"
+desodorante rexnoa,bm25,4,b1bb1791c31c83ae0fd1,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,larebaja,DESODORANTE REXONA AEROSOL AP XTRACOOL,4.815789699554443,"DESODORANTE REXONA AEROSOL AP XTRACOOL
+LATA X 150 ML
+Rexona, la marca número uno de desodorantes en Colombia, presenta la nueva variedad de desodorantes antitranspirantes: XTRACOOL. La nueva y exclusiva fórmula de Rexona Xtracool se activa con el movimiento, manteniéndote seco, fresco y protegido como nunca antes.
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: LATA X 150 ML
+tituloContenido: Descripción
+DescripcionContenido: Rexona, la marca número uno de desodorantes en Colombia, presenta la nueva variedad de desodorantes antitranspirantes: XTRACOOL. La nueva y exclusiva fórmula de Rexona Xtracool se activa con el movimiento, manteniéndote seco, fresco y protegido como nunca antes.
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE REXONA AEROSOL AP XTRACOOL
+ML_Nombre: DTE REXONA AEROSOL AP XTRACOOL
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 150
+ML_VolumenUnidad: 342
+ML_PesoNeto: 150
+ML_VolumenNeto: 342
+ML_TipoUnidad: ML
+ML_Marca: REXONA
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL"
+desodorante rexnoa,bm25,5,f033e9cb0aa549b714f3,error,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.,larebaja,DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA,4.815789699554443,"DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA
+FRASCO X 48 GR
+Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN FRASCO X 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN SPORT
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 113
+ML_VolumenUnidad: 333
+ML_PesoNeto: 113
+ML_VolumenNeto: 333
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+jabon x 3 110 g,tfidf,1,a72c4dcdb415fe692993,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabón Protex Carbón Detox 3x 110 g,0.2777075469493866,"Jabón Protex Carbón Detox 3x 110 g
+PAQ X 3 UN
+Presentación: PAQ X 3 UN
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 3.000"
+jabon x 3 110 g,tfidf,2,daf29cd61ae0af55203b,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabon Rexona antibacterial avena 3U 110G,0.2714415490627289,"Jabon Rexona antibacterial avena 3U 110G
+UNIDAD X 110 G
+Presentación: UNIDAD X 110 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Rexona
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 110.000"
+jabon x 3 110 g,tfidf,3,438e586609c02bfcdbe9,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabon Rexona antibacterial bamboo y aloe 3U 110G,0.25836244225502014,"Jabon Rexona antibacterial bamboo y aloe 3U 110G
+UNIDAD X 110 G
+Presentación: UNIDAD X 110 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Rexona
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 110.000"
+jabon x 3 110 g,tfidf,4,476b9a3767711cb66aac,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",cafam,Jabón en Barra Protex Avena 110 G,0.24273714423179626,"Jabón en Barra Protex Avena 110 G
+Empaque
+Unidad de medida: GR
+Cantidad por unidad de medida: 110
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 1 Empaque"
+jabon x 3 110 g,tfidf,5,1c7c5219673b3fe337ca,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",cafam,Jabón en Barra Protex Herbal 110 G,0.2379320114850998,"Jabón en Barra Protex Herbal 110 G
+Empaque
+Unidad de medida: GR
+Cantidad por unidad de medida: 110
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 1 Empaque"
+jabon x 3 110 g,bm25,1,daf29cd61ae0af55203b,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabon Rexona antibacterial avena 3U 110G,12.37122917175293,"Jabon Rexona antibacterial avena 3U 110G
+UNIDAD X 110 G
+Presentación: UNIDAD X 110 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Rexona
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 110.000"
+jabon x 3 110 g,bm25,2,438e586609c02bfcdbe9,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabon Rexona antibacterial bamboo y aloe 3U 110G,12.323142051696777,"Jabon Rexona antibacterial bamboo y aloe 3U 110G
+UNIDAD X 110 G
+Presentación: UNIDAD X 110 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Rexona
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 110.000"
+jabon x 3 110 g,bm25,3,a72c4dcdb415fe692993,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",colsubsidio,Jabón Protex Carbón Detox 3x 110 g,11.910085678100586,"Jabón Protex Carbón Detox 3x 110 g
+PAQ X 3 UN
+Presentación: PAQ X 3 UN
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 3.000"
+jabon x 3 110 g,bm25,4,942e53d4369bceaa0f31,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",larebaja,JABON ANTIBACTERIAL PROTEX OMEGA3 X 3 UND,11.480963706970215,"JABON ANTIBACTERIAL PROTEX OMEGA3 X 3 UND
+TRIPACK X 330 GR
+""Jabon Antibacterial Protex Omega3 110g x3,Protex Nutri Protect Omega 3. Combinación perfecta entre protección y sensación nutritiva. Fórmula enriquecida con ingredientes conocidos por sus propiedades nutritivas. Beneficios: - Protección antibac NATURAL² con óleo de linaza - Elimina el 99.9% de las bacterias naturalmente 3""
+Contenido: GR
+Presentacion: TRIPACK
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GR
+tituloContenido: Descripción
+DescripcionContenido: ""Jabon Antibacterial Protex Omega3 110g x3,Protex Nutri Protect Omega 3. Combinación perfecta entre protección y sensación nutritiva. Fórmula enriquecida con ingredientes conocidos por sus propiedades nutritivas. Beneficios: - Protección antibac NATURAL² con óleo de linaza - Elimina el 99.9% de las bacterias naturalmente 3""
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX OMEGA3 X 3 UND
+ML_Nombre: JABON PROTEX NUTRI OMEGA 3
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 350
+ML_VolumenUnidad: 470
+ML_PesoNeto: 350
+ML_VolumenNeto: 470
+ML_TipoUnidad: GR
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES"
+jabon x 3 110 g,bm25,5,fdcd4b7ba0d9955f9ac3,presentacion,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales).",larebaja,JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U,11.177032470703125,"JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+TRIPACK X 330 GR
+Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+Contenido: GR
+Presentacion: TRIPACK
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GR
+tituloContenido: Descripción
+DescripcionContenido: Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+ML_Nombre: JABON BARRA PROTEX AVENA X 3 U
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 340
+ML_VolumenUnidad: 470
+ML_PesoNeto: 340
+ML_VolumenNeto: 470
+ML_TipoUnidad: GR
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES"
+talco,tfidf,1,392718597929c66b8b18,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Talco Medicinal Yodora,0.20566479861736298,"Talco Medicinal Yodora
+TARRO X 60 G
+Presentación: TARRO X 60 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Yodora
+Tipo de Producto: Talco
+Unidades: 60.000"
+talco,tfidf,2,d91361f45ecfc3b23317,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Talco Mexsana 85G,0.20031967759132385,"Talco Mexsana 85G
+UNIDAD X85G
+Presentación: UNIDAD X85G
+Marca Comercial: Mexsana
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 85.000"
+talco,tfidf,3,2df7cd243ac2de3ea213,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Deopies Talco x 90 Gr,0.19730757176876068,"Deopies Talco x 90 Gr
+UNIDAD X90G
+Presentación: UNIDAD X90G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Deo Pies
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 90.000"
+talco,tfidf,4,75d6112f72aaa7c09831,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Mexsana Avena Talco X 150G P.Insuperable,0.18662342429161072,"Mexsana Avena Talco X 150G P.Insuperable
+UNIDAD X150G
+Presentación: UNIDAD X150G
+Marca Comercial: Mexsana
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 150.000"
+talco,tfidf,5,b6e5639319b70d35a60d,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Oferta Talco Antibacterial Yodora + Talco x 60g Precio Especial,0.1605728417634964,"Oferta Talco Antibacterial Yodora + Talco x 60g Precio Especial
+TARRO X 180 G
+YODORA TALCO TARRO x120+60 GRAMOS PRECIO ESPECIAL Modo de uso: Aplicar una vez al día Beneficios: Antiséptico, Bactericida, Protector cutáneo Composición: Cada 100 g contiene Triclosan 0.2 g
+Presentación: TARRO X 180 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Yodora
+Tipo de Producto: Talco
+Unidades: 180.000"
+talco,bm25,1,b6e5639319b70d35a60d,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Oferta Talco Antibacterial Yodora + Talco x 60g Precio Especial,5.220674514770508,"Oferta Talco Antibacterial Yodora + Talco x 60g Precio Especial
+TARRO X 180 G
+YODORA TALCO TARRO x120+60 GRAMOS PRECIO ESPECIAL Modo de uso: Aplicar una vez al día Beneficios: Antiséptico, Bactericida, Protector cutáneo Composición: Cada 100 g contiene Triclosan 0.2 g
+Presentación: TARRO X 180 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Yodora
+Tipo de Producto: Talco
+Unidades: 180.000"
+talco,bm25,2,58b8a8735bb47e0f29e1,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,TALCO MEXSANAAVENA 2 UNIDADES X 260 ML,4.999212265014648,"TALCO MEXSANAAVENA 2 UNIDADES X 260 ML
+PACK X520ML
+Mexsana Talco con Avena - Pack de 2 Unidades Disfruta del cuidado natural para tus pies con el pack de 2 unidades de Mexsana Talco con Avena. Este producto es perfecto para mantener tus pies frescos y protegidos en todo momento. Para qué sirve: Mexsana Talco con Avena es una solución eficaz para mantener tus pies secos y cómodos. Su fórmula con avena proporciona un cuidado suave y natural, aliviando la irritación y ayudando a prevenir el mal olor. Beneficios: Con este pack, obtienes 2 unidades de 260 ml cada una, lo que garantiza un cuidado duradero. Mexsana es una marca de confianza respaldada por Bayer, conocida por su calidad y eficacia en el cuidado de los pies. Lee detalladamente las instrucciones del empaque antes de usar Mexsana Talco con Avena para obtener los mejores resultados y disfrutar de pies frescos y protegidos de forma natural. Descubre el bienestar que la avena puede brindar a tus pies con este producto de calidad.
+Presentación: PACK X520ML
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Mexsana
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 520.000"
+talco,bm25,3,d91361f45ecfc3b23317,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Talco Mexsana 85G,4.984710216522217,"Talco Mexsana 85G
+UNIDAD X85G
+Presentación: UNIDAD X85G
+Marca Comercial: Mexsana
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 85.000"
+talco,bm25,4,392718597929c66b8b18,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Talco Medicinal Yodora,4.9241814613342285,"Talco Medicinal Yodora
+TARRO X 60 G
+Presentación: TARRO X 60 G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Yodora
+Tipo de Producto: Talco
+Unidades: 60.000"
+talco,bm25,5,75d6112f72aaa7c09831,general,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.,colsubsidio,Mexsana Avena Talco X 150G P.Insuperable,4.904330730438232,"Mexsana Avena Talco X 150G P.Insuperable
+UNIDAD X150G
+Presentación: UNIDAD X150G
+Marca Comercial: Mexsana
+Tipo de Producto: Talco
+Concentración: N/A N/A
+Unidades: 150.000"
+rexona clinical men 48 g,tfidf,1,b3864416ba1e7fba455f,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",colsubsidio,Desodorante En Crema Rexona Clinical Men,0.495960533618927,"Desodorante En Crema Rexona Clinical Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000"
+rexona clinical men 48 g,tfidf,2,1e03020194a56b034834,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",cafam,Desodorante Rexona Clinical Men Sport Strenght Frasco con 48 G,0.46878811717033386,"Desodorante Rexona Clinical Men Sport Strenght Frasco con 48 G
+Caja
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Caja
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Frasco"
+rexona clinical men 48 g,tfidf,3,91bc766c9ef3851069e8,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",cafam,Antitranspirante Rexona Clinical Stress Control Frasco con 48 G,0.3539190888404846,"Antitranspirante Rexona Clinical Stress Control Frasco con 48 G
+Frasco
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Frasco
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Frasco"
+rexona clinical men 48 g,tfidf,4,a52976dc65f523d128a4,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",colsubsidio,Desodorante En Crema Rexona Clinical Sport Strength Men,0.3487941026687622,"Desodorante En Crema Rexona Clinical Sport Strength Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000"
+rexona clinical men 48 g,tfidf,5,2aa1e357b633173ca033,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",colsubsidio,Desodorante En Crema Rexona Clinical Women,0.34714871644973755,"Desodorante En Crema Rexona Clinical Women
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000"
+rexona clinical men 48 g,bm25,1,f033e9cb0aa549b714f3,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",larebaja,DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA,15.746756553649902,"DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA
+FRASCO X 48 GR
+Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN FRASCO X 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN SPORT
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 113
+ML_VolumenUnidad: 333
+ML_PesoNeto: 113
+ML_VolumenNeto: 333
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+rexona clinical men 48 g,bm25,2,0d527ecfa3b02ec68caf,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",larebaja,DESODORANTE REXONA CLINICAL MEN BARRA CREMA,15.701623916625977,"DESODORANTE REXONA CLINICAL MEN BARRA CREMA
+FRASCO X 48 GR
+En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL MEN FRASCO 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 112
+ML_VolumenUnidad: 332
+ML_PesoNeto: 112
+ML_VolumenNeto: 332
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL"
+rexona clinical men 48 g,bm25,3,b3864416ba1e7fba455f,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",colsubsidio,Desodorante En Crema Rexona Clinical Men,14.542245864868164,"Desodorante En Crema Rexona Clinical Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000"
+rexona clinical men 48 g,bm25,4,a52976dc65f523d128a4,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",colsubsidio,Desodorante En Crema Rexona Clinical Sport Strength Men,14.396870613098145,"Desodorante En Crema Rexona Clinical Sport Strength Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000"
+rexona clinical men 48 g,bm25,5,42676cf4375641784c4f,especifica,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength.",cafam,Rexona Men Clinical Caja con Frasco con 48 G,14.075813293457031,"Rexona Men Clinical Caja con Frasco con 48 G
+Envase
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Envase
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Envase"
+computador portatil,tfidf,1,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,tfidf,2,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,tfidf,3,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,tfidf,4,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,tfidf,5,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,bm25,1,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,bm25,2,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,bm25,3,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,bm25,4,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+computador portatil,bm25,5,,fuera_categoria,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.,,SIN RESULTADO,0,
+desodorante sin aluminio,tfidf,1,6568556aad425bb99658,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,SUPER OFERTA DESODORANTE SPEED STICK ENERGY 2 X 91 GR AEROSOL,0.08245864510536194,"SUPER OFERTA DESODORANTE SPEED STICK ENERGY 2 X 91 GR AEROSOL
+SPRAY X 2 UND
+La fragancia de doble acción y larga duración de Speed Stick Energy te permite compartir tu energía, gracias a sus 48H de protección para sentir confianza y autenticidad en cualquier momento del día. Este desodorante antitranspirante te ayuda a vencer la conspiración del mal olor y ser tú mismo al convertirse en tu match favorito entre fragancia y protección para el cuidado personal. Más fragancia, más protección para impresionar a todos con el desodorante Speed Stick en barra que te ayuda a sentirte confiado para expresar tu estilo, además este desodorante para hombre te permite mantenerte protegido contra el sudor y el mal olor en las axilas. Elige tu fragancia para expresar tu autenticidad con este desodorante sin alcohol Speed Stick, que está inspirado en hombres jóvenes que aman la tecnología y el deporte, compartir momentos en sus redes sociales, establecer tendencias y les gusta sentir confianza y autenticidad.
+Contenido: Und
+Presentacion: Spray
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 2.00
+Presentacionunidadmedida: SPRAY X 2 UND
+tituloContenido: Descripción
+DescripcionContenido: La fragancia de doble acción y larga duración de Speed Stick Energy te permite compartir tu energía, gracias a sus 48H de protección para sentir confianza y autenticidad en cualquier momento del día. Este desodorante antitranspirante te ayuda a vencer la conspiración del mal olor y ser tú mismo al convertirse en tu match favorito entre fragancia y protección para el cuidado personal. Más fragancia, más protección para impresionar a todos con el desodorante Speed Stick en barra que te ayuda a sentirte confiado para expresar tu estilo, además este desodorante para hombre te permite mantenerte protegido contra el sudor y el mal olor en las axilas. Elige tu fragancia para expresar tu autenticidad con este desodorante sin alcohol Speed Stick, que está inspirado en hombres jóvenes que aman la tecnología y el deporte, compartir momentos en sus redes sociales, establecer tendencias y les gusta sentir confianza y autenticidad.
+PresentacionProducto: SPRAY"
+desodorante sin aluminio,tfidf,2,319b26a8fcb5299858d9,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE T-24 DAMA ROLL ON,0.06510592252016068,"DESODORANTE T-24 DAMA ROLL ON
+TUBO X 50 GR
+DESODORANTE T-24 DAMA ROLL ON Su fórmula con Clorhidroxido de Aluminio ejerce acción astringente suave, que desarrolla una acción inhibidora del sudor, alejando las causas que lo provocan y actuando por ello como antitranspirante y frente a las bacterias desarrolla un efecto antimicrobiano.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Tubo
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 50.00
+Presentacionunidadmedida: TUBO X 50 GR
+tituloContenido: Descripción
+DescripcionContenido: DESODORANTE T-24 DAMA ROLL ON Su fórmula con Clorhidroxido de Aluminio ejerce acción astringente suave, que desarrolla una acción inhibidora del sudor, alejando las causas que lo provocan y actuando por ello como antitranspirante y frente a las bacterias desarrolla un efecto antimicrobiano.
+PresentacionProducto: TUBO
+ML_Titulo: DESODORANTE T-24 DAMA ROLL ON
+ML_Nombre: DTE T 24 DAMA ROLL ON
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 50
+ML_UnidadesPorEnvase: 50
+ML_PesoUnidad: 80
+ML_VolumenUnidad: 290
+ML_PesoNeto: 80
+ML_VolumenNeto: 290
+ML_TipoUnidad: GR
+ML_Marca: T-24
+ML_PresentacionProducto: Tubo
+ML_Linea: ROLLON"
+desodorante sin aluminio,tfidf,3,f294724d42f0a9ac1bec,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE PILI VIAJERO AEROSOL,0.06381990015506744,"DESODORANTE PILI VIAJERO AEROSOL
+SPRAY X 30 ML
+La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El Desodorante Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+Contenido: ML
+Presentacion: Spray
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 30.00
+Presentacionunidadmedida: SPRAY X 30 ML
+tituloContenido: Descripción
+DescripcionContenido: La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El Desodorante Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+PresentacionProducto: SPRAY"
+desodorante sin aluminio,tfidf,4,8a00d493839d491cc5d3,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,KIT CONTROL SUDORACION PILI AEROSOL,0.05045439675450325,"KIT CONTROL SUDORACION PILI AEROSOL
+KIT X 1 UND
+La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El kIt de sudoración Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+Contenido: Und
+Presentacion: KIT
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: KIT X 1 UND
+tituloContenido: Descripción
+DescripcionContenido: La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El kIt de sudoración Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+PresentacionProducto: KIT
+ML_Titulo: KIT CONTROL SUDORACION PILI
+ML_Nombre: KIT CONTROL SUDORACION PILI
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 220
+ML_VolumenUnidad: 554
+ML_PesoNeto: 220
+ML_VolumenNeto: 554
+ML_TipoUnidad: Und
+ML_Marca: PILI
+ML_PresentacionProducto: KIT
+ML_Linea: ESPECIALIZADO"
+desodorante sin aluminio,tfidf,5,f31aa77661712e25c521,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL,0.041469164192676544,"DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL
+FRASCO X 40 GR
+Descripción: Desodorante Antitranspirante arden for men original 2 potes x 40 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: órmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 40.00
+Presentacionunidadmedida: FRASCO X 40 GR
+tituloContenido: Descripción
+DescripcionContenido: Descripción: Desodorante Antitranspirante arden for men original 2 potes x 40 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: órmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+PresentacionProducto: FRASCO"
+desodorante sin aluminio,bm25,1,f294724d42f0a9ac1bec,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE PILI VIAJERO AEROSOL,7.0261712074279785,"DESODORANTE PILI VIAJERO AEROSOL
+SPRAY X 30 ML
+La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El Desodorante Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+Contenido: ML
+Presentacion: Spray
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 30.00
+Presentacionunidadmedida: SPRAY X 30 ML
+tituloContenido: Descripción
+DescripcionContenido: La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El Desodorante Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+PresentacionProducto: SPRAY"
+desodorante sin aluminio,bm25,2,319b26a8fcb5299858d9,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE T-24 DAMA ROLL ON,6.5687737464904785,"DESODORANTE T-24 DAMA ROLL ON
+TUBO X 50 GR
+DESODORANTE T-24 DAMA ROLL ON Su fórmula con Clorhidroxido de Aluminio ejerce acción astringente suave, que desarrolla una acción inhibidora del sudor, alejando las causas que lo provocan y actuando por ello como antitranspirante y frente a las bacterias desarrolla un efecto antimicrobiano.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Tubo
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 50.00
+Presentacionunidadmedida: TUBO X 50 GR
+tituloContenido: Descripción
+DescripcionContenido: DESODORANTE T-24 DAMA ROLL ON Su fórmula con Clorhidroxido de Aluminio ejerce acción astringente suave, que desarrolla una acción inhibidora del sudor, alejando las causas que lo provocan y actuando por ello como antitranspirante y frente a las bacterias desarrolla un efecto antimicrobiano.
+PresentacionProducto: TUBO
+ML_Titulo: DESODORANTE T-24 DAMA ROLL ON
+ML_Nombre: DTE T 24 DAMA ROLL ON
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 50
+ML_UnidadesPorEnvase: 50
+ML_PesoUnidad: 80
+ML_VolumenUnidad: 290
+ML_PesoNeto: 80
+ML_VolumenNeto: 290
+ML_TipoUnidad: GR
+ML_Marca: T-24
+ML_PresentacionProducto: Tubo
+ML_Linea: ROLLON"
+desodorante sin aluminio,bm25,3,8a00d493839d491cc5d3,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,KIT CONTROL SUDORACION PILI AEROSOL,5.493274688720703,"KIT CONTROL SUDORACION PILI AEROSOL
+KIT X 1 UND
+La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El kIt de sudoración Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+Contenido: Und
+Presentacion: KIT
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: KIT X 1 UND
+tituloContenido: Descripción
+DescripcionContenido: La sudoración excesiva, junto con otros factores en el organismo, pueden generar un ambiente propicio para las causas del mal olor. El kIt de sudoración Unisex Pili, a base de Clorhidróxido de Aluminio, tiene un efecto astringente con acción antitranspirante sobre los conductos sudoríparos ayudando a controlar eficazmente el exceso de sudoración en axilas, manos y pies. Su fórmula libre de fragancias y colorantes es suave con la piel.
+PresentacionProducto: KIT
+ML_Titulo: KIT CONTROL SUDORACION PILI
+ML_Nombre: KIT CONTROL SUDORACION PILI
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 220
+ML_VolumenUnidad: 554
+ML_PesoNeto: 220
+ML_VolumenNeto: 554
+ML_TipoUnidad: Und
+ML_Marca: PILI
+ML_PresentacionProducto: KIT
+ML_Linea: ESPECIALIZADO"
+desodorante sin aluminio,bm25,4,4cc51dd29817a3af4fe7,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL POTE 2 X 135 GR MEGA CONTENIDO,5.279191017150879,"DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL POTE 2 X 135 GR MEGA CONTENIDO
+POTE X 270 GR
+Descripción: Desodorante Antitranspirante arden for men original 2 potes x 135 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+Contenido: GR
+Presentacion: Pote
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 270.00
+Presentacionunidadmedida: POTE X 270 GR
+tituloContenido: Descripción
+DescripcionContenido: Descripción: Desodorante Antitranspirante arden for men original 2 potes x 135 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+PresentacionProducto: POTE"
+desodorante sin aluminio,bm25,5,f31aa77661712e25c521,fallo,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.,larebaja,DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL,5.213749408721924,"DESODORANTE ANTITRANSPIRANTE ARDEN FOR MEN ORIGINAL
+FRASCO X 40 GR
+Descripción: Desodorante Antitranspirante arden for men original 2 potes x 40 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: órmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 40.00
+Presentacionunidadmedida: FRASCO X 40 GR
+tituloContenido: Descripción
+DescripcionContenido: Descripción: Desodorante Antitranspirante arden for men original 2 potes x 40 gr c/u Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Modo de Empleo: Este desodorante en crema ofrece protección efectiva contra el sudor y el mal olor corporal durante todo el día. Su fórmula clínicamente comprobada es hipoalergénica, sin alcohol y apta para pieles sensibles. Ideal para quienes buscan un desodorante natural, sin irritaciones y con larga duración. Beneficios: Desodorante en crema antitranspirante con 72 horas de protección contra el sudor y el mal olor. Fórmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Advertencias: órmula hipoalergénica, sin alcohol, ideal para pieles sensibles. Recomendaciones: MANTÉN EL PRODUCTO FUERA DEL ALCANCE DE LOS NIÑOS.
+PresentacionProducto: FRASCO"

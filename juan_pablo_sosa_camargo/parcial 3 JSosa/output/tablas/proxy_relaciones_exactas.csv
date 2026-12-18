@@ -1,0 +1,6 @@
+relacion,pct_cumple
+VAL_TOT = VAL_SH + VAL_SP,99.9564533989159
+VAL_TOT = suma de los 11 componentes VAL_*,99.9564533989159
+VAL_TOT / US_TOT constante dentro del mes (CV medio del cociente),0.0133078172966095
+VAL_UTI > 0 solo si hay días de UCI,100
+QT_DIARIAS = DIAS_PERM,87.5610170827095

@@ -1,0 +1,609 @@
+---
+title: "Parcial 3: Costo de las internaciones por epilepsia en el SUS"
+subtitle: "Minería de Datos (2016325) · SIH/DATASUS, Brasil, 2024-2025"
+author: "Daniel Mauricio Vanegas Oliveros"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    code-tools: true
+    embed-resources: true
+    fig-width: 10
+    fig-height: 6
+    df-print: kable
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+knitr::read_chunk("parcial_3.R")
+knitr::read_chunk("01_descarga_datos.R")
+```
+
+```{r configuracion}
+```
+
+```{r funciones}
+```
+
+::: {.callout-note}
+## Cómo está organizado este documento
+
+El código de este documento se encuentra en el parcial `parcial_3.R` y el renderizado se hace por medio de la función (`knitr::read_chunk()`), de tal forma que el script y el informe no se desincronizan.
+:::
+
+# Introducción
+
+La enfermedad seleccionada corresponde a la **epilepsia**, a partir de los microdatos del Sistema de Información Hospitalaria (SIH) del SUS, tomando como referencia los datos entre los años 2024 y 2025, con un total de 142535 internaciones relacionadas con este diagnóstico.
+
+## Selección de la enfermedad y códigos CID-10
+
+La población de estudio está formada por las internaciones cuyo diagnóstico principal (`DIAG_PRINC`) pertenece a las categorías **G40** (epilepsia) y **G41** (estado de mal epiléptico) de la CIE-10. Ambas se encuentran en el capítulo VI (enfermedades del sistema nervioso), dentro del bloque G40-G47 de trastornos episódicos y paroxísticos. Se tomaron en cuenta las dos categorías debido a que el estado de mal epiléptico es la forma más grave de la misma enfermedad --una crisis prolongada o crisis repetidas sin recuperación entre ellas--, por lo que dejarlo por fuera daría lugar a subestimar precisamente las internaciones más costosas. El resto del bloque (G43 migraña, G45 isquemia transitoria, G47 trastornos del sueño, entre otros) corresponde a enfermedades distintas y no se incluyó, con tal de no solaparse con otros grupos de códigos.
+
+Es de notarse que la epilepsia es una enfermedad en la que buena parte de las internaciones se pueden evitar con un control ambulatorio adecuado (adherencia a los anticonvulsivantes), lo que la hace relevante para quien presupuesta: una internación evitada es dinero que queda disponible para otras necesidades.
+
+# Descarga y preparación de los datos
+
+## Descarga de los datos
+
+La descarga se realizó con el paquete `healthbR` de R, ya que con `microdatasus` no fue posible abrir la conexión con el servidor FTP de DATASUS. `healthbR` lee los mismos archivos `RD{UF}{AA}{MM}.dbc` del SIH-RD, ya sea desde una réplica en formato Parquet (opción por defecto, que guarda la procedencia y el MD5 de cada archivo) o directamente desde el FTP de DATASUS cuando la réplica no responde.
+
+Se descargaron los archivos de, estado de Sao Paulo de enero de 2024 a diciembre de 2025, es decir, `r 27 * 24` archivos. Ya que cada archivo trae todas las internaciones del estado en ese mes, se descargó uno por uno, se filtró por el grupo CID (G40 y G41) y se guardó en un `.csv` pequeño por estado y mes; de esta manera nunca se tuvo en memoria un estado completo, y si la descarga se interrumpe, al correr el script de nuevo solo se descargan los archivos faltantes. Por otro lado, todas las columnas se leyeron como texto (`parse = FALSE`), con tal de no perder los ceros a la izquierda de códigos como `PROC_REA`, `ESPEC` o `RACA_COR`.
+
+```{r descarga}
+#| eval: false
+```
+
+Toca señalar que el año y el mes de los archivos corresponden a la **competencia** (el mes en el que se procesó el cobro de la AIH), no a la fecha de internación. Por ello, la ventana de competencias 2024-2025 incluye algunas internaciones que empezaron a finales de 2023, y deja por fuera algunas de diciembre de 2025 que se cobran en 2026; esto se revisa más adelante con `DT_INTER`.
+
+```{r lectura}
+```
+
+La base consolidada tiene `r fmt(n_crudo)` registros, de los cuales `r fmt(n_cid)` tienen diagnóstico principal G40 o G41.
+
+Es importante señalar un problema de codificación que se presentó al leer la base: los archivos de DATASUS vienen en Latin-1 y no en UTF-8, por lo que los campos de texto libre --con tildes y cedillas del portugués, como "justificação"-- daban lugar a cadenas inválidas que detenían cualquier función de texto de R. Por ello, la base se leyó sin declarar codificación y cada valor que no fuera UTF-8 válido se convirtió desde Latin-1. `r if (length(utf8_corregidos) > 0) paste0("Esto afectó ", fmt(sum(utf8_corregidos)), " valores en las columnas ", paste(names(utf8_corregidos), collapse = ", "), ".") else "En la base final no quedaron valores con codificación inválida."` Ya que se trata de campos de texto libre o de gestión, que no entran al modelamiento, la corrección no cambia los resultados; de todas formas, sin ella no es posible revisar la calidad de las columnas.
+
+## Completitud: 27 estados y 24 meses
+
+```{r completitud}
+```
+
+```{r completitud_mapa}
+```
+
+Para revisar la completitud se tomó el estado del hospital a partir del código IBGE de `MUNIC_MOV` y se contó, para cada uno de los 27 estados, en cuántas de las 24 competencias aparecen internaciones por epilepsia. El resultado se presenta sobre la malla oficial de estados del IBGE, descargada con el paquete `geobr`:
+
+```{r}
+mapa_completitud_meses
+```
+
+`r n_uf_completos` de los 27 estados tienen internaciones en las 24 competencias`r if (length(uf_sin_datos) > 0) paste0(", y ", length(uf_sin_datos), " no tienen ninguna (", paste(uf_sin_datos, collapse = ", "), ")") else ""`. De las `r 27 * 24` combinaciones de estado y mes, `r n_celdas_vacias` quedaron sin internaciones. `r if (!is.na(n_archivos_error)) paste0("Según el registro de la descarga, ", n_archivos_error, " archivos terminaron con error.") else ""`
+
+```{r}
+mapa_completitud_int
+```
+
+A su vez, el número de internaciones por estado se presenta en escala logarítmica, ya que los estados más poblados --en particular São Paulo-- tienen muchas más internaciones que el resto y en escala lineal opacarían las diferencias entre los demás.
+
+::: {.callout-tip collapse="true"}
+## Detalle por estado y mes de competencia
+
+```{r}
+mapa_completitud
+```
+:::
+
+## Calidad de las columnas
+
+Se revisó, para cada una de las columnas, el porcentaje de valores vacíos, el porcentaje de ceros y el número de valores distintos, y se cruzó con el diccionario de variables. Con esto, cada columna recibió una decisión:
+
+```{r calidad_columnas}
+tabla(resumen_calidad)
+```
+
+::: {.callout-tip collapse="true"}
+## Tabla completa de las `r nrow(calidad)` columnas
+
+```{r}
+tabla(calidad %>% select(variable, grupo, pct_vacio, pct_cero, n_distintos, decision),
+      digitos = 1)
+```
+:::
+
+Las columnas vacías o constantes corresponden principalmente a campos descontinuados (como `VAL_SADT`, `VAL_RN` o los días de UCI por mes) y a los campos de planificación familiar y gestación, que solo se diligencian en AIH de esterilización o de parto. A su vez, se eliminaron los identificadores (`N_AIH` se usa solo para revisar repetidos; `CNES` se conserva para construir variables del hospital) y las variables de gestión o de procesamiento, que describen el trámite administrativo y no la internación. Las variables monetarias y las cantidades facturadas quedan marcadas como posibles *proxy* del costo y se revisan a fondo en la sección @sec-proxies.
+
+## Limpieza
+
+```{r limpieza}
+```
+
+**Registros repetidos.** Se encontraron `r fmt(n_dup_exactos)` registros duplicados exactos, que se eliminaron. Ya sin ellos, `r fmt(n_aih_repetidas)` números de AIH (`N_AIH`) aparecen en más de un registro, con las siguientes combinaciones del tipo de AIH (`IDENT`):
+
+```{r}
+tabla(as_tibble(tabla_repetidos) %>% rename(`Tipo de AIH (IDENT)` = combinacion_IDENT,
+                                            `AIH repetidas` = N))
+```
+
+Ya que la unidad de análisis es la internación y la pregunta es por su **costo final**, se decidió consolidar cada `N_AIH` en una sola fila: se suman los valores pagados y los días de UCI de todos sus registros (por ejemplo, las AIH de larga permanencia, `IDENT` = 5, que se cobran por partes), se toma la fecha de internación más antigua y la fecha de salida más reciente, y las características del paciente y del hospital se toman del registro principal (`IDENT` = 1). De todas formas, si una AIH se presentara dos veces por un reproceso del cobro, sumar duplicaría el valor.
+
+**Edad.** La edad se llevó a años a partir de `IDADE` y `COD_IDADE` (horas, días, meses, años o más de 100 años). Al contrastarla con la edad calculada entre `NASC` y `DT_INTER`, el `r fmt(pct_edad_coherente, 1)` % de las internaciones coincide con una diferencia de máximo un año; los `r fmt(n_edad_na)` casos sin edad válida se imputaron con la mediana de entrenamiento.
+
+**Fechas.** La duración se calculó como la diferencia entre `DT_SAIDA` y `DT_INTER`. Esta coincide exactamente con `DIAS_PERM` en el `r fmt(pct_dias_coincide, 1)` % de los casos y difiere en máximo un día en el `r fmt(pct_dias_difiere_1, 1)` %; se encontraron `r fmt(n_fecha_faltante)` internaciones sin alguna de las fechas y `r fmt(n_dias_negativos)` con fecha de salida anterior a la de internación, que se excluyeron. Por otro lado, `r fmt(n_inter_fuera)` internaciones empezaron fuera de 2024-2025, lo cual es esperable por la diferencia entre competencia y fecha de internación; se conservaron, ya que fueron cobradas dentro de la ventana de estudio.
+
+**Costos nulos.** Siguiendo el criterio del estudio, se excluyeron las internaciones con `VAL_TOT` igual a cero **y** duración calculada menor a un día (`r fmt(excl_costo_cero)` casos), ya que corresponden a registros sin un servicio efectivamente cobrado. Las `r fmt(n_costo_cero_restante)` internaciones con costo nulo que sí tienen al menos un día de estancia se conservaron; para el logaritmo del costo se les asigna un valor de 1, con lo que se evita la singularidad de log(0).
+
+```{r}
+tabla(tabla_flujo)
+```
+
+**Valores extremos.** Tomando como referencia el límite $Q_3 + 3\,\text{RIC}$ (R$ `r fmt(lim_iqr)`), `r fmt(n_extremos)` internaciones quedan por encima, y estas concentran el `r fmt(pct_costo_extremos, 1)` % del costo total. No se eliminaron: son internaciones reales (estancias largas, UCI) y precisamente las que más interesan a quien presupuesta. Es importante señalar que, como el WAPE pondera cada error por el costo, estos casos pesan mucho en la métrica, por lo que se decidió modelar el logaritmo del costo y predecir la mediana, que es más robusta a ellos.
+
+## Construcción de variables
+
+```{r variables}
+```
+
+A partir de las variables originales se construyeron:
+
+- **Paciente**: edad en años y grupos de edad, sexo y raza o color decodificados, internación fuera del municipio de residencia (`MUNIC_RES` distinto de `MUNIC_MOV`).
+- **Tiempo**: año, mes y día de la semana de la internación.
+- **Geografía**: estado y región del hospital a partir del código IBGE de `MUNIC_MOV`.
+- **Internación**: duración calculada y su logaritmo, días de UCI y de unidad intermedia, tipo de UCI, carácter de la internación, especialidad de la cama, complejidad y tipo de financiación, desenlace (alta, transferencia u óbito) a partir de `COBRANCA` y `MORTE`.
+- **Diagnóstico**: subcategoría CID de cuatro caracteres (por ejemplo G40.9 o G41.0), número de diagnósticos secundarios y capítulo CID del primero.
+- **Procedimiento**: procedimiento realizado (`PROC_REA`, tabla SIGTAP) y si difiere del solicitado.
+- **Hospital**: naturaleza jurídica, tipo de gestión, volumen de internaciones por epilepsia del hospital y su costo típico (ver la partición).
+
+```{r particion}
+```
+
+Antes de cualquier modelamiento, la base se partió en entrenamiento (`r fmt(nrow(tr))` internaciones) y prueba (`r fmt(nrow(te))`, el `r 100 * PROP_PRUEBA` %), estratificando por deciles del costo. Todo lo que aprende de los datos se calcula solo con entrenamiento: la agrupación de categorías con menos de 30 casos en "Otros", la mediana para imputar la edad y la codificación del hospital. Esta última requiere una aclaración: el hospital (`CNES`) tiene `r fmt(n_hospitales)` niveles, demasiados para entrar como factor, por lo que se resumió con la media del log-costo de sus internaciones, suavizada hacia la media global y calculada **fuera de pliegue** (cada internación de entrenamiento recibe la media calculada sin su propio pliegue). De esta manera la variable resume el costo típico del hospital sin contener el costo de la propia internación.
+
+# Estadística descriptiva
+
+```{r desc_tiempo}
+```
+
+```{r desc_geografia}
+```
+
+```{r mapa_costo_uf}
+```
+
+```{r desc_costo}
+```
+
+```{r desc_paciente}
+```
+
+```{r desc_costo_grupos}
+```
+
+```{r desc_faltantes}
+```
+
+La población de estudio está formada por `r fmt(n_final)` internaciones, que le costaron al SUS R$ `r fmt(costo_total_mill, 1)` millones en total.
+
+## Internaciones en el tiempo y en el territorio
+
+No parece presentarse un comportamiento estacional en meses previos. La caída al final corresponde a un recorte de registro (no se descargaron datos posteriores a 2025 de pacientes ingresados en ese año).
+
+```{r}
+g_mes
+```
+
+
+
+```{r}
+g_uf
+```
+
+La cantidad de internaciones corresponde a la cantidad de personas que viven en cada estado brasilero.
+
+```{r}
+mapa_costo_uf
+```
+Es llamativo que los ingresos por este tipo de condiciones tienen un costo medio particularmente mayor en Alagoias. La distribución no uniforme de la media en costo de hospitalización puede deberse a un simple registro estructural, en el que estados pobres suelen recibir menos pacientes con estas condiciones.
+
+Por otro lado, a la malla de estados se le agregó el costo medio de una internación por epilepsia en cada estado del hospital. `r if (nrow(costo_uf) > 1) paste0("El costo medio más alto se presentó en ", uf_costo_max$uf, " (R$ ", fmt(uf_costo_max$costo_medio, 2), ") y el más bajo en ", uf_costo_min$uf, " (R$ ", fmt(uf_costo_min$costo_medio, 2), ").") else paste0("Con la base actual solo hay internaciones en ", paste(costo_uf$uf, collapse = ", "), ", con un costo medio de R$ ", fmt(costo_uf$costo_medio[1], 2), ".")`.
+
+## Distribución del costo
+
+```{r}
+tabla(resumen_costo, digitos = 2)
+```
+
+```{r}
+g_hist_log
+```
+Claramente la distribución de los datos no corresponde a una transformación de la distribución normal. A continuación se verá que la prediccion realizada por modelos paramétricos no es lo suficientemente acertada como otros modelos.
+
+El costo mediano de una internación fue de R$ `r fmt(resumen_costo$Mediana, 2)` y el promedio de R$ `r fmt(resumen_costo$Media, 2)`. Es de notarse la fuerte asimetría a la derecha (coeficiente de asimetría de `r fmt(resumen_costo$Asimetría, 1)`): la mayoría de las internaciones cuesta poco, mientras que unas pocas cuestan muchas veces más. En escala logarítmica la distribución se vuelve mucho más simétrica, lo que justifica modelar log(costo).
+
+```{r}
+#| layout-ncol: 3
+g_torta_dias
+```
+
+Las internaciones de valor nulo fueron muy pocas (al parecer nulas). Como se muestra en la figura de arriba, la mayoría de las internaciones registradas corresponden a 2 días o mas.
+
+
+## Pacientes e internaciones
+
+```{r}
+g_sexo
+```
+
+Se nota que la mayoría de internaciones relacionadas con estas condiciones van relacionadas con hombres.
+
+
+```{r}
+g_edad
+```
+
+La distribución etaria de las condiciones no sigue una disminución monótona, indicando que tal vez existe una mayor prevalencia en diagnóstico de las mismas en edades iguales o mayores a 40 años.
+
+
+```{r}
+g_raza
+```
+La distribución de estas enfermedades no parece estar relacionada con el grupo etnico de los ingresos.
+
+```{r}
+g_carint
+```
+
+
+```{r}
+g_espec
+```
+
+
+## Costo según estado, hospital, UCI, estancia y desenlace
+
+```{r}
+g_c_uf
+g_c_uci
+g_c_des
+g_c_cid
+g_c_dias
+g_c_hosp
+```
+
+El costo de internacion con UCI es notablemente mayor, aunque valores atípicos altos parecen equipararse en ambas condiciones. Eso puede deberse a costos relacionados con medicamentos de especialidad. Entre estados no parece haber diferencias significativas de estado a estado, mas allá del valor esperado, tampoco por grupo CID de diagnóstico.
+
+## Valores faltantes
+
+```{r}
+g_falt_mod
+```
+
+```{r}
+#| fig-height: 12
+g_falt_cols
+```
+
+En la primera figura se puede revisar que varias columnas de la base descargada están vacías en más del 99 % de las internaciones. Estas corresponden a campos descontinuados (`CPF_AUT`, `NUM_PROC`), a campos que solo se diligencian en otro tipo de AIH --como `CID_NOTIF`, propio de planificación familiar y gestación--, a campos de gestión que rara vez se registran (`GESTOR_DT`, `INFEHOSP`) y a los diagnósticos secundarios del segundo al noveno, ya que muy pocas internaciones registran más de uno. Por ello, ninguna de estas columnas entró al modelamiento, como se señaló en la revisión de calidad de las columnas.
+
+Por otro lado, entre las variables que sí usa el modelo los faltantes son prácticamente nulos: la edad, la raza o color, el sexo, el hospital (CNES), el municipio de residencia, el tipo de UCI y el procedimiento solicitado están completos o casi completos. La única excepción es el primer diagnóstico secundario (`DIAGSEC1`), vacío en cerca del 86 % de las internaciones. Es importante señalar que este vacío no es un dato perdido, sino la ausencia de un diagnóstico secundario, por lo que se trató como una categoría propia ("Sin diagnóstico secundario") en cap_diagsec y como cero en `n_diagsec.` Los pocos casos sin edad válida se imputaron con la mediana de entrenamiento, y los niveles sin información de las variables categóricas se conservaron como una categoría más.
+# SHAP para modelos simples
+
+
+
+## Regresión log-normal
+
+Antes de los modelos más complejos, se ajustó una regresión lineal normal sobre el logaritmo del costo con todas las variables candidatas, donde $Y_i$ es el `VAL_TOT` de la internación $i$:
+
+$$
+\log(Y_i) = \beta_0 + \sum_{j} \beta_j x_{ij} + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2).
+$$
+
+```{r shap_lm}
+```
+
+Este modelo se escogió por su rapidez: a pesar de que sus errores seguramente no sean normales, con `r fmt(nrow(tr))` internaciones las inferencias sobre los coeficientes pueden servir asintóticamente, y alcanza para ordenar las variables y para detectar las que hacen trampa. Tiene, a su vez, una ventaja para SHAP: en un modelo lineal los valores SHAP son **exactos** y no requieren aproximaciones, ya que la contribución de la variable $j$ a la internación $i$ es $\beta_j\,(x_{ij} - \bar x_j)$, que es justamente lo que entrega `predict(type = "terms")`; para las categóricas se suma sobre sus niveles. El $R^2$ del modelo en entrenamiento fue de `r fmt(r2_lm, 3)` y su WAPE en prueba de `r fmt(wape_lm, 1)` %.
+
+`r if (n_coef_alias > 0) paste0("Es menester aclarar que ", n_coef_alias, " coeficientes no fueron estimables por colinealidad exacta entre niveles de algunas categóricas; su contribución SHAP queda absorbida por la variable con la que son colineales.") else ""`
+
+```{r shap_lm_global}
+#| fig-height: 6
+```
+
+```{r shap_lm_beeswarm}
+#| fig-height: 7
+```
+
+En la regresión log-normal, el tipo de UCI (`tipo_uci`) es la variable de mayor peso, con una media de |SHAP| cercana a 0,40, seguida por los días de estancia (`log_dias`, ≈ 0,30), el costo típico del hospital (`hosp_costo`, ≈ 0,20) y el procedimiento realizado (`proc_rea`, ≈ 0,16). Es de notarse que, al ser un modelo lineal, el paso por UCI entra como un salto fijo de cerca de +1,5 frente a −0,2 sin UCI, es decir, multiplica el costo por unas 5 veces ($e^{1,7}$), mientras que cada día adicional en UCI suma de forma constante, sin la saturación que se revisará en los modelos de árboles. A su vez, la estancia presenta una pendiente cercana a 0,45 en escala log, y la cama de crónicos (+1,5) y la alta complejidad (+0,46) encarecen considerablemente la internación. Por otro lado, la edad, el sexo, la raza o color y el día de la semana tienen efectos muy pequeños. Ya con este modelo se puede sugerir que el costo lo determinan la intensidad del cuidado y el hospital, aunque su forma lineal no recoge interacciones ni saturaciones, lo que se refleja en su WAPE de r fmt(`wape_lm`, 1) %.
+
+Los gráficos de dependencia se presentan en bloques de 10 variables, ordenadas de mayor a menor importancia:
+
+```{r shap_lm_dep_1}
+#| fig-height: 16
+```
+
+```{r shap_lm_dep_2}
+#| fig-height: 16
+```
+
+```{r shap_lm_dep_3}
+#| fig-height: 16
+```
+
+## Identificación de variables *proxy* {#sec-proxies}
+
+```{r proxies}
+```
+
+Una variable *proxy* del costo es aquella que lo contiene, lo reconstruye o lo expresa en otra unidad. Si se dejara en el modelo, el error sería bajísimo, pero la respuesta no le serviría a la gerente: no se puede anticipar el costo de una internación usando el valor que se pagó por ella. Se revisaron `r length(prox)` candidatas con cuatro tipos de evidencia:
+
+```{r}
+tabla(tabla_proxies, digitos = 3)
+```
+
+```{r proxies_grafico}
+#| fig-height: 6
+```
+
+**Relaciones exactas.** `r if (!is.na(pct_suma_exacta)) paste0("La suma de los servicios hospitalarios y profesionales (VAL_SH + VAL_SP) reproduce VAL_TOT al centavo en el ", fmt(pct_suma_exacta, 1), " % de las internaciones") else ""` `r if (!is.na(pct_suma_exacta_fed)) paste0("(", fmt(pct_suma_exacta_fed, 1), " % si se suman también los complementos federales y del gestor)") else ""`; es decir, VAL_TOT no es más que la suma de sus componentes. `r if (!is.na(cv_tasa)) paste0("Por otro lado, la razón VAL_TOT / US_TOT tiene un coeficiente de variación de ", fmt(cv_tasa, 4), ", indicando que US_TOT es el mismo costo convertido a dólares con una tasa casi fija.") else ""`
+
+**Peso en SHAP.** En una regresión log-normal que incluye todas las candidatas, estas concentran el `r fmt(part_proxy_shap, 1)` % de la suma de |SHAP|, y el WAPE en prueba cae de `r fmt(wape_sin, 1)` % a `r fmt(wape_con_todas, 1)` %. Ese salto no es capacidad predictiva, es el modelo leyendo la respuesta.
+
+**Decisión.** Se eliminaron todas: los valores monetarios (`VAL_SH`, `VAL_SP`, `VAL_UTI`, `VAL_UCI`, los complementos federales y del gestor, `US_TOT`) porque son el costo o partes de él, y las cantidades facturadas (`QT_DIARIAS`, `DIAR_ACOM`) porque expresan el costo en otra unidad: son las diarias que se pagaron, no las que el paciente necesitó. En su lugar se conservó la duración **calculada** con las fechas, que es una característica de la internación y no una unidad de pago.
+
+**El procedimiento realizado.** `PROC_REA` merece una discusión aparte, ya que en el SUS el valor de la AIH depende en buena medida del procedimiento de la tabla SIGTAP. De todas formas, no es un valor monetario sino una característica clínica de la internación --qué se le hizo al paciente--, y la pregunta del taller incluye explícitamente las características de la propia internación, por lo que se conservó. Como contraste, si se reemplaza por el procedimiento **solicitado** al momento de la admisión (`PROC_SOLIC`), el WAPE de la regresión log-normal pasa de `r fmt(wape_sin, 1)` % a `r fmt(wape_solic, 1)` %.
+
+# Modelamiento bajo selección de variables
+
+## Selección de variables
+
+```{r seleccion}
+```
+
+La selección se hizo con los valores SHAP de la regresión log-normal sin proxies: se conservaron las variables que aportan al menos el `r 100 * UMBRAL_SEL` % de la suma de |SHAP|. Quedaron seleccionadas `r length(VARS_SEL)` de `r nrow(tabla_sel)` variables: `r paste(VARS_SEL, collapse = ", ")`.
+
+```{r}
+tabla(tabla_sel %>% rename(Variable = variable, `% de |SHAP|` = participacion,
+                           Seleccionada = seleccionada))
+```
+
+Esta selección se usa para el GAMLSS, donde cada variable adicional encarece considerablemente el ajuste. Los modelos de árboles y TabPFN reciben todas las variables candidatas sin proxies, ya que hacen su propia selección al construir los cortes.
+
+## GAMLSS con distribución Johnson SU
+
+```{r gamlss_ajuste}
+```
+
+Se ajustó un modelo aditivo generalizado para posición, escala y forma (GAMLSS) sobre el logaritmo del costo, con distribución Johnson SU (JSU). La JSU es una transformación de la normal con cuatro parámetros: posición ($\mu$), escala ($\sigma$), asimetría ($\nu$) y curtosis ($\tau$).
+
+La elección de la JSU como distribución de preferencia se debe a su flexibilidad. Esta distribución es ampliamente usada en el modelamiento de rendimientos de activos financieros, donde los datos presentan asimetría y colas pesadas que la normal no alcanza a capturar: la mayoría de los días el rendimiento se mueve poco, pero unos pocos eventos extremos se alejan notablemente del resto. Tambien ha funcionado en proyectos para datos econométricos espaciales como ingreso medio en Nueva York y para predicción en altura de árboles. 
+
+
+El costo de una internación presenta un comportamiento análogo --como se pudo revisar en el análisis descriptivo--, ya que la mayoría de las internaciones se concentra cerca de la tarifa del procedimiento SIGTAP, mientras que unas pocas, con estancias largas o paso por UCI, cuestan muchas veces más; incluso en escala logarítmica queda una cola derecha que la normal no recoge. A su vez, la JSU está definida en toda la recta real, permite que la asimetría y la curtosis se estimen con los datos en lugar de fijarse de antemano, e incluye a la normal como caso límite ($\nu = 0$, $\tau \to \infty$), por lo que los parámetros estimados indican por sí mismos si esa flexibilidad era necesaria. El modelo es:
+
+$$
+\begin{aligned}
+\log(Y_i) &\sim \text{JSU}(\mu_i, \sigma_i, \nu, \tau) \\
+\mu_i &= \beta_0 + \sum_{j} s_j(x_{ij}) + \sum_{k} \gamma_k z_{ik}
+\end{aligned}
+$$
+
+donde las $s_j$ son P-splines penalizados (`pb()`) para las variables numéricas con más de 10 valores distintos, las $z_{ik}$ son las variables categóricas y binarias.
+
+Para predecir se usa la **mediana** de la distribución ajustada, transformada con la exponencial. Esto debido a que el WAPE suma errores absolutos y la mediana es justamente el valor que minimiza el error absoluto esperado; a su vez, como la exponencial es monótona, la mediana del log-costo transformada es la mediana del costo, sin necesidad de corrección de sesgo.
+
+Como referencia se ajustó el mismo predictor con distribución normal:
+
+```{r}
+tabla(tabla_gaic)
+```
+
+Se ve que el modelamiento bajo distribución JSU si muestra una mejora respecto al modelo de distribución normal, pero debe señalarse el tiempo de cómputo (aproximadamente 10 minutos en un modelo homocedástico que tomó el 4% del total de los datos para realizar estimaciones) y que eventualmente se mostrará como el modelo más debil de los tres considerados. Los parámetros de forma estimados fueron $\hat\nu =$ `r fmt(coef_nu, 3)` y $\hat\tau =$ `r fmt(coef_tau, 3)`.
+
+Por otro lado, ya que el interés de la JSU está en describir la distribución completa del costo y no solo un valor puntual, se revisó la calibración de sus intervalos predictivos en el conjunto de prueba: el intervalo entre los percentiles 10 y 90 debería contener cerca del 80 % de las internaciones. Con la JSU lo contiene el `r fmt(cobertura_80_jsu, 1)` % (ancho mediano de R$ `r fmt(ancho_80_jsu)`), frente al `r fmt(cobertura_80_no, 1)` % con la normal (ancho mediano de R$ `r fmt(ancho_80_no)`). 
+
+### Diagnóstico del modelo
+
+```{r gamlss_diag_resumen}
+#| fig-height: 8
+```
+
+```{r gamlss_resumen}
+tabla(estad_resid, digitos = 3)
+```
+
+Si el modelo está bien especificado, los residuales cuantílicos normalizados deben seguir una normal estándar: media 0, varianza 1, asimetría 0 y curtosis 3. El modelo JSU sí sigue este comportamiento, mientras que el normal no sigue esta validación para el modelo..
+
+```{r gamlss_diag_worm}
+#| fig-height: 6
+```
+
+```{r gamlss_diag_no}
+#| fig-height: 6
+```
+
+En el *worm plot* los puntos deben quedar dentro de las bandas punteadas y sin una forma marcada: una forma de U indica asimetría mal capturada y una de S, problemas de curtosis. En este caso, ninguno de los dos modelos logra una captura perfecta de las bandas de residuales, esto puede deberse a la pesadez de las colas de cada modelo. El modelo JSU, de todas formas, registra un resultado notablemente mejor que el de distribución normal.
+
+```{r gamlss_diag_worm_x}
+#| fig-height: 8
+```
+
+```{r gamlss_diag_dtop}
+#| fig-height: 6
+```
+
+## Modelos alternativos
+
+```{r matriz_arboles}
+```
+
+Para los modelos de árboles y para TabPFN, cada categórica se codificó como un entero ordenado según la media del log-costo de sus niveles en entrenamiento. Así cada variable ocupa una sola columna --y su valor SHAP queda por variable y no repartido entre variables indicadoras--, y un árbol puede separar los niveles baratos de los caros con un solo corte. Los modelos fueron corridos directamente bajo instrucciones CUDA con hardware RTX 5060.
+
+**XGBoost.** Boosting de árboles sobre log(costo), con los hiperparámetros escogidos por validación cruzada de 5 pliegues **solo en entrenamiento** (profundidad máxima y peso mínimo por hoja, con tasa de aprendizaje de 0,05 y parada temprana).
+
+```{r xgboost}
+```
+
+```{r}
+tabla(cv_res %>% select(max_depth, min_child_weight, eta, iter, mae_cv) %>%
+        rename(`Profundidad` = max_depth, `Peso mín. hoja` = min_child_weight,
+               `Tasa` = eta, `Iteraciones` = iter, `MAE en CV (log)` = mae_cv),
+      digitos = 4)
+```
+
+**Random Forest.** 500 árboles con `ranger`, también sobre log(costo).
+
+```{r random_forest}
+```
+
+```{r tabpfn}
+```
+
+**TabPFN.** Modelo fundacional para datos tabulares (clase 18), ajustado con el paquete `tabpfn` de R en la GPU por medio de CUDA`r if (!is.null(info_tabpfn)) paste0(" (", info_tabpfn$gpu, ", versión del modelo ", info_tabpfn$version, ", ", fmt(info_tabpfn$minutos, 1), " minutos entre ajuste y predicción)") else " (RTX 5060)"`, sobre la misma partición y las mismas variables que XGBoost. Ya que TabPFN guarda el entrenamiento completo como contexto en la memoria de la tarjeta, con 8 GB de VRAM se usó una muestra de `r fmt(N_CONTEXTO_TABPFN)` internaciones de entrenamiento, estratificada por cuartiles del costo, y la prueba se predijo por lotes. Al igual que en el GAMLSS, se toma la mediana predictiva de log(costo). Para no recalcular en cada renderizado, el modelo se ajusta la primera vez que se corre el código y sus predicciones quedan en `salidas/pred_tabpfn.csv`; las corridas siguientes leen ese archivo, salvo que se pida un nuevo ajuste con `REHACER_TABPFN <- TRUE`.
+
+## Comparación de modelos y meta de error
+
+```{r comparacion}
+tabla(tabla_modelos)
+g_comp
+```
+
+El modelo con menor WAPE en prueba fue **`r mejor_modelo`**, con `r fmt(wape_mejor, 2)` %, frente a una meta de `r META_WAPE` %; por tanto, la meta **`r if (wape_mejor < META_WAPE) "sí" else "no"` se alcanzó** sin usar variables que reconstruyen el costo. Como punto de comparación, predecir la mediana de entrenamiento para todas las internaciones da un WAPE de `r fmt(wape_base, 1)` %. Esto se pudo deber a que el conjunto de datos para realizar el entrenamiento de TabPFN tuvo que ser mucho mas recortado por la limitada memoria.
+
+Es de notarse que el GAMLSS con distribución JSU obtuvo un WAPE de `r fmt(wape_jsu, 1)` %, lejos de la meta`r if (wape_jsu > wape_xgb) paste0(" y por encima de XGBoost (", fmt(wape_xgb, 1), " %)") else ""`. De todas formas, este resultado no contradice su elección como distribución de preferencia, y se pueden sugerir varias razones para ello:
+
+- **El WAPE solo evalúa un valor puntual.** La flexibilidad de la JSU está en la forma de la distribución --asimetría y colas--, que el WAPE no toma en cuenta: dos modelos con la misma mediana tienen el mismo WAPE aunque uno describa mucho mejor la cola de internaciones costosas. Esa descripción es la que interesa para fijar reservas o primas, como en el caso de los activos financieros, donde lo que se modela es el riesgo y no solo el valor esperado.
+- **La estructura del predictor es aditiva y con pocas variables.** El GAMLSS usa `r length(VARS_SEL)` variables seleccionadas y efectos aditivos sobre $\mu$, por lo que no recoge interacciones como la de los días de estancia con el uso de UCI, que los árboles sí capturan con sus cortes; esto es una limitación del predictor y no de la distribución.
+- **El WAPE pondera por el costo.** Las pocas internaciones muy costosas dominan la métrica, y la mediana de una distribución con cola pesada queda, por construcción, lejos de esos valores.
+
+Por estos motivos, el GAMLSS-JSU se toma como el modelo de referencia para la inferencia y la descripción de la distribución del costo, mientras que la predicción puntual del costo de cada internación queda a cargo del modelo de menor WAPE. 
+
+Revisando el orden de los modelos, se presenta una clara separación entre los modelos de árboles y los modelos estadísticos aditivos. XGBoost, TabPFN y Random Forest quedan entre el 15,9 % y el 19,0 % de WAPE, mientras que la regresión log-normal y los dos GAMLSS superan el 60 %. Es llamativo que TabPFN, sin ajustar un solo hiperparámetro y usando solo `r fmt(N_CONTEXTO_TABPFN)` internaciones como contexto, quede a medio punto de XGBoost (16,4 % frente a 15,9 %). Por otro lado, la regresión log-normal alcanza un $R^2$ en escala log de 0,87, pero su WAPE es de 60,2 %; esto indica que ordena bien las internaciones de menor costo, pero falla en las más costosas, que son las que dominan el WAPE, ya que no recoge la saturación de los días de UCI ni sus interacciones con la estancia.
+
+Es importante señalar que se compararon varios modelos sobre el mismo conjunto de prueba, por lo que el WAPE del mejor puede ser levemente optimista; la diferencia entre modelos cercanos debe tomarse con pinzas.
+
+## Confiabilidad con datos no usados en el entrenamiento
+
+```{r confiabilidad}
+g_obs_pred
+```
+
+Para revisar qué tan estable es el error, se remuestreó el conjunto de prueba `r B` veces (*bootstrap*): el intervalo del 95 % para el WAPE de XGBoost va de `r fmt(ic_wape[1], 2)` % a `r fmt(ic_wape[2], 2)` %. Por otro lado, el error no es igual para todas las internaciones:
+
+```{r}
+tabla(wape_grupos)
+```
+
+## Interpretación del modelo final con SHAP
+
+```{r shap_final}
+```
+
+Se interpreta el modelo XGBoost`r if (mejor_modelo != "XGBoost") paste0(" (el de menor WAPE fue ", mejor_modelo, ", pero XGBoost permite calcular SHAP exacto con TreeSHAP y su WAPE fue de ", fmt(wape_xgb, 2), " %)") else ""`. Los valores SHAP se calcularon sobre `r fmt(length(idx_f))` internaciones del conjunto de prueba y están en escala log: un valor de 0,1 equivale a un costo cerca de 10 % mayor que el típico, y uno de -0,1, cerca de 10 % menor.
+
+```{r shap_final_global}
+#| fig-height: 6
+```
+
+```{r shap_final_beeswarm}
+#| fig-height: 7
+```
+
+En la figura de importancia global se puede revisar que el costo de una internación por epilepsia está determinado, principalmente, por el paso por UCI y por la duración de la estancia. Los días de UCI (dias_uci) son la variable de mayor peso, con una media de |SHAP| cercana a 0,32; esto indica que, en promedio, esta variable aleja la predicción del costo típico en un factor de $e^{0,32} \approx 1,38$, es decir, cerca de un 38 %. Le siguen los días de estancia (`log_dias`, ≈ 0,27) y el tipo de UCI (`tipo_uci`, ≈ 0,25), por lo que, tomando en cuenta ambas variables de UCI, el uso de cuidados intensivos es el factor que más encarece la internación. A su vez, el procedimiento realizado (`proc_rea`, ≈ 0,21) y el costo típico del hospital (`hosp_costo`, ≈ 0,20) completan el grupo de variables dominantes, seguidas por el volumen de internaciones del hospital (`hosp_volumen`, ≈ 0,11). Por otro lado, las características del paciente tienen un peso considerablemente menor: la `edad` (≈ 0,05) queda por debajo del estado y de la especialidad de la cama, mientras que el `sexo` y la `raza` o `color` apenas aportan. Es llamativo que la subcategoría CID (`cid4`) tenga un peso tan bajo, lo cual podría indicar que la gravedad de la crisis --estado de mal epiléptico frente a epilepsia-- se refleja en el costo a través del uso de UCI y de la duración, y no por el diagnóstico en sí. De todas formas, debe tomarse en cuenta que `dias_uci` y `tipo_uci` contienen información muy parecida, por lo que SHAP reparte entre ambas el crédito de un mismo fenómeno.
+
+Complementando a la figura de importancia, el gráfico beeswarm muestra la dirección de cada efecto. Es de notarse la forma de `dias_uci`: la gran mayoría de las internaciones se concentra en un valor SHAP cercano a −0,2, que corresponde a no pasar por UCI, mientras que las que sí pasan forman una cola larga hacia la derecha que llega hasta +2,7; es decir, una estancia larga en UCI puede multiplicar el costo predicho por cerca de $e^{2,7} \approx 15$ veces. Los días de estancia (`log_dias`) presentan el mismo patrón, con los valores altos a la derecha (hasta +2,6) y las estancias cortas reduciendo el costo hasta en un 55 % ($e^{-0,8}$). A su vez, el costo típico del hospital (`hosp_costo`) se comporta como era de esperarse --hospitales más costosos dan lugar a internaciones más costosas--, y es llamativo que el volumen del hospital (`hosp_volumen`) también empuje el costo hacia arriba, lo que podría indicar que los hospitales que más internaciones por epilepsia atienden son centros de referencia con casos más complejos. El procedimiento realizado (`proc_rea`) presenta efectos en ambas direcciones, entre −1,4 y +1,5, señalando que la tarifa SIGTAP del procedimiento fija buena parte del costo base. Por otro lado, la especialidad de la cama tiene unas pocas internaciones con un valor SHAP cercano a −3. Toca señalar que, para las variables categóricas, el color no indica un valor "alto" o "bajo", sino el orden de los niveles por frecuencia, por lo que su lectura debe hacerse con los gráficos de dependencia.
+
+Gráficos de dependencia, en bloques de 10 variables ordenadas por importancia:
+
+```{r shap_final_dep_1}
+#| fig-height: 16
+```
+
+```{r shap_final_dep_2}
+#| fig-height: 16
+```
+
+```{r shap_final_dep_3}
+#| fig-height: 16
+```
+
+Revisando los gráficos de dependencia, es de notarse que los días de UCI (`dias_uci`) presentan un efecto creciente pero con saturación: el valor SHAP sube rápidamente durante los primeros 10 días, hasta cerca de +1,8, y a partir de los 25 días se estabiliza entre +2 y +2,5, de modo que cada día adicional en UCI encarece cada vez menos la internación. Los días de estancia (`log_dias`), en cambio, presentan una relación casi lineal en escala logarítmica hasta un valor cercano a 4 (unos 55 días), con una pendiente aproximada de 0,4; esto indica que el costo crece de forma menos que proporcional con la duración, y que duplicar la estancia lo encarece en cerca de un 30 % ($2^{0,4}$). Por otro lado, en `tipo_uci` lo que marca la diferencia es pasar o no por UCI (cerca de −0,2 frente a +0,8 a +1), mientras que el tipo específico de UCI apenas cambia el efecto. A su vez, el costo típico y el volumen del hospital presentan relaciones crecientes y aproximadamente lineales, y la edad muestra un efecto leve en forma de U invertida, con valores negativos en los menores de 5 años y un máximo cercano a +0,1 entre los 70 y los 85 años.
+
+Entre las categóricas, la cama quirúrgica (+0,3) y la alta complejidad (+0,2) encarecen la internación, al igual que los desenlaces de óbito y "Otro" (cerca de +0,1) frente al alta. Los hospitales públicos quedan levemente por debajo de los filantrópicos y privados (−0,03 frente a +0,07). Es llamativo que el número de diagnósticos secundarios, el cambio entre procedimiento solicitado y realizado y la internación fuera del municipio tengan efectos positivos pero pequeños (menores a +0,1), mientras que el `sexo`, el `mes` y el `día` de la semana no superan ±0,05. Esto va de la mano con lo esperado clínica y administrativamente: el costo lo determinan la intensidad del cuidado y el hospital, más que las características demográficas del paciente.
+
+### Explicación de dos internaciones
+
+```{r shap_final_alto}
+#| fig-height: 6
+```
+
+```{r shap_final_bajo}
+#| fig-height: 6
+```
+
+```{r cifras_casos}
+#| include: false
+obs_alto  <- caso_alto[["obs"]];  pred_alto <- caso_alto[["pred"]]
+obs_bajo  <- caso_bajo[["obs"]];  pred_bajo <- caso_bajo[["pred"]]
+```
+
+Ambas gráficas parten del valor esperado del modelo, $E[f(x)] = 5{,}93$ en escala log, que equivale a un costo típico de R\$ 376 ($e^{5{,}93}$). En la internación de costo alto (observado R\$ `r fmt(obs_alto)`, predicho R\$ `r fmt(pred_alto)`), el paciente pasó 26 días en UCI y una estancia total de cerca de 26 días (`log_dias` = 3,3), lo que da lugar a que las dos variables de UCI sumen +3,13 (+2,2 por los días y +0,93 por el tipo de UCI), es decir, multiplican el costo por cerca de 23 veces ($e^{3{,}13}$); a ello se suman los días de estancia (+0,71) y un hospital de costo típico alto (+0,18), mientras que el bajo volumen del hospital lo reduce levemente (−0,20). En total, la predicción queda en $f(x) = 9{,}72$, unas 44 veces el costo típico.
+
+En la internación de costo bajo (observado R\$ `r fmt(obs_bajo)`, predicho R\$ `r fmt(pred_bajo)`), en cambio, todas las variables relevantes empujan el costo hacia abajo. El hospital es el factor de mayor peso, con un costo típico bajo (−0,30) y poco volumen de internaciones por epilepsia (−0,23), que en conjunto reducen el costo en cerca de un 41 % ($e^{-0{,}53}$); le siguen la ausencia de UCI (−0,36 entre `dias_uci` y `tipo_uci`) y una estancia corta de unos 3 días (−0,10). La predicción queda en $f(x) = 4{,}79$, cerca de un 68 % por debajo del costo típico.
+Es llamativo que ambas internaciones tengan el mismo procedimiento realizado (proc_rea = 0303040165) y, aun así, la de costo alto cueste unas 150 veces más que la de costo bajo. Esto señala que, dentro de un mismo procedimiento SIGTAP, lo que realmente determina el costo es el paso por UCI y la duración de la estancia, y en segundo lugar el hospital donde se atiende al paciente. A su vez, el modelo acierta en ambos casos con un error cercano al 3 % en la de costo alto y al 6 % en la de costo bajo.
+
+### ¿Tienen sentido clínico y administrativo?
+
+En general, las variables más influyentes tienen sentido tanto clínico como administrativo, y es de notarse que coinciden entre la regresión log-normal y XGBoost, lo que da cierta robustez a la interpretación. En primer lugar, el dominio de los días de UCI, el tipo de UCI y los días de estancia va de la mano con la forma en que el SUS paga una internación: buena parte del valor de la AIH sale de las diarias y, en particular, de las diarias de UCI, que son considerablemente más costosas; desde el punto de vista clínico, el paso por UCI y una estancia larga son a su vez los marcadores más claros de una crisis grave o de complicaciones. En segundo lugar, el procedimiento realizado (`proc_rea`) fija la tarifa base de la tabla SIGTAP, por lo que su peso es más administrativo que clínico; de todas formas, como se pudo revisar en la explicación individual, dos internaciones con el mismo procedimiento pueden diferir en más de 100 veces su costo, señalando que la tarifa base explica solo una parte de la variación.
+
+Por otro lado, es llamativo que la subcategoría CID (`cid4`) tenga un peso tan bajo en ambos modelos, a pesar de que el estado de mal epiléptico (G41) es la forma más grave de la enfermedad. Esto no implica que la gravedad no importe, sino que su efecto llega al modelo a través de las variables que la reflejan --el paso por UCI y la duración--, que una vez incluidas dejan poco por explicar al diagnóstico en sí. A su vez, el costo típico y el volumen del hospital recogen diferencias de complejidad, de perfil de pacientes y de complementos estatales a las tarifas; que los hospitales con más internaciones por epilepsia sean más costosos podría indicar que se trata de centros de referencia que reciben los casos más complejos. Finalmente, las características demográficas (sexo, raza o color) apenas aportan, lo cual es deseable: el costo lo determina la atención que recibe el paciente y no quién es.
+
+Es menester aclarar que SHAP describe cómo usa el modelo cada variable, no su efecto causal: que una variable tenga un valor SHAP alto indica asociación con el costo dentro de este modelo, no que intervenirla vaya a cambiar el costo.
+
+```{r guardar}
+#| include: false
+```
+
+# Conclusiones, limitaciones y trabajos futuros
+
+**¿Qué tan bien se logró predecir el costo?** El mejor modelo fue `r mejor_modelo`, con un WAPE de `r fmt(wape_mejor, 2)` % en el conjunto de prueba, `r if (wape_mejor < META_WAPE) "por debajo" else "por encima"` de la meta de `r META_WAPE` % y sin usar variables que reconstruyen el costo. `r if (wape_mejor >= META_WAPE) paste0("Si bien la meta no se alcanzó, la diferencia es de apenas ", fmt(wape_mejor - META_WAPE, 1), " puntos, y TabPFN quedó muy cerca, sin ajustar un solo hiperparámetro.") else ""` Para dimensionar este resultado, predecir la mediana de entrenamiento para todas las internaciones da un WAPE de `r fmt(wape_base, 1)` %, es decir, el modelo reduce el error en `r fmt(100 * (1 - wape_mejor / wape_base), 1)` %. Por otro lado, se presentó una separación clara entre los modelos de árboles, entre el 15 % y el 19 %, y los modelos estadísticos aditivos, que superan el 60 %; el GAMLSS con distribución JSU obtuvo el WAPE más alto (`r fmt(wape_jsu, 1)` %), lo cual se explica por su predictor aditivo, con pocas variables y sin interacciones, y debe tomarse en cuenta que su valor está en describir la distribución completa del costo y no en la predicción puntual.
+
+**¿Qué variables explican en mayor medida el costo?** Las tres variables de mayor peso en el modelo final fueron `r paste(head(orden_xgb, 3), collapse = ", ")`, que en conjunto suman el `r fmt(sum(head(part_xgb, 3)), 1)` % de la importancia SHAP. En otras palabras, el costo de una internación por epilepsia lo determinan principalmente el paso por UCI y la duración de la estancia, seguidos por el procedimiento realizado y por las características del hospital; la edad, el sexo, la raza o color y el diagnóstico específico tienen un peso menor.
+
+**¿Qué tan confiable es el modelo con datos que no usó?** El intervalo *bootstrap* del 95 % para el WAPE va de `r fmt(ic_wape[1], 1)` % a `r fmt(ic_wape[2], 1)` %, `r if (ic_wape[1] < META_WAPE) "por lo que la meta queda dentro del rango de variación del error" else "por lo que la meta queda por fuera del rango de variación del error"`. De todas formas, el error no es igual para todos los grupos: el mayor WAPE se presentó en `r with(wape_grupos[which.max(wape_grupos[["WAPE (%)"]]), ], paste0(tolower(Grupo), " = ", Nivel, " (", fmt(wape_grupos[["WAPE (%)"]][which.max(wape_grupos[["WAPE (%)"]])], 1), " %)"))`, por lo que las predicciones para ese tipo de internaciones deben tomarse con pinzas. Toca señalar también que se compararon varios modelos sobre el mismo conjunto de prueba, por lo que el WAPE del mejor puede ser levemente optimista.
+
+**¿Qué decisiones se tomaron sobre las proxies?** Se eliminaron `r length(prox)` variables que contienen o reexpresan el costo: los valores monetarios, que lo componen o lo convierten a dólares, y las cantidades facturadas, que lo expresan en diarias pagadas. En la regresión log-normal con todas ellas, el valor de los servicios hospitalarios (`VAL_SH`) y el costo en dólares (`US_TOT`) concentraron casi toda la importancia SHAP, y el WAPE bajaba de `r fmt(wape_sin, 1)` % a `r fmt(wape_con_todas, 1)` %, una ganancia que no sirve para anticipar nada, ya que el modelo estaría leyendo la respuesta. En su lugar se conservó la duración calculada con las fechas, y se conservó el procedimiento realizado como característica clínica de la internación; al reemplazarlo por el procedimiento solicitado, el WAPE de la regresión simple pasó a `r fmt(wape_solic, 1)` %.
+
+**Limitaciones.** En primer lugar, la base es administrativa, así que el "costo" es lo que el SUS pagó según la tabla SIGTAP y sus complementos, y no el costo real que asumió el hospital. En segundo lugar, no hay un identificador de la persona, por lo que no es posible revisar reingresos ni la historia del paciente, y una misma persona puede aparecer varias veces como internaciones independientes. A su vez, la ventana por competencia deja por fuera parte de las internaciones de finales de 2025, que se cobran en 2026, y la consolidación de AIH repetidas supone que cada repetición corresponde a un cobro distinto. Por otro lado, las variables más importantes --los días de UCI y de estancia-- solo se conocen al final de la internación, por lo que el modelo predice el costo final y no el costo al momento de la admisión. Finalmente, el GAMLSS se ajustó con escala constante, ya que el modelo heterocedástico no convergió, y TabPFN usó una muestra de `r fmt(N_CONTEXTO_TABPFN)` internaciones del entrenamiento como contexto por la memoria disponible en la GPU.
+
+**Trabajos futuros.** Se podría integrar la información del CNES (camas, camas de UCI y tipo de establecimiento) y de la población del IBGE, con tal de reemplazar el costo típico del hospital por características observables del mismo. A su vez, sería útil construir un modelo "de admisión", solo con la información disponible al ingreso, y un modelo en dos partes que estime por separado la probabilidad de pasar por UCI y el costo dado el paso por UCI. Por otro lado, el GAMLSS podría revisarse con interacciones entre la estancia y el uso de UCI, y con un predictor para la escala que logre converger; y TabPFN podría usar un contexto más grande en una GPU con más memoria, lo que posiblemente lo lleve por debajo de la meta. Finalmente, el modelo debería validarse con las internaciones de 2026, para revisar si su desempeño se mantiene en el tiempo.
+
+```{r cifras_gerente}
+#| include: false
+costo_mediano  <- resumen_costo[["Mediana"]]
+costo_promedio <- resumen_costo[["Media"]]
+mediana_con_uci <- median(dt[["VAL_TOT"]][dt[["uso_uci"]] == 1])
+mediana_sin_uci <- median(dt[["VAL_TOT"]][dt[["uso_uci"]] == 0])
+pct_con_uci     <- 100 * mean(dt[["uso_uci"]])
+```
+
+**Respuesta a la gerente financiera.** Una hospitalización por epilepsia le cuesta al SUS, en la mitad de los casos, menos de R\$ `r fmt(costo_mediano)`, aunque el promedio sube a R\$ `r fmt(costo_promedio)` porque unos pocos casos cuestan muchas veces más. Lo que encarece una hospitalización es, ante todo, que el paciente pase por cuidados intensivos y que se quede muchos días: una internación con UCI cuesta, en la mediana, R\$ `r fmt(mediana_con_uci)`, frente a R\$ `r fmt(mediana_sin_uci)` sin UCI, y solo el `r fmt(pct_con_uci, 1)` % de las internaciones pasa por ella. Con la información de la internación, podemos estimar el costo con un error total cercano al `r fmt(wape_mejor, 0)` %, suficiente para presupuestar, aunque menos preciso en los casos más costosos, que son justamente los que más pesan. Por ello, la recomendación es concentrar el seguimiento en los casos que llegan a UCI y fortalecer el control ambulatorio de los pacientes con epilepsia, que es la forma de evitar que una crisis termine en una hospitalización costosa.
+
+# Referencias {.unnumbered}
+
+- DATASUS. Transferencia de archivos y documentación del SIH. <https://datasus.saude.gov.br/transferencia-de-arquivos/>
+- Organización Mundial de la Salud. CIE-10, versión 2019. <https://icd.who.int/browse10/2019/en>
+- Ministerio de Salud de Brasil. SIGTAP, tabla de procedimientos del SUS. <http://sigtap.datasus.gov.br>
+- Bissoli, S. healthbR: Access Brazilian Public Health Data. Paquete de R. <https://cran.r-project.org/package=healthbR>
+- Rigby, R. A. y Stasinopoulos, D. M. (2005). Generalized additive models for location, scale and shape. *Journal of the Royal Statistical Society: Series C*, 54(3), 507-554.
+- Johnson, N. L. (1949). Systems of frequency curves generated by methods of translation. *Biometrika*, 36(1/2), 149-176.
+- Chen, T. y Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *KDD '16*.
+- Lundberg, S. M. y Lee, S.-I. (2017). A unified approach to interpreting model predictions. *NeurIPS*.
+- Hollmann, N. et al. (2025). Accurate predictions on small data with a tabular foundation model. *Nature*, 637, 319-326.

@@ -1,0 +1,18 @@
+{
+  "n": 222332,
+  "n_entrenamiento": 108199,
+  "n_validacion": 55780,
+  "n_prueba": 58353,
+  "mediana": 1054.78,
+  "media": 4807.671757821636,
+  "relevantes": [
+    "especialidad",
+    "PROC_SOLIC",
+    "estancia"
+  ],
+  "modelo": "Boosting histogramático",
+  "WAPE": 17.581953706378094,
+  "MAE": 847.9324670706048,
+  "RMSE": 2233.6457302037197,
+  "R2": 0.9594408160112066
+}

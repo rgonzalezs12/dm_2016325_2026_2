@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+.quarto/
+taller_4_files/
+# Datos crudos descargados por el scraper: no se suben (el scraper usa ../taller_2/raw o COMPARADOR_RAW)
+raw/

@@ -1,0 +1,45 @@
+clave_a,clave_b,nombre_a,nombre_b,puntaje,tipo_muestra,correcto,comentario
+Bella Piel|1451,Locatel|55658,Protector Solar Repaskin Toque Seco Spf 50 50 Ml,Protector Solar Repaskin Toque Seco Fps50 X 50ml,1.0,puntaje_alto,1,
+Bella Piel|1450,Locatel|55657,Protector Solar Repaskin Tacto Seda Spf 50 50 Ml,Protector Solar Repaskin Tacto Seda Fps50 X 50ml,1.0,puntaje_alto,1,
+Bella Piel|1446,Locatel|55655,Protector Solar Repaskin Fluido Invisible Spf 50 50 Ml,Protector Solar Repaskin Fluido Invisible Fps50 X 50ml,1.0,puntaje_alto,1,
+Bella Piel|6125,Locatel|47827,ISDIN Fotoprotector Transparent Spray Wet Skin SPF 50 – 250 ml,Isdin Fotoprotector Transparent Spray Wet Skin Spf50 X 250ml,1.0,puntaje_alto,1,
+Bella Piel|5650,Locatel|30019,Isdin Fotoprotector Hydrolotion Spf50+ 200Ml,Isdin Fotoprotector Hydrolotion Spf50 X 200ml,1.0,puntaje_alto,1,
+Bella Piel|5660,La Rebaja|25421,ISDIN Fotoprotector Fusion Gel Sport SPF 50,FOTOPROTECTOR ISDIN FUSION GEL SPORT SPF 50,1.0,puntaje_alto,1,Mismo nombre y 100 mL en ambas fichas
+Bella Piel|6835,Locatel|62001,Avene Protector Solar Radiance 50+ x 50 Ml,Protector Solar Avene Radiance Spf50+ X 50ml,1.0,puntaje_alto,1,
+Bella Piel|687,Locatel|882,Protector Solar Filtrosol Gel Spf50+ 60 Grs,Protector Solar Filtrosol Gel Spf50 X 60G,1.0,puntaje_alto,1,
+La Rebaja|66108,Locatel|48849,BLOQUEADOR TANGA SPF 100 BABY CREMA 120 ML,Protector Solar Tanga Baby Crema Fps100 X 120ml,0.9901,puntaje_alto,1,
+La Rebaja|66110,Locatel|48835,BLOQUEADOR TANGA SPF 50 CREMA 130 ML,Protector Solar Tanga Crema Spf50 X 130ml,0.9837,puntaje_alto,1,
+Bella Piel|2083,La Rebaja|4932,Darksun Protector Solar para Manos x 60 Gr,DARK SUN MANOS,0.4233,cerca_del_umbral,1,Dark Sun para manos; 60 g en ambas fichas
+Bella Piel|6537,Locatel|57633,Bioderma Photoderm Eau solaire Anti-Ox Protector Solar SPF 50 200Ml,Agua Solaire Bioderma Bifasica Antioxidante X 200ml,0.4205,cerca_del_umbral,1,"Eau solaire anti-ox y agua solar antioxidante son el mismo producto (bifásico, 200 mL)"
+Bella Piel|5545,Locatel|42030,Dhems Protección Solar Con Acción Antioxidante 50 Ml,Solar Antiedad Color Spf 50+ Dhems 50ml,0.3867,cerca_del_umbral,0,Líneas distintas: antioxidante sin color frente a antiedad con color
+La Rebaja|63250,Locatel|56116,PROTECTOR SOLAR NUDE SPF 60 CARA Y CUERPO,Protector Solar Nude Protect 60 SPF X 220ml,0.4252,cerca_del_umbral,1,Nude Protect FPS 60 de 220 mL cara y cuerpo; el EAN de La Rebaja tiene un dígito de más (67702044285393 frente a 7702044285391)
+Bella Piel|1673,Locatel|6587,Novaderma Sunaid Sport Protector Solar x 180 Ml,Protector Solar Sunaid Spr Uva/Uvb Spf50 X 180ml,0.4728,cerca_del_umbral,1,Sunaid Sport es el spray de 180 mL FPS 50 (la descripción de Bella Piel lo confirma)
+Bella Piel|1665,Locatel|49958,Novaderma Sunaid Gel Protector Solar x 100 Gr,Pantalla Solar Sunaid Gel X 100g,0.4874,cerca_del_umbral,1,
+Bella Piel|6652,Locatel|56477,ISDIN Fotoultra Redness SPF 50 – Protector solar para piel con rojeces,Protector Solar Isdin Fotoaltura Redness SPF50 X 50ml,0.4925,cerca_del_umbral,1,«Fotoaltura» es un error de escritura de Fotoultra en Locatel
+La Rebaja|145620,Locatel|61334,PROCTECTOR FACIL NUDE SPF60 FLUIDO CON COLOR,Protector Solar Nude Facial Color Spf60 X 50ml,0.495,cerca_del_umbral,1,«Proctector facil» es un error de escritura de La Rebaja
+Bella Piel|5574,Locatel|29690,Afelius Men Protector Solar Para Hombres x 60 Gr,Protector Solar Afelius Men Emulsion Fps50 X 60G,0.5176,cerca_del_umbral,1,
+La Rebaja|60932,Locatel|47610,PROTECTOR FACIAL NIVEA SUN CONTROL BRILLO,Protector Solar Nivea Sun Control Brillo Fps50 X 50ml,0.8786,ean_no_coincide,1,"Mismo nombre, 50 mL y FPS 50; EAN distinto entre comercios, probablemente por país de origen"
+La Rebaja|4405,Locatel|6417,AFELIUS OIL FREE,Protector Solar Afelius Oil Free Gel X 60G,0.8777,ean_no_coincide,0,No se puede confirmar la variante: EAN con prefijos de empresa distintos y La Rebaja sin descripción
+La Rebaja|25420,Locatel|20577,FOTOULTRA 100 ISDIN ACTIVE UNIFY FUSION FLUID,Isdin Fotoultra 100 Active Unify Spf50+ X 50ml,0.8726,ean_no_coincide,1,"Active Unify sin color, 50 mL; EAN distinto (código nuevo frente a anterior), descripciones equivalentes"
+La Rebaja|25429,Locatel|20578,FOTOULTRA 100 ISDIN SPOT PREVENT FUSION FLUID,Isdin Fotoultra Spot Prevent Spf50+ X 50ml,0.8363,ean_no_coincide,1,"Spot Prevent 50 mL; EAN distinto (código nuevo frente a anterior), descripciones equivalentes"
+La Rebaja|4105,Locatel|19429,PROTECTOR SOLAR NIVEA SUN SENSITIVE FPS60,Bloqueador Solar Nivea Sensitive Fps60 X 125Ml,0.8325,ean_no_coincide,1,Nivea Sun Sensitive FPS 60 de 125 mL; La Rebaja registra un código corto como EAN
+La Rebaja|48481,Locatel|55655,PROTECTOR SOLAR REPASKIN FLUIDO INVISIBLE - SESDERMA,Protector Solar Repaskin Fluido Invisible Fps50 X 50ml,0.8203,ean_no_coincide,1,"Repaskin Fluido Invisible 50 mL; EAN distinto, mismo producto"
+La Rebaja|48489,Locatel|55658,PROTECTOR SOLAR REPASKIN TOQUE SECO - SESDERMA,Protector Solar Repaskin Toque Seco Fps50 X 50ml,0.7861,ean_no_coincide,1,"Repaskin Toque Seco 50 mL; EAN distinto, mismo producto"
+La Rebaja|24937,Locatel|61480,PROTECTOR SOLAR ANTHELIOS UV MUNE,Protector Solar La Roche Posay Anthelios Mune Spf50+ X 50ml,0.733,ean_no_coincide,0,"Locatel tiene otro Anthelios Mune (anti-manchas, EAN distinto); el equivalente correcto es el comparable de Locatel"
+La Rebaja|25424,Locatel|50946,FOTOPROTECTOR ISDIN GEL CREAM SPF-50+,Fotoprotector Isdin Gel Cream Pediatrics Spf 50+ X 250ml,0.6428,ean_no_coincide,0,Gel Cream corporal frente a Gel Cream Pediatrics: producto distinto
+La Rebaja|18389,Locatel|24919,PROTECT NUDE FACIAL BIOPRO SPF 50,Protector Solar Facial Nude 50Fps X 50Ml,0.6059,ean_no_coincide,0,Nude Facial Biopro con color frente a otro protector facial Nude de 50 mL con EAN distinto
+Bella Piel|1006,La Rebaja|25424,ISDIN Fotoprotector Gel Cream SPF 50+,FOTOPROTECTOR ISDIN GEL CREAM SPF-50+,0.9074,completa_trio_canasta,1,Gel Cream SPF 50+ de 250 mL en ambos
+Bella Piel|1006,Locatel|50946,ISDIN Fotoprotector Gel Cream SPF 50+,Fotoprotector Isdin Gel Cream Pediatrics Spf 50+ X 250ml,0.7084,completa_trio_canasta,0,Gel Cream frente a Gel Cream Pediatrics: producto distinto
+Bella Piel|1013,La Rebaja|25429,Fotoultra ISDIN Spot Prevent Fusion Fluid SPF 50+,FOTOULTRA 100 ISDIN SPOT PREVENT FUSION FLUID,0.9634,completa_trio_canasta,1,
+Bella Piel|6945,Locatel|20578,Isdin Fotoultra 100 Spot Prevent Color x 50 Ml,Isdin Fotoultra Spot Prevent Spf50+ X 50ml,0.9348,completa_trio_canasta,0,"Bella Piel ofrece la versión con color; Locatel, la versión sin color"
+Bella Piel|1009,La Rebaja|25420,Protector Solar Isdin Active Unify SPF 50+ 50 Ml,FOTOULTRA 100 ISDIN ACTIVE UNIFY FUSION FLUID,0.638,completa_trio_canasta,1,
+Bella Piel|1009,Locatel|20577,Protector Solar Isdin Active Unify SPF 50+ 50 Ml,Isdin Fotoultra 100 Active Unify Spf50+ X 50ml,0.7535,completa_trio_canasta,1,
+Bella Piel|2077,La Rebaja|4405,Afelius Oil Free SPF 30 protector solar 60 gr,AFELIUS OIL FREE,0.8043,completa_trio_canasta,0,Bella Piel es Oil Free SPF 30 en crema; La Rebaja no informa FPS ni textura: no se puede confirmar
+Bella Piel|2077,Locatel|6417,Afelius Oil Free SPF 30 protector solar 60 gr,Protector Solar Afelius Oil Free Gel X 60G,0.8534,completa_trio_canasta,0,Bella Piel es crema SPF 30 y Locatel es gel: variante distinta
+Bella Piel|6291,Locatel|59153,Isdin Fusion Water Magic SPF 50 x 50 ml,Fotoprotector Isdin Fusion Water Magic Spf50 X 50ml,0.9815,completa_trio_canasta,1,
+Bella Piel|6291,La Rebaja|86640,Isdin Fusion Water Magic SPF 50 x 50 ml,FOTOPROTECTOR ISDIN FUSION WATER MAGIC SPF 50 ALTA PROTECCION,0.8212,completa_trio_canasta,1,
+La Rebaja|86640,Locatel|59153,FOTOPROTECTOR ISDIN FUSION WATER MAGIC SPF 50 ALTA PROTECCION,Fotoprotector Isdin Fusion Water Magic Spf50 X 50ml,0.8604,completa_trio_canasta,1,
+Bella Piel|5660,Locatel|61502,ISDIN Fotoprotector Fusion Gel Sport SPF 50,Fotoprotector Isdin Gel Sport Spf50 X 100ml,0.7133,completa_trio_canasta,1,Gel Sport de 100 mL (Fusion Gel Sport)
+La Rebaja|25421,Locatel|61502,FOTOPROTECTOR ISDIN FUSION GEL SPORT SPF 50,Fotoprotector Isdin Gel Sport Spf50 X 100ml,0.7133,completa_trio_canasta,1,
+Bella Piel|1446,La Rebaja|48481,Protector Solar Repaskin Fluido Invisible Spf 50 50 Ml,PROTECTOR SOLAR REPASKIN FLUIDO INVISIBLE - SESDERMA,0.8203,completa_trio_canasta,1,
+Bella Piel|1451,La Rebaja|48489,Protector Solar Repaskin Toque Seco Spf 50 50 Ml,PROTECTOR SOLAR REPASKIN TOQUE SECO - SESDERMA,0.7861,completa_trio_canasta,1,

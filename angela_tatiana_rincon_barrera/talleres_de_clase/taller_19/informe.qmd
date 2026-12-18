@@ -1,0 +1,397 @@
+---
+title: "Taller 19: jerárquico, DBSCAN, reglas de asociación y anomalías"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: paquetes
+#| include: false
+import warnings
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import Markdown, display
+from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
+from sklearn.cluster import DBSCAN, KMeans
+from sklearn.ensemble import IsolationForest
+from sklearn.metrics import adjusted_rand_score
+from sklearn.neighbors import LocalOutlierFactor, NearestNeighbors
+from sklearn.preprocessing import StandardScaler
+from mlxtend.frequent_patterns import apriori, association_rules
+from mlxtend.preprocessing import TransactionEncoder
+
+warnings.filterwarnings("ignore")
+
+
+def f(x, d=1):
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def pct(x, d=1):
+    return f"{f(100 * x, d)} %"
+
+
+def tabla(df, d=2, indice=False):
+    salida = df.copy()
+    for c in salida.columns:
+        if pd.api.types.is_float_dtype(salida[c]):
+            salida[c] = salida[c].map(lambda v: f(v, d))
+    display(Markdown(salida.to_markdown(index=indice)))
+```
+
+El taller tiene dos partes. La **parte 1** es la práctica de entrega de la clase (la avenida que rodea el cruce). La **parte 2** resuelve el ejercicio de práctica del final de la clase, con los municipios y la cooperativa agrícola.
+
+# Parte 1: la avenida que rodea el cruce
+
+La Secretaría de Movilidad tiene la ubicación de 195 accidentes simulados (coordenadas en kilómetros) y quiere saber dónde se concentran para priorizar intervenciones. Los datos se generan con el código de la clase; la columna `zona` es la verdad simulada y **se aparta** hasta la tarea 5.
+
+```{python}
+#| label: datos-accidentes
+rng = np.random.default_rng(2026)
+t = rng.uniform(0, np.pi, 120)
+avenida = (np.c_[5 + 4 * np.cos(t), 1 + 4 * np.sin(t)]
+           + rng.normal(0, 0.25, (120, 2)))
+cruce = rng.normal([5, 1.8], 0.35, (60, 2))
+aislados = np.c_[rng.uniform(0, 10, 15), rng.uniform(0, 8, 15)]
+acc = pd.DataFrame(np.r_[avenida, cruce, aislados], columns=["x", "y"])
+acc["zona"] = ["avenida"] * 120 + ["cruce"] * 60 + ["aislado"] * 15
+
+zona = acc.pop("zona")       # se aparta: ningún método la ve
+X = acc[["x", "y"]].to_numpy()
+```
+
+Las dos coordenadas están en kilómetros, así que no se escalan: la distancia euclidiana ya es la distancia real en el mapa.
+
+```{python}
+#| label: funcion-mapa
+#| include: false
+def mapa(ax, etiquetas, titulo):
+    etiquetas = np.asarray(etiquetas)
+    grupos = [g for g in np.unique(etiquetas) if g != -1]
+    colores = plt.cm.tab10(np.linspace(0, 1, 10))
+    for i, g in enumerate(grupos):
+        sel = etiquetas == g
+        ax.scatter(X[sel, 0], X[sel, 1], s=14, color=colores[i % 10], label=f"Grupo {i + 1} ({sel.sum()})")
+    if (etiquetas == -1).any():
+        sel = etiquetas == -1
+        ax.scatter(X[sel, 0], X[sel, 1], s=45, marker="x", color="black", label=f"Ruido ({sel.sum()})")
+    ax.set_title(titulo, fontsize=10)
+    ax.set_xlabel("x (km)")
+    ax.set_ylabel("y (km)")
+    ax.set_aspect("equal")
+    ax.legend(fontsize=7, loc="upper right")
+
+
+def cruce_con_zona(etiquetas, nombre_ruido="Ruido"):
+    e = pd.Series(etiquetas).map(lambda g: nombre_ruido if g == -1 else f"Grupo {g}")
+    return pd.crosstab(e, zona.values).reindex(columns=["avenida", "cruce", "aislado"], fill_value=0)
+```
+
+## 1. El mapa sin etiquetas
+
+```{python}
+#| label: fig-mapa
+#| fig-cap: "Ubicación de los 195 accidentes"
+fig, ax = plt.subplots(figsize=(6, 4.5))
+ax.scatter(X[:, 0], X[:, 1], s=14, color="grey")
+ax.set_xlabel("x (km)"); ax.set_ylabel("y (km)"); ax.set_aspect("equal")
+plt.show()
+```
+
+A simple vista se ven **dos zonas críticas**: un **arco** largo y delgado (una avenida en forma de media luna) y una **mancha compacta** en el centro, debajo del arco (un cruce). Además hay unos pocos accidentes dispersos lejos de las dos zonas. El arco no es un grupo redondo: es largo y curvo, y sus extremos están más lejos entre sí que del cruce.
+
+## 2. Jerárquico con Ward y con enlace simple
+
+El número de grupos $K$ se elige donde está el **salto más grande** entre alturas de fusión consecutivas del dendrograma: cortar justo debajo de ese salto evita fusionar grupos que están muy lejos.
+
+```{python}
+#| label: jerarquico
+def k_por_salto(L):
+    saltos = np.diff(L[:, 2])
+    return int(len(L) + 1 - (np.argmax(saltos) + 1))
+
+
+L_ward = linkage(X, method="ward")
+L_simple = linkage(X, method="single")
+k_ward = k_por_salto(L_ward)
+k_simple = k_por_salto(L_simple)
+print("K por salto más grande  Ward:", k_ward, "  enlace simple:", k_simple)
+```
+
+```{python}
+#| label: fig-dendrogramas
+#| fig-cap: "Dendrogramas (últimas 30 fusiones)"
+fig, ejes = plt.subplots(1, 2, figsize=(10, 3.8))
+dendrogram(L_ward, truncate_mode="lastp", p=30, ax=ejes[0], no_labels=True, color_threshold=None)
+ejes[0].set_title("Ward"); ejes[0].set_ylabel("Altura de fusión")
+dendrogram(L_simple, truncate_mode="lastp", p=30, ax=ejes[1], no_labels=True, color_threshold=None)
+ejes[1].set_title("Enlace simple")
+plt.tight_layout(); plt.show()
+```
+
+En los dos dendrogramas el salto más grande está en la última fusión, así que el criterio da **K = `{python} k_ward`** para Ward y **K = `{python} k_simple`** para enlace simple. Como el mapa sugiere dos zonas más unos aislados, también se muestra K = 3.
+
+```{python}
+#| label: fig-jerarquico
+#| fig-cap: "Mapas del jerárquico con Ward y con enlace simple"
+w2, w3 = fcluster(L_ward, 2, "maxclust"), fcluster(L_ward, 3, "maxclust")
+s2, s3 = fcluster(L_simple, 2, "maxclust"), fcluster(L_simple, 3, "maxclust")
+fig, ejes = plt.subplots(2, 2, figsize=(10, 8))
+mapa(ejes[0, 0], w2, "Ward, K = 2")
+mapa(ejes[0, 1], w3, "Ward, K = 3")
+mapa(ejes[1, 0], s2, "Enlace simple, K = 2")
+mapa(ejes[1, 1], s3, "Enlace simple, K = 3")
+plt.tight_layout(); plt.show()
+```
+
+```{python}
+#| label: valores-jerarquico
+#| include: false
+cw2 = cruce_con_zona(w2)
+g_cruce = cw2["cruce"].idxmax()
+av_con_cruce = int(cw2.loc[g_cruce, "avenida"])
+cs3 = cruce_con_zona(s3)
+tam_s3 = sorted(pd.Series(s3).value_counts().tolist(), reverse=True)
+```
+
+**Ninguno respeta el arco.**
+
+- **Ward** busca grupos compactos y de tamaño parecido. Con K = 2 parte la avenida por la mitad: deja el cruce junto con `{python} av_con_cruce` de los 120 accidentes de la avenida, y el resto de la avenida en otro grupo. Con K = 3 separa el cruce, pero corta la avenida en dos pedazos.
+- **Enlace simple** une los puntos de a uno, siguiendo al vecino más cercano. Por eso no corta el arco, pero tampoco lo separa del cruce: los une en una sola cadena. Con K = 2 solo aparta un accidente aislado, y con K = 3 los grupos tienen `{python} ", ".join(map(str, tam_s3))` puntos: un grupo gigante con avenida y cruce juntos, y dos aislados sueltos. Es el **efecto cadena**: basta una fila de puntos cercanos entre dos zonas para que se fusionen.
+
+## 3. DBSCAN con minPts = 5
+
+Para elegir $\varepsilon$ se ordena, para cada accidente, la distancia a su cuarto vecino más cercano (k = minPts − 1 = 4) y se busca el codo de la curva: los puntos de las zonas densas tienen distancias pequeñas, y los aislados, grandes.
+
+```{python}
+#| label: fig-kdist
+#| fig-cap: "Gráfico de k-distancias (k = 4)"
+vecinos = NearestNeighbors(n_neighbors=5).fit(X)   # incluye al propio punto
+k_dist = np.sort(vecinos.kneighbors(X)[0][:, 4])
+eps = 0.8
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(k_dist)
+ax.axhline(eps, ls="--", color="grey")
+ax.set_xlabel("Accidentes ordenados"); ax.set_ylabel("Distancia al 4.º vecino (km)")
+plt.show()
+debajo = (k_dist <= eps).mean()
+```
+
+La curva es plana hasta cerca de 0,7 km y sube con fuerza después de 1 km. Se elige **ε = 0,8 km**, en el codo: el `{python} pct(debajo)` de los accidentes tiene a su cuarto vecino a 0,8 km o menos.
+
+```{python}
+#| label: dbscan
+db = DBSCAN(eps=eps, min_samples=5).fit_predict(X)
+db = np.where(db >= 0, db + 1, -1)   # grupos numerados desde 1; -1 es ruido
+n_grupos = len(set(db)) - (1 if -1 in db else 0)
+n_ruido = int((db == -1).sum())
+print("Grupos:", n_grupos, "  ruido:", n_ruido)
+```
+
+```{python}
+#| label: fig-dbscan
+#| fig-cap: "Mapa de DBSCAN (ε = 0,8 km, minPts = 5); las equis son ruido"
+fig, ax = plt.subplots(figsize=(6, 4.5))
+mapa(ax, db, "DBSCAN, ε = 0,8 km")
+plt.show()
+```
+
+DBSCAN encuentra **`{python} n_grupos` grupos** y **`{python} n_ruido` puntos de ruido**. Es el único método que sigue la forma del arco: un grupo es la avenida completa y el otro el cruce.
+
+## 4. DBSCAN con ε a la mitad y al doble
+
+```{python}
+#| label: fig-dbscan-eps
+#| fig-cap: "DBSCAN con ε = 0,4 km y ε = 1,6 km"
+resumen_eps = []
+fig, ejes = plt.subplots(1, 2, figsize=(10, 4.2))
+for ax, e in zip(ejes, [eps / 2, 2 * eps]):
+    etiquetas = DBSCAN(eps=e, min_samples=5).fit_predict(X)
+    mapa(ax, etiquetas, f"DBSCAN, ε = {f(e)} km")
+    resumen_eps.append({"ε (km)": e, "Grupos": len(set(etiquetas)) - (1 if -1 in etiquetas else 0),
+                        "Ruido": int((etiquetas == -1).sum())})
+plt.tight_layout(); plt.show()
+```
+
+```{python}
+#| label: tabla-eps
+resumen_eps.insert(0, {"ε (km)": eps, "Grupos": n_grupos, "Ruido": n_ruido})
+resumen_eps = pd.DataFrame(resumen_eps)
+tabla(resumen_eps, d=1)
+```
+
+```{python}
+#| label: valores-eps
+#| include: false
+mitad, doble = resumen_eps.iloc[1], resumen_eps.iloc[2]
+```
+
+- **Con ε = 0,4 km (la mitad)**, el radio es tan pequeño que la avenida, que es menos densa que el cruce, se rompe en pedazos: hay `{python} int(mitad["Grupos"])` grupos y el ruido sube a `{python} int(mitad["Ruido"])` puntos, muchos de ellos accidentes de la propia avenida.
+- **Con ε = 1,6 km (el doble)**, el radio alcanza para conectar la avenida con el cruce: queda `{python} int(doble["Grupos"])` solo grupo y el ruido baja a `{python} int(doble["Ruido"])` puntos, porque los aislados quedan pegados a las zonas.
+
+ε controla qué se considera "cerca": demasiado pequeño fragmenta las zonas reales y demasiado grande las fusiona.
+
+## 5. Cruce con la zona simulada
+
+Ahora sí se recupera `zona`.
+
+```{python}
+#| label: cruces
+cruces = {
+    "Ward, K = 2": cruce_con_zona(w2),
+    "Ward, K = 3": cruce_con_zona(w3),
+    "Enlace simple, K = 3": cruce_con_zona(s3),
+    "DBSCAN, ε = 0,8": cruce_con_zona(db),
+}
+for nombre, c in cruces.items():
+    display(Markdown(f"**{nombre}**"))
+    tabla(c.reset_index().rename(columns={"row_0": "Grupo"}))
+```
+
+```{python}
+#| label: valores-cruce
+#| include: false
+cdb = cruces["DBSCAN, ε = 0,8"]
+g_av = cdb.drop(index="Ruido")["avenida"].idxmax()
+g_cr = cdb.drop(index="Ruido")["cruce"].idxmax()
+ais_en_av = int(cdb.loc[g_av, "aislado"])
+ruido_ais = int(cdb.loc["Ruido", "aislado"])
+```
+
+Con DBSCAN, un grupo contiene los `{python} int(cdb.loc[g_av, "avenida"])` accidentes de la avenida y el otro los `{python} int(cdb.loc[g_cr, "cruce"])` del cruce, sin mezclarlos. Los `{python} n_ruido` puntos de ruido son todos accidentes aislados. Los otros `{python} ais_en_av` aislados quedaron dentro del grupo de la avenida: al generarse al azar, cayeron sobre el arco o muy cerca de él, así que en el mapa no se distinguen de un accidente de la avenida. Ward y enlace simple, en cambio, mezclan avenida y cruce o parten la avenida.
+
+## Recomendación para la Secretaría
+
+Recomendaría usar **DBSCAN**. Es el único método que reconoce las dos zonas críticas como son en el mapa: **toda la avenida en arco** como un corredor de riesgo, y **el cruce** como un punto de riesgo aparte. Además, marca por separado los accidentes que no pertenecen a ninguna zona, que no justifican una intervención de zona sino una revisión caso a caso.
+
+Los otros métodos llevarían a decisiones equivocadas: Ward partiría la avenida en tramos, como si fueran problemas distintos, y el enlace simple juntaría la avenida con el cruce en una sola zona. Para intervenir, la Secretaría debería tratar la avenida como un corredor completo (señalización y control de velocidad a lo largo del arco) y el cruce como un punto específico (semaforización o rediseño de la intersección).
+
+# Parte 2: ejercicio de práctica (municipios y cooperativa)
+
+```{python}
+#| label: datos-municipios
+rng = np.random.default_rng(123); m = 150
+N, Lg = rng.normal, rng.lognormal
+municipios = pd.DataFrame({
+    "cobertura_acueducto": np.r_[N(85, 6, m), N(45, 8, m)],
+    "alcantarillado": np.r_[N(78, 7, m), N(38, 9, m)],
+    "irca": np.r_[N(14, 5, m), N(56, 8, m)],
+    "poblacion": np.r_[Lg(10.6, 0.6, m), Lg(9.0, 0.7, m)],
+    "altitud": np.r_[N(1200, 400, m), N(600, 300, m)],
+})
+X_esc = StandardScaler().fit_transform(municipios)
+municipios["cluster_kmeans"] = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X_esc)
+```
+
+Son 300 municipios simulados con cobertura de acueducto y alcantarillado (%), IRCA (índice de riesgo de la calidad del agua), población y altitud. La simulación tiene dos poblaciones de 150: municipios con buena cobertura y agua de buena calidad, y municipios con baja cobertura y agua de mala calidad.
+
+## 1. Dendrograma con Ward y comparación con K-means
+
+```{python}
+#| label: fig-ward-municipios
+#| fig-cap: "Dendrograma con Ward de los municipios (últimas 30 fusiones)"
+L_mun = linkage(X_esc, method="ward")
+fig, ax = plt.subplots(figsize=(7, 3.5))
+dendrogram(L_mun, truncate_mode="lastp", p=30, ax=ax, no_labels=True, color_threshold=None)
+ax.set_ylabel("Altura de fusión")
+plt.show()
+```
+
+```{python}
+#| label: ward-vs-kmeans
+alturas = L_mun[-4:, 2]
+ward_mun = fcluster(L_mun, 3, "maxclust")
+comp = pd.crosstab(pd.Series(ward_mun, name="Ward"), pd.Series(municipios["cluster_kmeans"] + 1, name="K-means"))
+tabla(comp.reset_index())
+ari = adjusted_rand_score(ward_mun, municipios["cluster_kmeans"])
+```
+
+El dendrograma tiene un salto enorme en la última fusión (de `{python} f(alturas[-2])` a `{python} f(alturas[-1])`): los datos tienen **dos grupos claros**, que corresponden a las dos poblaciones simuladas. Cortando en K = 3 para comparar con K-means de la clase, los dos métodos coinciden por completo en el primer grupo (los 150 municipios con buena cobertura), pero dividen de forma distinta el segundo: es una partición forzada de un grupo que en realidad es uno solo. El índice de Rand ajustado entre las dos soluciones es `{python} f(ari, 2)`.
+
+## 2. DBSCAN sobre los municipios
+
+Con cinco variables se usa minPts = 10 (el doble del número de variables) y ε se elige con el gráfico de k-distancias.
+
+```{python}
+#| label: fig-kdist-municipios
+#| fig-cap: "Gráfico de k-distancias de los municipios (k = 9)"
+vec_m = NearestNeighbors(n_neighbors=10).fit(X_esc)
+kd_m = np.sort(vec_m.kneighbors(X_esc)[0][:, 9])
+eps_m = 1.2
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(kd_m); ax.axhline(eps_m, ls="--", color="grey")
+ax.set_xlabel("Municipios ordenados"); ax.set_ylabel("Distancia al 9.º vecino")
+plt.show()
+db_m = DBSCAN(eps=eps_m, min_samples=10).fit_predict(X_esc)
+ruido_m = int((db_m == -1).sum())
+print("Grupos:", len(set(db_m)) - (1 if -1 in db_m else 0), "  ruido:", ruido_m)
+```
+
+Con ε = 1,2 (donde la curva empieza a subir), DBSCAN encuentra los dos grupos de la simulación y deja **`{python} ruido_m` municipios como ruido**.
+
+## 3. Reglas de asociación en la cooperativa
+
+```{python}
+#| label: reglas
+items = ["semilla", "fertilizante", "fungicida", "abono", "guantes", "manguera"]
+rng2 = np.random.default_rng(456)
+transacciones = []
+for _ in range(200):
+    k = rng2.integers(1, 4)
+    canasta = list(rng2.choice(items, size=k, replace=False))
+    if "semilla" in canasta and "fertilizante" not in canasta:
+        canasta.append("fertilizante")
+    transacciones.append(canasta)
+
+te = TransactionEncoder()
+canastas = pd.DataFrame(te.fit(transacciones).transform(transacciones), columns=te.columns_)
+frecuentes = apriori(canastas, min_support=0.05, use_colnames=True)
+reglas = association_rules(frecuentes, metric="confidence", min_threshold=0.5)
+top = reglas.sort_values(["lift", "support"], ascending=False).head(5).copy()
+top["Regla"] = (top["antecedents"].map(lambda s: " + ".join(sorted(s))) + " ⇒ "
+                + top["consequents"].map(lambda s: " + ".join(sorted(s))))
+tabla(top[["Regla", "support", "confidence", "lift"]].rename(
+    columns={"support": "Soporte", "confidence": "Confianza", "lift": "Lift"}), d=3)
+```
+
+```{python}
+#| label: valores-reglas
+#| include: false
+r_sf = reglas[(reglas["antecedents"] == frozenset({"semilla"})) & (reglas["consequents"] == frozenset({"fertilizante"}))].iloc[0]
+```
+
+Las cinco reglas de mayor lift tienen todas la misma estructura: quien lleva **semilla** lleva **fertilizante** (confianza de `{python} f(r_sf["confidence"], 2)` y lift de `{python} f(r_sf["lift"], 2)`), sola o acompañada de otro producto. Es la regla que se puso en la simulación; las demás son la misma regla con un producto adicional.
+
+La regla **accionable** es **semilla ⇒ fertilizante**: la cooperativa puede ubicar el fertilizante junto a la semilla, ofrecerlos como combo u ofrecer el fertilizante en el momento de vender la semilla. La regla inversa (fertilizante ⇒ semilla) tiene el mismo lift, pero menos confianza, así que es menos útil para recomendar.
+
+## 4. LOF e Isolation Forest sobre los municipios
+
+```{python}
+#| label: anomalias
+lof = LocalOutlierFactor(n_neighbors=20, contamination=0.05).fit_predict(X_esc) == -1
+iso = IsolationForest(contamination=0.05, random_state=1).fit_predict(X_esc) == -1
+ruido_db = db_m == -1
+anom = pd.DataFrame({
+    "Comparación": ["Marcados por LOF", "Marcados por Isolation Forest", "Marcados por ambos",
+                    "Ruido de DBSCAN", "Ruido de DBSCAN también marcado por LOF",
+                    "Ruido de DBSCAN también marcado por Isolation Forest"],
+    "Municipios": [lof.sum(), iso.sum(), (lof & iso).sum(), ruido_db.sum(),
+                   (ruido_db & lof).sum(), (ruido_db & iso).sum()],
+})
+tabla(anom)
+```
+
+Con una contaminación del 5 %, cada método marca `{python} int(lof.sum())` municipios. Coinciden en `{python} int((lof & iso).sum())`: comparten la mayoría, pero no todos, porque miden cosas distintas (LOF compara cada municipio con la densidad de sus vecinos; Isolation Forest mide qué tan fácil es aislarlo con cortes al azar). Los `{python} ruido_m` municipios que DBSCAN dejó como ruido están entre los marcados por `{python} "los dos métodos" if (ruido_db & lof & iso).sum() == ruido_db.sum() else "al menos uno de los métodos"`. Que varios métodos coincidan en un municipio es una razón más fuerte para revisarlo que la marca de uno solo.

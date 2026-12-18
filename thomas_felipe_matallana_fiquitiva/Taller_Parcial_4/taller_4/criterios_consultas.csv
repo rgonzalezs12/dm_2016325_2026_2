@@ -1,0 +1,9 @@
+﻿caso,consulta,consulta_ejecutada,criterio_relevancia
+literal,jabon protex avena,jabon protex avena,"Jabón de la marca Protex, variante Avena; cualquier tamaño."
+abreviatura,dte rexona,dte rexona,Desodorante o antitranspirante Rexona; dte abrevia desodorante.
+error,desodorante rexnoa,desodorante rexona,Desodorante o antitranspirante Rexona; rexnoa es un error de digitación.
+presentacion,jabon x 3 110 g,jabon x 3 110 g,"Paquete de tres jabones, cada barra de 110 g (330 g totales)."
+general,talco,talco,Talco corporal o para pies dentro de la categoría; excluir desodorante en crema o aerosol.
+especifica,rexona clinical men 48 g,rexona clinical men 48 g,"Rexona Clinical Men, presentación de 48 g; excluir Women y Sport Strength."
+fuera_categoria,computador portatil,computador portatil,Computador portátil. Ningún anuncio de higiene corporal es relevante.
+fallo,desodorante sin aluminio,desodorante sin aluminio,Desodorante que declare explícitamente ausencia de aluminio. Mencionar aluminio como ingrediente no es relevante.

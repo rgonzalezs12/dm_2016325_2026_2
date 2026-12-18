@@ -1,0 +1,747 @@
+﻿id_anuncio,comercio,nombre_original,presentacion_original,texto_evidencia,es_comparable,marca_predicho,contenido_total_predicho,unidad_predicho,unidades_empaque_predicho,variante_predicho,marca_real,contenido_total_real,unidad_real,unidades_empaque_real,variante_real,revisado,observaciones
+42676cf4375641784c4f,cafam,Rexona Men Clinical Caja con Frasco con 48 G,Envase,"Rexona Men Clinical Caja con Frasco con 48 G
+Envase
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Envase
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Envase",1,rexona,48.0,g,1,clinical | men,Rexona,48,g,1,clinical | men,1,Variante identificada en el nombre comercial.
+bb25eb96bcfe1efdadc9,cafam,Desodorante Rexona Clinical Women Crema Frasco con 48 G,Envase,"Desodorante Rexona Clinical Women Crema Frasco con 48 G
+Envase
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Envase
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Envase",1,rexona,48.0,g,1,clinical | women,Rexona,48,g,1,clinical | women,1,Variante identificada en el nombre comercial.
+42ab5a0081997a9e0900,cafam,Jabón en Barra Dove Original 3 Unds,Empaque,"Jabón en Barra Dove Original 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 90 Gramos
+Unidades por Empaque: 3 Barras",1,dove,270.0,g,3,original,Dove,270,g,3,original,1,Variante identificada en el nombre comercial. Tres barras de 90 g por unidad suman 270 g.
+8376f16a302e6287d2c0,cafam,Desodorante Yodora,Caja,"Desodorante Yodora
+Caja
+Unidad de medida: UN
+Cantidad por unidad de medida: 1
+Presentación: Caja
+Contenido: 1 Unidad
+Unidades por Empaque: 1 Blíster",1,yodora,,,,,Yodora,1,unidad,1,__AUSENTE__,1,El anuncio solo especifica la marca y una unidad. No identifica una variante.
+1e03020194a56b034834,cafam,Desodorante Rexona Clinical Men Sport Strenght Frasco con 48 G,Caja,"Desodorante Rexona Clinical Men Sport Strenght Frasco con 48 G
+Caja
+Unidad de medida: GR
+Cantidad por unidad de medida: 48
+Presentación: Caja
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Frasco",1,rexona,48.0,g,1,clinical | men | sport strength,Rexona,48,g,1,clinical | men | sport strength,1,Se corrige la grafía Strenght a Strength.
+2caf9742e28ebb6c13b3,cafam,Jabón en Barra Protex Avena 3 Unds,Empaque,"Jabón en Barra Protex Avena 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 1 Empaque",1,protex,330.0,g,3,avena,Protex,330,g,3,avena,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+5f493439777d2c17b747,cafam,Jabón en Barra Protex Herbal 3 Unds,Empaque,"Jabón en Barra Protex Herbal 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 3 Empaques",1,protex,330.0,g,3,herbal,Protex,330,g,3,herbal,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+461faedbdcf2f15f2925,cafam,Jabón Antibacterial Protex Men Active Sports 3 Unds,Empaque,"Jabón Antibacterial Protex Men Active Sports 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 3 Empaques",1,protex,330.0,g,3,men | sport,Protex,330,g,3,men | sport,1,Se normaliza Men Active Sports como Men Sport. El paquete contiene tres barras de 110 g y suma 330 g.
+7d368d5e16a7ca096a68,colsubsidio,Jabón Protex Men Sport 3 x 110 Grs,UNIDAD X330G,"Jabón Protex Men Sport 3 x 110 Grs
+UNIDAD X330G
+Presentación: UNIDAD X330G
+Género: Hombres
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 330.000",1,protex,330.0,g,3,men | sport,Protex,330,g,3,men | sport,1,Variante identificada en el nombre comercial.
+3f729a3c145c81255a50,colsubsidio,Jabón Antibacterial Protex Avena 3x110 Gr,TRIPACK X330G,"Jabón Antibacterial Protex Avena 3x110 Gr
+TRIPACK X330G
+Jabón Antibacterial Protex Avena 3x110 Gr Descubre la protección y el cuidado que tu piel necesita con el Jabón Antibacterial Protex Avena en su práctica presentación de trípack con 3 unidades de 110 gramos cada una ( ), proporcionado por Colgate. Este producto se encuentra en la categoría de Jabones, y es esencial para mantener una higiene personal óptima. Para qué sirve: El Jabón Antibacterial Protex con Avena está formulado para ofrecerte una limpieza profunda y efectiva, eliminando las bacterias y dejando tu piel suave y protegida. La avena presente en su fórmula brinda un cuidado adicional, ayudando a mantener la piel hidratada y fresca, perfecto para el uso diario. Forma de uso: Utiliza este jabón durante tu rutina de baño diaria para una limpieza completa. Frota suavemente sobre la piel mojada, crea espuma y luego enjuaga con abundante agua. Para obtener los mejores resultados, sigue las instrucciones del empaque y ""Lee detalladamente las instrucciones del empaque antes de usar"". Con el respaldo del , puedes confiar en la eficacia y seguridad de este jabón antibacterial. Disfruta de una piel limpia, suave y protegida con el Jabón Antibacterial Protex Avena. ¡Mantén tu higiene personal al máximo nivel!
+Presentación: TRIPACK X330G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 330.000",1,protex,330.0,g,3,avena,Protex,330,g,3,avena,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+0c7f8d57a1e67d4ebded,colsubsidio,Jabón Antibacterial Protex Herbal 3x110 Gr,TRIPACK X330G,"Jabón Antibacterial Protex Herbal 3x110 Gr
+TRIPACK X330G
+Jabón Antibacterial Protex Herbal 3x110 Gr Descubre la frescura y protección que tu piel merece con el Jabón Antibacterial Protex Herbal en su conveniente presentación de trípack con 3 unidades de 110 gramos cada una ( ), suministrado por Colgate. Este producto pertenece a la categoría de Jabones, y es esencial para mantener una higiene personal impecable. Para qué sirve: El Jabón Antibacterial Protex Herbal está diseñado para ofrecerte una limpieza efectiva, eliminando las bacterias y dejando tu piel con una sensación de frescura y bienestar. Su fórmula herbal brinda un toque natural que cuida y protege tu piel, haciendo que cada baño sea revitalizante. Forma de uso: Disfruta de su frescura durante tu rutina diaria de baño o ducha. Frota suavemente sobre la piel mojada, crea espuma y luego enjuaga con abundante agua. Para obtener los mejores resultados, sigue las instrucciones detalladas en el empaque y ""Lee detalladamente las instrucciones del empaque antes de usar"". Este producto cuenta con el respaldo del , garantizando su eficacia y seguridad. Con el Jabón Antibacterial Protex Herbal, mantén tu piel fresca y protegida en cada lavado. ¡Cuida de ti y de tu familia con la calidad de Colgate!
+Presentación: TRIPACK X330G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Protex
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 330.000",1,protex,330.0,g,3,herbal,Protex,330,g,3,herbal,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+f63e1f8ec994e6c8a908,colsubsidio,DESODORANTE YODORA CREMA TUBOX25 GR,UNIDAD X 25G,"DESODORANTE YODORA CREMA TUBOX25 GR
+UNIDAD X 25G
+Presentación: UNIDAD X 25G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Yodora
+Tipo de Producto: Crema
+Concentración: N/A N/A
+Unidades: 25.000",1,yodora,25.0,g,1,crema,Yodora,25,g,1,__AUSENTE__,1,Crema describe el formato. El título no identifica una línea o fragancia.
+2aa1e357b633173ca033,colsubsidio,Desodorante En Crema Rexona Clinical Women,UN X 48 G,"Desodorante En Crema Rexona Clinical Women
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000",1,rexona,48.0,g,1,clinical | women,Rexona,48,g,1,clinical | women,1,Variante identificada en el nombre comercial.
+a52976dc65f523d128a4,colsubsidio,Desodorante En Crema Rexona Clinical Sport Strength Men,UN X 48 G,"Desodorante En Crema Rexona Clinical Sport Strength Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000",1,rexona,48.0,g,1,clinical | men | sport strength,Rexona,48,g,1,clinical | men | sport strength,1,Variante identificada en el nombre comercial.
+b3864416ba1e7fba455f,colsubsidio,Desodorante En Crema Rexona Clinical Men,UN X 48 G,"Desodorante En Crema Rexona Clinical Men
+UN X 48 G
+Presentación: UN X 48 G
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Crema
+Unidades: 48.000",1,rexona,48.0,g,1,clinical | men,Rexona,48,g,1,clinical | men,1,Variante identificada en el nombre comercial.
+ef0483ac9a48b341a4d8,colsubsidio,Jabón Humectante Dove Original,UN X 90 G,"Jabón Humectante Dove Original
+UN X 90 G
+Dove Jabon Original 3x90gr Características y propiedades: Jabón de Belleza Original Dove, una obra maestra de la higiene diaria que transforma cada baño en una experiencia superior. Su fórmula, enriquecida con 1/4 de crema humectante, va más allá de la limpieza convencional, ofreciendo un deleite para tu piel en cada uso. A diferencia de los jabones comunes, Dove se erige por su capacidad única de hidratación, evitando la resequedad y dejando tu piel suave y radiante tras cada lavado. Su exclusiva mezcla no solo limpia, sino que humecta, revitaliza y nutre profundamente, otorgando a tu piel el cuidado que merece. Con la recomendación de dermatólogos, Dove presenta un pH neutro que garantiza una limpieza cuidadosa, respetando el equilibrio natural de tu piel. Modo de uso, posología o indicaciones Composición, ingredientes o materiales: Crema humectanteuero dulce de Leche1,2, Leche Semidescremada en polvo1,2, Maltodextrina, Mezcla de aceites vegetales [Aceite de Maíz, Aceite de Canola bajo en Ácido Erúcico, Aceite Oleína de Palma, Antioxidante (Palmitato de Ascorbilo)], Fructo-oligosacárido (FOS), Citrato de Calcio, Lactosa2, Fosfato Dipotásico, Oligosacáridos2 [2-Fucosillactosa (2´FL), Lacto-N-tetraosa (LNT), 3'-Sialillactosa (3'SL), 6´Sialillactosa (6'SL), Difucosillactosa (DFL)], Emulsionante (Lecitina de Soya3), Mezcla de Minerales (Sulfato Ferroso, Sulfato de Zinc, Sulfato de Cobre), Aceite de pescado4 (fuente de DHA), Mezcla de Vitaminas y Minerales [Vitamina C, Vitamina E, Nicotinamida, Pantotenato de Calcio, Vitamina B1 (Tiamina), Vitamina A, Vitamina B6 (Piridoxina), Vitamina B2 (Riboflavina), Sulfato de Manganeso, Ácido Fólico, Yoduro de Potasio, Vitamina K1 (Fitomenadiona), Selenato Sódico, Biotina, Vitamina D3 (Colecalciferol), Vitamina B12 (Cianocobalamina)], Fosfato Disódico, Citrato de Potasio, Probiótico (Bifidobacterium* lactis 1x 107 UFC/g), Reguladores de la Acidez (Hidroxido de Potasio, Ácido Cítrico, Hidroxido de Sodio), Cloruro de Potasio, Suero de leche en polvo1,2, Citrato de Magnesio. Contraindicaciones, advertencias y Precauciones: Evitar el contacto con los ojos Marca comercial del producto: Dove Medidas: 9 x 6 x 8 Peso: 90gr
+Presentación: UN X 90 G
+Tipo de Piel: Piel Seca
+Marca Comercial: Dove
+Tipo de Producto: Jabón
+Unidades: 270.000",1,dove,270.0,g,3,original,Dove,270,g,3,original,1,Variante identificada en el nombre comercial. Tres barras de 90 g por unidad suman 270 g.
+33c9145289c0150fff6a,larebaja,JABON ANTIBACTERIAL PROTEX MEN SPORT 110G X3,TRIPACK X 330 GRS,"JABON ANTIBACTERIAL PROTEX MEN SPORT 110G X3
+TRIPACK X 330 GRS
+""Jabon Antibacterial Protex Men Sport 110g x3,Protex® For Men Sport Beneficios: - Especialmente diseñado para hombres, ofreciendo la máxima protección de Protex® y acción desodorante. -Limpia activamente la piel, eliminando el 99.9% de las bacterias naturalmente3 -10 veces más protección contra bacterias vs. jabones comunes en barra.""
+Contenido: GRS
+Presentacion: TRIPACK
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GRS
+tituloContenido: Descripción
+DescripcionContenido: ""Jabon Antibacterial Protex Men Sport 110g x3,Protex® For Men Sport Beneficios: - Especialmente diseñado para hombres, ofreciendo la máxima protección de Protex® y acción desodorante. -Limpia activamente la piel, eliminando el 99.9% de las bacterias naturalmente3 -10 veces más protección contra bacterias vs. jabones comunes en barra.""
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX MEN SPORT 110G X3
+ML_Nombre: JABON PROTEX MEN SPORT TRIPACK
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 350
+ML_VolumenUnidad: 475
+ML_PesoNeto: 350
+ML_VolumenNeto: 475
+ML_TipoUnidad: GRS
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES",1,protex,330.0,g,3,men | sport,Protex,330,g,3,men | sport,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+f033e9cb0aa549b714f3,larebaja,DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA,FRASCO X 48 GR,"DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN BARRA CREMA
+FRASCO X 48 GR
+Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: Rexona Clinical Sport Strenght en crema, proporciona protección efectiva para la sudoración excesiva. Protege 3 veces más que los antitranspirantes básicos de Rexona.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL SPORT STRENGTH MEN FRASCO X 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN SPORT
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 113
+ML_VolumenUnidad: 333
+ML_PesoNeto: 113
+ML_VolumenNeto: 333
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL",1,rexona,48.0,g,1,clinical | men | sport strength,Rexona,48,g,1,clinical | men | sport strength,1,Variante identificada en el nombre comercial.
+fdcd4b7ba0d9955f9ac3,larebaja,JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U,TRIPACK X 330 GR,"JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+TRIPACK X 330 GR
+Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+Contenido: GR
+Presentacion: TRIPACK
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GR
+tituloContenido: Descripción
+DescripcionContenido: Jabón Antibacterial Protex Avena 110g x3und En cada ducha disfruta las propiedades del Jabón Antibacterial Protex Avena de 110 g, el cual mejora el estado de la piel y la mantiene hidratada para que luzca saludable y hermosa. La fórmula especializada del jabon Protex avena, elimina hasta el 99.9% de bacterias evita la aparición de impurezas y nutre tu piel desde adentro reforzando sus defensas gracias a su efectivo aceite de linaza. Úsalo al iniciar tus actividades diariamente para sentirte limpia y fresca durante todo el día. Su diseño en barra permite aplicarlo directamente al cuerpo o untarlo con una esponja para mejorar su distribución, su cremosa espuma te envolverá en una sensación de limpieza inigualable. Siente una piel más suave y radiante con el Jabón Antibacterial Protex Avena.
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX AVENA X 3 UNI X 110 GRS C/U
+ML_Nombre: JABON BARRA PROTEX AVENA X 3 U
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 340
+ML_VolumenUnidad: 470
+ML_PesoNeto: 340
+ML_VolumenNeto: 470
+ML_TipoUnidad: GR
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES",1,protex,330.0,g,3,avena,Protex,330,g,3,avena,1,Variante identificada en el nombre comercial. El paquete contiene tres barras de 110 g y suma 330 g.
+46ef3ec4b179dfb67e26,larebaja,JABON ANTIBACTERIAL PROTEX HERBAL,TRIPACK X 330 GR,"JABON ANTIBACTERIAL PROTEX HERBAL
+TRIPACK X 330 GR
+""Protex® Herbal. Su fórmula contiene una mezcla de ingredientes herbales que incluye Té Verde, Romero, Tomillo y Caléndula, que ayuda a brindar el cuidado y protección que tu piel necesita. Beneficios: - Protección antibac NATURAL² con óleo de linaza - Elimina el 99.9% de las bacterias naturalmente 3""
+Contenido: GR
+Presentacion: TRIPACK
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 330.00
+Presentacionunidadmedida: TRIPACK X 330 GR
+tituloContenido: Descripción
+DescripcionContenido: ""Protex® Herbal. Su fórmula contiene una mezcla de ingredientes herbales que incluye Té Verde, Romero, Tomillo y Caléndula, que ayuda a brindar el cuidado y protección que tu piel necesita. Beneficios: - Protección antibac NATURAL² con óleo de linaza - Elimina el 99.9% de las bacterias naturalmente 3""
+PresentacionProducto: TRIPACK
+ML_Titulo: JABON ANTIBACTERIAL PROTEX HERBAL
+ML_Nombre: JABON PROTEX HERBAL ANTIBACTER
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 330
+ML_UnidadesPorEnvase: 330
+ML_PesoUnidad: 350
+ML_VolumenUnidad: 470
+ML_PesoNeto: 350
+ML_VolumenNeto: 470
+ML_TipoUnidad: GR
+ML_Marca: PROTEX
+ML_PresentacionProducto: TRIPACK
+ML_Linea: JABONES",1,protex,330.0,g,3,herbal,Protex,330,g,3,herbal,1,Variante identificada en el nombre comercial. La presentación especifica un tripack de 330 g.
+6030e15250d1dfba67f8,larebaja,DESODORANTE YODORA CLASICO CREMA,TUBO X 25 GR,"DESODORANTE YODORA CLASICO CREMA
+TUBO X 25 GR
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Tubo
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 25.00
+Presentacionunidadmedida: TUBO X 25 GR
+PresentacionProducto: TUBO
+ML_Titulo: DESODORANTE YODORA CLASICO CREMA
+ML_Nombre: DTE YODORA CLASICA CREMA
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 25
+ML_UnidadesPorEnvase: 25
+ML_PesoUnidad: 42
+ML_VolumenUnidad: 85
+ML_PesoNeto: 42
+ML_VolumenNeto: 85
+ML_TipoUnidad: GR
+ML_Marca: YODORA
+ML_PresentacionProducto: Tubo
+ML_Linea: CREMAS",1,yodora,25.0,g,1,classic,Yodora,25,g,1,classic,1,Clásico se normaliza como classic. La presentación indica un tubo de 25 g. El valor 85 pertenece a un campo de volumen.
+0d527ecfa3b02ec68caf,larebaja,DESODORANTE REXONA CLINICAL MEN BARRA CREMA,FRASCO X 48 GR,"DESODORANTE REXONA CLINICAL MEN BARRA CREMA
+FRASCO X 48 GR
+En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL MEN FRASCO 48 GRAMOS
+ML_Nombre: DTE REXONA CLINICAL MEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 112
+ML_VolumenUnidad: 332
+ML_PesoNeto: 112
+ML_VolumenNeto: 332
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL",1,rexona,48.0,g,1,clinical | men,Rexona,48,g,1,clinical | men,1,Variante identificada en el nombre comercial.
+87e1c210b8635b11f8de,larebaja,DESODORANTE REXONA CLINICAL CLASSIC WOMEN BARRA CREMA,FRASCO X 48 GR,"DESODORANTE REXONA CLINICAL CLASSIC WOMEN BARRA CREMA
+FRASCO X 48 GR
+En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 48.00
+Presentacionunidadmedida: FRASCO X 48 GR
+tituloContenido: Descripción
+DescripcionContenido: En formato crema, Rexona Clinical ofrece la máxima protección antitranspirante de Rexona disponible en el mercado. Es 3 veces más efectivo con la sudoración y humedad. Con fácil aplicación, Rexona Clinical ofrece protección 3 veces más efectiva que los antitranspirantes comunes.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE REXONA CLINICAL CLASSIC WOMEN
+ML_Nombre: DTE REXONA CLINICAL WOMEN
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 48
+ML_UnidadesPorEnvase: 48
+ML_PesoUnidad: 112
+ML_VolumenUnidad: 336
+ML_PesoNeto: 112
+ML_VolumenNeto: 336
+ML_TipoUnidad: GR
+ML_Marca: REXONA
+ML_PresentacionProducto: Frasco
+ML_Linea: CLINICAL",1,rexona,48.0,g,1,classic | clinical | women,Rexona,48,g,1,classic | clinical | women,1,Variante identificada en el nombre comercial.
+9bbb17a669d4e7f32d6f,larebaja,JABON DOVE BLANCO TRIPACK,UND X 1 UND,"JABON DOVE BLANCO TRIPACK
+UND X 1 UND
+Esta suave fórmula de limpieza contiene ¼ de crema humectante para darle un aspecto más suave, más terso y más saludable a tu piel.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: Und
+Presentacion: Und
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: UND X 1 UND
+tituloContenido: Descripción
+DescripcionContenido: Esta suave fórmula de limpieza contiene ¼ de crema humectante para darle un aspecto más suave, más terso y más saludable a tu piel.
+PresentacionProducto: UND
+ML_Titulo: JABON DOVE BLANCO TRIPACK
+ML_Nombre: JABON DOVE BLANCO
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 300
+ML_VolumenUnidad: 528
+ML_PesoNeto: 300
+ML_VolumenNeto: 528
+ML_TipoUnidad: Und
+ML_Marca: DOVE
+ML_PresentacionProducto: Und
+ML_Linea: JABONES",1,dove,3,unidad,3,blanco,Dove,3,unidad,3,blanco,1,Variante identificada en el nombre comercial. El título dice tripack. Se cuentan tres barras porque la ficha no especifica los gramos de cada una. El campo de volumen 528 carece de unidad.
+03864311105faadda91f,cafam,Desodorante Nivea Men Deep Black Carbón 150 Ml,Spray,"Desodorante Nivea Men Deep Black Carbón 150 Ml
+Spray
+Unidad de medida: ml
+Cantidad por unidad de medida: 150
+Presentación: Spray
+Contenido: 150 Mililitros
+Unidades por Empaque: 1 Spray",0,nivea,150.0,mL,1,black | carbon | deep | men,Nivea,150,mL,1,black | carbon | deep | men,1,Variante identificada en el nombre comercial.
+236942efae79852a906a,colsubsidio,Oferta Desodorante Rexona Bamboo Roll-On 2x1,FRASCO X 50 ML,"Oferta Desodorante Rexona Bamboo Roll-On 2x1
+FRASCO X 50 ML
+Rexona Desodorante Roll On Bamboo x53g Características y propiedades: Este desodorante antitranspirante fue desarrollado para mujeres que buscan sentirse frescas y protegidas de la transpiración y el mal olor hasta por 48 horas. Su tecnología activada por el movimiento y su fragancia con notas florales y frutales, ofrece una defensa para que nada te detenga. Siéntete segura y protegida en cada momento del día, con la libertad de levantar tus brazos y moverte a tu manera. Ya sea que estés escalando una montaña, subiendo y bajando escaleras, caminando al trabajo, o dando vueltas por la ciudad, Rexona no te abandona. Modo de uso, posología o indicaciones Aplicar solamente en las axilas. No aplicar sobre piel excesivamente húmeda, irritada o lastimada. Descontinuar su uso si aparecen síntomas de irritación, enrojecimiento o alguna molestia. Dejar fuera del alcance de los niños. Composición, ingredientes o materiales: uero dulce de Leche1,2, Leche Semidescremada en polvo1,2, Maltodextrina, Mezcla de aceites vegetales [Aceite de Maíz, Aceite de Canola bajo en Ácido Erúcico, Aceite Oleína de Palma, Antioxidante (Palmitato de Ascorbilo)], Fructo-oligosacárido (FOS), Citrato de Calcio, Lactosa2, Fosfato Dipotásico, Oligosacáridos2 [2-Fucosillactosa (2´FL), Lacto-N-tetraosa (LNT), 3'-Sialillactosa (3'SL), 6´Sialillactosa (6'SL), Difucosillactosa (DFL)], Emulsionante (Lecitina de Soya3), Mezcla de Minerales (Sulfato Ferroso, Sulfato de Zinc, Sulfato de Cobre), Aceite de pescado4 (fuente de DHA), Mezcla de Vitaminas y Minerales [Vitamina C, Vitamina E, Nicotinamida, Pantotenato de Calcio, Vitamina B1 (Tiamina), Vitamina A, Vitamina B6 (Piridoxina), Vitamina B2 (Riboflavina), Sulfato de Manganeso, Ácido Fólico, Yoduro de Potasio, Vitamina K1 (Fitomenadiona), Selenato Sódico, Biotina, Vitamina D3 (Colecalciferol), Vitamina B12 (Cianocobalamina)], Fosfato Disódico, Citrato de Potasio, Probiótico (Bifidobacterium* lactis 1x 107 UFC/g), Reguladores de la Acidez (Hidroxido de Potasio, Ácido Cítrico, Hidroxido de Sodio), Cloruro de Potasio, Suero de leche en polvo1,2, Citrato de Magnesio. Contraindicaciones, advertencias y Precauciones: Evitar el contacto con los ojos Marca comercial del producto: Rexona Medidas: 12 x 10 x 5 Peso: 53g
+Presentación: FRASCO X 50 ML
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Rexona
+Tipo de Producto: Roll-On
+Unidades: 100.000",0,rexona,,,2,bamboo | roll on,Rexona,100,mL,2,bamboo,1,Variante identificada en el nombre comercial. La oferta 2x1 indica dos frascos de 50 mL y el campo Unidades registra 100. Se usa el volumen indicado en la presentación.
+70abc28e27c1944f45fb,larebaja,JABON LIQUIDO CORPORAL PALMOLIVE SANDIA Y LICHEE,FRASCO X 390 ML,"JABON LIQUIDO CORPORAL PALMOLIVE SANDIA Y LICHEE
+FRASCO X 390 ML
+Jabón líquido corporal Palmolive Naturals Sandía y Lychee Humectación Refrescante con extractos naturales de sandía y lychee, proporcionará una sensación humectante y refrescante en tu piel, mientras su deliciosa fragancia seduce tus sentidos.
+Contenido: ML
+Presentacion: Frasco
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 390.00
+Presentacionunidadmedida: FRASCO X 390 ML
+tituloContenido: Descripción
+DescripcionContenido: Jabón líquido corporal Palmolive Naturals Sandía y Lychee Humectación Refrescante con extractos naturales de sandía y lychee, proporcionará una sensación humectante y refrescante en tu piel, mientras su deliciosa fragancia seduce tus sentidos.
+PresentacionProducto: FRASCO
+ML_Titulo: JABON LIQUIDO CORPORAL PALMOLIVE SANDIA Y LICHEE
+ML_Nombre: JABON LIQUIDO PALMOLIVE SANDIA
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 390
+ML_UnidadesPorEnvase: 390
+ML_PesoUnidad: 400
+ML_VolumenUnidad: 642
+ML_PesoNeto: 400
+ML_VolumenNeto: 642
+ML_TipoUnidad: ML
+ML_Marca: PALMOLIVE
+ML_PresentacionProducto: Frasco
+ML_Linea: JABON LIQUIDO CORPORAL",0,palmolive,390.0,mL,1,lichee | liquido | sandia,Palmolive,390,mL,1,lichee | sandia,1,Variante identificada en el nombre comercial.
+e250cfcdfddc8f6dbfba,larebaja,JABON PROTEX VITAMINA E X 110 GRS X 1 UNI,BARRA X 110 GR,"JABON PROTEX VITAMINA E X 110 GRS X 1 UNI
+BARRA X 110 GR
+Utiliza el Jabón Antibacterial Nutri Protect Vitamina E que te protegerá de los microorganismos al contar con óleo de linaza, el cual fortalece las defensas naturales de tu piel, dejándola saludable desde el interior. El jabón Protex tiene una práctica presentación en Barra de 120 g que puedes utilizar en la comodidad de tu hogar, eliminando el 99.9% de gérmenes y bacterias de tu cutis. La fórmula de Protex está hecha de ingredientes con propiedades nutritivas y vitamina E que humectarán y dejarán más suave la dermis. Disfruta de sus beneficios diariamente y luce un aspecto encantador.
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 110.00
+Presentacionunidadmedida: BARRA X 110 GR
+tituloContenido: Descripción
+DescripcionContenido: Utiliza el Jabón Antibacterial Nutri Protect Vitamina E que te protegerá de los microorganismos al contar con óleo de linaza, el cual fortalece las defensas naturales de tu piel, dejándola saludable desde el interior. El jabón Protex tiene una práctica presentación en Barra de 120 g que puedes utilizar en la comodidad de tu hogar, eliminando el 99.9% de gérmenes y bacterias de tu cutis. La fórmula de Protex está hecha de ingredientes con propiedades nutritivas y vitamina E que humectarán y dejarán más suave la dermis. Disfruta de sus beneficios diariamente y luce un aspecto encantador.
+PresentacionProducto: BARRA",0,protex,110.0,g,1,,Protex,110,g,1,nutri protect | vitamina e,1,"La descripción identifica la línea Nutri Protect y el título indica Vitamina E. Se toman los 110 g del título y la ficha, aunque la descripción mencione 120 g."
+171ed597dfa2941fd842,cafam,Jabón en Barra Protex Nutri Protect Macadamia 3 Unds,Empaque,"Jabón en Barra Protex Nutri Protect Macadamia 3 Unds
+Empaque
+Unidad de medida: UN
+Cantidad por unidad de medida: 3
+Presentación: Empaque
+Contenido: 110 Gramos
+Unidades por Empaque: 3 Empaques",0,protex,330.0,g,3,macadamia | protect,Protex,330,g,3,macadamia | nutri protect,1,Variante identificada en el nombre comercial.
+9ccb7d449500cca4941d,colsubsidio,DESODORANTE AXE AEROSOL BODY SPRAY FRAGANCIA DARK TEMPTATION X 2 UND X 150 ML,BIPACK X300ML,"DESODORANTE AXE AEROSOL BODY SPRAY FRAGANCIA DARK TEMPTATION X 2 UND X 150 ML
+BIPACK X300ML
+Axe Deosodorante Aerosol Dark Temptation 2x150ml Características y propiedades: Modo de uso, posología o indicaciones Agita bien antes de usar. Mantén el aerosol a 15 cm de tu cuerpo. Pulveriza sobre las zonas que desees perfumar. Composición, ingredientes o materiales: sesquiclorohidrato de aluminiouero dulce de Leche1,2, Leche Semidescremada en polvo1,2, Maltodextrina, Mezcla de aceites vegetales [Aceite de Maíz, Aceite de Canola bajo en Ácido Erúcico, Aceite Oleína de Palma, Antioxidante (Palmitato de Ascorbilo)], Fructo-oligosacárido (FOS), Citrato de Calcio, Lactosa2, Fosfato Dipotásico, Oligosacáridos2 [2-Fucosillactosa (2´FL), Lacto-N-tetraosa (LNT), 3'-Sialillactosa (3'SL), 6´Sialillactosa (6'SL), Difucosillactosa (DFL)], Emulsionante (Lecitina de Soya3), Mezcla de Minerales (Sulfato Ferroso, Sulfato de Zinc, Sulfato de Cobre), Aceite de pescado4 (fuente de DHA), Mezcla de Vitaminas y Minerales [Vitamina C, Vitamina E, Nicotinamida, Pantotenato de Calcio, Vitamina B1 (Tiamina), Vitamina A, Vitamina B6 (Piridoxina), Vitamina B2 (Riboflavina), Sulfato de Manganeso, Ácido Fólico, Yoduro de Potasio, Vitamina K1 (Fitomenadiona), Selenato Sódico, Biotina, Vitamina D3 (Colecalciferol), Vitamina B12 (Cianocobalamina)], Fosfato Disódico, Citrato de Potasio, Probiótico (Bifidobacterium* lactis 1x 107 UFC/g), Reguladores de la Acidez (Hidroxido de Potasio, Ácido Cítrico, Hidroxido de Sodio), Cloruro de Potasio, Suero de leche en polvo1,2, Citrato de Magnesio. Contraindicaciones, advertencias y Precauciones: Evitar el contacto con los ojos Marca comercial del producto: Axe Medidas: Peso: 150ml
+Presentación: BIPACK X300ML
+Género: Hombres
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Axe
+Tipo de Producto: Spray
+Concentración: N/A N/A
+Unidades: 300.000",0,axe,300.0,mL,2,aerosol | dark temptation,AXE,300,mL,2,dark temptation,1,Variante identificada en el nombre comercial.
+707d7c5e4abb2e1de4f2,larebaja,DESODORANTE PILI ANTITRANSPIRANTE UNISEX SPRAY AEROSOL,FRASCO X 125 ML,"DESODORANTE PILI ANTITRANSPIRANTE UNISEX SPRAY AEROSOL
+FRASCO X 125 ML
+Contenido: ML
+Presentacion: Frasco
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 125.00
+Presentacionunidadmedida: FRASCO X 125 ML
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE PILI ANTITRANSPIRANTE UNISEX SPRAY
+ML_Nombre: DTE PILI UNISEX SPRAY
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 125
+ML_UnidadesPorEnvase: 125
+ML_PesoUnidad: 170
+ML_VolumenUnidad: 311
+ML_PesoNeto: 170
+ML_VolumenNeto: 311
+ML_TipoUnidad: ML
+ML_Marca: PILI
+ML_PresentacionProducto: Frasco
+ML_Linea: ESPECIALIZADO",0,pili,125.0,mL,1,aerosol,PILI,125,mL,1,unisex,1,Variante identificada en el nombre comercial.
+96bda9a01c6bd990ba25,larebaja,DESODORANTE ARDEN FOR MEN ORIGINAL AEROSOL,LATA X 165 ML,"DESODORANTE ARDEN FOR MEN ORIGINAL AEROSOL
+LATA X 165 ML
+Contenido: ML
+Presentacion: Lata
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 165.00
+Presentacionunidadmedida: LATA X 165 ML
+PresentacionProducto: LATA
+ML_Titulo: DESODORANTE ARDEN FOR MEN ORIGINAL AEROSOL
+ML_Nombre: DTE ARDEN FOR MEN ORI AEROSOL
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 165
+ML_UnidadesPorEnvase: 165
+ML_PesoUnidad: 141
+ML_VolumenUnidad: 354
+ML_PesoNeto: 141
+ML_VolumenNeto: 354
+ML_TipoUnidad: ML
+ML_Marca: ARDEN FOR MEN
+ML_PresentacionProducto: Lata
+ML_Linea: AEROSOL",0,arden for men,165.0,mL,1,aerosol | men | original,Arden for men,165,mL,1,original,1,Arden For Men es la marca publicada. Original distingue la referencia.
+f94e637671e04f91ccc8,larebaja,DESODORANTE BALANCE NORMAL DUO CREMA,SOBRE X 1,"DESODORANTE BALANCE NORMAL DUO CREMA
+SOBRE X 1
+Descripción: El desodorante Balance Normal con fórmula avanzada 72 horas*, combina ingredientes de eficacia comprobada, que garantizan efectiva protección. Dermatológicamente probado. Ideal para: Una efectiva protección con fragancia versátil Con un efectivo control de la humedad** Cuidar y proteger tus axilas con dermo-acondicionadores. 0% alcohol*** *Protección desodorante **Acción Antitranspirante *** Sin alcohol etílico Modo de Empleo: Aplicar una cantidad suficiente sobre las axilas. esparcir uniformemente y dejar secar. Beneficios: Ideal para: Una efectiva protección con fragancia versátil Con un efectivo control de la humedad** Cuidar y proteger tus axilas con dermo-acondicionadores. 0% alcohol*** **Acción Antitranspirante *** Sin alcohol etílico
+Principio activo: 0 NO CODIFICADO 0
+Contenido: Und
+Presentacion: Caja
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1
+Presentacionunidadmedida: SOBRE X 1
+tituloContenido: Descripción
+DescripcionContenido: Descripción: El desodorante Balance Normal con fórmula avanzada 72 horas*, combina ingredientes de eficacia comprobada, que garantizan efectiva protección. Dermatológicamente probado. Ideal para: Una efectiva protección con fragancia versátil Con un efectivo control de la humedad** Cuidar y proteger tus axilas con dermo-acondicionadores. 0% alcohol*** *Protección desodorante **Acción Antitranspirante *** Sin alcohol etílico Modo de Empleo: Aplicar una cantidad suficiente sobre las axilas. esparcir uniformemente y dejar secar. Beneficios: Ideal para: Una efectiva protección con fragancia versátil Con un efectivo control de la humedad** Cuidar y proteger tus axilas con dermo-acondicionadores. 0% alcohol*** **Acción Antitranspirante *** Sin alcohol etílico
+PresentacionProducto: UNIDAD",0,balance,,,,balance | normal,Balance,1,unidad,1,normal,1,La línea se identifica como Normal en el título y la descripción. La presentación de venta dice SOBRE X 1. La expresión Dúo no establece una cantidad de tres sobres.
+ff7177e7b7664d52581a,larebaja,OFERTA DESODORANTE ANTITRANSPIRANTE BALANCE WOMAN ULTRA PROTECCION SIN MANCHAS PRECIO ESPECIAL,POTE X 100 GR,"OFERTA DESODORANTE ANTITRANSPIRANTE BALANCE WOMAN ULTRA PROTECCION SIN MANCHAS PRECIO ESPECIAL
+POTE X 100 GR
+Descripción: BALANCE WOMAN Ultra Proteccion Sin Manchas pote x 100 gramos . Desodorante Balance Crema Pote Ultra Protección Mujer 2 x 100 Gr El desodorante Balance Ultra Protection con fórmula avanzada 72* horas, combina ingredientes de eficacia comprobada que garantizan protección desodorante. Dermatológicamente probado. Ideal para: - Un efectivo desempeño antitranspirante de larga duración. - Protegerte ya antes de la sudoración con su tecnología ""Sweat Detect Technology"" - Combatir el mal olor desde el origen. - Para Mujeres. *Protección desodorante *Acción Antitranspirante. Modo de Empleo: Aplicar una cantidad suficiente en los dedos, esparcir uniformemente y dejar secar. Beneficios: ""El desodorante Balance Ultra Protection con fórmula avanzada 72* horas, combina ingredientes de eficacia comprobada que garantizan protección desodorante. Dermatológicamente probado. Ideal para: - Un efectivo desempeño antitranspirante de larga duración. - Protegerte ya antes de la sudoración con su tecnología """"Sweat Detect Technology"""" - Combatir el mal olor desde el origen. - Para hombres. *Protección desodorante *Acción Antitranspirante"" Advertencias: Usar solo en las axilas, no aplicar sobre piel irritada o lesionada. Descontinuar su uso en caso de observar alguna irritación o reacción desfavorable. Mantener fuera del alcance de los niños.
+Contenido: GR
+Presentacion: Pote
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 100.00
+Presentacionunidadmedida: POTE X 100 GR
+tituloContenido: Descripción
+DescripcionContenido: Descripción: BALANCE WOMAN Ultra Proteccion Sin Manchas pote x 100 gramos . Desodorante Balance Crema Pote Ultra Protección Mujer 2 x 100 Gr El desodorante Balance Ultra Protection con fórmula avanzada 72* horas, combina ingredientes de eficacia comprobada que garantizan protección desodorante. Dermatológicamente probado. Ideal para: - Un efectivo desempeño antitranspirante de larga duración. - Protegerte ya antes de la sudoración con su tecnología ""Sweat Detect Technology"" - Combatir el mal olor desde el origen. - Para Mujeres. *Protección desodorante *Acción Antitranspirante. Modo de Empleo: Aplicar una cantidad suficiente en los dedos, esparcir uniformemente y dejar secar. Beneficios: ""El desodorante Balance Ultra Protection con fórmula avanzada 72* horas, combina ingredientes de eficacia comprobada que garantizan protección desodorante. Dermatológicamente probado. Ideal para: - Un efectivo desempeño antitranspirante de larga duración. - Protegerte ya antes de la sudoración con su tecnología """"Sweat Detect Technology"""" - Combatir el mal olor desde el origen. - Para hombres. *Protección desodorante *Acción Antitranspirante"" Advertencias: Usar solo en las axilas, no aplicar sobre piel irritada o lesionada. Descontinuar su uso en caso de observar alguna irritación o reacción desfavorable. Mantener fuera del alcance de los niños.
+PresentacionProducto: POTE",0,balance,100.0,g,1,balance | ultra | women,Balance,100,g,1,sin manchas | ultra proteccion | women,1,Se toma un pote de 100 g por la presentación y el inicio de la descripción. Una mención contradictoria a 2 × 100 g en el cuerpo de la descripción queda descartada.
+06b00f60248950c6576f,larebaja,DESODORANTE AXE EXCITE AEROSOL LATA X 90 GRAMOS,FRASCO X 90 GRS,"DESODORANTE AXE EXCITE AEROSOL LATA X 90 GRAMOS
+FRASCO X 90 GRS
+Fragancia increíble todo el día. Excite es una fragancia con notas de coco y malvavisco estimulan la curiosidad, empujando la búsqueda de nuevas experiencias día a día.
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Frasco
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 90.00
+Presentacionunidadmedida: FRASCO X 90 GRS
+tituloContenido: Descripción
+DescripcionContenido: Fragancia increíble todo el día. Excite es una fragancia con notas de coco y malvavisco estimulan la curiosidad, empujando la búsqueda de nuevas experiencias día a día.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE AXE EXCITE AEROSOL LATA X 90 GRAMOS
+ML_Nombre: DTE AXE AERO EXCITE
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 90
+ML_UnidadesPorEnvase: 90
+ML_PesoUnidad: 13
+ML_VolumenUnidad: 378
+ML_PesoNeto: 13
+ML_VolumenNeto: 378
+ML_TipoUnidad: GR
+ML_Marca: AXE
+ML_PresentacionProducto: Frasco
+ML_Linea: AEROSOL",0,axe,90.0,g,1,aerosol,AXE,90,g,1,excite,1,Variante identificada en el nombre comercial.
+f719257b522753fac20f,larebaja,OFERTA TALCO YODORA POTE X 120 GRAMOS GRATIS POTE X 60 GRAMOS,UND X 1 UND,"OFERTA TALCO YODORA POTE X 120 GRAMOS GRATIS POTE X 60 GRAMOS
+UND X 1 UND
+Principio activo: 0 NO CODIFICADO 0
+Contenido: Und
+Presentacion: Und
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: UND X 1 UND
+PresentacionProducto: UND
+ML_Titulo: OFERTA TALCO YODORA POTE X 120 GRAMOS GRATIS POTE X 60 GRAMOS
+ML_Nombre: OF TALCO YODORA X 120 GR
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 392
+ML_VolumenUnidad: 585
+ML_PesoNeto: 392
+ML_VolumenNeto: 585
+ML_TipoUnidad: Und
+ML_Marca: YODORA
+ML_PresentacionProducto: Und
+ML_Linea: CUIDADO Y PROTECCION DE LOS PIES",0,yodora,120.0,g,1,,Yodora,180,g,2,__AUSENTE__,1,La oferta de talco no identifica una variante comercial. Se incluyen el pote de 120 g y el de 60 g de regalo.
+b0528045369949f3d818,larebaja,OFERTA TALCO YODORA POTE X 300 GR + 90 GR + 30 GR PRECIO ESPECIAL,UND X 1 UND,"OFERTA TALCO YODORA POTE X 300 GR + 90 GR + 30 GR PRECIO ESPECIAL
+UND X 1 UND
+Fórmula para mantener tus pies sin mal olor hasta por 24 horas. Su acción permanente con micro partículas secas y componentes antibacteriales le dan poder para eliminar las bacterias causantes del mal olor. Yodora Talco Antibacterial es el más efectivo para mantener los pies libres del mal olor todo el día. Su fórmula de acción permanente con microparticulas secas y componentes antibacteriales le da mayor poder para eliminar las bacterias causantes del mal olor. Protección 24 horas
+Contenido: Und
+Presentacion: Und
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: UND X 1 UND
+tituloContenido: Descripción
+DescripcionContenido: Fórmula para mantener tus pies sin mal olor hasta por 24 horas. Su acción permanente con micro partículas secas y componentes antibacteriales le dan poder para eliminar las bacterias causantes del mal olor. Yodora Talco Antibacterial es el más efectivo para mantener los pies libres del mal olor todo el día. Su fórmula de acción permanente con microparticulas secas y componentes antibacteriales le da mayor poder para eliminar las bacterias causantes del mal olor. Protección 24 horas
+PresentacionProducto: UND
+ML_Titulo: OFERTA TALCO YODORA POTE X 300 GR + 90 GR + 30 GR PRECIO ESPECIAL
+ML_Nombre: OF TALCO YODORA P.ESPECIAL
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 512
+ML_VolumenUnidad: 1839
+ML_PesoNeto: 512
+ML_VolumenNeto: 1839
+ML_TipoUnidad: Und
+ML_Marca: YODORA
+ML_PresentacionProducto: Und
+ML_Linea: CUIDADO Y PROTECCION DE LOS PIES",0,yodora,1.0,unidad,1,,Yodora,420,g,1,antibacterial,1,"La descripción identifica Talco Antibacterial. El título suma 300 + 90 + 30 g. Se cuenta una unidad de venta según la ficha, sin inferir tres envases distintos."
+0910d9412c7b0521bae3,larebaja,DESODORANTE REXONA CLINICAL MUJER ANTITRANSPIRANTE EN CREMA,TUBO X 60 GRS,"DESODORANTE REXONA CLINICAL MUJER ANTITRANSPIRANTE EN CREMA
+TUBO X 60 GRS
+Desodorante Antitranspirante para mujeres Te mantiene seco y protegido contra el mal olor, 48 horas de protección contra la transpiración. 0% de alcohol etílico Advertencias: No aplicar sobre piel excesivamente húmeda, irritada o lastimada. Discontinuar su uso si aparecen síntomas de irritación, enrojecimiento o alguna molestia. Dejar fuera del alcance de los niños. Aplicar solamente en las axilas
+Contenido: GRS
+Presentacion: Tubo
+Cantidadunidadesmedida: 60.00
+Presentacionunidadmedida: TUBO X 60 GRS
+tituloContenido: Descripción
+DescripcionContenido: Desodorante Antitranspirante para mujeres Te mantiene seco y protegido contra el mal olor, 48 horas de protección contra la transpiración. 0% de alcohol etílico Advertencias: No aplicar sobre piel excesivamente húmeda, irritada o lastimada. Discontinuar su uso si aparecen síntomas de irritación, enrojecimiento o alguna molestia. Dejar fuera del alcance de los niños. Aplicar solamente en las axilas
+PresentacionProducto: TUBO
+ML_Titulo: DESODORANTE REXONA CLINICAL MUJER ANTITRANSPIRANTE EN CREMA
+ML_Nombre: DESODORANT REXONA CLINIC MUJER
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 60
+ML_UnidadesPorEnvase: 60
+ML_PesoUnidad: 70
+ML_VolumenUnidad: 51200
+ML_PesoNeto: 70
+ML_VolumenNeto: 51200
+ML_TipoUnidad: GRS
+ML_Marca: REXONA
+ML_PresentacionProducto: Tubo
+ML_Linea: CLINICAL",0,rexona,60.0,g,1,clinical | women,Rexona,60,g,1,clinical | women,1,Mujer se normaliza como women.
+1d4c90ea64a785b35f09,larebaja,DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE AEROSOL,FRASCO X 150 ML,"DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE AEROSOL
+FRASCO X 150 ML
+Antistranspirante Nivea Men Black & White Power en roll on con 48 horas de protección contra la sudoración y el mal olor, no deja manchas blancas en la ropa negra y ayuda a reducir la formación de manchas amarillas en la ropa blanca causadas por el desodorante. Fórmula X5 ANTI, ANTI-OLOR, ANTI-SUDOR, ANTI-MANCHAS ANTI-RESIDUOS Y ANTI-IRRITACIÓN.
+Contenido: ML
+Presentacion: Frasco
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 150.00
+Presentacionunidadmedida: FRASCO X 150 ML
+tituloContenido: Descripción
+DescripcionContenido: Antistranspirante Nivea Men Black & White Power en roll on con 48 horas de protección contra la sudoración y el mal olor, no deja manchas blancas en la ropa negra y ayuda a reducir la formación de manchas amarillas en la ropa blanca causadas por el desodorante. Fórmula X5 ANTI, ANTI-OLOR, ANTI-SUDOR, ANTI-MANCHAS ANTI-RESIDUOS Y ANTI-IRRITACIÓN.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE SPRAY
+ML_Nombre: DTE NIVEA MEN INVISIBLE BLACK
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 150
+ML_UnidadesPorEnvase: 150
+ML_PesoUnidad: 90
+ML_VolumenUnidad: 338
+ML_PesoNeto: 90
+ML_VolumenNeto: 338
+ML_TipoUnidad: ML
+ML_Marca: NIVEA
+ML_PresentacionProducto: Frasco
+ML_Linea: AEROSOL",0,nivea,150.0,mL,1,aerosol | black | invisible | men | white,Nivea,150,mL,1,black | invisible | men | white,1,Se usa la línea del título. La descripción menciona otra presentación en roll-on.
+370bc620a327fc8d1fd7,colsubsidio,OF-Des Nivea Spray Clinical 150 ML x 2 un,UNIDAD x 300 ML,"OF-Des Nivea Spray Clinical 150 ML x 2 un
+UNIDAD x 300 ML
+Oferta Nivea Desodorante Clinical Tono Natural Spray 150 ml x 2 und NIVEA Clinical Tono Natural: Protección extrema contra la sudoración que además cuida la piel y ayuda a recuperar el tono natural de las axilas. Desodorante antitranspirante en formato spray con Vitamina C pura al 95% que ayuda a recuperar el tono natural de las axilas dejándolas visiblemente más uniformes mientras brinda una protección por 96 horas contra la sudoración excesiva, humedad y mal olor. Este desodorante antitranspirante protege contra la humedad y el mal olor con la fórmula con tecnología DermaDry que protege la piel para una sensación de piel suave y tersa sin irritación. Este antitranspirante para mujer está dermatológicamente aprobado y tiene un aroma floral y afrutado blanco. Formulado con lactato, protege la humedad de la piel para una sensación de piel suave. Simplemente aplique el desodorante debajo de cada axila, cubriendo toda el área. Deje que el producto se seque por completo. Con más de 130 años de experiencia, NIVEA es líder del mercado en la industria mundial del cuidado de la piel. Nuestros investigadores trabajan intensamente para proporcionar productos de alta calidad aprobados dermatológicamente para adaptarse a varios tipos de piel y todas sus necesidades de cuidado de la piel. Principales Beneficios: • Protección extrema contra el sudor y el mal olor • Con vitamina C pura que ayuda a recuperar el tono natural de tus axilas • Exclusiva tecnología que protege la piel dando una sensación suave y sin irritación • Su tecnología DermaDry™ protege la piel dejando una sensación suave y tersa sin irritación • Producto cosmético sin acción terapéutica • Dermatológicamente probado Modo de uso: Aplicar diariamente manteniendo el envase a 15cm de distancia de las axilas. Espere secar antes de vestir. En caso de oclusión de la válvula, agítese bien el envase, ya que su presión interna libera la oclusión
+Presentación: UNIDAD x 300 ML
+Tipo de Piel: Piel Sensible
+Marca Comercial: Nivea
+Tipo de Producto: Spray
+Concentración: N/A N/A
+Unidades: 300.000",0,nivea,300.0,mL,2,aerosol | clinical,Nivea,300,mL,2,clinical | tono natural,1,La descripción identifica Clinical Tono Natural. Dos unidades de 150 mL. La presentación confirma 300 mL en total.
+ebed94b759fa6dd7f790,cafam,Desodorante Gillette Power Rush Gel Frasco con 82 G,Envase,"Desodorante Gillette Power Rush Gel Frasco con 82 G
+Envase
+Unidad de medida: GR
+Cantidad por unidad de medida: 82
+Presentación: Envase
+Contenido: 82 Gramos
+Unidades por Empaque: 1 Envase",0,gillette,82.0,g,1,gel | power rush,Gillette,82,g,1,power rush,1,Variante identificada en el nombre comercial.
+9c0d0ffa7c20c16277c1,larebaja,TALCO MEXSANA LADY,POTE X 85 GR,"TALCO MEXSANA LADY
+POTE X 85 GR
+Principio activo: 0 NO CODIFICADO 0
+Contenido: GR
+Presentacion: Pote
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 85.00
+Presentacionunidadmedida: POTE X 85 GR
+PresentacionProducto: POTE
+ML_Titulo: TALCO MEXSANA LADY
+ML_Nombre: TALCO LADY MEXSANA
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 85
+ML_UnidadesPorEnvase: 85
+ML_PesoUnidad: 111
+ML_VolumenUnidad: 302
+ML_PesoNeto: 111
+ML_VolumenNeto: 302
+ML_TipoUnidad: GR
+ML_Marca: MEXSANA
+ML_PresentacionProducto: Pote
+ML_Linea: CUIDADO Y PROTECCION DE LOS PIES",0,mexsana,85.0,g,1,,Mexsana,85,g,1,lady,1,Variante identificada en el nombre comercial.
+6ffb61cec61ae7a361ab,cafam,Desodorante Pili Antitranspirante Unisex Spray 125 Ml,Frasco,"Desodorante Pili Antitranspirante Unisex Spray 125 Ml
+Frasco
+Unidad de medida: ML
+Cantidad por unidad de medida: 125
+Presentación: Frasco
+Contenido: 125 Mililitros
+Unidades por Empaque: 1 Frasco",0,pili,125.0,mL,1,aerosol,Pili,125,mL,1,unisex,1,Variante identificada en el nombre comercial.
+e8da5be990308ea309d6,cafam,Oferta Yodora Extra Control Sudor para Pies Spray 2 X 260 Ml,Spray,"Oferta Yodora Extra Control Sudor para Pies Spray 2 X 260 Ml
+Spray
+Unidad de medida: ml
+Cantidad por unidad de medida: 260
+Presentación: Spray
+Contenido: 260 Mililitros
+Unidades por Empaque: 1 Spray",0,yodora,520.0,mL,2,aerosol | control,Yodora,520,mL,2,extra control | pies,1,Variante identificada en el nombre comercial. El título de la oferta indica 2 × 260 mL.
+b86072a5d16c086328b9,colsubsidio,Desod Nivea Spray 150 Ml Miracle Sweet,UNIDAD X150ML,"Desod Nivea Spray 150 Ml Miracle Sweet
+UNIDAD X150ML
+Presentación: UNIDAD X150ML
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Nivea
+Tipo de Producto: Spray
+Concentración: N/A N/A
+Unidades: 150.000",0,nivea,150.0,mL,1,aerosol,Nivea,150,mL,1,miracle sweet,1,Variante identificada en el nombre comercial.
+011213ad04f638ef272d,cafam,Desodorante Speed Stick 24 Horas en Crema 2 Unds,Pote,"Desodorante Speed Stick 24 Horas en Crema 2 Unds
+Pote
+Unidad de medida: GR
+Cantidad por unidad de medida: 100
+Presentación: Pote
+Contenido: 100 Gramos
+Unidades por Empaque: 1 Pote",0,speed stick,200.0,g,2,crema,Speed Stick,100,g,1,24 horas,1,Se toma un pote de 100 g según la ficha. El título menciona dos unidades. El precio de 27.200 COP y el valor publicado de 272 COP/g respaldan el total de 100 g.
+33fcc8ed0ececfd79fec,larebaja,DESODORANTE LUIGY BOY ROLL ON SPORT,FRASCO X 60 ML,"DESODORANTE LUIGY BOY ROLL ON SPORT
+FRASCO X 60 ML
+Fórmula especial para pieles sensibles, con acción antibacterial y antitranspirante. Libre de agentes químicos irritantes. Contiene almidón de maíz, el cual permite mayor absorción y suaviza la piel. Es hipoalergénico, no mancha y no contiene alcohol. Mantiene un pH balanceado y proporciona un secado rápido sin dejar sensación pegajosa.
+Contenido: ML
+Presentacion: Frasco
+Unidadmedida: MILILITRO
+Cantidadunidadesmedida: 60.00
+Presentacionunidadmedida: FRASCO X 60 ML
+tituloContenido: Descripción
+DescripcionContenido: Fórmula especial para pieles sensibles, con acción antibacterial y antitranspirante. Libre de agentes químicos irritantes. Contiene almidón de maíz, el cual permite mayor absorción y suaviza la piel. Es hipoalergénico, no mancha y no contiene alcohol. Mantiene un pH balanceado y proporciona un secado rápido sin dejar sensación pegajosa.
+PresentacionProducto: FRASCO
+ML_Titulo: DESODORANTE LUIGY BOY ROLL ON SPORT
+ML_Nombre: DTE LUIGY BOY SPORT
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 60
+ML_UnidadesPorEnvase: 60
+ML_PesoUnidad: 72
+ML_VolumenUnidad: 201
+ML_PesoNeto: 72
+ML_VolumenNeto: 201
+ML_TipoUnidad: ML
+ML_Marca: LUIGY BOY
+ML_PresentacionProducto: Frasco
+ML_Linea: ROLLON",0,luigy boy,60.0,mL,1,roll on | sport,Luigy boy,60,mL,1,sport,1,Variante identificada en el nombre comercial. La presentación especifica un frasco de 60 mL. El 201 procede de un campo de volumen sin unidad indicada.
+4edad421dbc18aa4fe0c,cafam,Rexona Men Clinical Clean Caja con 2 Frascos con 48 G C/u,Frasco,"Rexona Men Clinical Clean Caja con 2 Frascos con 48 G C/u
+Frasco
+Unidad de medida: G
+Cantidad por unidad de medida: 48
+Presentación: Frasco
+Contenido: 48 Gramos
+Unidades por Empaque: 1 Frasco",0,rexona,48.0,g,2,clean | clinical | men,Rexona,96,g,2,clean | clinical | men,1,Variante identificada en el nombre comercial. Dos frascos de 48 g cada uno suman 96 g.
+0f1dfc8afe0f8b236bb8,colsubsidio,Desodorante Nivea Invisible Black&White Roll-On,FRASCO X 50 ML,"Desodorante Nivea Invisible Black&White Roll-On
+FRASCO X 50 ML
+Desodorante Antimanchas para Mujer Nivea Black & White Invisible Clear Roll on 50 ml Si estás buscando un desodorante que cuide tu piel y tu ropa al mismo tiempo y que deje una agradable fragancia fresca, NIVEA Black & White Invisible Clear Roll on te ofrece lo que necesitas. Gracias a su fórmula desarrollada con la ayuda de expertos en productos textiles, evita que aparezcan manchas blancas en las prendas negras y reduce la aparición de marcas amarillas en las blancas. Además de ofrecer protección Desodorante durante 48 horas, este desodorante proporciona una duradera fragancia fresca. Su fórmula tiene 0% alcohol etílico y no contiene parabenos ni aceites minerales. Principales Beneficios: • Fórmula X5 ANTI, ANTI OLOR, ANTI SUDOR, ANTI MANCHAS ANTI RESIDUOS Y ANTI IRRITACIÓN • Protege contra las manchas blancas en la ropa negra y previene las manchas amarilla en la ropa blanca • Protección antitranspirante por 48h que cuida tu piel • Sin alcohol etílico • Dermatológicamente probado Modo de uso: Aplicar el Desodorante de manera uniforme y pareja, dejando secar antes de colocar la prenda de vestir.
+Presentación: FRASCO X 50 ML
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Nivea
+Tipo de Producto: Roll-On
+Unidades: 50.000",0,nivea,50.0,mL,1,black | invisible | roll on | white,Nivea,50,mL,1,black | clear | invisible | white | women,1,La descripción especifica Invisible Black & White Clear para mujer.
+20c6a66b42d14bae6f49,colsubsidio,Jabón Dove Revigorizante Pquete 3 Un x 90 Gramos,PAQUETE X 270G,"Jabón Dove Revigorizante Pquete 3 Un x 90 Gramos
+PAQUETE X 270G
+Dove Jabon Go Fresh 3x90gr Características y propiedades: Modo de uso, posología o indicaciones Composición, ingredientes o materiales: uero dulce de Leche1,2, Leche Semidescremada en polvo1,2, Maltodextrina, Mezcla de aceites vegetales [Aceite de Maíz, Aceite de Canola bajo en Ácido Erúcico, Aceite Oleína de Palma, Antioxidante (Palmitato de Ascorbilo)], Fructo-oligosacárido (FOS), Citrato de Calcio, Lactosa2, Fosfato Dipotásico, Oligosacáridos2 [2-Fucosillactosa (2´FL), Lacto-N-tetraosa (LNT), 3'-Sialillactosa (3'SL), 6´Sialillactosa (6'SL), Difucosillactosa (DFL)], Emulsionante (Lecitina de Soya3), Mezcla de Minerales (Sulfato Ferroso, Sulfato de Zinc, Sulfato de Cobre), Aceite de pescado4 (fuente de DHA), Mezcla de Vitaminas y Minerales [Vitamina C, Vitamina E, Nicotinamida, Pantotenato de Calcio, Vitamina B1 (Tiamina), Vitamina A, Vitamina B6 (Piridoxina), Vitamina B2 (Riboflavina), Sulfato de Manganeso, Ácido Fólico, Yoduro de Potasio, Vitamina K1 (Fitomenadiona), Selenato Sódico, Biotina, Vitamina D3 (Colecalciferol), Vitamina B12 (Cianocobalamina)], Fosfato Disódico, Citrato de Potasio, Probiótico (Bifidobacterium* lactis 1x 107 UFC/g), Reguladores de la Acidez (Hidroxido de Potasio, Ácido Cítrico, Hidroxido de Sodio), Cloruro de Potasio, Suero de leche en polvo1,2, Citrato de Magnesio. Contraindicaciones, advertencias y Precauciones: Marca comercial del producto: Dove Medidas: 9 x 6 x 8 Peso: 90gr
+Presentación: PAQUETE X 270G
+Tipo de Piel: Todo Tipo de Piel
+Marca Comercial: Dove
+Tipo de Producto: Jabón
+Concentración: N/A N/A
+Unidades: 270.000",0,dove,270.0,g,3,,Dove,270,g,3,go fresh | revigorizante,1,La descripción completa Revigorizante con la línea Go Fresh. Tres barras de 90 g por unidad suman 270 g.
+c671cd6e4342d947da0b,larebaja,OFERTA DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE ROLLON 2 X 50 ML,UND X 1 UND,"OFERTA DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE ROLLON 2 X 50 ML
+UND X 1 UND
+OFERTA DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE ROLL ON 2 X 50 ML Este desodorante está desarrollado especialmente para ofrecer una protección antitranspirante que evita la aparición de manchas blancas en la ropa negra y las manchas amarillentas en la ropa blanca, ayudando a mantener el color original de tus prendas. Su fórmula se seca rápidamente y ofrece 48 horas de protección y sensación de frescura. Sin alcohol etílico, lo que hace que tu piel no se irrite al momento de la aplicación.Usar en axilas, no usar en piel irritada o lastimada. Descontinúe su uso en caso de presentar irritación, enrojecimiento o alguna molestia.
+Contenido: Und
+Presentacion: Und
+Unidadmedida: UNIDAD
+Cantidadunidadesmedida: 1.00
+Presentacionunidadmedida: UND X 1 UND
+tituloContenido: Descripción
+DescripcionContenido: OFERTA DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE ROLL ON 2 X 50 ML Este desodorante está desarrollado especialmente para ofrecer una protección antitranspirante que evita la aparición de manchas blancas en la ropa negra y las manchas amarillentas en la ropa blanca, ayudando a mantener el color original de tus prendas. Su fórmula se seca rápidamente y ofrece 48 horas de protección y sensación de frescura. Sin alcohol etílico, lo que hace que tu piel no se irrite al momento de la aplicación.Usar en axilas, no usar en piel irritada o lastimada. Descontinúe su uso en caso de presentar irritación, enrojecimiento o alguna molestia.
+PresentacionProducto: UND
+ML_Titulo: OFERTA DESODORANTE NIVEA MEN INVISIBLE BLACK & WHITE ROLL ON 2 X 50 ML
+ML_Nombre: OF DTE NIVEA MEN BLACK WHITE
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 1
+ML_UnidadesPorEnvase: 1
+ML_PesoUnidad: 106
+ML_VolumenUnidad: 345
+ML_PesoNeto: 106
+ML_VolumenNeto: 345
+ML_TipoUnidad: Und
+ML_Marca: NIVEA
+ML_PresentacionProducto: Und
+ML_Linea: ROLLON",0,nivea,100.0,mL,2,black | invisible | men | roll on | white,Nivea,100,mL,2,black | invisible | men | white,1,Variante identificada en el nombre comercial. La oferta indica dos frascos de 50 mL.
+2eceb7431e2c2e5ebffc,colsubsidio,Rexona Men Desodorante Aerosol Clinical Intense Fresh X 91G/150ML,UNIDAD  X 150 ML,"Rexona Men Desodorante Aerosol Clinical Intense Fresh X 91G/150ML
+UNIDAD X 150 ML
+Rexona Desodorante Clinical Men Aerosol Intense Fresh x150ml Características y propiedades: Modo de uso, posología o indicaciones Aplicar solamente en las axilas. No aplicar sobre piel excesivamente húmeda o lastimada. Descontinuar su uso si aparecen síntomas de irritación, enrojecimiento o alguna molestia. Dejar fuera del alcance de los niños. Composición, ingredientes o materiales: uero dulce de Leche1,2, Leche Semidescremada en polvo1,2, Maltodextrina, Mezcla de aceites vegetales [Aceite de Maíz, Aceite de Canola bajo en Ácido Erúcico, Aceite Oleína de Palma, Antioxidante (Palmitato de Ascorbilo)], Fructo-oligosacárido (FOS), Citrato de Calcio, Lactosa2, Fosfato Dipotásico, Oligosacáridos2 [2-Fucosillactosa (2´FL), Lacto-N-tetraosa (LNT), 3'-Sialillactosa (3'SL), 6´Sialillactosa (6'SL), Difucosillactosa (DFL)], Emulsionante (Lecitina de Soya3), Mezcla de Minerales (Sulfato Ferroso, Sulfato de Zinc, Sulfato de Cobre), Aceite de pescado4 (fuente de DHA), Mezcla de Vitaminas y Minerales [Vitamina C, Vitamina E, Nicotinamida, Pantotenato de Calcio, Vitamina B1 (Tiamina), Vitamina A, Vitamina B6 (Piridoxina), Vitamina B2 (Riboflavina), Sulfato de Manganeso, Ácido Fólico, Yoduro de Potasio, Vitamina K1 (Fitomenadiona), Selenato Sódico, Biotina, Vitamina D3 (Colecalciferol), Vitamina B12 (Cianocobalamina)], Fosfato Disódico, Citrato de Potasio, Probiótico (Bifidobacterium* lactis 1x 107 UFC/g), Reguladores de la Acidez (Hidroxido de Potasio, Ácido Cítrico, Hidroxido de Sodio), Cloruro de Potasio, Suero de leche en polvo1,2, Citrato de Magnesio. Contraindicaciones, advertencias y Precauciones: Evitar el contacto con los ojos Marca comercial del producto: Rexona Medidas: Peso: 150ml
+Presentación: UNIDAD X 150 ML
+Género: Hombres
+Tipo de Piel: Piel Sensible
+Marca Comercial: Rexona
+Tipo de Producto: Aerosol
+Concentración: N/A N/A
+Unidades: 150.000",0,rexona,150.0,mL,1,aerosol | clinical | fresh | intense | men,Rexona,150,mL,1,clinical | fresh | intense | men,1,La ficha expresa la presentación en mL y el título también informa la masa.
+88283dbc4f6929157764,larebaja,JABON PROTEX HERBAL,BARRA X 110 GR,"JABON PROTEX HERBAL
+BARRA X 110 GR
+Consigue todos los nutrientes esenciales para el cuidado de tu piel con el Jabón Antibacterial Protex Herbal de 110 g, hecho con ingredientes herbales como el té verde, romero, tomillo y caléndula. El jabón Protex antibacterial tiene una fórmula eficaz en la eliminación de bacterias que pueden dañar tu epidermis, en cada aplicación disfrutarás de una poderosa espuma y una sensación de limpieza sin igual. Su diseño en barra permite un delicado deslizamiento sobre tu cuerpo para que pueda limpiarlo completamente. Adicionado con óleo de linaza, penetra la piel y fortalece las defensas naturales.
+Contenido: GR
+Presentacion: Barra
+Unidadmedida: GRAMO
+Cantidadunidadesmedida: 110.00
+Presentacionunidadmedida: BARRA X 110 GR
+tituloContenido: Descripción
+DescripcionContenido: Consigue todos los nutrientes esenciales para el cuidado de tu piel con el Jabón Antibacterial Protex Herbal de 110 g, hecho con ingredientes herbales como el té verde, romero, tomillo y caléndula. El jabón Protex antibacterial tiene una fórmula eficaz en la eliminación de bacterias que pueden dañar tu epidermis, en cada aplicación disfrutarás de una poderosa espuma y una sensación de limpieza sin igual. Su diseño en barra permite un delicado deslizamiento sobre tu cuerpo para que pueda limpiarlo completamente. Adicionado con óleo de linaza, penetra la piel y fortalece las defensas naturales.
+PresentacionProducto: BARRA",0,protex,110.0,g,1,herbal,Protex,110,g,1,herbal,1,Variante identificada en el nombre comercial.
+d6e1764fc2458cb7aa4a,larebaja,DESODORANTE ANTITRANSPIRANTE HOMBRE OLD SPICE BARRA EXTREME PROTECT,BARRA X 50 GRS,"DESODORANTE ANTITRANSPIRANTE HOMBRE OLD SPICE BARRA EXTREME PROTECT
+BARRA X 50 GRS
+El antitranspirante en barra Sudor Defense Extreme Protect de Old Spice ofrece protección avanzada contra el sudor, manteniéndote increíblemente seco para todo lo que venga y haciéndote oler increíblemente bien, gracias a su irresistible aroma oriental con notas florales y herbales. Su fórmula elimina hasta el 99% de las bacterias que causan el mal olor, protegiendo tus axilas del mal olor durante todo el día. Además, gracias a su tecnología 4X Active Defense+, forma una capa antitranspirante de alta duración que te ofrece: -2x más protección contra el sudor -Protección poderosa contra el mal olor -Frescura duradera -Con acondicionadores de piel Basado en pruebas realizadas con bacterias que causan mal olor corporal: STAPHYLOCOCCUS EPIDERMIDIS, S. HOMINIS & CORYNEBACTERIA MUCIFACIENS, C. TUBERCULOSTEARICUM. Vs Old Spice spray antitranspirante
+Contenido: GRS
+Presentacion: Barra
+Cantidadunidadesmedida: 50.00
+Presentacionunidadmedida: BARRA X 50 GRS
+tituloContenido: Descripción
+DescripcionContenido: El antitranspirante en barra Sudor Defense Extreme Protect de Old Spice ofrece protección avanzada contra el sudor, manteniéndote increíblemente seco para todo lo que venga y haciéndote oler increíblemente bien, gracias a su irresistible aroma oriental con notas florales y herbales. Su fórmula elimina hasta el 99% de las bacterias que causan el mal olor, protegiendo tus axilas del mal olor durante todo el día. Además, gracias a su tecnología 4X Active Defense+, forma una capa antitranspirante de alta duración que te ofrece: -2x más protección contra el sudor -Protección poderosa contra el mal olor -Frescura duradera -Con acondicionadores de piel Basado en pruebas realizadas con bacterias que causan mal olor corporal: STAPHYLOCOCCUS EPIDERMIDIS, S. HOMINIS & CORYNEBACTERIA MUCIFACIENS, C. TUBERCULOSTEARICUM. Vs Old Spice spray antitranspirante
+PresentacionProducto: BARRA
+ML_Titulo: DESODORANTE ANTITRANSPIRANTE HOMBRE OLD SPICE BARRA EXTREME PROTECT
+ML_Nombre: DESODORANTE OLD SPICE XTREME
+ML_UnidadesPorPack: 1
+ML_ContenidoUnidad: 50
+ML_UnidadesPorEnvase: 50
+ML_PesoUnidad: 1113
+ML_VolumenUnidad: 9269
+ML_PesoNeto: 1113
+ML_VolumenNeto: 9269
+ML_TipoUnidad: GRS
+ML_Marca: OLD SPICE
+ML_PresentacionProducto: Barra
+ML_Linea: BARRA",0,old spice,50.0,g,1,men | protect | xtreme,Old Spice,50,g,1,men | protect | xtreme,1,Hombre se normaliza como men y se unifican Extreme y Xtreme.

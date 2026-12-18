@@ -1,0 +1,671 @@
+---
+title: "¿Cuánto cuesta una fractura de pierna en el SUS?"
+subtitle: "Taller 3 · Minería de Datos · Predicción del costo de internaciones por CIE-10 S82 (Brasil, 2024-2025)"
+author: "Johan Steven Avilan Peñaloza"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    embed-resources: true
+    df-print: kable
+    fig-width: 8
+    fig-height: 5
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+source("R/00_setup.R")
+source("R/funciones_modelo.R")
+library(knitr)
+
+nf  <- function(x, d = 0) format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d)
+pct <- function(x, d = 1) paste0(nf(x, d), " %")
+
+dt   <- readRDS(file.path(DIR_PROC, "s82_variables.rds"))
+lim  <- readRDS(file.path(DIR_OUT, "resumen_limpieza.rds"))
+ext  <- readRDS(file.path(DIR_OUT, "resumen_fuentes_externas.rds"))
+res  <- readRDS(file.path(DIR_OUT, "resultados_modelos.rds"))
+imp  <- fread(file.path(DIR_OUT, "shap_importancia.csv"))
+esc  <- fread(file.path(DIR_OUT, "proxies_escenarios.csv"))
+rel  <- fread(file.path(DIR_OUT, "proxies_relaciones.csv"))
+cor_p <- fread(file.path(DIR_OUT, "proxies_correlaciones.csv"))
+casos <- fread(file.path(DIR_OUT, "shap_casos.csv"), colClasses = list(character = "N_AIH"))
+
+wape_final <- res$comparacion[modelo == "M3 LightGBM", WAPE]
+cumple     <- wape_final < 15
+fig <- function(nombre) knitr::include_graphics(file.path(DIR_FIG, paste0(nombre, ".png")))
+```
+
+::: {.callout-note appearance="simple"}
+## Resumen para la gerencia
+
+Entre 2024 y 2025 el SUS pagó **`r nf(nrow(dt))` hospitalizaciones** por fractura de la pierna o del tobillo, por un total de **`r fmt_brl(sum(dt$VAL_TOT))`**. Una hospitalización típica costó **`r fmt_brl(median(dt$VAL_TOT))`**, pero el promedio sube a **`r fmt_brl(mean(dt$VAL_TOT))`** porque unos pocos casos graves son muy caros.
+
+Lo que más encarece una hospitalización es **qué cirugía se hace, cuánto material se implanta (placas, tornillos, clavos) y cuántas cirugías necesita el paciente**; después pesan los días en UCI y el hospital donde se atiende.
+
+¿Se puede anticipar? **Sí.** Con los datos de cada caso, el modelo estima su costo con un error de **`r pct(wape_final)`** sobre el total pagado (la meta era menos de 15 %), y mantuvo esa precisión con casos y meses que nunca vio.
+:::
+
+# Definición del problema
+
+## Pregunta
+
+¿Qué tan bien se puede predecir lo que el SUS paga por una hospitalización por **fractura de la pierna, inclusive el tobillo (CIE-10 S82)**, a partir de las características del paciente, del hospital, del municipio y de la propia hospitalización? ¿Y qué factores explican ese costo?
+
+## Enfermedad seleccionada y códigos CIE-10
+
+La categoría **S82** está en el capítulo XIX de la CIE-10 (*Traumatismos, envenenamientos y algunas otras consecuencias de causas externas*, S00-T98), dentro del bloque S80-S89 (*Traumatismos de la rodilla y de la pierna*). La OMS la titula *Fractura de la pierna, inclusive el tobillo*: abarca la **tibia y el peroné**, y también la **rótula** y los **maléolos** (los huesos del tobillo).
+
+**Qué no incluye:**
+
+* **Fractura del fémur (S72)**: el fémur es el hueso del muslo y pertenece a otro bloque de la CIE-10 (S70-S79, *Traumatismos de la cadera y del muslo*).
+* **Fracturas del pie (S92)**, salvo las del tobillo, que sí están en S82.
+
+Se usan todas las subcategorías de S82:
+
+```{r tabla-cie}
+n_sub <- dt[, .N, by = DIAG_PRINC]
+tabla_cie <- data.table(
+  Código = c("S82.0", "S82.1", "S82.2", "S82.3", "S82.4", "S82.5", "S82.6", "S82.7", "S82.8", "S82.9"),
+  Descripción = c("Fractura de la rótula", "Fractura de la epífisis superior de la tibia",
+                  "Fractura de la diáfisis de la tibia", "Fractura de la epífisis inferior de la tibia",
+                  "Fractura del peroné solamente", "Fractura del maléolo interno",
+                  "Fractura del maléolo externo", "Fracturas múltiples de la pierna",
+                  "Fractura de otras partes de la pierna (bimaleolar, trimaleolar)",
+                  "Fractura de la pierna, parte no especificada")
+)
+tabla_cie[, Internaciones := nf(fcoalesce(as.numeric(
+  n_sub$N[match(gsub(".", "", Código, fixed = TRUE), n_sub$DIAG_PRINC)]), 0))]
+tabla_cie
+```
+
+**¿Por qué esta enfermedad?** Es una causa frecuente de hospitalización en dos grupos: adultos jóvenes en edad productiva (accidentes de tránsito, sobre todo en moto) y adultos mayores (caídas). Además, su costo depende de decisiones clínicas que quedan registradas: operar o no, qué material implantar, cuántos días hospitalizar y si se necesita UCI. Eso la hace adecuada para un modelo de costo. Hay **`r nf(nrow(dt))`** hospitalizaciones en los dos años, muy por encima del mínimo de 10.000.
+
+Al usar todo S82 se mezclan lesiones de complejidad muy distinta: no es lo mismo una fractura aislada del tobillo que una fractura expuesta de la tibia. Por eso la subcategoría entra como variable al modelo, para que pueda distinguirlas.
+
+# Obtención de los datos
+
+**Qué se descargó.** Los registros de todas las hospitalizaciones pagadas por el SUS en los 27 estados de Brasil, mes a mes, de enero de 2024 a diciembre de 2025: **`r lim$archivos_esperados` archivos** (27 estados × 24 meses).
+
+**Cómo se manejó el volumen.** En total son `r nf(lim$n_sih_total)` hospitalizaciones por todas las causas, demasiadas para la memoria de un computador personal. Por eso cada archivo se descarga, se filtra en el momento para quedarse solo con las fracturas S82 y se descarta el resto. Así quedaron **`r nf(lim$n_crudo)` registros S82**.
+
+**Un obstáculo.** El servidor oficial de DATASUS no acepta conexiones desde fuera de Brasil. Los archivos se descargaron de una copia pública y actualizada a diario que mantiene el autor del paquete `microdatasus`, y se leyeron con ese mismo paquete, como pide el taller.
+
+**Datos complementarios.**
+
+* **Detalle de procedimientos y materiales** (SIH-SP): cuántas cirugías se hicieron y qué material se implantó en cada hospitalización. Se usan solo **cantidades y códigos, nunca valores en dinero**. Se incorporó porque el primer modelo fallaba justamente en las cirugías múltiples y en las que usan mucho material (ver la sección de modelos). El `r pct(ext$pct_con_sp)` de las hospitalizaciones tiene este detalle.
+* **Hospitales** (CNES): número de camas, camas de UCI y tipo de establecimiento.
+* **Municipios** (IBGE): población (`r ext$fuente_pob`).
+
+**¿Están todos los estados y meses?** Sí: se descargaron `r lim$archivos_ok` de `r lim$archivos_esperados` archivos, con `r lim$ufs_presentes` estados y `r lim$meses_presentes` meses. El mapa de calor muestra cuántas hospitalizaciones S82 trae cada estado en cada mes:
+
+```{r completitud}
+#| fig-height: 7
+comp <- fread(file.path(DIR_OUT, "completitud.csv"))
+ggplot(comp, aes(sprintf("%d-%02d", anio, mes), uf, fill = n_s82)) +
+  geom_tile(colour = "white") +
+  scale_fill_viridis_c(name = "Hospitalizaciones S82", trans = "log10") +
+  labs(x = "Mes", y = NULL,
+       title = "Hospitalizaciones S82 por estado y mes (27 estados × 24 meses)") +
+  theme(axis.text.x = element_text(angle = 90, vjust = .5, size = 7))
+```
+
+::: {.callout-note collapse="true"}
+## Detalle técnico de la descarga
+
+* Fuente: espejo del FTP de DATASUS (`datasus-ftp-mirror.nyc3.cdn.digitaloceanspaces.com`), con la misma estructura de carpetas que el FTP oficial y sincronización diaria. Lectura con `microdatasus::read_dbc()`. Desde Brasil, el mismo script usa `microdatasus::fetch_datasus()` contra el FTP oficial cambiando una línea (`FUENTE <- "ftp"`).
+* Un archivo por estado y mes de competencia; se filtra `DIAG_PRINC` que empieza por "S82" y se guardan todas las columnas de esas filas.
+* El script es reanudable (salta lo ya descargado) y registra cada archivo en `output/log_descarga.csv`.
+* SIH-SP: `R/01b_descarga_sih_sp.R`, solo 4 columnas (AIH, código del procedimiento o material, cantidad y tipo de acto); se puede ejecutar en paralelo.
+* CNES (camas y establecimientos, junio de 2025) e IBGE: `R/02_descarga_fuentes_externas.R`.
+
+```{r codigo-descarga}
+#| file: R/01_descarga_sih.R
+#| eval: false
+#| code-summary: "Código: R/01_descarga_sih.R"
+```
+:::
+
+# Calidad de datos y limpieza
+
+Es una base administrativa real, así que trae problemas típicos. Estos son los que se revisaron y qué se decidió en cada caso.
+
+```{r codigo-limpieza}
+#| file: R/03_calidad_limpieza.R
+#| eval: false
+#| code-summary: "Código: R/03_calidad_limpieza.R"
+```
+
+## Columnas vacías, constantes e identificadores
+
+De las columnas del archivo, muchas no sirven: están vacías, tienen siempre el mismo valor o son números de identificación.
+
+```{r perfil}
+perfil <- fread(file.path(DIR_OUT, "perfil_columnas.csv"))
+perfil[, .(Columnas = .N, Ejemplos = paste(head(variable, 8), collapse = ", ")),
+       by = .(Clasificación = clasificacion)][order(-Columnas)]
+```
+
+* **Vacías o constantes:** se eliminan porque no aportan información. Son en su mayoría campos que DATASUS dejó de usar (`VAL_SADT`, `VAL_RN`, `UTI_MES_IN`) o que solo aplican a partos y planificación familiar.
+* **Identificadores** (número de AIH, código del hospital, CNPJ, código postal): no entran al modelo. El número de AIH sirve para detectar registros repetidos, y el código del hospital para unir los datos de camas y tipo de establecimiento.
+
+La tabla completa está en `output/perfil_columnas.csv`.
+
+## Traducción de códigos
+
+Muchas variables vienen como números (por ejemplo, sexo 1 = masculino, 3 = femenino). Se tradujeron a categorías legibles con la documentación de DATASUS: sexo, raza o color, carácter de la internación (electiva, urgencia, accidente de tránsito o de trabajo), especialidad de la cama, complejidad del procedimiento, motivo de salida (alta, transferencia, óbito), naturaleza del hospital (público, privado, filantrópico) y estado y región.
+
+## Edad
+
+La edad viene en unidades distintas según el paciente (días, meses o años). Se convirtió todo a años:
+
+```{r edad}
+lim$edad_cod_tabla
+```
+
+Para comprobarlo, se comparó con la edad calculada a partir de la fecha de nacimiento: coinciden en el **`r pct(lim$edad_concordante, 2)`** de los casos. Quedan `r nf(lim$edad_na)` registros sin edad válida, que el modelo trata como dato faltante.
+
+## Coherencia de fechas
+
+Se comprobó que los días de hospitalización registrados coincidan con la diferencia entre la fecha de salida y la de ingreso:
+
+```{r fechas}
+t(lim$fechas)
+```
+
+Las diferencias de un día se deben a cómo se cuenta el día de ingreso. Las diferencias mayores aparecen en las AIH de larga permanencia, que cubren solo un tramo de la estancia:
+
+```{r fechas-ident}
+lim$fechas_por_ident
+```
+
+Se excluyen los registros con fecha de salida anterior a la de ingreso (ver la tabla de exclusiones más abajo).
+
+## Hospitalizaciones repetidas
+
+Hay `r nf(lim$n_aih_repetida)` números de AIH que aparecen en más de un registro:
+
+```{r dups}
+lim$rep_por_ident
+```
+
+* **Copias idénticas:** se deja una sola. Se eliminaron `r nf(lim$dup_identicos)`.
+* **Hospitalizaciones largas cobradas en varios meses:** se unen en una sola fila, sumando lo pagado y los días. Así cada fila es una hospitalización completa con su costo total.
+
+## Costos nulos y extremos
+
+```{r exclusiones}
+lim$exclusiones
+```
+
+No hubo costos nulos ni negativos (`r nf(lim$val_tot_na)` nulos y `r nf(lim$val_tot_cero)` en cero o negativos). Se identificaron `r nf(lim$atipicos$n)` hospitalizaciones con costos extremadamente altos (más de `r fmt_brl(lim$atipicos$lim_sup)`), que concentran el `r pct(lim$atipicos$pct_valor)` del gasto. **No se eliminan**: son pagos reales (estancias largas, UCI, politraumatismo) y precisamente los casos que a la gerencia más le interesa anticipar.
+
+**Base final: `r nf(lim$n_final)` hospitalizaciones.**
+
+# Variables del modelo
+
+```{r codigo-variables}
+#| file: R/04_construccion_variables.R
+#| eval: false
+#| code-summary: "Código: R/04_construccion_variables.R"
+```
+
+Esta tabla resume todas las características que recibe el modelo, qué significan y de dónde salen.
+
+| Variable | Qué significa | Fuente |
+|---|---|---|
+| **Del paciente** | | |
+| Edad y grupo de edad | Edad en años al ingreso | SIH-RD (`IDADE`, `COD_IDADE`) |
+| Sexo, raza o color | Datos demográficos | SIH-RD |
+| Atendido fuera de su municipio / estado | Si se hospitalizó lejos de donde vive | SIH-RD (municipio de residencia vs. del hospital) |
+| **De la lesión** | | |
+| Subcategoría CIE-10 | Qué hueso o zona se fracturó (S82.0 a S82.9) | SIH-RD (`DIAG_PRINC`) |
+| Mecanismo del trauma | Accidente de transporte, caída, agresión u otro | SIH-RD (diagnósticos secundarios V01-Y98) |
+| Otro traumatismo asociado | Si tuvo otras lesiones además de la fractura (politrauma) | SIH-RD (diagnósticos secundarios S/T) |
+| N.º y tipo de diagnósticos secundarios | Otras condiciones registradas | SIH-RD (`DIAGSEC1` a `DIAGSEC9`) |
+| **De la atención** | | |
+| Carácter de la internación | Electiva, urgencia, accidente de tránsito o de trabajo | SIH-RD (`CAR_INT`) |
+| Especialidad de la cama | Quirúrgica, clínica, pediátrica… | SIH-RD (`ESPEC`) |
+| Procedimiento realizado | Qué tratamiento se hizo (código SIGTAP) | SIH-RD (`PROC_REA`) |
+| Subgrupo del procedimiento, cirugía sí/no | Si fue quirúrgico o conservador | SIH-RD (`PROC_REA`) |
+| Procedimiento distinto al solicitado | Si se terminó haciendo algo diferente a lo pedido | SIH-RD (`PROC_SOLIC`, `PROC_REA`) |
+| Complejidad y financiación | Media o alta complejidad; fondo que lo financia | SIH-RD |
+| Días de estancia, diarias pagadas | Cuánto tiempo estuvo hospitalizado | SIH-RD (`DIAS_PERM`, `QT_DIARIAS`) |
+| Días y tipo de UCI, unidad intermedia | Si pasó por cuidados intensivos y cuánto tiempo | SIH-RD |
+| Diarias de acompañante | Días en que se pagó un acompañante | SIH-RD |
+| Desenlace, falleció | Alta, transferencia u óbito | SIH-RD (`COBRANCA`, `MORTE`) |
+| Mes, año, día de la semana, fin de semana | Cuándo ingresó | SIH-RD (`DT_INTER`) |
+| Tipo de AIH | Normal o de larga permanencia | SIH-RD (`IDENT`) |
+| **Cirugías y materiales** | | |
+| N.º de cirugías distintas | Cuántos procedimientos quirúrgicos diferentes se hicieron | SIH-SP |
+| N.º de procedimientos o actos | Total de actos registrados | SIH-SP |
+| Unidades y tipos de material (OPME) | Cuántas placas, tornillos, clavos o fijadores, y de cuántos tipos | SIH-SP (grupo SIGTAP 07) |
+| Material principal | El material implantado en mayor cantidad | SIH-SP |
+| **Del hospital** | | |
+| Estado y región | Dónde está el hospital | SIH-RD (`MUNIC_MOV`) |
+| Naturaleza y gestión | Público, privado o filantrópico; gestión estatal o municipal | SIH-RD (`NAT_JUR`, `GESTAO`) |
+| Camas, camas SUS, camas de UCI | Tamaño del hospital | CNES |
+| Tipo de establecimiento | Hospital general, especializado… | CNES |
+| Volumen de fracturas S82, % quirúrgico | Experiencia del hospital con estos casos | Calculado de SIH-RD |
+| Costo típico del hospital, índice de precio del hospital | Cuánto suele pagarse en ese hospital y si paga más o menos que otros por el mismo procedimiento (calculado con **otras** hospitalizaciones) | Calculado de SIH-RD |
+| Costo típico del procedimiento | Cuánto suele costar ese procedimiento (calculado con **otras** hospitalizaciones) | Calculado de SIH-RD |
+| **Del municipio** | | |
+| Población del municipio del hospital y de residencia | Tamaño de la ciudad | IBGE |
+
+El `r pct(ext$pct_con_camas)` de las hospitalizaciones se unió con los datos de camas del CNES y el `r pct(ext$pct_con_pob)` con la población del IBGE.
+
+# Variables que "hacen trampa" (proxies)
+
+```{r codigo-proxies}
+#| file: R/05_proxies.R
+#| eval: false
+#| code-summary: "Código: R/05_proxies.R"
+```
+
+**La idea.** Imagine que le piden adivinar el total de una factura, pero le dejan ver los subtotales. Basta con sumarlos: acertaría siempre, pero no habría aprendido nada sobre qué encarece una hospitalización. Eso es una **variable proxy**: un dato que ya contiene el costo, lo reconstruye o lo expresa en otra moneda. Hay que quitarlas antes de entrenar el modelo.
+
+**La prueba.** En la base hay varias columnas de dinero (`VAL_SH`, `VAL_SP` y sus complementos). Sumadas, dan exactamente el costo total:
+
+```{r rel}
+rel[, .(`Suma de columnas` = relacion, `% de casos en que da exactamente VAL_TOT` = pct_exacta)]
+```
+
+Y `US_TOT` es el mismo costo, pero en dólares.
+
+**Qué pasa si se dejan.** Comparamos el modelo con y sin distintos grupos de variables:
+
+```{r esc}
+explica <- c(
+  "Con las columnas de dinero: acierta casi perfecto, pero hace trampa",
+  "Modelo final: sin columnas de dinero",
+  "Sin saber qué procedimiento se hizo",
+  "Sin saber los días de hospitalización ni de UCI",
+  "Sin los costos típicos de hospital y procedimiento",
+  "Solo con el procedimiento realizado",
+  "Sin el detalle de cirugías y materiales (SIH-SP)")
+esc[, .(Escenario = substr(modelo, 1, 1), `Qué incluye` = explica[seq_len(.N)],
+        `Error (WAPE)` = pct(WAPE, 1))]
+```
+
+Con las columnas de dinero el error es casi cero: es la factura leyendo la factura. Sin ellas, el error es de `r pct(esc[2, WAPE], 1)`, y ese es el resultado honesto.
+
+```{r fig-proxies}
+fig("proxies_shap_modeloA")
+```
+
+El gráfico lo confirma: cuando se dejan, las columnas de dinero (en rojo) dominan la predicción.
+
+**Decisión.**
+
+* **Se eliminan** todas las columnas de dinero: `VAL_SH`, `VAL_SP`, `VAL_SH_FED`, `VAL_SP_FED`, `VAL_SH_GES`, `VAL_SP_GES`, `VAL_UTI`, `VAL_UCI` y `US_TOT`.
+* **Se conservan** las cantidades y las decisiones clínicas: días de hospitalización y de UCI, procedimiento realizado, número de cirugías y unidades de material. Explican el costo, pero no lo contienen: son lo que se hizo, no lo que se pagó. De SIH-SP nunca se usa el valor en dinero.
+* **Se conservan** los costos típicos de hospital y procedimiento, porque se calculan solo con **otras** hospitalizaciones y nunca con la que se está prediciendo. Además, casi no cambian el resultado (escenario E).
+
+::: {.callout-note collapse="true"}
+## Detalle técnico: correlaciones y codificación fuera de pliegue
+
+Correlación de cada candidata con `VAL_TOT`:
+
+```{r cor}
+cor_p
+```
+
+Los costos típicos se calculan con *target encoding* fuera de pliegue: en entrenamiento, con 5 pliegues (ninguna hospitalización ve su propio costo); en validación y prueba, solo con los datos de entrenamiento. Se suavizan hacia la media global para los hospitales y procedimientos con pocos casos. `US_TOT`: el cociente `VAL_TOT / US_TOT` es prácticamente constante dentro de cada mes (es el tipo de cambio; `output/proxies_us_tot.csv`). Todas las comparaciones de esta sección se hicieron en el conjunto de **validación**; el de prueba no se usó.
+:::
+
+Un matiz: el procedimiento, los días y el material se conocen cuando el paciente **sale** del hospital. El modelo sirve para estimar y auditar el costo de casos atendidos y para presupuestar a partir de casos esperados. Para predecir al momento del **ingreso**, sin esa información, el error es mayor (escenarios C y D).
+
+# Análisis descriptivo
+
+## ¿Cuántas hospitalizaciones hubo y dónde?
+
+```{r desc-tiempo}
+#| fig-height: 4
+d_mes <- dt[, .N, by = .(competencia)][order(competencia)]
+ggplot(d_mes, aes(competencia, N, group = 1)) +
+  geom_line(colour = COLOR_PRINCIPAL) + geom_point(colour = COLOR_PRINCIPAL) +
+  scale_y_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
+  labs(x = "Mes", y = "Hospitalizaciones", title = "Hospitalizaciones por fractura S82, por mes") +
+  theme(axis.text.x = element_text(angle = 90, vjust = .5))
+dt[, .(Hospitalizaciones = .N), by = .(Año = ANO_ARQ)]
+```
+
+```{r desc-uf}
+#| fig-height: 6
+d_uf <- dt[, .(N = .N, costo_mediano = median(VAL_TOT)), by = .(uf_hosp, region)]
+ggplot(d_uf, aes(reorder(uf_hosp, N), N, fill = region)) +
+  geom_col() + coord_flip() +
+  scale_y_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
+  labs(x = NULL, y = "Hospitalizaciones", fill = "Región", title = "Hospitalizaciones por estado")
+dt[, .(Hospitalizaciones = .N, `%` = round(100 * .N / nrow(dt), 1),
+       `Costo mediano` = fmt_brl(median(VAL_TOT))), by = .(Región = region)][order(-Hospitalizaciones)]
+```
+
+## ¿Cuánto cuesta una hospitalización?
+
+```{r desc-valtot}
+asimetria <- function(x) mean((x - mean(x))^3) / sd(x)^3
+curtosis  <- function(x) mean((x - mean(x))^4) / sd(x)^4
+y <- dt$VAL_TOT
+data.table(
+  Medida = c("Media", "Mediana", "Desv. estándar", "Coef. de variación", "Asimetría",
+             "Curtosis", "Mínimo", "P5", "P25", "P75", "P95", "P99", "Máximo"),
+  Valor = c(fmt_brl(mean(y)), fmt_brl(median(y)), fmt_brl(sd(y)), pct(100 * sd(y) / mean(y)),
+            nf(asimetria(y), 2), nf(curtosis(y), 1), fmt_brl(min(y)),
+            fmt_brl(quantile(y, c(.05, .25, .75, .95, .99))), fmt_brl(max(y)))
+)
+```
+
+```{r desc-hist}
+#| fig-height: 4
+ggplot(dt, aes(VAL_TOT)) +
+  geom_histogram(bins = 80, fill = COLOR_PRINCIPAL) +
+  scale_x_log10(labels = scales::label_number(prefix = "R$ ", big.mark = ".", decimal.mark = ",")) +
+  labs(x = "Costo de la hospitalización (escala logarítmica)", y = "Hospitalizaciones",
+       title = "Distribución del costo")
+```
+
+La mayoría de las hospitalizaciones cuesta poco, pero hay una cola de casos muy caros. Por eso el promedio (`r fmt_brl(mean(y))`) es mayor que la mediana (`r fmt_brl(median(y))`), y el 1 % más caro concentra el `r pct(100 * sum(y[y >= quantile(y, .99)]) / sum(y))` de todo el gasto. Como el SUS paga según una tabla de tarifas, los costos se agrupan alrededor de los precios de los procedimientos más comunes (tratamiento con yeso frente a cirugía con placas o clavos).
+
+## ¿Quiénes son los pacientes?
+
+```{r desc-perfil}
+#| fig-height: 7
+perfil_var <- function(v, nombre) {
+  dt[, .(n = .N, costo_mediano = median(VAL_TOT)), by = .(nivel = get(v))][
+    , `:=`(variable = nombre, pct = 100 * n / sum(n))]
+}
+d_perf <- rbindlist(list(
+  perfil_var("sexo", "Sexo"), perfil_var("grupo_edad", "Grupo de edad"),
+  perfil_var("raza", "Raza/color"), perfil_var("caracter", "Carácter"),
+  perfil_var("especialidad", "Especialidad de la cama")
+))
+ggplot(d_perf, aes(reorder(as.character(nivel), pct), pct)) +
+  geom_col(fill = COLOR_PRINCIPAL) + coord_flip() +
+  facet_wrap(~variable, scales = "free", ncol = 2) +
+  labs(x = NULL, y = "% de hospitalizaciones", title = "Perfil de las hospitalizaciones")
+```
+
+```{r desc-edad-sexo}
+#| fig-height: 4
+ggplot(dt[sexo != "Ignorado"], aes(edad_anios, fill = sexo)) +
+  geom_histogram(binwidth = 5, position = "identity", alpha = .6) +
+  labs(x = "Edad (años)", y = "Hospitalizaciones", fill = NULL,
+       title = "Edad de los pacientes según sexo")
+```
+
+## ¿Qué se asocia a un costo mayor?
+
+```{r desc-costo-uf}
+#| fig-height: 6
+ggplot(dt, aes(reorder(uf_hosp, VAL_TOT, median), VAL_TOT)) +
+  geom_boxplot(outlier.alpha = .1, fill = "grey90") + coord_flip() +
+  scale_y_log10(labels = scales::label_number(prefix = "R$ ", big.mark = ".", decimal.mark = ",")) +
+  labs(x = NULL, y = "Costo (escala logarítmica)", title = "Costo según el estado del hospital")
+```
+
+```{r desc-costo-hosp}
+#| fig-height: 4
+d_h <- dt[, .(n = .N, costo_medio = mean(VAL_TOT)), by = CNES][n >= 30]
+ggplot(d_h, aes(n, costo_medio)) +
+  geom_point(alpha = .4, colour = COLOR_PRINCIPAL) + scale_x_log10() +
+  scale_y_continuous(labels = scales::label_number(prefix = "R$ ", big.mark = ".", decimal.mark = ",")) +
+  labs(x = "Fracturas S82 atendidas por el hospital (escala logarítmica)", y = "Costo medio",
+       title = sprintf("Costo medio por hospital (%s hospitales con 30 o más casos)", nf(nrow(d_h))))
+```
+
+```{r desc-costo-uci}
+dt[, .(Hospitalizaciones = .N, `%` = round(100 * .N / nrow(dt), 1),
+       `Costo mediano` = fmt_brl(median(VAL_TOT)), `Costo medio` = fmt_brl(mean(VAL_TOT))),
+   by = .(`Usó UCI` = fifelse(uso_uci == 1, "Sí", "No"))]
+dt[, .(Hospitalizaciones = .N, `Costo mediano` = fmt_brl(median(VAL_TOT)),
+       `Costo medio` = fmt_brl(mean(VAL_TOT))), by = .(Desenlace = desenlace)][order(-Hospitalizaciones)]
+dt[, .(Hospitalizaciones = .N, `Costo mediano` = fmt_brl(median(VAL_TOT))),
+   by = .(`Tipo de tratamiento` = fifelse(cirugia == 1, "Quirúrgico", "Clínico/conservador"))]
+```
+
+```{r desc-costo-dias}
+#| fig-height: 4
+ggplot(dt[dias_perm <= 60], aes(factor(pmin(dias_perm, 30)), VAL_TOT)) +
+  geom_boxplot(outlier.alpha = .05, fill = "grey90") +
+  scale_y_log10(labels = scales::label_number(prefix = "R$ ", big.mark = ".", decimal.mark = ",")) +
+  labs(x = "Días de hospitalización (30 = 30 o más)", y = "Costo (escala logarítmica)",
+       title = "Costo según los días de hospitalización")
+```
+
+## Datos faltantes
+
+```{r desc-na}
+vars_na <- intersect(FEATURES, names(dt))
+na_tab <- data.table(variable = vars_na,
+                     pct_na = vapply(vars_na, function(v) 100 * mean(is.na(dt[[v]])), numeric(1)))
+na_tab[pct_na > 0][order(-pct_na)][, .(Variable = etiqueta(variable), `% faltante` = round(pct_na, 2))]
+```
+
+Las variables del modelo casi no tienen datos faltantes. Los pocos que hay se tratan así: LightGBM los maneja de forma automática; para los otros dos modelos, los números faltantes se rellenan con la mediana y las categorías faltantes se marcan como "Sin dato". La revisión de todas las columnas originales está en `output/perfil_columnas.csv`.
+
+# Modelos de predicción
+
+```{r codigo-modelos}
+#| file: R/06_modelamiento.R
+#| eval: false
+#| code-summary: "Código: R/06_modelamiento.R"
+```
+
+**Cómo se evaluó.** Las hospitalizaciones se dividieron al azar en tres grupos:
+
+* **Entrenamiento (70 %, `r nf(res$n["train"])` casos):** con estos aprende el modelo.
+* **Validación (10 %, `r nf(res$n["valid"])`):** para ajustar detalles y comparar alternativas.
+* **Prueba (20 %, `r nf(res$n["test"])`):** el "examen final". El modelo nunca los vio y se usaron una sola vez, al final.
+
+**Los tres modelos comparados:**
+
+* **Regresión lineal:** una fórmula que suma el efecto de cada característica. Es simple y fácil de explicar, pero rígida.
+* **Random Forest:** cientos de árboles de decisión, cada uno con una muestra distinta de los datos, que "votan" el costo.
+* **LightGBM:** árboles que se construyen uno tras otro, cada uno corrigiendo los errores del anterior. Suele ser el más preciso con datos tabulares.
+
+## Resultados en el conjunto de prueba
+
+```{r comparacion}
+res$comparacion[, .(Modelo = modelo, `Error (WAPE)` = pct(WAPE, 2),
+                    `Error promedio por caso` = fmt_brl(MAE),
+                    `% de la variación explicada (R²)` = pct(100 * R2, 1))]
+```
+
+**El modelo final es LightGBM**, con un error de **`r pct(wape_final, 2)`**: por cada 100 reales que paga el SUS, el modelo se equivoca en unos `r nf(wape_final, 0)`. `r if (cumple) "**Cumple la meta de menos de 15 %**, sin usar variables que hacen trampa." else "No alcanza la meta de 15 %; ver las limitaciones."` Si se repitiera el examen con otras muestras, el error estaría entre `r pct(res$ic_wape[1], 2)` y `r pct(res$ic_wape[2], 2)` (intervalo de confianza del 95 %).
+
+```{r obs-pred}
+fig("obs_vs_pred")
+```
+
+Cada punto es una hospitalización. Mientras más cerca está de la línea diagonal, mejor fue la predicción.
+
+## ¿Funciona con datos nuevos?
+
+**Con meses que no conoció.** Se entrenó el modelo solo con datos hasta junio de 2025 y se probó con julio a diciembre de 2025. El error fue **`r pct(res$fuera_tiempo$WAPE, 2)`**, muy parecido al del examen final. Eso simula el uso real: aprender del pasado y aplicarlo al futuro.
+
+**Por tipo de caso** (conjunto de prueba):
+
+```{r subgrupos}
+#| results: asis
+nombres_g <- c(subcategoria = "Subcategoría", region = "Región", decil_costo = "Decil de costo (1 = más baratos, 10 = más caros)")
+for (g in c("subcategoria", "region", "decil_costo")) {
+  tb <- res$subgrupos[[g]]
+  print(kable(data.table(tb[[g]], tb$n, fmt_brl(tb$costo_medio), round(tb$WAPE, 1)),
+              col.names = c(nombres_g[[g]], "Hospitalizaciones", "Costo medio", "Error (WAPE %)")))
+  cat("\n\n")
+}
+```
+
+```{r decil-texto}
+#| include: false
+dec <- res$subgrupos$decil_costo[order(decil_costo)]
+```
+
+El error cambia según el tipo de caso: va de `r pct(min(dec$WAPE))` a `r pct(max(dec$WAPE))` entre los grupos de costo, y en el 10 % más caro es `r pct(dec[decil_costo == max(decil_costo), WAPE])`. Los casos más extremos son los más difíciles de anticipar, porque dependen de cosas que los datos no registran bien (complicaciones, reintervenciones).
+
+::: {.callout-note collapse="true"}
+## Detalle técnico de los modelos
+
+* **Regresión lineal** sobre log(VAL_TOT), con corrección de Duan para volver a reales.
+* **Random Forest** (`ranger`), 150 árboles sobre submuestras del 50 %.
+* **LightGBM** con pérdida L1 (error absoluto), que estima la mediana del costo, que es lo que minimiza el WAPE. Se probó sobre el costo en reales y sobre log(VAL_TOT); la mediana no cambia con una transformación monótona. Combinaciones probadas en validación:
+
+```{r grilla}
+res$grilla[, .(`Escala log` = log_y, num_leaves, min_data_in_leaf, mejor_iteracion,
+               WAPE_valid = round(WAPE, 2))]
+```
+
+Métricas completas:
+
+```{r comparacion-completa}
+res$comparacion[, .(Modelo = modelo, `WAPE validación` = round(WAPE_valid, 2),
+                    `WAPE prueba` = round(WAPE, 2), MAE = fmt_brl(MAE),
+                    RMSE = fmt_brl(RMSE), R2 = round(R2, 3), `MedAPE %` = round(MedAPE, 1))]
+```
+
+**Por qué se agregó SIH-SP.** El primer modelo, solo con SIH-RD, tenía un error de cerca de 20 %. Al revisar dónde se equivocaba, casi la mitad del error estaba en dos procedimientos: "cirugías múltiples" y "tratamiento en politraumatizado", que el SUS paga como la suma de varias cirugías. Otra cuarta parte estaba en cirugías con placas y tornillos. Ninguna de las dos cosas está detallada en SIH-RD, pero sí en SIH-SP.
+:::
+
+# ¿Qué explica el costo? (SHAP)
+
+```{r codigo-shap}
+#| file: R/07_shap.R
+#| eval: false
+#| code-summary: "Código: R/07_shap.R"
+```
+
+SHAP responde, para cada hospitalización, cuánto subió o bajó el costo predicho cada característica. `r if (isTRUE(readRDS(file.path(DIR_OUT, 'modelo_lgb_meta.rds'))$log_y)) 'Como el modelo final trabaja en escala logarítmica, los efectos se leen como multiplicadores: un valor de +0,5 significa que esa característica multiplica el costo por 1,65 (lo sube un 65 %).' else 'Por ejemplo, un valor de +R$ 500 en "días en UCI" significa que, para esa hospitalización, los días en UCI subieron el costo predicho en 500 reales frente al promedio.'` Se calculó sobre 5.000 hospitalizaciones del conjunto de prueba.
+
+## ¿Qué pesa más en general?
+
+```{r shap-imp}
+fig("shap_importancia")
+```
+
+Cada barra es el efecto promedio de esa característica sobre el costo, en valor absoluto.
+
+```{r shap-bee}
+#| fig-height: 7
+fig("shap_beeswarm")
+```
+
+En el gráfico *beeswarm* cada punto es una hospitalización. El color indica si el valor de la característica era alto (amarillo) o bajo (morado), y la posición horizontal indica si subió (derecha) o bajó (izquierda) el costo predicho.
+
+```{r shap-tabla}
+head(imp, 10)[, .(Variable = variable, `Efecto promedio` = nf(mean_abs_shap, 1), `% del total` = pct)]
+```
+
+## ¿Cómo cambia el costo con cada característica?
+
+```{r shap-dep}
+#| layout-ncol: 2
+dep_vars <- readRDS(file.path(DIR_OUT, "shap_dep_vars.rds"))
+knitr::include_graphics(file.path(DIR_FIG, sprintf("shap_dependencia_%d.png", seq_along(dep_vars))))
+```
+
+Cada gráfico muestra cómo cambia el efecto sobre el costo a medida que aumenta el valor de la característica.
+
+```{r shap-proc}
+if (file.exists(file.path(DIR_FIG, "shap_procedimiento.png"))) fig("shap_procedimiento")
+```
+
+## Dos casos concretos
+
+```{r shap-casos}
+casos[, .(Caso = fifelse(caso == "alto", "Costo alto", "Costo bajo"), `N.º de AIH` = N_AIH,
+          `Costo real` = fmt_brl(observado), `Costo predicho` = fmt_brl(predicho))]
+```
+
+```{r shap-wf}
+#| layout-ncol: 2
+fig("shap_waterfall_alto")
+fig("shap_waterfall_bajo")
+```
+
+Estos gráficos de cascada se leen de abajo hacia arriba: parten del costo promedio del modelo y cada barra suma o resta según las características de ese paciente, hasta llegar a su costo predicho.
+
+## ¿Tiene sentido?
+
+Sí. Las características que más pesan son **`r paste(head(imp$variable, 5), collapse = ", ")`**, y coinciden con la forma en que el SUS paga una hospitalización por fractura:
+
+* **El procedimiento** fija la tarifa base. Una cirugía con placas o clavos cuesta mucho más que un tratamiento con yeso.
+* **El material implantado (OPME).** El SUS paga cada placa, tornillo o clavo por separado, y en una fractura el material puede costar tanto como la cirugía. Por eso el tipo de material y la cantidad pesan tanto.
+* **El número de cirugías.** En pacientes con varias fracturas o lesiones (politraumatizados), el SUS paga la suma de todas las cirugías.
+* **Los días en UCI y de hospitalización.** Cada día se paga, y la UCI es mucho más cara. Una estancia larga suele indicar complicaciones.
+* **El hospital.** Los hospitales de referencia en trauma reciben los casos más complejos, y algunos estados pagan complementos propios.
+
+El "costo típico del procedimiento" aparece arriba, pero no es una trampa: resume cuánto suele costar ese procedimiento en *otras* hospitalizaciones, igual que mirar la tabla de tarifas. Si se quita, el error casi no cambia (`r pct(esc[5, WAPE], 2)` frente a `r pct(esc[2, WAPE], 2)`).
+
+**Asociación no es causalidad.** Que los hospitales grandes tengan costos más altos no significa que el hospital encarezca la atención: recibe a los pacientes más graves. SHAP explica **cómo predice el modelo**, no qué pasaría si se cambiara una característica.
+
+# Conclusiones
+
+**¿Qué tan bien se predijo el costo?** Muy bien. El modelo final (LightGBM) tiene un error de `r pct(wape_final, 2)`, por debajo de la meta de 15 %. Los otros modelos se quedaron atrás: `r pct(res$comparacion[modelo == "M1 Regresión lineal (log)", WAPE], 1)` la regresión lineal y `r pct(res$comparacion[modelo == "M2 Random Forest", WAPE], 1)` el Random Forest.
+
+**¿Qué explica el costo?** Sobre todo qué procedimiento se hace, cuánto material se implanta y cuántas cirugías necesita el paciente; después, los días en UCI y el hospital. Las cinco características principales suman el `r pct(sum(head(imp$pct, 5)))` del efecto total.
+
+**¿Es confiable con datos nuevos?** Sí. El error fue casi igual en validación, en el examen final (`r pct(wape_final, 2)`) y en meses que el modelo no conocía (`r pct(res$fuera_tiempo$WAPE, 2)`). No está memorizando los datos.
+
+**¿Qué se decidió sobre las variables que hacen trampa?** Se quitaron todas las columnas de dinero. Con ellas el error era `r pct(esc[1, WAPE], 2)`, un resultado falso; sin ellas, `r pct(esc[2, WAPE], 2)`. Se conservaron las cantidades (días, cirugías, material) porque describen lo que se hizo, no lo que se pagó.
+
+**Limitaciones.**
+
+* El modelo usa información que se conoce al **alta** (procedimiento, días, material). Para presupuestar desde el ingreso del paciente, el error sería mayor.
+* Lo que se predice es lo que **paga el SUS** según su tabla de tarifas, no el costo real que tiene el hospital.
+* Sin el detalle de cirugías y materiales (SIH-SP), el error sería de `r pct(esc[7, WAPE], 1)`, por encima de la meta: el archivo principal por sí solo no alcanza.
+* La gravedad de la fractura (por ejemplo, si es expuesta) no está registrada en detalle.
+* Los datos de los hospitales corresponden a un solo mes (junio de 2025).
+* El servidor oficial de DATASUS no funciona desde fuera de Brasil; se usó una copia pública que se actualiza a diario.
+
+**Trabajo futuro.**
+
+1. Un modelo para el momento del **ingreso**, sin días ni procedimiento, para presupuestar desde la admisión.
+2. Integrar la tabla oficial de tarifas (SIGTAP) y su historia.
+3. Volver a probar el modelo con los datos de 2026 cuando se publiquen.
+4. Dar un rango de costo probable y no solo un valor.
+5. Comparar hospitales a igualdad de pacientes, como herramienta de auditoría.
+
+::: {.callout-tip appearance="simple"}
+## Respuesta a la gerente financiera
+
+Una hospitalización del SUS por fractura de pierna o tobillo cuesta en general alrededor de `r fmt_brl(median(dt$VAL_TOT))`, pero el promedio sube a `r fmt_brl(mean(dt$VAL_TOT))` porque unos pocos casos graves son muy caros. Lo que más la encarece es qué cirugía se hace, cuánto material se implanta (placas, tornillos, clavos), si se necesitan varias cirugías, si el paciente pasa por UCI y en qué hospital se atiende. Sí podemos anticiparlo: con esos datos, el modelo estima el costo de cada caso con un error de `r pct(wape_final)` sobre el total, y se mantuvo estable al probarlo con meses que no usó para aprender. Sirve para presupuestar, negociar tarifas y detectar cobros fuera de lo esperado. Para presupuestar desde el ingreso, antes de saber qué se le hará al paciente, la precisión es menor.
+:::
+
+# Reproducibilidad
+
+Todo el análisis se reproduce desde la descarga con `Rscript run_all.R` (ver `README.md`). Las versiones de los paquetes están fijadas en `renv.lock`.
+
+
+# Glosario {.unnumbered}
+
+| Término | Qué significa |
+|---|---|
+| **SUS** | Sistema Único de Salud de Brasil: atención gratuita y universal. |
+| **DATASUS** | Departamento de informática del SUS, que publica los datos de cada hospitalización. |
+| **AIH** | Autorización de Internación Hospitalaria: el "formulario de cobro" de cada hospitalización. Una AIH = una hospitalización. |
+| **SIH-RD** | Archivo principal: una fila por hospitalización, con datos del paciente, del hospital y lo que pagó el SUS. |
+| **SIH-SP** | Archivo complementario: el detalle de cada procedimiento y material usado en la hospitalización. |
+| **CIE-10** | Clasificación Internacional de Enfermedades de la OMS. S82 es el código de la fractura de pierna. |
+| **SIGTAP** | Tabla oficial de procedimientos y tarifas del SUS. |
+| **OPME** | Órtesis, prótesis y materiales especiales: en fracturas, placas, tornillos, clavos y fijadores. |
+| **UCI** | Unidad de cuidados intensivos. |
+| **CNES / IBGE** | Registro nacional de hospitales / instituto de estadística de Brasil (población de cada municipio). |
+| **VAL_TOT** | Lo que el SUS pagó por la hospitalización, en reales. Es lo que queremos predecir. |
+| **WAPE** | Error del modelo como porcentaje del total pagado. Un WAPE de 10 % significa que, por cada 100 reales pagados, el modelo se equivoca en 10. |
+| **SHAP** | Método que explica cuánto aportó cada característica a la predicción de cada caso. |
+
+```{r session}
+#| code-fold: true
+sessionInfo()
+```
+
+

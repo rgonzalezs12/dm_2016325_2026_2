@@ -1,0 +1,21 @@
+escenario,variable,shap_medio_abs,pct_peso_shap
+Con variables proxy (fuga de informacion),US_TOT,612.15,63.7
+Con variables proxy (fuga de informacion),VAL_SH_FED,146.17,15.21
+Con variables proxy (fuga de informacion),VAL_SP_FED,88.03,9.16
+Con variables proxy (fuga de informacion),VAL_SH,75.95,7.9
+Con variables proxy (fuga de informacion),VAL_SP,22.25,2.32
+Con variables proxy (fuga de informacion),PROC_REA_ID,4.07,0.42
+Con variables proxy (fuga de informacion),VAL_UTI,2.2,0.23
+Con variables proxy (fuga de informacion),VAL_SP_GES,2.19,0.23
+Con variables proxy (fuga de informacion),VAL_SH_GES,2.07,0.22
+Con variables proxy (fuga de informacion),DIAS_PERM,1.76,0.18
+Sin variables proxy (modelo valido),FAEC_ID,398.86,28.4
+Sin variables proxy (modelo valido),FINANC_ID,304.53,21.68
+Sin variables proxy (modelo valido),PROC_REA_ID,292.79,20.85
+Sin variables proxy (modelo valido),UF_ID,165.43,11.78
+Sin variables proxy (modelo valido),POB_MUNIC_HOSP,64.8,4.61
+Sin variables proxy (modelo valido),CNES_LEITOS_TOT,52.72,3.75
+Sin variables proxy (modelo valido),CNES_LEITOS_UTI,20.57,1.46
+Sin variables proxy (modelo valido),UTI_MES_TO,18.35,1.31
+Sin variables proxy (modelo valido),REGCT_ID,16.45,1.17
+Sin variables proxy (modelo valido),DIAS_PERM,16.45,1.17

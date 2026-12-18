@@ -1,0 +1,61 @@
+consulta,estrategia,posicion,anuncio_id,nombre,relevante,revisor,visto
+pañitos humedos,bm25,1,8565,Pañitos Húmedos Olimpica X100 Unds PAÑO HUMEDO OLIMPICA X 100 UNIDADES,1.0,estudiante,True
+pañitos humedos,bm25,2,8566,Pañitos Húmedos Olimpica X50 Unds PAÑO HUMEDO OLIMPICA X 50 UNIDADES,1.0,estudiante,True
+pañitos humedos,bm25,3,1190,Pañitos Húmedos Winny Avena Y Miel,1.0,estudiante,True
+pañitos humedos,bm25,4,8441,PAÑITOS HÚMEDOS ALMENDRA X 100 UND,1.0,estudiante,True
+pañitos humedos,bm25,5,8449,PAÑITOS HÚMEDOS ALMENDRA X 200 UND,1.0,estudiante,True
+pañitos humedos,tfidf,1,8562,PAÑITOS HÚMEDOS ALOE X 100 UND,1.0,estudiante,True
+pañitos humedos,tfidf,2,1422,Pañitos húmedos PEQUENIN Acolchamax (40  und),1.0,estudiante,True
+pañitos humedos,tfidf,3,9146,Pañitos Húmedos Pequeñín Acolchamax x 40 und,1.0,estudiante,True
+pañitos humedos,tfidf,4,8455,PAÑITOS HÚMEDOS ALOE X 24 UND,1.0,estudiante,True
+pañitos humedos,tfidf,5,1118,Pañitos húmedos PEQUENIN acolchamax (100  und),1.0,estudiante,True
+champu bebe,bm25,1,4608,Shampoo ARRURRU romero + toallitas húmedas (800  ml),1.0,estudiante,True
+champu bebe,bm25,2,4609,Shampoo ARRURRU manzanilla + toallitas húmedas (820  ml),1.0,estudiante,True
+champu bebe,bm25,3,4610,Shampoo ARRURRU romero + toallitas húmedas (820  ml),1.0,estudiante,True
+champu bebe,bm25,4,512,Pañal Panty Calzón Para Bebé,0.0,estudiante,True
+champu bebe,bm25,5,12,Crema Almipro Para Bebe 500 Gr,0.0,estudiante,True
+champu bebe,tfidf,1,4608,Shampoo ARRURRU romero + toallitas húmedas (800  ml),1.0,estudiante,True
+champu bebe,tfidf,2,4610,Shampoo ARRURRU romero + toallitas húmedas (820  ml),1.0,estudiante,True
+champu bebe,tfidf,3,4609,Shampoo ARRURRU manzanilla + toallitas húmedas (820  ml),1.0,estudiante,True
+champu bebe,tfidf,4,512,Pañal Panty Calzón Para Bebé,0.0,estudiante,True
+champu bebe,tfidf,5,1197,Pañitos Húmedos Para Bebe Marca Valentina,0.0,estudiante,True
+crema antipanalitiz,bm25,1,266,Crema Antipañalitis CREMA No 4  (90  gr),1.0,estudiante,True
+crema antipanalitiz,bm25,2,131,Crema Antipañalitis De 100Grs,1.0,estudiante,True
+crema antipanalitiz,bm25,3,132,Crema Antipañalitis De 50Grs,1.0,estudiante,True
+crema antipanalitiz,bm25,4,135,Crema Antipañalitis Aquaphor Baby,1.0,estudiante,True
+crema antipanalitiz,bm25,5,8483,Crema N4 Medicada Antipañalitis 30 G CREMA ANTIPAÑALITIS N.4 MEDICADA TUBO 30G,1.0,estudiante,True
+crema antipanalitiz,tfidf,1,131,Crema Antipañalitis De 100Grs,1.0,estudiante,True
+crema antipanalitiz,tfidf,2,132,Crema Antipañalitis De 50Grs,1.0,estudiante,True
+crema antipanalitiz,tfidf,3,128,Crema Antipañalitis Por 110 Gr,1.0,estudiante,True
+crema antipanalitiz,tfidf,4,135,Crema Antipañalitis Aquaphor Baby,1.0,estudiante,True
+crema antipanalitiz,tfidf,5,237,Crema antipañalitis DESITIN  (113  gr),1.0,estudiante,True
+shampoo 400 ml,bm25,1,8337,Crema Corporal Bebé Johnson's Original 400 Ml CREMA JOHNSON BABY ORIGINAL 400 ML,0.0,estudiante,True
+shampoo 400 ml,bm25,2,8437,Crema Corporal Bebé Johnson's Avena 400 Ml CREMA JOHNSON BABY AVENA 400 ML,0.0,estudiante,True
+shampoo 400 ml,bm25,3,8354,Crema Corporal Bebé Johnson's Antes De Dormir 400 Ml CREMA JOHNSON BABY A/DORMIR 400ML,0.0,estudiante,True
+shampoo 400 ml,bm25,4,9137,Crema Corporal Bebé Johnson'S Antes De Dormir 400 ml,0.0,estudiante,True
+shampoo 400 ml,bm25,5,9138,Crema Hidratante Bebé Johnson's® Baby Original 400 ml,0.0,estudiante,True
+shampoo 400 ml,tfidf,1,8437,Crema Corporal Bebé Johnson's Avena 400 Ml CREMA JOHNSON BABY AVENA 400 ML,0.0,estudiante,True
+shampoo 400 ml,tfidf,2,8337,Crema Corporal Bebé Johnson's Original 400 Ml CREMA JOHNSON BABY ORIGINAL 400 ML,0.0,estudiante,True
+shampoo 400 ml,tfidf,3,8354,Crema Corporal Bebé Johnson's Antes De Dormir 400 Ml CREMA JOHNSON BABY A/DORMIR 400ML,0.0,estudiante,True
+shampoo 400 ml,tfidf,4,9218,Crema Hidratante Bebé Johnson's® Baby Avena 400 ml,0.0,estudiante,True
+shampoo 400 ml,tfidf,5,9138,Crema Hidratante Bebé Johnson's® Baby Original 400 ml,0.0,estudiante,True
+crema johnson avena 400 ml,bm25,1,8437,Crema Corporal Bebé Johnson's Avena 400 Ml CREMA JOHNSON BABY AVENA 400 ML,1.0,estudiante,True
+crema johnson avena 400 ml,bm25,2,9218,Crema Hidratante Bebé Johnson's® Baby Avena 400 ml,1.0,estudiante,True
+crema johnson avena 400 ml,bm25,3,8337,Crema Corporal Bebé Johnson's Original 400 Ml CREMA JOHNSON BABY ORIGINAL 400 ML,0.0,estudiante,True
+crema johnson avena 400 ml,bm25,4,8354,Crema Corporal Bebé Johnson's Antes De Dormir 400 Ml CREMA JOHNSON BABY A/DORMIR 400ML,0.0,estudiante,True
+crema johnson avena 400 ml,bm25,5,9137,Crema Corporal Bebé Johnson'S Antes De Dormir 400 ml,0.0,estudiante,True
+crema johnson avena 400 ml,tfidf,1,8437,Crema Corporal Bebé Johnson's Avena 400 Ml CREMA JOHNSON BABY AVENA 400 ML,1.0,estudiante,True
+crema johnson avena 400 ml,tfidf,2,9218,Crema Hidratante Bebé Johnson's® Baby Avena 400 ml,1.0,estudiante,True
+crema johnson avena 400 ml,tfidf,3,8337,Crema Corporal Bebé Johnson's Original 400 Ml CREMA JOHNSON BABY ORIGINAL 400 ML,0.0,estudiante,True
+crema johnson avena 400 ml,tfidf,4,8354,Crema Corporal Bebé Johnson's Antes De Dormir 400 Ml CREMA JOHNSON BABY A/DORMIR 400ML,0.0,estudiante,True
+crema johnson avena 400 ml,tfidf,5,9138,Crema Hidratante Bebé Johnson's® Baby Original 400 ml,0.0,estudiante,True
+pañal etapa 3,bm25,1,8495,Pañal Winny Sec Etapa 3 X16 Unds PAÑAL-WINNY-SEC-ETAPA-3-X16un,1.0,estudiante,True
+pañal etapa 3,bm25,2,637,Pañal Huggies Etapa 3X150,1.0,estudiante,True
+pañal etapa 3,bm25,3,628,Pañal Winny Gold Etapa 3 X 120,1.0,estudiante,True
+pañal etapa 3,bm25,4,630,Pañal Winny Gold Etapa 3 X 60,1.0,estudiante,True
+pañal etapa 3,bm25,5,728,Pañal Pañales Pequeñin Etapa 3 Por 100 Und,1.0,estudiante,True
+pañal etapa 3,tfidf,1,630,Pañal Winny Gold Etapa 3 X 60,1.0,estudiante,True
+pañal etapa 3,tfidf,2,8495,Pañal Winny Sec Etapa 3 X16 Unds PAÑAL-WINNY-SEC-ETAPA-3-X16un,1.0,estudiante,True
+pañal etapa 3,tfidf,3,728,Pañal Pañales Pequeñin Etapa 3 Por 100 Und,1.0,estudiante,True
+pañal etapa 3,tfidf,4,628,Pañal Winny Gold Etapa 3 X 120,1.0,estudiante,True
+pañal etapa 3,tfidf,5,637,Pañal Huggies Etapa 3X150,1.0,estudiante,True

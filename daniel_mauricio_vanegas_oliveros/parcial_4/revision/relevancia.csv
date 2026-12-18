@@ -1,0 +1,96 @@
+﻿"consulta","estrategia","posicion","id_anuncio","puntaje","comercio","titulo","sugerencia","relevante"
+"galletas saltin noel tradicional","bm25",1,96,11.4928,"Carulla","Galletas SALTIN NOEL tradicional x4 tacos (354 gr)",1,1
+"galletas saltin noel tradicional","bm25",2,97,11.4928,"Carulla","Galletas SALTIN NOEL tradicional x6 tacos (531 gr)",1,1
+"galletas saltin noel tradicional","bm25",3,98,11.4928,"Carulla","Galletas SALTIN NOEL tradicional x9 tacos (216 gr)",1,1
+"galletas saltin noel tradicional","bm25",4,237,11.4928,"Exito","Galletas SALTIN NOEL tradicional x5 tacos (500 gr)",1,1
+"galletas saltin noel tradicional","bm25",5,238,11.4928,"Exito","Galletas SALTIN NOEL tradicional x6 tacos (531 gr)",1,1
+"galletas saltin noel tradicional","hibrida",1,96,1,"Carulla","Galletas SALTIN NOEL tradicional x4 tacos (354 gr)",1,1
+"galletas saltin noel tradicional","hibrida",2,97,1,"Carulla","Galletas SALTIN NOEL tradicional x6 tacos (531 gr)",1,1
+"galletas saltin noel tradicional","hibrida",3,98,1,"Carulla","Galletas SALTIN NOEL tradicional x9 tacos (216 gr)",1,1
+"galletas saltin noel tradicional","hibrida",4,237,1,"Exito","Galletas SALTIN NOEL tradicional x5 tacos (500 gr)",1,1
+"galletas saltin noel tradicional","hibrida",5,238,1,"Exito","Galletas SALTIN NOEL tradicional x6 tacos (531 gr)",1,1
+"cacahuates con pasas","bm25",1,343,6.5531,"Jumbo","Mezcla La Especial Maní Uvas Pasas x35grs",1,1
+"cacahuates con pasas","bm25",2,82,6.1681,"Carulla","Frutos secos LA ESPECIAL mezcla de maní con pasas (180 gr)",1,1
+"cacahuates con pasas","bm25",3,219,6.1681,"Exito","Frutos secos LA ESPECIAL mezcla de maní con pasas (180 gr)",1,1
+"cacahuates con pasas","bm25",4,4,5.5194,"Carulla","Barra de cereal TOSH maní y pasas x6und (138 gr)",1,1
+"cacahuates con pasas","bm25",5,141,5.5194,"Exito","Barra de cereal TOSH maní y pasas x6und (138 gr)",1,1
+"cacahuates con pasas","hibrida",1,4,0.7266,"Carulla","Barra de cereal TOSH maní y pasas x6und (138 gr)",1,1
+"cacahuates con pasas","hibrida",2,141,0.7266,"Exito","Barra de cereal TOSH maní y pasas x6und (138 gr)",1,1
+"cacahuates con pasas","hibrida",3,343,0.6139,"Jumbo","Mezcla La Especial Maní Uvas Pasas x35grs",1,1
+"cacahuates con pasas","hibrida",4,82,0.5336,"Carulla","Frutos secos LA ESPECIAL mezcla de maní con pasas (180 gr)",1,1
+"cacahuates con pasas","hibrida",5,219,0.5336,"Exito","Frutos secos LA ESPECIAL mezcla de maní con pasas (180 gr)",1,1
+"galetas ocreo","bm25",1,366,6.663,"Jumbo","Galletas Oreo Original x432g",1,1
+"galetas ocreo","bm25",2,364,6.247,"Jumbo","Galletas Oreo Golden Vainilla 12und",1,1
+"galetas ocreo","bm25",3,93,5.88,"Carulla","Galletas OREO original x12und (432 gr)",1,1
+"galetas ocreo","bm25",4,234,5.88,"Exito","Galletas OREO original x12und (432 gr)",1,1
+"galetas ocreo","bm25",5,355,5.5536,"Jumbo","Galleta Oreo Cookies & Cream x6 Und x216 grs",1,1
+"galetas ocreo","hibrida",1,93,0.8194,"Carulla","Galletas OREO original x12und (432 gr)",1,1
+"galetas ocreo","hibrida",2,234,0.8194,"Exito","Galletas OREO original x12und (432 gr)",1,1
+"galetas ocreo","hibrida",3,365,0.8194,"Jumbo","Galletas Oreo Original 2 Packs x12und x432g c-u",1,1
+"galetas ocreo","hibrida",4,366,0.8194,"Jumbo","Galletas Oreo Original x432g",1,1
+"galetas ocreo","hibrida",5,364,0.6838,"Jumbo","Galletas Oreo Golden Vainilla 12und",1,1
+"ponque chocoramo x 5","bm25",1,50,9.0223,"Carulla","Ponqué CHOCORAMO x5und (325 gr)",1,1
+"ponque chocoramo x 5","bm25",2,189,9.0223,"Exito","Ponqué CHOCORAMO x5und (325 gr)",1,1
+"ponque chocoramo x 5","bm25",3,311,9.0223,"Jumbo","Ponque Chocoramo 5Und 65g c/u",1,1
+"ponque chocoramo x 5","bm25",4,48,8.4921,"Carulla","Ponqué CHOCORAMO Miti x5und (200 gr)",1,1
+"ponque chocoramo x 5","bm25",5,187,8.4921,"Exito","Ponqué CHOCORAMO Miti x5und (200 gr)",1,1
+"ponque chocoramo x 5","hibrida",1,50,1,"Carulla","Ponqué CHOCORAMO x5und (325 gr)",1,1
+"ponque chocoramo x 5","hibrida",2,189,1,"Exito","Ponqué CHOCORAMO x5und (325 gr)",1,1
+"ponque chocoramo x 5","hibrida",3,311,1,"Jumbo","Ponque Chocoramo 5Und 65g c/u",1,1
+"ponque chocoramo x 5","hibrida",4,312,1,"Jumbo","Ponque Chocoramo 65g",0,0
+"ponque chocoramo x 5","hibrida",5,48,0.8442,"Carulla","Ponqué CHOCORAMO Miti x5und (200 gr)",1,1
+"frutos secos","bm25",1,75,2.5636,"Carulla","Frutos secos INSUALIMENTOS mix (400 gr)",1,1
+"frutos secos","bm25",2,79,2.5636,"Carulla","Frutos secos LA ESPECIAL arándanos (180 gr)",1,1
+"frutos secos","bm25",3,80,2.5636,"Carulla","Frutos secos LA ESPECIAL arándanos (40 gr)",1,1
+"frutos secos","bm25",4,81,2.5636,"Carulla","Frutos secos LA ESPECIAL arándanos (450 gr)",1,1
+"frutos secos","bm25",5,216,2.5636,"Exito","Frutos secos LA ESPECIAL arándanos (180 gr)",1,1
+"frutos secos","hibrida",1,79,0.578,"Carulla","Frutos secos LA ESPECIAL arándanos (180 gr)",1,1
+"frutos secos","hibrida",2,80,0.578,"Carulla","Frutos secos LA ESPECIAL arándanos (40 gr)",1,1
+"frutos secos","hibrida",3,81,0.578,"Carulla","Frutos secos LA ESPECIAL arándanos (450 gr)",1,1
+"frutos secos","hibrida",4,216,0.578,"Exito","Frutos secos LA ESPECIAL arándanos (180 gr)",1,1
+"frutos secos","hibrida",5,217,0.578,"Exito","Frutos secos LA ESPECIAL arándanos (40 gr)",1,1
+"granola tosh almendras 300 g","bm25",1,131,12.351,"Carulla","Granola TOSH crunchy almendras (300 gr)",1,1
+"granola tosh almendras 300 g","bm25",2,389,12.351,"Jumbo","Granola Tosh con trozos de almendras x300g",1,1
+"granola tosh almendras 300 g","bm25",3,380,9.7797,"Jumbo","Granola Cuisine&Co almendras pasas x300g",0,0
+"granola tosh almendras 300 g","bm25",4,135,9.469,"Carulla","Granola TOSH semillas y chía (300 gr)",0,0
+"granola tosh almendras 300 g","bm25",5,273,9.469,"Exito","Granola TOSH crunchy frutos rojos (300 gr)",0,0
+"granola tosh almendras 300 g","hibrida",1,131,0.8387,"Carulla","Granola TOSH crunchy almendras (300 gr)",1,1
+"granola tosh almendras 300 g","hibrida",2,389,0.8357,"Jumbo","Granola Tosh con trozos de almendras x300g",1,1
+"granola tosh almendras 300 g","hibrida",3,132,0.6887,"Carulla","Granola TOSH crunchy almendras (500 gr)",0,0
+"granola tosh almendras 300 g","hibrida",4,270,0.6887,"Exito","Granola TOSH crunchy almendras (500 gr)",0,0
+"granola tosh almendras 300 g","hibrida",5,135,0.5627,"Carulla","Granola TOSH semillas y chía (300 gr)",0,0
+"cereal de chocolate","bm25",1,158,4.1375,"Exito","Cereal CHOCO KRISPIS sabor chocolatoso (360 gr)",1,1
+"cereal de chocolate","bm25",2,298,3.8298,"Jumbo","Cereal Choco Krispis x570g",1,1
+"cereal de chocolate","bm25",3,20,3.7864,"Carulla","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (360 gr)",1,1
+"cereal de chocolate","bm25",4,21,3.7864,"Carulla","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (570 gr)",1,1
+"cereal de chocolate","bm25",5,156,3.7864,"Exito","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (360 gr)",1,1
+"cereal de chocolate","hibrida",1,158,0.7216,"Exito","Cereal CHOCO KRISPIS sabor chocolatoso (360 gr)",1,1
+"cereal de chocolate","hibrida",2,280,0.6633,"Jumbo","Barra Cereal Corny Chocolate x6und x25g c/u",0,0
+"cereal de chocolate","hibrida",3,289,0.6633,"Jumbo","Barra de cereal Corny chocolate x120g",0,0
+"cereal de chocolate","hibrida",4,291,0.635,"Jumbo","Barra de cereal Tosh chips chocolate x6und x138g",0,0
+"cereal de chocolate","hibrida",5,298,0.6089,"Jumbo","Cereal Choco Krispis x570g",1,1
+"sardinas en salsa de tomate","bm25",1,328,10.261,"Jumbo","La soberana sardinas en salsa de tomate x 425g",1,1
+"sardinas en salsa de tomate","bm25",2,62,9.6581,"Carulla","Conserva de pescado FRESCAMPO en salsa tomate (108.5 gr)",1,1
+"sardinas en salsa de tomate","bm25",3,63,9.6581,"Carulla","Conserva de pescado FRESCAMPO en salsa tomate (280 gr)",1,1
+"sardinas en salsa de tomate","bm25",4,64,9.6581,"Carulla","Conservas de pescado CARULLA en salsa de tomate (108.5 gr)",1,1
+"sardinas en salsa de tomate","bm25",5,66,9.6581,"Carulla","Conservas de pescado LA SOBERANA en salsa de tomate (224 gr)",1,1
+"sardinas en salsa de tomate","hibrida",1,328,0.8198,"Jumbo","La soberana sardinas en salsa de tomate x 425g",1,1
+"sardinas en salsa de tomate","hibrida",2,62,0.7247,"Carulla","Conserva de pescado FRESCAMPO en salsa tomate (108.5 gr)",1,1
+"sardinas en salsa de tomate","hibrida",3,63,0.7247,"Carulla","Conserva de pescado FRESCAMPO en salsa tomate (280 gr)",1,1
+"sardinas en salsa de tomate","hibrida",4,196,0.7247,"Exito","Conserva de pescado FRESCAMPO en salsa tomate (108.5 gr)",1,1
+"sardinas en salsa de tomate","hibrida",5,197,0.7247,"Exito","Conserva de pescado FRESCAMPO en salsa tomate (280 gr)",1,1
+"barra de cereal sin azucar","bm25",1,3,6.7683,"Carulla","Barra de cereal TOSH fresa sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","bm25",2,7,6.7683,"Carulla","Barra de cereal TOSH original sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","bm25",3,140,6.7683,"Exito","Barra de cereal TOSH fresa sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","bm25",4,143,6.7683,"Exito","Barra de cereal TOSH original sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","bm25",5,293,6.0566,"Jumbo","Barra de cereal Tosh lyne sin azúcar x6und x138g",1,1
+"barra de cereal sin azucar","hibrida",1,3,0.8142,"Carulla","Barra de cereal TOSH fresa sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","hibrida",2,140,0.8142,"Exito","Barra de cereal TOSH fresa sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","hibrida",3,7,0.7727,"Carulla","Barra de cereal TOSH original sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","hibrida",4,143,0.7727,"Exito","Barra de cereal TOSH original sin azúcar (138 gr)",1,1
+"barra de cereal sin azucar","hibrida",5,293,0.7173,"Jumbo","Barra de cereal Tosh lyne sin azúcar x6und x138g",1,1
+"chocokrispis 570","hibrida",1,298,0.72,"Jumbo","Cereal Choco Krispis x570g",1,1
+"chocokrispis 570","hibrida",2,21,0.5869,"Carulla","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (570 gr)",1,1
+"chocokrispis 570","hibrida",3,157,0.5869,"Exito","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (570 gr)",1,1
+"chocokrispis 570","hibrida",4,158,0.3589,"Exito","Cereal CHOCO KRISPIS sabor chocolatoso (360 gr)",0,0
+"chocokrispis 570","hibrida",5,20,0.2869,"Carulla","Cereal CHOCO KRISPIS Arroz cubierto sabor a chocolate (360 gr)",0,0

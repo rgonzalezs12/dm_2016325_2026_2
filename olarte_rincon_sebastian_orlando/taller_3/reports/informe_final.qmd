@@ -1,0 +1,185 @@
+---
+title: "Taller 3 Modelamiento del costo de internación por N18"
+subtitle: "SIH-RD · Brasil · evaluación temporal 2024–2025"
+author: "Sebastián Orlando Olarte Rincón"
+date: "2026-12-05"
+lang: es
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-fold: true
+    theme: cosmo
+execute:
+  echo: false
+  warning: false
+  message: false
+  execute-dir: file
+---
+
+```{r}
+library(data.table)
+library(knitr)
+knitr::opts_chunk$set(fig.align = "center", out.width = "100%")
+```
+
+# Resumen ejecutivo
+
+Este trabajo desarrolla un flujo de preparación, auditoría, modelamiento e interpretación de datos del Sistema de Informações Hospitalares do SUS (SIH-RD), delimitado a internaciones asociadas con enfermedad renal crónica, código N18, en Brasil. El objetivo predictivo es estimar el valor total de la internación (`VAL_TOT`) y evaluar el desempeño fuera de muestra mediante una partición temporal: 2024 para entrenamiento y 2025 para prueba.
+
+La base procesada contiene **222.492 registros**. La auditoría temporal identificó 8.703 registros de 2023, excluidos del experimento 2024–2025; quedaron 108.206 registros para entrenamiento y 105.583 para prueba. Se compararon referencias simples (media y mediana), Ranger y XGBoost con objetivo Tweedie, bajo escenarios con diferentes conjuntos de predictores.
+
+Para la especialidad quirúrgica (código 01), el mejor resultado observado fue XGBoost Tweedie en sensibilidad ampliada (WAPE 31,24 %). Para la especialidad clínica (código 03), la mediana obtuvo el menor WAPE (80,37 %), mientras que XGBoost Tweedie en sensibilidad ampliada presentó el menor sesgo agregado (0,25 %), aunque con WAPE de 88,31 %. **Ninguno de los resultados reportados alcanza un WAPE inferior al 15 %**; esta limitación se informa explícitamente.
+
+# Datos y preparación
+
+## Fuente y variable objetivo
+
+La fuente utilizada es el SIH-RD de Brasil. La población analizada corresponde a registros de internación asociados con N18. La variable objetivo es `VAL_TOT`, el valor total registrado para la AIH. La base de modelamiento utilizada en los análisis tiene 80 columnas y 222.492 filas.
+
+Los archivos originales de datos no deben incorporarse al repositorio cuando la instrucción del taller indica mantenerlos fuera de Git; se incluyen los scripts y los resultados derivados necesarios para documentar el proceso.
+
+## Partición temporal
+
+| Periodo | Uso | Registros |
+|---|---|---:|
+| 2023 | Excluido del experimento | 8.703 |
+| 2024 | Entrenamiento | 108.206 |
+| 2025 | Prueba temporal | 105.583 |
+| **Total** | | **222.492** |
+
+La partición se reconstruyó a partir de `ANIO_INTER_MODEL`. Los registros de 2023 se documentaron por separado y no se incorporaron al entrenamiento ni a la prueba definida para 2024–2025.
+
+## Auditoría de identificadores
+
+Se encontraron 222.491 identificadores de AIH distintos entre 222.492 registros. Se detectó un identificador repetido (`3125101335939`) en dos archivos mensuales diferentes: una fila con `IDENT = 1` y otra con `IDENT = 5`. Las fechas de ingreso coinciden, pero las fechas de salida y los valores registrados difieren. No se encontraron filas completamente idénticas ni duplicados dentro de un mismo archivo fuente.
+
+No se identificaron registros con `N_AIH` faltante. En los códigos de cobranza 21–28 se encontraron 17.247 registros y todos tenían identificador de AIH. El caso repetido se conserva documentado y no se elimina automáticamente, porque la coincidencia del identificador no demuestra por sí sola que las filas sean duplicados erróneos.
+
+# Análisis descriptivo
+
+## Distribución por especialidad
+
+| Especialidad | Registros | Participación de registros | Costo medio (R$) | Mediana (R$) | Costo total (R$) | Participación del costo |
+|---|---:|---:|---:|---:|---:|---:|
+| 03 – Clínicos | 203.675 | 91,54 % | 2.612,44 | 974,43 | 532.089.068,83 | 49,75 % |
+| 01 – Quirúrgicos | 14.145 | 6,36 % | 37.143,63 | 51.022,63 | 525.396.615,80 | 49,12 % |
+| 07 – Pediátricos | 4.091 | 1,84 % | 2.736,92 | 827,74 | 11.196.751,76 | 1,05 % |
+
+La especialidad clínica reúne la mayor cantidad de registros, pero su mediana de costo es considerablemente menor. En contraste, la especialidad quirúrgica representa aproximadamente el 6,36 % de los registros y el 49,12 % del costo total. La diferencia evidencia que el comportamiento de los costos depende fuertemente de la especialidad y justifica evaluar el desempeño de los modelos por separado.
+
+En la especialidad clínica, el 85,05 % de los registros presenta valores inferiores a R$ 5.000. En la quirúrgica, el 54,10 % registra valores iguales o superiores a R$ 50.000. Las distribuciones presentan escalas distintas; por ello, una métrica global puede ocultar diferencias relevantes entre grupos.
+
+## Gráficos de evaluación
+
+```{r}
+figuras <- list.files(
+  "figures",
+  pattern = "^19_3_.*\\.png$",
+  full.names = TRUE
+)
+
+if (length(figuras) > 0) {
+  knitr::include_graphics(figuras)
+} else {
+  cat("No se encontraron gráficos de evaluación.")
+}
+```
+
+# Estrategia de modelamiento
+
+Se compararon modelos de referencia basados en media y mediana, Ranger y XGBoost con objetivo Tweedie. Los escenarios reportados fueron `BASELINE`, `INGRESO`, `INGRESO_HOSPITAL` y `SENSIBILIDAD_AMPLIADO`. La evaluación se realizó sobre las observaciones de 2025.
+
+Las métricas utilizadas fueron:
+
+- **WAPE:** suma de errores absolutos dividida por la suma de valores reales. Menor valor indica menor error relativo agregado.
+- **MAE:** promedio del error absoluto, en la escala monetaria de `VAL_TOT`.
+- **RMSE:** raíz del error cuadrático medio; penaliza con mayor fuerza errores grandes.
+- **Sesgo porcentual:** diferencia agregada entre predicción y valor real dividida por el total real. Un valor cercano a cero indica mejor calibración agregada; un valor negativo representa subestimación.
+- **Correlación:** mide asociación lineal entre valores reales y predichos, pero no sustituye las métricas de error.
+
+## Especialidad 01 – Quirúrgica
+
+| Escenario | Modelo | WAPE | MAE (R$) | RMSE (R$) | Sesgo (%) | Correlación |
+|---|---|---:|---:|---:|---:|---:|
+| Sensibilidad ampliado | XGBoost Tweedie | **31,24 %** | 11.696,45 | 15.742,29 | -1,91 % | 0,734 |
+| Ingreso hospital | XGBoost Tweedie | 31,56 % | 11.816,38 | 15.905,16 | -2,60 % | 0,728 |
+| Ingreso | XGBoost Tweedie | 84,14 % | 31.500,31 | 37.059,00 | -78,93 % | 0,243 |
+| Ingreso | Ranger | 83,83 % | 31.384,23 | 36.844,74 | -78,32 % | 0,253 |
+
+XGBoost Tweedie en sensibilidad ampliada obtuvo el menor WAPE entre los resultados comparados. Su sesgo agregado fue de -1,91 %, lo que indica una subestimación global relativamente pequeña frente a los escenarios de ingreso. La correlación de 0,734 muestra asociación entre valores reales y predicciones, aunque el WAPE de 31,24 % evidencia un margen de error todavía importante.
+
+## Especialidad 03 – Clínica
+
+| Escenario | Modelo | WAPE | MAE (R$) | RMSE (R$) | Sesgo (%) | Correlación |
+|---|---|---:|---:|---:|---:|---:|
+| Baseline | Mediana | **80,37 %** | 2.040,66 | 4.360,04 | -58,96 % | — |
+| Sensibilidad ampliado | XGBoost Tweedie | 88,31 % | 2.242,16 | 3.860,14 | 0,25 % | 0,334 |
+| Ingreso hospital | XGBoost Tweedie | 88,64 % | 2.250,58 | 3.864,99 | 0,41 % | 0,331 |
+| Ingreso | XGBoost Tweedie | 143,96 % | 3.654,98 | 5.209,28 | 70,83 % | 0,016 |
+
+En la especialidad clínica, la mediana obtuvo el menor WAPE, aunque subestimó el costo agregado en 58,96 %. XGBoost Tweedie en sensibilidad ampliada tuvo un sesgo cercano a cero (0,25 %), pero su WAPE fue mayor (88,31 %). Esto muestra que la calibración del total agregado y la precisión registro a registro son objetivos distintos.
+
+## Decisión de modelos
+
+La decisión basada exclusivamente en WAPE selecciona XGBoost Tweedie en sensibilidad ampliada para la especialidad 01 y la mediana para la especialidad 03. Si se prioriza la calibración agregada, XGBoost Tweedie en sensibilidad ampliada es preferible para la especialidad 03 por su sesgo de 0,25 %, aunque no minimiza el WAPE. La selección debe hacerse por especialidad y según el objetivo operativo; no es adecuado declarar un único ganador para todas las especialidades.
+
+# Auditoría temporal e interpretabilidad
+
+## Disponibilidad de predictores
+
+La auditoría distinguió variables compatibles con la predicción al ingreso, variables cuya disponibilidad temporal requiere verificación y variables derivadas o redundantes. `ESPEC_COD_MODEL` tuvo una importancia relativa elevada en el análisis previo (65,09 % del Gain relativo reportado), pero su disponibilidad exacta al momento de ingreso no quedó demostrada. Por ello, se trató como variable de sensibilidad y no como evidencia suficiente para afirmar que el modelo puede utilizarla en una predicción estrictamente al ingreso.
+
+`REGION_BR_MODEL` se consideró una alternativa geográfica derivada de la UF. También se identificaron variables redundantes o sin variación útil, excluidas de la especificación de ingreso. La importancia predictiva no demuestra causalidad ni garantiza que una variable esté disponible en el momento de uso.
+
+## Interpretabilidad SHAP
+
+Se ejecutó el flujo SHAP para los modelos XGBoost guardados de sensibilidad ampliada, ingreso hospital e ingreso. Las matrices de diseño reportadas tenían 257, 232 y 153 columnas, respectivamente. La codificación expandida de variables categóricas explica que el número de columnas sea mayor que el número de predictores originales.
+
+SHAP descompone la predicción de cada observación en contribuciones de las variables respecto de una predicción de referencia. Estas contribuciones describen el comportamiento del modelo; no deben interpretarse como efectos causales.
+
+```{r}
+shap_imgs <- list.files(
+  "figures",
+  pattern = "shap.*\\.png$",
+  full.names = TRUE,
+  ignore.case = TRUE
+)
+
+if (length(shap_imgs) > 0) {
+  knitr::include_graphics(shap_imgs)
+} else {
+  cat("No se encontraron gráficos SHAP.")
+}
+```
+
+# Limitaciones
+
+1. El desempeño predictivo es desigual entre especialidades y el error de la especialidad clínica continúa siendo elevado.
+2. Ningún resultado reportado alcanza un WAPE inferior al 15 %.
+3. La disponibilidad temporal de algunas variables hospitalarias requiere confirmación antes de presentar el escenario ampliado como un modelo utilizable estrictamente al ingreso.
+4. La distribución de costos difiere notablemente entre las especialidades 01 y 03; los resultados globales pueden ocultar esta heterogeneidad.
+5. Se identificó una AIH repetida entre archivos mensuales con `IDENT` diferentes. El caso fue documentado y no eliminado automáticamente.
+6. SHAP explica las predicciones del modelo, pero no establece relaciones causales.
+
+# Conclusiones
+
+El flujo permitió preparar y auditar una base de 222.492 registros, establecer una partición temporal y comparar modelos para estimar el valor total de internación por N18. La auditoría identificó registros de 2023 fuera del periodo de evaluación, un identificador de AIH repetido entre archivos mensuales y ausencia de filas completamente idénticas.
+
+El análisis descriptivo evidenció una marcada diferencia entre las especialidades clínica y quirúrgica: la primera concentra la mayoría de registros, mientras que la segunda representa una proporción del costo total muy superior a su participación en el volumen. Esta heterogeneidad se refleja en el desempeño predictivo.
+
+Para la especialidad quirúrgica, XGBoost Tweedie en sensibilidad ampliada fue el mejor modelo comparado por WAPE (31,24 %) y presentó un sesgo agregado de -1,91 %. Para la especialidad clínica, la mediana obtuvo el menor WAPE (80,37 %), mientras que XGBoost Tweedie en sensibilidad ampliada logró una calibración agregada más cercana al total real (sesgo de 0,25 %), a costa de un WAPE mayor (88,31 %).
+
+En consecuencia, la selección debe hacerse por especialidad y según el objetivo operativo: minimizar error relativo o mejorar la calibración agregada. Los resultados constituyen una comparación experimental y no permiten afirmar que se alcanzó un WAPE inferior al 15 %. La auditoría de disponibilidad temporal y la interpretabilidad SHAP complementan la evaluación, pero las variables cuya disponibilidad al ingreso no está demostrada deben mantenerse en escenarios de sensibilidad.
+
+# Reproducibilidad
+
+El repositorio contiene scripts R para descarga, consolidación, preparación de bases, conciliación, auditorías, construcción de predictores, modelamiento, comparación e interpretabilidad. Los resultados derivados se almacenan en `outputs/`, mientras que los modelos entrenados se conservan en `models/`. Los datos originales no deben subirse al repositorio si la rúbrica exige mantenerlos fuera de Git.
+
+Desde la carpeta raíz del proyecto, con Quarto instalado, ejecutar:
+
+```bash
+quarto render reports/informe_final.qmd --to html
+```
+
+El HTML resultante se genera junto al archivo fuente dentro de `reports/`.

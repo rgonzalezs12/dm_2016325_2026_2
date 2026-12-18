@@ -1,0 +1,6 @@
+uci_tipo,count,median,std,coef_variacion
+Más de un tipo de UCI,26,910.5,194.327,0.213
+Otra UCI,2,854.315,488.872,0.572
+UCI adulto,3032,600.0,115.223,0.192
+UCI neonatal,12,600.0,107.911,0.18
+UCI pediátrica,7545,600.0,123.354,0.206

@@ -1,0 +1,28 @@
+estrategia,consulta,precision_at_k,primer_rel,rr_at_k,ndcg_at_k
+bm25,carboximetilcelulosa 0.5%,1,1,1,1
+bm25,gotas para oido,0,NA,0,0
+bm25,hylo gel 10 ml,0.6,1,1,1
+bm25,lagrimas sin preservantes,0,NA,0,0
+bm25,ojo rojo irritacion alergia,0,NA,0,0
+bm25,optive fusion 15 ml,0.4,1,1,1
+bm25,pague 1 lleve 2 15 ml,0.4,1,1,0.9197207891481876
+bm25,sistan balanse 10 ml,0.6,1,1,1
+bm25,systane ultra gotas 10 ml,0.6,1,1,1
+hibrida,carboximetilcelulosa 0.5%,1,1,1,1
+hibrida,gotas para oido,1,1,1,1
+hibrida,hylo gel 10 ml,0.6,1,1,1
+hibrida,lagrimas sin preservantes,1,1,1,1
+hibrida,ojo rojo irritacion alergia,0.2,3,0.3333333333333333,0.5
+hibrida,optive fusion 15 ml,0.6,1,1,1
+hibrida,pague 1 lleve 2 15 ml,1,1,1,1
+hibrida,sistan balanse 10 ml,0.6,1,1,1
+hibrida,systane ultra gotas 10 ml,0.6,1,1,1
+tfidf_coseno,carboximetilcelulosa 0.5%,1,1,1,1
+tfidf_coseno,gotas para oido,0,NA,0,0
+tfidf_coseno,hylo gel 10 ml,0.6,1,1,1
+tfidf_coseno,lagrimas sin preservantes,0,NA,0,0
+tfidf_coseno,ojo rojo irritacion alergia,0,NA,0,0
+tfidf_coseno,optive fusion 15 ml,0.6,1,1,0.8529278650606567
+tfidf_coseno,pague 1 lleve 2 15 ml,0.6,1,1,0.9060254355346823
+tfidf_coseno,sistan balanse 10 ml,0.6,1,1,1
+tfidf_coseno,systane ultra gotas 10 ml,0.6,1,1,1

@@ -1,0 +1,319 @@
+---
+title: "Taller 4: minería de texto en un comparador de precios"
+author: "Samuel Alejandro Cárdenas"
+date: "2026-12-12"
+lang: es
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    embed-resources: true
+    css: estilos_t4.css
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: preparar-datos
+leer <- function(nombre) {
+  ruta <- file.path("datos_procesados", nombre)
+  if (!file.exists(ruta)) stop("Falta el archivo: ", ruta)
+  read.csv(ruta, stringsAsFactors = FALSE, fileEncoding = "UTF-8-BOM", check.names = FALSE)
+}
+
+archivos <- c(
+  "corpus_t4.csv", "corpus_normalizado_t4.csv", "resumen_corpus_t4.csv",
+  "etapas_normalizacion_t4.csv", "reporte_vectores_t4.csv", "metricas_atributos_t4.csv",
+  "atributos_texto_t4.csv", "emparejamientos_propuestos_t4.csv",
+  "pares_revisados_t4.csv", "umbrales_emparejamiento_t4.csv",
+  "metricas_emparejamiento_t4.csv", "seleccion_grupos_t4.csv",
+  "grupos_anuncios_t4.csv", "resumen_grupos_t4.csv",
+  "grupos_vs_subcategorias_t4.csv", "evaluacion_consultas.csv",
+  "metricas_por_consulta_t4.csv", "resumen_metricas_buscador_t4.csv"
+)
+faltantes <- archivos[!file.exists(file.path("datos_procesados", archivos))]
+if (length(faltantes)) {
+  stop("Faltan resultados. Revisa datos_procesados/: ", paste(faltantes, collapse = ", "))
+}
+
+corpus <- leer("corpus_t4.csv")
+normalizado <- leer("corpus_normalizado_t4.csv")
+auditoria <- leer("resumen_corpus_t4.csv")
+etapas <- leer("etapas_normalizacion_t4.csv")
+vectores <- leer("reporte_vectores_t4.csv")
+metricas_atributos <- leer("metricas_atributos_t4.csv")
+atributos <- leer("atributos_texto_t4.csv")
+propuestas <- leer("emparejamientos_propuestos_t4.csv")
+revisados <- leer("pares_revisados_t4.csv")
+umbrales <- leer("umbrales_emparejamiento_t4.csv")
+met_emparejamiento <- leer("metricas_emparejamiento_t4.csv")
+seleccion_k <- leer("seleccion_grupos_t4.csv")
+grupos <- leer("grupos_anuncios_t4.csv")
+resumen_grupos <- leer("resumen_grupos_t4.csv")
+cruce <- leer("grupos_vs_subcategorias_t4.csv")
+evaluacion <- leer("evaluacion_consultas.csv")
+metricas_consulta <- leer("metricas_por_consulta_t4.csv")
+metricas_buscador <- leer("resumen_metricas_buscador_t4.csv")
+
+stopifnot(nrow(corpus) == nrow(normalizado),
+          nrow(corpus) == nrow(atributos),
+          nrow(corpus) == nrow(grupos),
+          nrow(evaluacion) == 80L,
+          sum(resumen_grupos$anuncios) == nrow(corpus),
+          all(revisados$revision_manual %in% c(0, 1)))
+fmt <- function(x, decimales = 2) format(round(x, decimales), decimal.mark = ",", big.mark = ".", trim = TRUE)
+```
+
+# Objetivo y datos
+
+Se amplió el comparador de precios del Taller 2 con tres herramientas: búsqueda de anuncios por texto, propuesta de equivalencias entre comercios y agrupación de productos por similitud textual. Se conservó la categoría de salud sexual y los comercios Cafam, Cruz Verde y Locatel.
+
+El corpus contiene **`r nrow(corpus)` anuncios distintos**, uno por combinación de comercio y SKU, a partir de las observaciones ya guardadas en SQLite. El índice de búsqueda utiliza los nombres de los anuncios; las descripciones se auditan por separado porque varias contienen HTML, textos comerciales repetidos o información ajena a la presentación. Los precios que se muestran son los últimos registrados, no precios en tiempo real. No se modificaron los textos originales de la base.
+
+```{r}
+#| label: tabla-corpus
+knitr::kable(auditoria[, c("comercio", "anuncios", "marca_faltante", "descripcion_con_html")],
+             col.names = c("Comercio", "Anuncios", "Sin marca", "Descripción con HTML"),
+             caption = "Cobertura y presencia de HTML")
+knitr::kable(auditoria[, c("comercio", "descripcion_repite_nombre", "mediana_caracteres_nombre")],
+             col.names = c("Comercio", "Descripción repetida", "Mediana de caracteres"),
+             caption = "Calidad de los textos por comercio")
+```
+
+La longitud de los nombres es desigual y las descripciones tienen calidad variable. Por ejemplo, en Locatel existen campos con HTML, mientras que en Cafam varias descripciones repiten exactamente el nombre. Se limpiaron las etiquetas para el análisis y se conservó el valor original.
+
+```{r}
+#| label: diagnostico-corpus
+nombres <- as.character(corpus$nombre_original)
+texto <- as.character(normalizado$texto_normalizado)
+original_desc <- if ("descripcion_original" %in% names(corpus)) corpus$descripcion_original else rep(NA_character_, nrow(corpus))
+resumen_calidad <- data.frame(
+  indicador = c("Anuncios del corpus", "Nombres repetidos después de normalizar",
+                "Descripción vacía o ausente", "Nombres de menos de 20 caracteres",
+                "Vocabulario normalizado"),
+  valor = c(nrow(corpus), sum(duplicated(texto)),
+            sum(is.na(original_desc) | !nzchar(trimws(ifelse(is.na(original_desc), "", original_desc)))),
+            sum(nchar(nombres) < 20),
+            tail(etapas$vocabulario, 1))
+)
+knitr::kable(resumen_calidad)
+```
+
+```{r}
+#| label: longitudes
+hist(nchar(nombres), breaks = 16, col = "grey75", border = "white",
+     main = "Longitud de los nombres", xlab = "Número de caracteres")
+```
+
+# Preparación del texto
+
+Se aplicaron limpieza de HTML, normalización Unicode (NFKC), conversión a minúsculas, eliminación de tildes y estandarización de signos y unidades. Los textos se tokenizaron por palabras. No se aplicó stemming ni eliminación automática de palabras vacías: expresiones como **«sin»** y **«con»** pueden diferenciar presentaciones. Los números y las unidades se conservaron porque distinguen paquetes de 3 y de 6 unidades o contenidos de 50 y 100 mL.
+
+```{r}
+#| label: normalizacion
+knitr::kable(etapas, caption = "Cambios en el vocabulario durante la normalización")
+```
+
+# Extracción de atributos
+
+Se utilizaron expresiones regulares y un diccionario de marcas formado a partir del corpus. El módulo `texto.R` identifica marca, variante, unidades por paquete, contenido total y unidad de medida. También contempla variantes de escritura de las marcas mediante distancia de edición restringida.
+
+```{r}
+#| label: atributos-resumen
+conteos <- data.frame(
+  atributo = c("Marca", "Variante", "Contenido total", "Unidad"),
+  anuncios_con_valor = c(sum(!is.na(atributos$marca_extraida) & nzchar(atributos$marca_extraida)),
+                         sum(!is.na(atributos$variante_extraida) & nzchar(atributos$variante_extraida)),
+                         sum(is.finite(atributos$contenido_total_extraido)),
+                         sum(!is.na(atributos$unidad_extraida) & nzchar(atributos$unidad_extraida)))
+)
+conteos$porcentaje <- round(100 * conteos$anuncios_con_valor / nrow(atributos), 1)
+knitr::kable(conteos, caption = "Cobertura de atributos extraídos")
+```
+
+```{r}
+#| label: atributos-ejemplos
+muestra <- atributos[seq_len(min(8L, nrow(atributos))),
+                    c("nombre_original", "marca_extraida", "variante_extraida",
+                      "unidades_paquete", "contenido_total_extraido", "unidad_extraida")]
+knitr::kable(muestra, caption = "Ejemplos de extracción")
+```
+
+La cobertura indica cuántos anuncios recibieron un atributo, no su exactitud. Se contrastaron las predicciones con una referencia asistida basada en los nombres originales: los 24 anuncios comparables conocidos y una muestra aleatoria de 30 anuncios adicionales (semilla 20261212). Las referencias se entregan en `evaluacion_atributos_t4.csv` y no se utilizaron para entrenar las reglas.
+
+```{r}
+#| label: exactitud-atributos
+informe <- metricas_atributos[, c("atributo", "evaluados", "aciertos", "exactitud")]
+informe$exactitud <- round(100 * informe$exactitud, 1)
+knitr::kable(informe, col.names=c("Atributo", "Evaluados", "Aciertos", "Exactitud (%)"),
+             caption="Coincidencia con referencias asistidas (54 anuncios)")
+```
+
+Los errores se concentran en variantes, especialmente nombres como «Punto G», «Excitante» y «sin látex». Esta evaluación se apoyó en la lectura de títulos y no constituye una revisión manual independiente de fichas comerciales.
+
+# Representación vectorial y búsqueda
+
+Se construyeron dos índices TF-IDF a partir de los nombres normalizados: uno de **palabras** y otro de **trigramas de caracteres**. En ambos se usa similitud coseno sobre matrices dispersas. El índice se guarda en `datos_procesados/indice_buscador_t4.rds`, de modo que Shiny no lo reconstruya en cada consulta.
+
+```{r}
+#| label: tabla-vectores
+vectores$densidad_porcentaje <- round(100 * vectores$densidad, 3)
+knitr::kable(vectores[, c("metodo", "documentos", "vocabulario", "entradas_no_cero", "densidad_porcentaje")],
+             caption = "Dimensiones y dispersión de las matrices TF-IDF")
+```
+
+El método por palabras permite coincidencias exactas de términos y es más fácil de interpretar. El método por caracteres puede recuperar variantes ortográficas, aunque también introduce coincidencias parciales poco relevantes. La aplicación muestra el puntaje, el comercio, el nombre, la fecha, el último precio y, cuando se conoce la presentación, el precio unitario. Además incorpora corrección opcional de la consulta basada en distancia de edición y preserva marcas y números.
+
+# Evaluación del buscador
+
+Antes de calificar resultados se definieron ocho consultas: literal, sinónimo, error de escritura, presentación, general, específica, fuera de categoría y difícil. Se evaluaron los cinco primeros resultados de cada estrategia; las posiciones sin anuncio cuentan como no relevantes.
+
+La relevancia se marcó como 1 si el producto satisface **todos los atributos pedidos** (marca, variante o cantidad) y 0 en caso contrario. Las decisiones se registraron en `evaluacion_consultas.csv`. Esta clasificación fue **asistida mediante lectura de los anuncios**, por lo que no debe presentarse como una auditoría manual independiente.
+
+Las métricas empleadas fueron:
+
+\[
+\mathrm{Precision@5}=\frac{\text{resultados relevantes entre los primeros cinco}}{5},
+\qquad
+\mathrm{MRR@5}=\frac{1}{|Q|}\sum_{q\in Q}\frac{1}{\mathrm{rango}_q}.
+\]
+
+Si no aparece un resultado relevante entre los primeros cinco, la contribución al MRR es cero.
+
+```{r}
+#| label: resumen-buscador
+mostrar <- metricas_buscador[, c("estrategia", "consultas", "relevantes_top5",
+                               "precision_5_promedio", "mrr_5", "resultados_vacios")]
+mostrar$precision_5_promedio <- round(100 * mostrar$precision_5_promedio, 2)
+mostrar$mrr_5 <- round(mostrar$mrr_5, 3)
+knitr::kable(mostrar, col.names = c("Método", "Consultas", "Relevantes", "Precision@5 (%)", "MRR@5", "Vacíos"))
+```
+
+```{r}
+#| label: comparacion-consultas
+comparacion_consultas <- metricas_consulta[, c("consulta", "estrategia", "precision_5", "rr_5")]
+comparacion_consultas$precision_5 <- round(comparacion_consultas$precision_5, 2)
+comparacion_consultas$rr_5 <- round(comparacion_consultas$rr_5, 2)
+knitr::kable(comparacion_consultas, caption = "Resultados por consulta y estrategia")
+```
+
+En estas consultas el método de palabras alcanzó **`r fmt(100 * metricas_buscador$precision_5_promedio[metricas_buscador$estrategia == "palabras"], 1)` %** de Precision@5 y caracteres **`r fmt(100 * metricas_buscador$precision_5_promedio[metricas_buscador$estrategia == "caracteres"], 1)` %**. Los dos obtuvieron MRR@5 de **`r fmt(metricas_buscador$mrr_5[1], 3)`**.
+
+Los principales errores surgen cuando una consulta incluye una presentación o restricción explícita. Por ejemplo, `condones today x 6` puede recuperar cajas de tres unidades y `lubricante sin fragancia` puede recuperar anuncios que no acreditan esa característica. La similitud textual no asegura equivalencia comercial.
+
+# Emparejamiento entre comercios
+
+El emparejamiento combina similitud de TF-IDF y reglas sobre marca, variante, contenido y unidades por paquete. Se proponen únicamente anuncios de comercios distintos. Los identificadores comunes, SKU compartidos, EAN y correspondencias anteriores **no se utilizan para decidir**; sirven únicamente como referencia de evaluación.
+
+Con umbral inicial 0,35 se produjeron **`r nrow(propuestas)` propuestas**. La referencia de los ocho productos comparables generó 24 pares conocidos, que fueron recuperados por el método. Además se clasificaron 30 pares fuera de esa referencia mediante revisión asistida de nombres y algunas fichas comerciales.
+
+```{r}
+#| label: umbrales
+u <- umbrales[, c("umbral", "propuestas", "revisados", "precision_revision", "recall_conocidos", "f1_aproximado")]
+u$precision_revision <- round(100 * u$precision_revision, 1)
+u$recall_conocidos <- round(100 * u$recall_conocidos, 1)
+u$f1_aproximado <- round(100 * u$f1_aproximado, 1)
+knitr::kable(u, col.names = c("Umbral", "Propuestas", "Revisados", "Precisión muestra (%)",
+                             "Recall conocidos (%)", "F1 orientativo (%)"))
+```
+
+Se eligió **0,40** como umbral operativo: conserva los pares conocidos y evita una propuesta incorrecta detectada en la revisión, la confusión entre *Today Lubricado* y *Today Punto-G*. La precisión estimada se limita a los pares revisados; el recall se calcula sobre la referencia conocida. Por proceder de conjuntos diferentes, el **F1 combinado es orientativo y no una medición global validada**.
+
+Las propuestas se guardan en SQLite con su puntaje y estado. La aplicación muestra equivalencias sugeridas y distingue las revisadas de las pendientes.
+
+# Agrupación de anuncios
+
+Se aplicó TF-IDF de palabras, una reducción tipo LSA de 15 dimensiones y K-means. Se compararon números de grupos de 3 a 8 usando la silueta media, evitando soluciones con grupos demasiado pequeños. Las subcategorías de los comercios no se utilizaron para formar los grupos.
+
+```{r}
+#| label: seleccion-grupos
+knitr::kable(seleccion_k, digits = 3, caption = "Selección del número de grupos")
+```
+
+La solución seleccionada contiene **`r nrow(resumen_grupos)` grupos** y cubre los `r nrow(grupos)` anuncios.
+
+```{r}
+#| label: resumen-grupos
+knitr::kable(resumen_grupos[, c("grupo", "anuncios", "terminos", "precio_mediano_cop")],
+             caption = "Contenido de los grupos y precios medianos registrados")
+```
+
+```{r}
+#| label: grafico-grupos
+frecuencias_grupos <- with(grupos, table(comercio, grupo))
+barplot(frecuencias_grupos, beside = FALSE,
+        col = grDevices::gray.colors(nrow(frecuencias_grupos), start = 0.3, end = 0.8),
+        legend.text = rownames(frecuencias_grupos),
+        args.legend = list(x = "topright", bty = "n", cex = 0.8),
+        main = "Anuncios por grupo y comercio", xlab = "Grupo", ylab = "Anuncios")
+```
+
+```{r}
+#| label: comparacion-subcategorias
+comparacion <- cruce[order(-cruce$anuncios), c("comercio", "subcategoria_sitio", "grupo", "anuncios")]
+knitr::kable(head(comparacion, 20), caption = "Cruce de grupos y subcategorías (20 combinaciones más numerosas)")
+```
+
+Los grupos reflejan principalmente marcas y tipos de productos: Durex, Today, Duo, lubricantes y pruebas. Un grupo pequeño reúne anuncios con expresiones promocionales, lo que muestra que el modelo también puede agrupar por vocabulario comercial. El cruce permite observar que las subcategorías de las tiendas no corresponden de manera idéntica a los grupos descubiertos.
+
+# Canasta ampliada
+
+Se añadieron a la canasta las equivalencias con una propuesta revisada favorable en los tres comercios y con marca, variante, contenido y unidades compatibles. Son tres presentaciones nuevas, además de las ocho correspondencias originales. Solo se usan pares aprobados en la revisión asistida; los no revisados permanecen como propuestas y no se ofrecen como canasta validada.
+
+```{r}
+#| label: canasta-nuevos
+con <- DBI::dbConnect(RSQLite::SQLite(), "comparador_precios_taller2.sqlite", flags=RSQLite::SQLITE_RO)
+canasta_nuevos <- DBI::dbGetQuery(con, "SELECT grupo_id,MAX(CASE WHEN comercio='Cafam' THEN nombre ELSE NULL END) AS producto,COUNT(DISTINCT comercio) AS comercios FROM equivalencias_canasta_t4 GROUP BY grupo_id ORDER BY grupo_id")
+DBI::dbDisconnect(con)
+knitr::kable(canasta_nuevos, col.names=c("Grupo", "Presentación", "Comercios"))
+```
+
+La compra exige precio y disponibilidad confirmada en la misma ejecución. En las capturas analizadas, Cruz Verde no confirma el inventario de estas nuevas presentaciones; por eso no se muestra como tienda disponible para ellas. Los cálculos no incluyen domicilios ni restricciones de promociones.
+
+# Aplicación, pruebas y reproducibilidad
+
+El dashboard original conserva sus filtros, indicadores, comparaciones históricas y canasta. Se añadieron las pestañas **Buscador de texto**, **Equivalencias automáticas** y **Grupos de productos**, verificadas localmente en RStudio. Los índices se leen desde archivos `.rds` y las nuevas tablas quedaron almacenadas en SQLite.
+
+```{r}
+#| label: comprobacion-bd
+ruta_bd <- if (file.exists("comparador_precios_taller2.sqlite")) {
+  "comparador_precios_taller2.sqlite"
+} else "comparador_precios.sqlite"
+if (!file.exists(ruta_bd)) stop("No está la base SQLite de la aplicación")
+con <- DBI::dbConnect(RSQLite::SQLite(), ruta_bd, flags = RSQLite::SQLITE_RO)
+tablas_nuevas <- c("corpus_texto_t4", "atributos_texto", "emparejamientos_auto",
+                  "grupos_texto", "resumen_grupos_texto", "evaluacion_consultas_t4", "equivalencias_canasta_t4")
+existentes <- DBI::dbListTables(con)
+registros <- vapply(tablas_nuevas, function(tabla) {
+  if (!tabla %in% existentes) return(NA_integer_)
+  as.integer(DBI::dbGetQuery(con, paste0('SELECT COUNT(*) AS n FROM "', tabla, '"'))$n[1])
+}, integer(1))
+DBI::dbDisconnect(con)
+knitr::kable(data.frame(tabla = tablas_nuevas, registros = registros),
+             caption = "Tablas incorporadas a la base SQLite")
+```
+
+Los objetos de búsqueda y agrupación se generan con los scripts `01_corpus_t4.R` a `10_agrupamiento_t4.R`, o mediante `13_reconstruir_t4.R`. Los archivos de evaluación asistida (`pares_revisados_t4.csv` y `evaluacion_consultas.csv`) se conservan aparte y no se regeneran a partir del algoritmo, pues representan decisiones de relevancia y equivalencia.
+
+Para recalcular métricas y actualizar las tablas SQLite desde RStudio:
+
+```{r}
+#| eval: false
+source("13_reconstruir_t4.R")
+testthat::test_dir("tests", reporter = "summary")
+shiny::runApp()
+```
+
+Las pruebas del Taller 4 cubren normalización de HTML y tildes, paquete múltiple, corrección de consultas, primer resultado del ranking y rechazo de presentaciones con distintos tamaños. Se mantienen las pruebas anteriores del Taller 2. La correcta ejecución se comprobó localmente; el despliegue público de esta versión ampliada debe verificarse por separado.
+
+# Conclusiones
+
+1. El buscador de palabras obtuvo mayor Precision@5 que el de trigramas de caracteres en las ocho consultas evaluadas. Los dos presentaron el mismo MRR@5, por lo que conviene conservar ambas estrategias para comparar sus resultados.
+2. El emparejamiento recuperó los 24 pares de referencia y propuso equivalencias adicionales. Sin embargo, la detección de variantes similares exige reglas de presentación y una revisión posterior; los porcentajes de la muestra no describen automáticamente la precisión de todos los pares.
+3. Los ocho grupos organizan los 190 anuncios por vocabulario textual; no son idénticos a las subcategorías comerciales y uno de ellos refleja expresiones promocionales. La canasta incorporó tres nuevas presentaciones emparejadas entre los tres comercios, aunque la disponibilidad de Cruz Verde no está confirmada.
+
+**Alcance.** Las conclusiones se basan en capturas históricas y revisiones asistidas. Las puntuaciones no representan una auditoría independiente de todo el catálogo. La publicación de la versión ampliada en shinyapps.io debe comprobarse después del nuevo despliegue.

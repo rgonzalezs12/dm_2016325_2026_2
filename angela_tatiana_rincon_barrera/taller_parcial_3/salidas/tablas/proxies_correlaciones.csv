@@ -1,0 +1,13 @@
+variable,pct_distinto_de_cero,spearman_con_val_tot,pearson_con_val_tot
+VAL_SH,100.0,0.996,0.989
+VAL_SP,100.0,0.882,0.887
+VAL_UTI,24.38,0.595,0.787
+VAL_UCI,0.0,,
+US_TOT,100.0,0.996,0.997
+VAL_SH_FED,0.63,0.098,0.178
+VAL_SP_FED,0.63,0.098,0.178
+VAL_SH_GES,0.03,0.022,0.027
+VAL_SP_GES,0.03,0.023,0.022
+QT_DIARIAS,98.38,0.142,0.106
+dias_uci,24.38,0.592,0.767
+dias_estancia,98.21,0.348,0.353

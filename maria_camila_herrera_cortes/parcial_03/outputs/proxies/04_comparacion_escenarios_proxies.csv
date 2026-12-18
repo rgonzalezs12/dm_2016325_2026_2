@@ -1,0 +1,6 @@
+escenario,n_vars,wape_test_pct,r2_test,var_mas_importante,peso_imp_top1_pct
+"E1. Trampa total (incluye VAL_SH, VAL_SP, VAL_UTI)",29,3.53,0.9873,VAL_SH,35.8
+"E2. Ex-post completo (sin VAL_*, con DIAS_PERM + UTI_MES_TO + PROC_REA)",29,13.71,0.915,UTI_MES_TO,35.8
+"E3. Ex-post clínico sin PROC_REA (sin VAL_*, con DIAS_PERM + UTI_MES_TO + PROC_SOLIC)",28,15.06,0.9019,UTI_MES_TO,36.2
+"E4. Estricto ingreso + PROC_SOLIC (sin VAL_*, sin DIAS_PERM, sin UTI_MES_TO)",25,65.71,0.0976,cnes_camas_tot,15.9
+E5. Estricto ingreso puro (solo paciente + hospital + entorno),24,66.61,0.0879,cnes_camas_tot,16.8

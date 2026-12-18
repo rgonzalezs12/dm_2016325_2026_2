@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Sebastián Orlando Olarte Rincón">
+
+<title>Taller 3 Modelamiento del costo de internación por N18</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="informe_final_files/libs/clipboard/clipboard.min.js"></script>
+<script src="informe_final_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="informe_final_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="informe_final_files/libs/quarto-html/popper.min.js"></script>
+<script src="informe_final_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="informe_final_files/libs/quarto-html/anchor.min.js"></script>
+<link href="informe_final_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="informe_final_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="informe_final_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="informe_final_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="informe_final_files/libs/bootstrap/bootstrap-813c323200a87c37e262811031999de4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+  <li><a href="#resumen-ejecutivo" id="toc-resumen-ejecutivo" class="nav-link active" data-scroll-target="#resumen-ejecutivo"><span class="header-section-number">1</span> Resumen ejecutivo</a></li>
+  <li><a href="#datos-y-preparación" id="toc-datos-y-preparación" class="nav-link" data-scroll-target="#datos-y-preparación"><span class="header-section-number">2</span> Datos y preparación</a>
+  <ul class="collapse">
+  <li><a href="#fuente-y-variable-objetivo" id="toc-fuente-y-variable-objetivo" class="nav-link" data-scroll-target="#fuente-y-variable-objetivo"><span class="header-section-number">2.1</span> Fuente y variable objetivo</a></li>
+  <li><a href="#partición-temporal" id="toc-partición-temporal" class="nav-link" data-scroll-target="#partición-temporal"><span class="header-section-number">2.2</span> Partición temporal</a></li>
+  <li><a href="#auditoría-de-identificadores" id="toc-auditoría-de-identificadores" class="nav-link" data-scroll-target="#auditoría-de-identificadores"><span class="header-section-number">2.3</span> Auditoría de identificadores</a></li>
+  </ul></li>
+  <li><a href="#análisis-descriptivo" id="toc-análisis-descriptivo" class="nav-link" data-scroll-target="#análisis-descriptivo"><span class="header-section-number">3</span> Análisis descriptivo</a>
+  <ul class="collapse">
+  <li><a href="#distribución-por-especialidad" id="toc-distribución-por-especialidad" class="nav-link" data-scroll-target="#distribución-por-especialidad"><span class="header-section-number">3.1</span> Distribución por especialidad</a></li>
+  <li><a href="#gráficos-de-evaluación" id="toc-gráficos-de-evaluación" class="nav-link" data-scroll-target="#gráficos-de-evaluación"><span class="header-section-number">3.2</span> Gráficos de evaluación</a></li>
+  </ul></li>
+  <li><a href="#estrategia-de-modelamiento" id="toc-estrategia-de-modelamiento" class="nav-link" data-scroll-target="#estrategia-de-modelamiento"><span class="header-section-number">4</span> Estrategia de modelamiento</a>
+  <ul class="collapse">
+  <li><a href="#especialidad-01-quirúrgica" id="toc-especialidad-01-quirúrgica" class="nav-link" data-scroll-target="#especialidad-01-quirúrgica"><span class="header-section-number">4.1</span> Especialidad 01 – Quirúrgica</a></li>
+  <li><a href="#especialidad-03-clínica" id="toc-especialidad-03-clínica" class="nav-link" data-scroll-target="#especialidad-03-clínica"><span class="header-section-number">4.2</span> Especialidad 03 – Clínica</a></li>
+  <li><a href="#decisión-de-modelos" id="toc-decisión-de-modelos" class="nav-link" data-scroll-target="#decisión-de-modelos"><span class="header-section-number">4.3</span> Decisión de modelos</a></li>
+  </ul></li>
+  <li><a href="#auditoría-temporal-e-interpretabilidad" id="toc-auditoría-temporal-e-interpretabilidad" class="nav-link" data-scroll-target="#auditoría-temporal-e-interpretabilidad"><span class="header-section-number">5</span> Auditoría temporal e interpretabilidad</a>
+  <ul class="collapse">
+  <li><a href="#disponibilidad-de-predictores" id="toc-disponibilidad-de-predictores" class="nav-link" data-scroll-target="#disponibilidad-de-predictores"><span class="header-section-number">5.1</span> Disponibilidad de predictores</a></li>
+  <li><a href="#interpretabilidad-shap" id="toc-interpretabilidad-shap" class="nav-link" data-scroll-target="#interpretabilidad-shap"><span class="header-section-number">5.2</span> Interpretabilidad SHAP</a></li>
+  </ul></li>
+  <li><a href="#limitaciones" id="toc-limitaciones" class="nav-link" data-scroll-target="#limitaciones"><span class="header-section-number">6</span> Limitaciones</a></li>
+  <li><a href="#conclusiones" id="toc-conclusiones" class="nav-link" data-scroll-target="#conclusiones"><span class="header-section-number">7</span> Conclusiones</a></li>
+  <li><a href="#reproducibilidad" id="toc-reproducibilidad" class="nav-link" data-scroll-target="#reproducibilidad"><span class="header-section-number">8</span> Reproducibilidad</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Taller 3 Modelamiento del costo de internación por N18</h1>
+<p class="subtitle lead">SIH-RD · Brasil · evaluación temporal 2024–2025</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Autor/a</div>
+    <div class="quarto-title-meta-contents">
+             <p>Sebastián Orlando Olarte Rincón </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Fecha de publicación</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">5 de diciembre de 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="resumen-ejecutivo" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Resumen ejecutivo</h1>
+<p>Este trabajo desarrolla un flujo de preparación, auditoría, modelamiento e interpretación de datos del Sistema de Informações Hospitalares do SUS (SIH-RD), delimitado a internaciones asociadas con enfermedad renal crónica, código N18, en Brasil. El objetivo predictivo es estimar el valor total de la internación (<code>VAL_TOT</code>) y evaluar el desempeño fuera de muestra mediante una partición temporal: 2024 para entrenamiento y 2025 para prueba.</p>
+<p>La base procesada contiene <strong>222.492 registros</strong>. La auditoría temporal identificó 8.703 registros de 2023, excluidos del experimento 2024–2025; quedaron 108.206 registros para entrenamiento y 105.583 para prueba. Se compararon referencias simples (media y mediana), Ranger y XGBoost con objetivo Tweedie, bajo escenarios con diferentes conjuntos de predictores.</p>
+<p>Para la especialidad quirúrgica (código 01), el mejor resultado observado fue XGBoost Tweedie en sensibilidad ampliada (WAPE 31,24 %). Para la especialidad clínica (código 03), la mediana obtuvo el menor WAPE (80,37 %), mientras que XGBoost Tweedie en sensibilidad ampliada presentó el menor sesgo agregado (0,25 %), aunque con WAPE de 88,31 %. <strong>Ninguno de los resultados reportados alcanza un WAPE inferior al 15 %</strong>; esta limitación se informa explícitamente.</p>
+</section>
+<section id="datos-y-preparación" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Datos y preparación</h1>
+<section id="fuente-y-variable-objetivo" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="fuente-y-variable-objetivo"><span class="header-section-number">2.1</span> Fuente y variable objetivo</h2>
+<p>La fuente utilizada es el SIH-RD de Brasil. La población analizada corresponde a registros de internación asociados con N18. La variable objetivo es <code>VAL_TOT</code>, el valor total registrado para la AIH. La base de modelamiento utilizada en los análisis tiene 80 columnas y 222.492 filas.</p>
+<p>Los archivos originales de datos no deben incorporarse al repositorio cuando la instrucción del taller indica mantenerlos fuera de Git; se incluyen los scripts y los resultados derivados necesarios para documentar el proceso.</p>
+</section>
+<section id="partición-temporal" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="partición-temporal"><span class="header-section-number">2.2</span> Partición temporal</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Periodo</th>
+<th>Uso</th>
+<th style="text-align: right;">Registros</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2023</td>
+<td>Excluido del experimento</td>
+<td style="text-align: right;">8.703</td>
+</tr>
+<tr class="even">
+<td>2024</td>
+<td>Entrenamiento</td>
+<td style="text-align: right;">108.206</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>Prueba temporal</td>
+<td style="text-align: right;">105.583</td>
+</tr>
+<tr class="even">
+<td><strong>Total</strong></td>
+<td></td>
+<td style="text-align: right;"><strong>222.492</strong></td>
+</tr>
+</tbody>
+</table>
+<p>La partición se reconstruyó a partir de <code>ANIO_INTER_MODEL</code>. Los registros de 2023 se documentaron por separado y no se incorporaron al entrenamiento ni a la prueba definida para 2024–2025.</p>
+</section>
+<section id="auditoría-de-identificadores" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="auditoría-de-identificadores"><span class="header-section-number">2.3</span> Auditoría de identificadores</h2>
+<p>Se encontraron 222.491 identificadores de AIH distintos entre 222.492 registros. Se detectó un identificador repetido (<code>3125101335939</code>) en dos archivos mensuales diferentes: una fila con <code>IDENT = 1</code> y otra con <code>IDENT = 5</code>. Las fechas de ingreso coinciden, pero las fechas de salida y los valores registrados difieren. No se encontraron filas completamente idénticas ni duplicados dentro de un mismo archivo fuente.</p>
+<p>No se identificaron registros con <code>N_AIH</code> faltante. En los códigos de cobranza 21–28 se encontraron 17.247 registros y todos tenían identificador de AIH. El caso repetido se conserva documentado y no se elimina automáticamente, porque la coincidencia del identificador no demuestra por sí sola que las filas sean duplicados erróneos.</p>
+</section>
+</section>
+<section id="análisis-descriptivo" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Análisis descriptivo</h1>
+<section id="distribución-por-especialidad" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="distribución-por-especialidad"><span class="header-section-number">3.1</span> Distribución por especialidad</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Especialidad</th>
+<th style="text-align: right;">Registros</th>
+<th style="text-align: right;">Participación de registros</th>
+<th style="text-align: right;">Costo medio (R<span class="math inline">\() | Mediana (R\)</span>)</th>
+<th style="text-align: right;">Costo total (R$)</th>
+<th style="text-align: right;">Participación del costo</th>
+<th style="text-align: right;"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>03 – Clínicos</td>
+<td style="text-align: right;">203.675</td>
+<td style="text-align: right;">91,54 %</td>
+<td style="text-align: right;">2.612,44</td>
+<td style="text-align: right;">974,43</td>
+<td style="text-align: right;">532.089.068,83</td>
+<td style="text-align: right;">49,75 %</td>
+</tr>
+<tr class="even">
+<td>01 – Quirúrgicos</td>
+<td style="text-align: right;">14.145</td>
+<td style="text-align: right;">6,36 %</td>
+<td style="text-align: right;">37.143,63</td>
+<td style="text-align: right;">51.022,63</td>
+<td style="text-align: right;">525.396.615,80</td>
+<td style="text-align: right;">49,12 %</td>
+</tr>
+<tr class="odd">
+<td>07 – Pediátricos</td>
+<td style="text-align: right;">4.091</td>
+<td style="text-align: right;">1,84 %</td>
+<td style="text-align: right;">2.736,92</td>
+<td style="text-align: right;">827,74</td>
+<td style="text-align: right;">11.196.751,76</td>
+<td style="text-align: right;">1,05 %</td>
+</tr>
+</tbody>
+</table>
+<p>La especialidad clínica reúne la mayor cantidad de registros, pero su mediana de costo es considerablemente menor. En contraste, la especialidad quirúrgica representa aproximadamente el 6,36 % de los registros y el 49,12 % del costo total. La diferencia evidencia que el comportamiento de los costos depende fuertemente de la especialidad y justifica evaluar el desempeño de los modelos por separado.</p>
+<p>En la especialidad clínica, el 85,05 % de los registros presenta valores inferiores a R$ 5.000. En la quirúrgica, el 54,10 % registra valores iguales o superiores a R$ 50.000. Las distribuciones presentan escalas distintas; por ello, una métrica global puede ocultar diferencias relevantes entre grupos.</p>
+</section>
+<section id="gráficos-de-evaluación" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="gráficos-de-evaluación"><span class="header-section-number">3.2</span> Gráficos de evaluación</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/19_3_comparacion_WAPE.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/19_3_costos_reales_predichos.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/19_3_real_vs_predicho.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/19_3_sesgo_modelos.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="estrategia-de-modelamiento" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Estrategia de modelamiento</h1>
+<p>Se compararon modelos de referencia basados en media y mediana, Ranger y XGBoost con objetivo Tweedie. Los escenarios reportados fueron <code>BASELINE</code>, <code>INGRESO</code>, <code>INGRESO_HOSPITAL</code> y <code>SENSIBILIDAD_AMPLIADO</code>. La evaluación se realizó sobre las observaciones de 2025.</p>
+<p>Las métricas utilizadas fueron:</p>
+<ul>
+<li><strong>WAPE:</strong> suma de errores absolutos dividida por la suma de valores reales. Menor valor indica menor error relativo agregado.</li>
+<li><strong>MAE:</strong> promedio del error absoluto, en la escala monetaria de <code>VAL_TOT</code>.</li>
+<li><strong>RMSE:</strong> raíz del error cuadrático medio; penaliza con mayor fuerza errores grandes.</li>
+<li><strong>Sesgo porcentual:</strong> diferencia agregada entre predicción y valor real dividida por el total real. Un valor cercano a cero indica mejor calibración agregada; un valor negativo representa subestimación.</li>
+<li><strong>Correlación:</strong> mide asociación lineal entre valores reales y predichos, pero no sustituye las métricas de error.</li>
+</ul>
+<section id="especialidad-01-quirúrgica" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="especialidad-01-quirúrgica"><span class="header-section-number">4.1</span> Especialidad 01 – Quirúrgica</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Escenario</th>
+<th>Modelo</th>
+<th style="text-align: right;">WAPE</th>
+<th style="text-align: right;">MAE (R<span class="math inline">\() | RMSE (R\)</span>)</th>
+<th style="text-align: right;">Sesgo (%)</th>
+<th style="text-align: right;">Correlación</th>
+<th style="text-align: right;"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sensibilidad ampliado</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;"><strong>31,24 %</strong></td>
+<td style="text-align: right;">11.696,45</td>
+<td style="text-align: right;">15.742,29</td>
+<td style="text-align: right;">-1,91 %</td>
+<td style="text-align: right;">0,734</td>
+</tr>
+<tr class="even">
+<td>Ingreso hospital</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;">31,56 %</td>
+<td style="text-align: right;">11.816,38</td>
+<td style="text-align: right;">15.905,16</td>
+<td style="text-align: right;">-2,60 %</td>
+<td style="text-align: right;">0,728</td>
+</tr>
+<tr class="odd">
+<td>Ingreso</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;">84,14 %</td>
+<td style="text-align: right;">31.500,31</td>
+<td style="text-align: right;">37.059,00</td>
+<td style="text-align: right;">-78,93 %</td>
+<td style="text-align: right;">0,243</td>
+</tr>
+<tr class="even">
+<td>Ingreso</td>
+<td>Ranger</td>
+<td style="text-align: right;">83,83 %</td>
+<td style="text-align: right;">31.384,23</td>
+<td style="text-align: right;">36.844,74</td>
+<td style="text-align: right;">-78,32 %</td>
+<td style="text-align: right;">0,253</td>
+</tr>
+</tbody>
+</table>
+<p>XGBoost Tweedie en sensibilidad ampliada obtuvo el menor WAPE entre los resultados comparados. Su sesgo agregado fue de -1,91 %, lo que indica una subestimación global relativamente pequeña frente a los escenarios de ingreso. La correlación de 0,734 muestra asociación entre valores reales y predicciones, aunque el WAPE de 31,24 % evidencia un margen de error todavía importante.</p>
+</section>
+<section id="especialidad-03-clínica" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="especialidad-03-clínica"><span class="header-section-number">4.2</span> Especialidad 03 – Clínica</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Escenario</th>
+<th>Modelo</th>
+<th style="text-align: right;">WAPE</th>
+<th style="text-align: right;">MAE (R<span class="math inline">\() | RMSE (R\)</span>)</th>
+<th style="text-align: right;">Sesgo (%)</th>
+<th style="text-align: right;">Correlación</th>
+<th style="text-align: right;"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Baseline</td>
+<td>Mediana</td>
+<td style="text-align: right;"><strong>80,37 %</strong></td>
+<td style="text-align: right;">2.040,66</td>
+<td style="text-align: right;">4.360,04</td>
+<td style="text-align: right;">-58,96 %</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr class="even">
+<td>Sensibilidad ampliado</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;">88,31 %</td>
+<td style="text-align: right;">2.242,16</td>
+<td style="text-align: right;">3.860,14</td>
+<td style="text-align: right;">0,25 %</td>
+<td style="text-align: right;">0,334</td>
+</tr>
+<tr class="odd">
+<td>Ingreso hospital</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;">88,64 %</td>
+<td style="text-align: right;">2.250,58</td>
+<td style="text-align: right;">3.864,99</td>
+<td style="text-align: right;">0,41 %</td>
+<td style="text-align: right;">0,331</td>
+</tr>
+<tr class="even">
+<td>Ingreso</td>
+<td>XGBoost Tweedie</td>
+<td style="text-align: right;">143,96 %</td>
+<td style="text-align: right;">3.654,98</td>
+<td style="text-align: right;">5.209,28</td>
+<td style="text-align: right;">70,83 %</td>
+<td style="text-align: right;">0,016</td>
+</tr>
+</tbody>
+</table>
+<p>En la especialidad clínica, la mediana obtuvo el menor WAPE, aunque subestimó el costo agregado en 58,96 %. XGBoost Tweedie en sensibilidad ampliada tuvo un sesgo cercano a cero (0,25 %), pero su WAPE fue mayor (88,31 %). Esto muestra que la calibración del total agregado y la precisión registro a registro son objetivos distintos.</p>
+</section>
+<section id="decisión-de-modelos" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="decisión-de-modelos"><span class="header-section-number">4.3</span> Decisión de modelos</h2>
+<p>La decisión basada exclusivamente en WAPE selecciona XGBoost Tweedie en sensibilidad ampliada para la especialidad 01 y la mediana para la especialidad 03. Si se prioriza la calibración agregada, XGBoost Tweedie en sensibilidad ampliada es preferible para la especialidad 03 por su sesgo de 0,25 %, aunque no minimiza el WAPE. La selección debe hacerse por especialidad y según el objetivo operativo; no es adecuado declarar un único ganador para todas las especialidades.</p>
+</section>
+</section>
+<section id="auditoría-temporal-e-interpretabilidad" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Auditoría temporal e interpretabilidad</h1>
+<section id="disponibilidad-de-predictores" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="disponibilidad-de-predictores"><span class="header-section-number">5.1</span> Disponibilidad de predictores</h2>
+<p>La auditoría distinguió variables compatibles con la predicción al ingreso, variables cuya disponibilidad temporal requiere verificación y variables derivadas o redundantes. <code>ESPEC_COD_MODEL</code> tuvo una importancia relativa elevada en el análisis previo (65,09 % del Gain relativo reportado), pero su disponibilidad exacta al momento de ingreso no quedó demostrada. Por ello, se trató como variable de sensibilidad y no como evidencia suficiente para afirmar que el modelo puede utilizarla en una predicción estrictamente al ingreso.</p>
+<p><code>REGION_BR_MODEL</code> se consideró una alternativa geográfica derivada de la UF. También se identificaron variables redundantes o sin variación útil, excluidas de la especificación de ingreso. La importancia predictiva no demuestra causalidad ni garantiza que una variable esté disponible en el momento de uso.</p>
+</section>
+<section id="interpretabilidad-shap" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="interpretabilidad-shap"><span class="header-section-number">5.2</span> Interpretabilidad SHAP</h2>
+<p>Se ejecutó el flujo SHAP para los modelos XGBoost guardados de sensibilidad ampliada, ingreso hospital e ingreso. Las matrices de diseño reportadas tenían 257, 232 y 153 columnas, respectivamente. La codificación expandida de variables categóricas explica que el número de columnas sea mayor que el número de predictores originales.</p>
+<p>SHAP descompone la predicción de cada observación en contribuciones de las variables respecto de una predicción de referencia. Estas contribuciones describen el comportamiento del modelo; no deben interpretarse como efectos causales.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/11_shap_beeswarm.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/11_shap_dependencia_1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/11_shap_dependencia_2.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/11_shap_importancia_global.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_2_distribucion_SHAP.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_2_importancia_SHAP.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_3_importancia_SHAP_original.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_4_top25_SHAP_CORREGIDO.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_6_SHAP_INGRESO.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_6_SHAP_INGRESO_HOSPITAL.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/20_6_SHAP_SENSIBILIDAD_AMPLIADO.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="limitaciones" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Limitaciones</h1>
+<ol type="1">
+<li>El desempeño predictivo es desigual entre especialidades y el error de la especialidad clínica continúa siendo elevado.</li>
+<li>Ningún resultado reportado alcanza un WAPE inferior al 15 %.</li>
+<li>La disponibilidad temporal de algunas variables hospitalarias requiere confirmación antes de presentar el escenario ampliado como un modelo utilizable estrictamente al ingreso.</li>
+<li>La distribución de costos difiere notablemente entre las especialidades 01 y 03; los resultados globales pueden ocultar esta heterogeneidad.</li>
+<li>Se identificó una AIH repetida entre archivos mensuales con <code>IDENT</code> diferentes. El caso fue documentado y no eliminado automáticamente.</li>
+<li>SHAP explica las predicciones del modelo, pero no establece relaciones causales.</li>
+</ol>
+</section>
+<section id="conclusiones" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Conclusiones</h1>
+<p>El flujo permitió preparar y auditar una base de 222.492 registros, establecer una partición temporal y comparar modelos para estimar el valor total de internación por N18. La auditoría identificó registros de 2023 fuera del periodo de evaluación, un identificador de AIH repetido entre archivos mensuales y ausencia de filas completamente idénticas.</p>
+<p>El análisis descriptivo evidenció una marcada diferencia entre las especialidades clínica y quirúrgica: la primera concentra la mayoría de registros, mientras que la segunda representa una proporción del costo total muy superior a su participación en el volumen. Esta heterogeneidad se refleja en el desempeño predictivo.</p>
+<p>Para la especialidad quirúrgica, XGBoost Tweedie en sensibilidad ampliada fue el mejor modelo comparado por WAPE (31,24 %) y presentó un sesgo agregado de -1,91 %. Para la especialidad clínica, la mediana obtuvo el menor WAPE (80,37 %), mientras que XGBoost Tweedie en sensibilidad ampliada logró una calibración agregada más cercana al total real (sesgo de 0,25 %), a costa de un WAPE mayor (88,31 %).</p>
+<p>En consecuencia, la selección debe hacerse por especialidad y según el objetivo operativo: minimizar error relativo o mejorar la calibración agregada. Los resultados constituyen una comparación experimental y no permiten afirmar que se alcanzó un WAPE inferior al 15 %. La auditoría de disponibilidad temporal y la interpretabilidad SHAP complementan la evaluación, pero las variables cuya disponibilidad al ingreso no está demostrada deben mantenerse en escenarios de sensibilidad.</p>
+</section>
+<section id="reproducibilidad" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Reproducibilidad</h1>
+<p>El repositorio contiene scripts R para descarga, consolidación, preparación de bases, conciliación, auditorías, construcción de predictores, modelamiento, comparación e interpretabilidad. Los resultados derivados se almacenan en <code>outputs/</code>, mientras que los modelos entrenados se conservan en <code>models/</code>. Los datos originales no deben subirse al repositorio si la rúbrica exige mantenerlos fuera de Git.</p>
+<p>Desde la carpeta raíz del proyecto, con Quarto instalado, ejecutar:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render reports/informe_final.qmd <span class="at">--to</span> html</span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>El HTML resultante se genera junto al archivo fuente dentro de <code>reports/</code>.</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,13 @@
+id,tipo,consulta,criterio_relevancia
+Q01,terminos literales,shampoo johnsons manzanilla 400 ml,"Relevante solo si es un champu (shampoo) Johnson's de variante manzanilla (incluye 'cabello claro con manzanilla') de 400 mL"
+Q02,sinonimo (champu/shampoo),champu de manzanilla para bebe,"Relevante si es un champu o shampoo cuyo nombre incluye manzanilla (cualquier marca y tamano)"
+Q03,sinonimo (perfume/colonia),perfume para bebe,"Relevante si es una colonia, agua de colonia o perfume para bebe o ninos (cualquier marca y tamano)"
+Q04,errores de digitacion,shampo johnsn manzanila 400ml,"Mismo criterio que Q01 (champu Johnson's manzanilla 400 mL)"
+Q05,presentacion,crema hidratante 800 ml,"Relevante solo si es una crema (hidratante, corporal o liquida) de 800 mL"
+Q06,general (subcategoria),aceite para bebe,"Relevante si es un aceite corporal o de masaje para bebe (cualquier marca y tamano)"
+Q07,especifica (marca+variante+presentacion),shampoo muss kids manzanilla 400 ml,"Relevante solo si es el champu Muss Kids de manzanilla de 400 mL"
+Q08,fuera de la categoria,panales etapa 3,"No existe ningun producto relevante en la categoria: todo resultado es irrelevante; lo correcto es no devolver nada"
+Q09,estrategia con resultados pobres,champu anticaspa 400,"Relevante solo si es un champu anticaspa; la categoria (cuidado del bebe) no tiene ninguno, asi que todo resultado es irrelevante"
+Q10,presentacion en paquete,jabon en barra 3 unidades 75 g,"Relevante solo si es un jabon en barra en paquete de 3 unidades de 75 g (225 g en total)"
+Q11,abreviatura (aco = acondicionador),acondicionador kids 2 en 1,"Relevante si es un acondicionador o un shampoo-acondicionador (2 en 1) para ninos (kids); los anuncios lo escriben 'acondicionador' o 'Aco'"
+Q12,marca + tipo + presentacion,jabon liquido dove 200 ml,"Relevante solo si es jabon liquido Baby Dove de 200 mL (cualquier variante)"

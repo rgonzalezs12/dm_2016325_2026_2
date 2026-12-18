@@ -1,0 +1,115 @@
+variable,presente,pct_vacio_o_cero,valores_distintos,grupo,descripcion,tipo,decision
+UF_ZI,True,0.0,897.0,Gestión,Código del municipio gestor de la AIH,Código,Identificador: no se usa en el modelo
+ANO_CMPT,True,0.0,1.0,Gestión,Año de competencia (procesamiento) de la AIH,Numérico,Vacía o constante: se elimina
+MES_CMPT,True,0.0,7.0,Gestión,Mes de competencia (procesamiento) de la AIH,Numérico,Se conserva
+ESPEC,True,0.0,5.0,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código,Se conserva
+CGC_HOSP,True,24.34,1032.0,Hospital,CNPJ (identificación tributaria) del establecimiento,Código,Identificador: no se usa en el modelo
+N_AIH,True,0.0,74167.0,Internación,Número de la AIH,Código,Identificador: no se usa en el modelo
+IDENT,True,0.0,2.0,Internación,Tipo de AIH (1: principal; 3: continuación; 5: larga permanencia),Código,Se conserva
+CEP,True,0.0,36829.0,Paciente,Código postal de residencia del paciente,Código,Identificador: no se usa en el modelo
+MUNIC_RES,True,0.0,4966.0,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código,Se conserva
+NASC,True,0.0,26291.0,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,Identificador: no se usa en el modelo
+SEXO,True,0.0,2.0,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código,Se conserva
+UTI_MES_IN,True,100.0,1.0,UCI,Días de UCI en el mes inicial (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_MES_AN,True,100.0,1.0,UCI,Días de UCI en el mes anterior al alta (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_MES_AL,True,100.0,1.0,UCI,Días de UCI en el mes del alta (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_MES_TO,True,75.62,48.0,UCI,Total de días en UCI,Numérico,Se conserva
+MARCA_UTI,True,0.0,11.0,UCI,"Tipo de UCI utilizada (adulto, pediátrica, neonatal, quemados, entre otras)",Código,Se conserva
+UTI_INT_IN,True,100.0,1.0,UCI,Días en unidad intermedia en el mes inicial (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_INT_AN,True,100.0,1.0,UCI,Días en unidad intermedia en el mes anterior al alta (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_INT_AL,True,100.0,1.0,UCI,Días en unidad intermedia en el mes del alta (campo descontinuado),Numérico,Vacía o constante: se elimina
+UTI_INT_TO,True,100.0,1.0,UCI,Total de días en unidad intermedia,Numérico,Vacía o constante: se elimina
+DIAR_ACOM,True,41.06,80.0,Estancia,Cantidad de diarias de acompañante,Numérico,Se conserva
+QT_DIARIAS,True,1.62,100.0,Estancia,Cantidad de diarias pagadas,Numérico,Se conserva
+PROC_SOLIC,True,0.0,260.0,Procedimientos,Procedimiento solicitado (código de 10 dígitos de la tabla SIGTAP),Código,Se conserva
+PROC_REA,True,0.0,224.0,Procedimientos,Procedimiento realizado (código de 10 dígitos de la tabla SIGTAP),Código,Se conserva
+VAL_SH,True,0.0,48933.0,Valores,Valor de los servicios hospitalarios (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SP,True,0.0,10951.0,Valores,Valor de los servicios profesionales (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SADT,True,100.0,1.0,Valores,Valor de servicios auxiliares de diagnóstico y terapia (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_RN,True,100.0,1.0,Valores,Valor del recién nacido (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_ACOMP,True,100.0,1.0,Valores,Valor del acompañante (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_ORTP,True,100.0,1.0,Valores,Valor de órtesis y prótesis (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SANGUE,True,100.0,1.0,Valores,Valor de sangre (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SADTSR,True,100.0,1.0,Valores,Valor de SADT sin remuneración (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_TRANSP,True,100.0,1.0,Valores,Valor de trasplante (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_OBSANG,True,100.0,1.0,Valores,Valor de analgesia obstétrica (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_PED1AC,True,100.0,1.0,Valores,Valor de la primera consulta pediátrica (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+VAL_TOT,True,0.0,49861.0,Valores,Valor total pagado por la AIH (R$). Variable objetivo del taller,Numérico,Variable objetivo
+VAL_UTI,True,75.62,222.0,Valores,Valor de UCI (R$),Numérico,Proxy del costo: no se usa en el modelo
+US_TOT,True,0.0,45259.0,Valores,Valor total de la AIH en dólares,Numérico,Proxy del costo: no se usa en el modelo
+DT_INTER,True,0.0,373.0,Internación,Fecha de internación (AAAAMMDD),Fecha,Se conserva
+DT_SAIDA,True,0.0,355.0,Internación,Fecha de salida (AAAAMMDD),Fecha,Se conserva
+DIAG_PRINC,True,0.0,9.0,Diagnósticos,Diagnóstico principal (CID-10),Código,Se conserva
+DIAG_SECUN,True,0.0,1.0,Diagnósticos,Diagnóstico secundario (campo descontinuado; ver DIAGSEC1 a DIAGSEC9),Código,Vacía o constante: se elimina
+COBRANCA,True,0.0,19.0,Internación,"Motivo de salida o de permanencia (alta, transferencia, óbito, entre otros)",Código,Se conserva
+NATUREZA,True,0.0,1.0,Hospital,Naturaleza del establecimiento (campo descontinuado; ver NAT_JUR),Código,Vacía o constante: se elimina
+NAT_JUR,True,0.0,20.0,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código,Se conserva
+GESTAO,True,0.0,2.0,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código,Se conserva
+RUBRICA,True,0.0,1.0,Gestión,Rúbrica de financiación (campo descontinuado),Código,Vacía o constante: se elimina
+IND_VDRL,True,0.0,2.0,Gestación,Indica si se realizó el examen VDRL (sífilis),Código,Solo aplica a otros tipos de internación: se elimina
+MUNIC_MOV,True,0.0,1245.0,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código,Se conserva
+COD_IDADE,True,0.0,4.0,Paciente,Unidad de la edad (2: días; 3: meses; 4: años; 5: más de 100 años),Código,Se conserva
+IDADE,True,0.14,100.0,Paciente,"Edad del paciente, en la unidad indicada por COD_IDADE",Numérico,Se conserva
+DIAS_PERM,True,1.78,100.0,Estancia,Días de permanencia,Numérico,Se conserva
+MORTE,True,0.0,2.0,Internación,Indicador de óbito durante la internación (1: sí; 0: no),Código,Se conserva
+NACIONAL,True,0.0,40.0,Paciente,Código de nacionalidad del paciente,Código,Se conserva
+NUM_PROC,True,100.0,0.0,Gestión,Número de procesamiento (campo descontinuado),Código,Vacía o constante: se elimina
+CAR_INT,True,0.0,5.0,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código,Se conserva
+TOT_PT_SP,True,100.0,1.0,Valores,Total de puntos de servicios profesionales (campo descontinuado),Numérico,Proxy del costo: no se usa en el modelo
+CPF_AUT,True,100.0,0.0,Gestión,CPF del autorizador (campo descontinuado),Código,Vacía o constante: se elimina
+HOMONIMO,True,0.0,3.0,Paciente,Indicador de paciente homónimo,Código,Se conserva
+NUM_FILHOS,True,100.0,1.0,Planificación familiar,Número de hijos (solo en AIH de esterilización),Numérico,Vacía o constante: se elimina
+INSTRU,True,0.0,1.0,Planificación familiar,Grado de instrucción del paciente (solo en AIH de esterilización),Código,Vacía o constante: se elimina
+CID_NOTIF,True,100.0,0.0,Diagnósticos,CID de notificación (planificación familiar y gestación),Código,Vacía o constante: se elimina
+CONTRACEP1,True,0.0,1.0,Planificación familiar,Método anticonceptivo previo 1 (solo en AIH de esterilización),Código,Vacía o constante: se elimina
+CONTRACEP2,True,0.0,1.0,Planificación familiar,Método anticonceptivo previo 2 (solo en AIH de esterilización),Código,Vacía o constante: se elimina
+GESTRISCO,True,0.0,1.0,Gestación,Indicador de gestante de riesgo,Código,Vacía o constante: se elimina
+INSC_PN,True,0.0,1.0,Gestación,Número de inscripción de la gestante en el programa de prenatal,Código,Vacía o constante: se elimina
+SEQ_AIH5,True,0.0,1.0,Internación,Secuencial de la AIH de larga permanencia,Código,Vacía o constante: se elimina
+CBOR,True,0.0,3.0,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código,Se conserva
+CNAER,True,0.0,3.0,Paciente,Código de accidente de trabajo,Código,Se conserva
+VINCPREV,True,0.0,3.0,Paciente,Vínculo con la previsión social,Código,Se conserva
+GESTOR_COD,True,0.0,17.0,Gestión,Motivo de autorización de la AIH por el gestor,Código,Se conserva
+GESTOR_TP,True,0.0,2.0,Gestión,Tipo de gestor (estatal o municipal),Código,Se conserva
+GESTOR_CPF,True,0.0,708.0,Gestión,CPF del gestor,Código,Identificador: no se usa en el modelo
+GESTOR_DT,True,100.0,0.0,Gestión,Fecha de autorización del gestor,Fecha,Vacía o constante: se elimina
+CNES,True,0.0,1584.0,Hospital,Código del establecimiento en el Catastro Nacional de Establecimientos de Salud (CNES),Código,Se conserva
+CNPJ_MANT,True,44.84,556.0,Hospital,CNPJ de la entidad mantenedora del establecimiento,Código,Identificador: no se usa en el modelo
+INFEHOSP,True,100.0,0.0,Internación,Indicador de infección hospitalaria,Código,Vacía o constante: se elimina
+CID_ASSO,True,0.0,1.0,Diagnósticos,CID de la causa asociada,Código,Vacía o constante: se elimina
+CID_MORTE,True,0.0,1.0,Diagnósticos,CID de la causa de la muerte,Código,Vacía o constante: se elimina
+COMPLEX,True,0.0,2.0,Procedimientos,Complejidad del procedimiento (media o alta),Código,Se conserva
+FINANC,True,0.0,2.0,Procedimientos,Tipo de financiación del procedimiento,Código,Se conserva
+FAEC_TP,True,99.01,2.0,Procedimientos,Subtipo de financiación FAEC (Fondo de Acciones Estratégicas y Compensación),Código,Se conserva
+REGCT,True,0.0,8.0,Hospital,Régimen contractual del establecimiento,Código,Se conserva
+RACA_COR,True,0.0,5.0,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código,Se conserva
+ETNIA,True,0.0,31.0,Paciente,Etnia del paciente indígena,Código,Se conserva
+SEQUENCIA,True,0.0,29165.0,Gestión,Número secuencial del registro en la remesa,Código,Identificador: no se usa en el modelo
+REMESSA,True,0.0,3907.0,Gestión,Número de la remesa enviada por el establecimiento,Código,Identificador: no se usa en el modelo
+AUD_JUST,True,99.19,136.0,Gestión,Justificación del auditor para aceptar una AIH sin número de tarjeta SUS,Texto,Identificador: no se usa en el modelo
+SIS_JUST,True,99.46,97.0,Gestión,Justificación del establecimiento para aceptar una AIH sin número de tarjeta SUS,Texto,Identificador: no se usa en el modelo
+VAL_SH_FED,True,99.37,64.0,Valores,Complemento federal de los servicios hospitalarios (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SP_FED,True,99.37,67.0,Valores,Complemento federal de los servicios profesionales (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SH_GES,True,99.97,6.0,Valores,Complemento del gestor de los servicios hospitalarios (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_SP_GES,True,99.97,6.0,Valores,Complemento del gestor de los servicios profesionales (R$),Numérico,Proxy del costo: no se usa en el modelo
+VAL_UCI,True,100.0,1.0,Valores,Valor de UCI (R$),Numérico,Proxy del costo: no se usa en el modelo
+MARCA_UCI,True,0.0,1.0,UCI,Tipo de UCI utilizada (nueva codificación),Código,Vacía o constante: se elimina
+DIAGSEC1,True,0.0,755.0,Diagnósticos,Diagnóstico secundario 1 (CID-10),Código,Se conserva
+DIAGSEC2,True,95.82,481.0,Diagnósticos,Diagnóstico secundario 2 (CID-10),Código,Se conserva
+DIAGSEC3,True,98.28,310.0,Diagnósticos,Diagnóstico secundario 3 (CID-10),Código,Se conserva
+DIAGSEC4,True,99.36,180.0,Diagnósticos,Diagnóstico secundario 4 (CID-10),Código,Se conserva
+DIAGSEC5,True,99.73,109.0,Diagnósticos,Diagnóstico secundario 5 (CID-10),Código,Vacía o constante: se elimina
+DIAGSEC6,True,99.91,46.0,Diagnósticos,Diagnóstico secundario 6 (CID-10),Código,Vacía o constante: se elimina
+DIAGSEC7,True,99.97,18.0,Diagnósticos,Diagnóstico secundario 7 (CID-10),Código,Vacía o constante: se elimina
+DIAGSEC8,True,100.0,1.0,Diagnósticos,Diagnóstico secundario 8 (CID-10),Código,Vacía o constante: se elimina
+DIAGSEC9,True,100.0,0.0,Diagnósticos,Diagnóstico secundario 9 (CID-10),Código,Vacía o constante: se elimina
+TPDISEC1,True,0.0,2.0,Diagnósticos,Tipo del diagnóstico secundario 1,Código,Se conserva
+TPDISEC2,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 2,Código,Se conserva
+TPDISEC3,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 3,Código,Se conserva
+TPDISEC4,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 4,Código,Se conserva
+TPDISEC5,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 5,Código,Se conserva
+TPDISEC6,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 6,Código,Se conserva
+TPDISEC7,True,0.0,3.0,Diagnósticos,Tipo del diagnóstico secundario 7,Código,Se conserva
+TPDISEC8,True,0.0,2.0,Diagnósticos,Tipo del diagnóstico secundario 8,Código,Se conserva
+TPDISEC9,True,0.0,1.0,Diagnósticos,Tipo del diagnóstico secundario 9,Código,Vacía o constante: se elimina
+FONTE_ORC,False,,,Gestión,Fuente presupuestaria (disponible desde marzo de 2025),Código,No viene en los archivos

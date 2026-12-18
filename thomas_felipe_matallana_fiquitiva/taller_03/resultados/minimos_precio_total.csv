@@ -1,0 +1,4 @@
+supermercado,busqueda,presentacion,precio,url_origen,consultado,volumen_unidad_ml,unidades,volumen_total_ml,precio_ml,envase,variedad
+Exito,club colombia,Cerveza CLUB COLOMBIA lata roja (330 ml),3700,https://www.exito.com/s?q=club%20colombia,2026-10-26T23:38:32Z,330,1,330,11.212121212121213,lata,roja
+Exito,michelob,Cerveza MICHELOB ULTRA internacional (269 ml),2930,https://www.exito.com/s?q=michelob,2026-10-26T23:38:11Z,269,1,269,10.892193308550185,sin especificar,estandar
+Carulla,stella artois,Cerveza STELLA ARTOIS lata (269 ml),3560,https://www.carulla.com/s?q=stella%20artois,2026-10-26T23:38:54Z,269,1,269,13.234200743494425,lata,estandar

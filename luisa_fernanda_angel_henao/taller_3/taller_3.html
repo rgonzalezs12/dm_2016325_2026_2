@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Luisa Fernanda Angel Henao">
+
+<title>Costo de internaciones por infecciones de piel (L00-L08) en el SUS</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="taller_3_files/libs/clipboard/clipboard.min.js"></script>
+<script src="taller_3_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="taller_3_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="taller_3_files/libs/quarto-html/popper.min.js"></script>
+<script src="taller_3_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="taller_3_files/libs/quarto-html/anchor.min.js"></script>
+<link href="taller_3_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="taller_3_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="taller_3_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="taller_3_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="taller_3_files/libs/bootstrap/bootstrap-215b371544c282197b31c8aa00ce3677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Costo de internaciones por infecciones de piel (L00-L08) en el SUS</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Luisa Fernanda Angel Henao </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="problema" class="level2">
+<h2 class="anchored" data-anchor-id="problema">1. Problema</h2>
+<p>La pregunta del taller es predecir el costo final de cada internación (VAL_TOTAL, en reales) a partir de variables disponibles al ingreso y durante la estadía, usando microdatos del SIH-RD de 2024 y 2025. La enfermedad seleccionada son las infecciones de la piel y del tejido subcutáneo, grupo CIE-10 L00 a L08: L00 (síndrome de piel escaldada estafilocócica), L01 (impétigo), L02 (absceso cutáneo, forúnculo y carbúnculo), L03 (celulitis), L04 (linfadenitis aguda), L05 (quiste pilonidal) y L08 (otras infecciones locales de la piel y el tejido subcutáneo).</p>
+<p>Tras la unificación y la eliminación de costos cero quedan 241.708 internaciones, muy por encima del mínimo de 10.000.</p>
+</section>
+<section id="datos-y-calidad" class="level2">
+<h2 class="anchored" data-anchor-id="datos-y-calidad">2. Datos y calidad</h2>
+<p>Se descargaron los archivos SIH-RD de los 27 estados para 2024 y 2025 (24 meses), con el script <code>descarga.R</code>. Tras filtrar por diagnóstico principal L00–L08 se obtuvieron 241.771 registros, que se unificaron en 241.711 internaciones principales (IDENT 1). Tras eliminar 3 costos cero quedan 241.708 internaciones finales.</p>
+<p>La base tenía 114 columnas. <code>01_limpieza.R</code> elimina 64 de ellas, las que aparecen en su lista de eliminación y se agrupan así: identificadores y datos administrativos del hospital o del profesional (CNPJ, CEP, CGC_HOSP, CNPJ_MANT, CPF_AUT, <code>GESTOR_*</code>, INSC_PN, CBOR, CNAER, SEQUENCIA, REMESSA); componentes de cobro que forman parte del costo que se quiere predecir (VAL_SADT, VAL_RN, VAL_ACOMP, VAL_ORTP, VAL_SANGUE, VAL_SADTSR, VAL_TRANSP, VAL_OBSANG, VAL_PED1AC); campos de UTI en formato mensual o de internación (<code>UTI_MES_*</code>, <code>UTI_INT_*</code>, MARCA_UTI, MARCA_UCI); diagnósticos secundarios y campos de notificación o justificación (DIAG_SECUN, DIAGSEC2 a DIAGSEC9, CID_ASSO, CID_MORTE, CID_NOTIF, AUD_JUST, SIS_JUST); y otros campos vacíos o descontinuados (NATUREZA, RUBRICA, NUM_FILHOS, INSTRU, CONTRACEP1, CONTRACEP2, GESTRISCO, IND_VDRL, REGCT, VINCPREV, COMPLEX, FAEC_TP, FONTE_ORC, ETNIA, entre otros).</p>
+<p>Los campos de relleno se tratan así. En IDADE hay 236 registros con “000”, “0000” u otros valores de relleno; en DIAS_PERM, 9.303; en VAL_TOT, 3; en VAL_SH, 5, y en VAL_SP, 6. En CNES, CBOR y RACA_COR no hay ninguno. En CNAER, VINCPREV y ETNIA casi todos los registros son de relleno (más de 239.000 de 241.771), por eso se eliminan o se tratan como una categoría más. La conversión a numérico de las variables de valor, edad y días transforma los textos no numéricos en NA, y la edad faltante se imputa con la mediana.</p>
+<p>La unificación de IDENT 5 parte de un registro principal por internación. Hubo 60 registros de continuación (IDENT 5). De ellos, 1 es huérfano, porque no tiene principal con el mismo N_AIH, y se descartó. Otros 2 tienen un cobro idéntico al del principal y se descartaron como duplicados de cobro. Los 57 restantes son continuaciones válidas que se sumaron al principal (VAL_TOT_CONT, DIAS_CONT y N_CONT), y pertenecen a 36 AIH.</p>
+<p>Se eliminaron 3 internaciones con costo total igual a cero. Las 40 predicciones negativas del modelo (0,03 %) no se corrigen en el código; se truncan a cero solo al reportar los resultados, y así se indica en el informe.</p>
+</section>
+<section id="variables-proxy" class="level2">
+<h2 class="anchored" data-anchor-id="variables-proxy">3. Variables proxy</h2>
+<p>Las variables que contienen parte del costo son VAL_SH, VAL_SP, VAL_UTI, VAL_UCI, US_TOT, VAL_SH_FED, VAL_SP_FED, VAL_SH_GES y VAL_SP_GES. Se conservan en la tabla de internaciones, pero se excluyen de la matriz de predictores tanto en el modelo como en SHAP.</p>
+<p>La relación de cada variable con VAL_TOT en la base de internaciones principales es muy distinta. La suma VAL_SH + VAL_SP tiene una correlación de 0,999 con VAL_TOT y es exactamente igual en el 98,46 % de los casos. US_TOT tiene una correlación de 0,9982 y VAL_UTI de 0,9317. En cambio, VAL_UCI tiene 0,0616, VAL_SH_FED 0,0231, VAL_SP_FED 0,0200, VAL_SH_GES 0,0243 y VAL_SP_GES 0,0351. En estos casos la relación con el total es débil en la base de internaciones principales. La decisión de excluirlas no se basa en un efecto medido, sino en que son componentes de pago del mismo costo que se quiere predecir: incluirlas produciría una predicción que reproduce parte del pago en lugar de estimar el costo.</p>
+</section>
+<section id="análisis-descriptivo" class="level2">
+<h2 class="anchored" data-anchor-id="análisis-descriptivo">4. Análisis descriptivo</h2>
+<p>Hubo 119.065 internaciones en 2024 y 122.643 en 2025, una diferencia de 3.578. La cantidad mensual se mantiene entre 9.390 y 10.899 internaciones.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Mes</th>
+<th>2024</th>
+<th>2025</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>01</td>
+<td>10.030</td>
+<td>10.790</td>
+</tr>
+<tr class="even">
+<td>02</td>
+<td>10.043</td>
+<td>10.375</td>
+</tr>
+<tr class="odd">
+<td>03</td>
+<td>10.734</td>
+<td>10.899</td>
+</tr>
+<tr class="even">
+<td>04</td>
+<td>10.462</td>
+<td>10.127</td>
+</tr>
+<tr class="odd">
+<td>05</td>
+<td>9.943</td>
+<td>10.223</td>
+</tr>
+<tr class="even">
+<td>06</td>
+<td>9.703</td>
+<td>9.666</td>
+</tr>
+<tr class="odd">
+<td>07</td>
+<td>9.830</td>
+<td>10.116</td>
+</tr>
+<tr class="even">
+<td>08</td>
+<td>9.860</td>
+<td>10.249</td>
+</tr>
+<tr class="odd">
+<td>09</td>
+<td>9.390</td>
+<td>10.136</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>9.785</td>
+<td>10.077</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>9.524</td>
+<td>9.845</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td>9.761</td>
+<td>10.140</td>
+</tr>
+</tbody>
+</table>
+<p>São Paulo concentra 44.571 internaciones (18,4 % del total), seguido de Minas Gerais con 22.201 y Bahía con 17.774. Estos tres estados suman 84.546 internaciones, cerca del 35 % del total. Los estados con menos registros son Roraima (1.345), Acre (1.381) y Amapá (1.598).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Código</th>
+<th>Estado</th>
+<th>Internaciones</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>35</td>
+<td>São Paulo</td>
+<td>44.571</td>
+</tr>
+<tr class="even">
+<td>31</td>
+<td>Minas Gerais</td>
+<td>22.201</td>
+</tr>
+<tr class="odd">
+<td>29</td>
+<td>Bahía</td>
+<td>17.774</td>
+</tr>
+<tr class="even">
+<td>33</td>
+<td>Río de Janeiro</td>
+<td>16.866</td>
+</tr>
+<tr class="odd">
+<td>23</td>
+<td>Ceará</td>
+<td>15.266</td>
+</tr>
+<tr class="even">
+<td>21</td>
+<td>Maranhão</td>
+<td>12.960</td>
+</tr>
+<tr class="odd">
+<td>41</td>
+<td>Paraná</td>
+<td>12.396</td>
+</tr>
+<tr class="even">
+<td>26</td>
+<td>Pernambuco</td>
+<td>12.383</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td>Pará</td>
+<td>12.108</td>
+</tr>
+<tr class="even">
+<td>43</td>
+<td>Rio Grande do Sul</td>
+<td>10.512</td>
+</tr>
+<tr class="odd">
+<td>42</td>
+<td>Santa Catarina</td>
+<td>8.234</td>
+</tr>
+<tr class="even">
+<td>13</td>
+<td>Amazonas</td>
+<td>7.732</td>
+</tr>
+<tr class="odd">
+<td>32</td>
+<td>Espírito Santo</td>
+<td>6.711</td>
+</tr>
+<tr class="even">
+<td>50</td>
+<td>Mato Grosso do Sul</td>
+<td>5.100</td>
+</tr>
+<tr class="odd">
+<td>52</td>
+<td>Goiás</td>
+<td>4.912</td>
+</tr>
+<tr class="even">
+<td>25</td>
+<td>Paraíba</td>
+<td>4.466</td>
+</tr>
+<tr class="odd">
+<td>53</td>
+<td>Distrito Federal</td>
+<td>3.934</td>
+</tr>
+<tr class="even">
+<td>51</td>
+<td>Mato Grosso</td>
+<td>3.922</td>
+</tr>
+<tr class="odd">
+<td>22</td>
+<td>Piauí</td>
+<td>3.834</td>
+</tr>
+<tr class="even">
+<td>11</td>
+<td>Rondônia</td>
+<td>3.018</td>
+</tr>
+<tr class="odd">
+<td>27</td>
+<td>Alagoas</td>
+<td>2.577</td>
+</tr>
+<tr class="even">
+<td>17</td>
+<td>Tocantins</td>
+<td>2.140</td>
+</tr>
+<tr class="odd">
+<td>28</td>
+<td>Sergipe</td>
+<td>1.916</td>
+</tr>
+<tr class="even">
+<td>24</td>
+<td>Rio Grande do Norte</td>
+<td>1.851</td>
+</tr>
+<tr class="odd">
+<td>16</td>
+<td>Amapá</td>
+<td>1.598</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td>Acre</td>
+<td>1.381</td>
+</tr>
+<tr class="odd">
+<td>14</td>
+<td>Roraima</td>
+<td>1.345</td>
+</tr>
+</tbody>
+</table>
+<p>La distribución de VAL_TOTAL es muy asimétrica: mediana R$ 340,6, media R$ 591,5, percentil 90 de R$ 905,9, percentil 99 de R$ 5.097 y máximo de R$ 74.523.</p>
+<p>La media es casi 1,7 veces la mediana. Unas pocas internaciones caras elevan el promedio, por lo que la media no describe una internación típica. El percentil 99 es 5,6 veces el percentil 90, y el máximo es unas 14,6 veces el percentil 99. Esta cola larga pesa mucho en el error del modelo: el 1 % más caro explica el 34,9 % del error total.</p>
+<p>Por sexo, los hombres (código 1) son 140.259 internaciones con mediana de R$ 341,0, y las mujeres (código 3) son 101.449 con mediana de R$ 340,6. La diferencia de medianas es mínima. Por carácter de la internación, las urgencias (código 02) son 211.701 con mediana de R$ 348,6, y las electivas (código 01) son 30.007 con mediana de R$ 292,6.</p>
+<p>Por especialidad, la de mayor volumen es la 03, con 125.778 internaciones y mediana de R$ 324,6. La especialidad 01 tiene mediana de R$ 554,2. La especialidad 04 tiene mediana de R$ 1.099,0 y percentil 90 de R$ 3.653,5, pero solo 175 casos, así que estos valores son inestables y deben leerse con cautela.</p>
+<p>Por uso de UCI, 235.523 internaciones no usaron UCI, con mediana de R$ 336,5. Las 6.185 que sí la usaron tienen mediana de R$ 3.956,7 y percentil 90 de R$ 11.484,1. Por días de permanencia, las internaciones de 0 a 2 días tienen mediana de R$ 207,3, las de 14 a 30 días tienen R$ 885,2 y las de 30 días o más tienen R$ 1.685,5. El costo crece con la permanencia, aunque la asociación no es lineal.</p>
+</section>
+<section id="modelamiento" class="level2">
+<h2 class="anchored" data-anchor-id="modelamiento">5. Modelamiento</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Modelo</th>
+<th>WAPE (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Baseline (mediana por especialidad y carácter)</td>
+<td>51,91</td>
+</tr>
+<tr class="even">
+<td>XGBoost con error absoluto (2025)</td>
+<td>43,49</td>
+</tr>
+</tbody>
+</table>
+<p>La meta de WAPE menor al 15 % no se cumplió.</p>
+<p>El modelo se eligió con datos de 2024 y no con 2025. Se separó un 20 % aleatorio de las internaciones de 2024 como validación interna y se compararon dos XGBoost: uno con error absoluto y otro con log(1 + costo). Se eligió el de menor WAPE en validación. Los datos de 2025 se usaron una sola vez, para la evaluación final. La validación es aleatoria dentro de 2024; una partición temporal sería una prueba más exigente.</p>
+<p>Las variables usadas son edad, sexo, raza o color, estado (derivado de UF_ZI), especialidad, carácter de la internación, naturaleza jurídica y tipo de gestión del hospital, diagnóstico principal, días de permanencia del registro principal (<code>DIAS_PERM</code>, sin las continuaciones) y mes de ingreso. Se usó el estado en lugar del municipio porque el municipio tiene miles de categorías y excede la memoria disponible. Las proxies se excluyeron porque contienen parte del costo que se quiere predecir.</p>
+</section>
+<section id="interpretación-con-shap" class="level2">
+<h2 class="anchored" data-anchor-id="interpretación-con-shap">6. Interpretación con SHAP</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-importancia" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-importancia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_importancia.png" class="img-fluid figure-img" width="1200">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-importancia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Importancia global de las variables (SHAP)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>En el gráfico de importancia global, DIAS_PERM es la variable con mayor valor SHAP medio absoluto, cercano a 110, muy por encima del resto. Le siguen ESPEC03 (cerca de 88) y ESPEC07 (cerca de 47). Después la caída es abrupta: edad_anos y NAT_JUR1244 rondan 14, y el resto de las variables aparece entre unos 3 y 12. El gráfico muestra la magnitud del efecto, no su dirección.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-beeswarm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-beeswarm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_beeswarm.png" class="img-fluid figure-img" width="1200">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-beeswarm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Distribución de valores SHAP por variable
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>El beeswarm muestra la distribución de los valores SHAP de cada variable en la muestra de 3.000 internaciones de 2025. Cada punto es una internación y el color indica el valor de la variable, de morado (bajo) a amarillo (alto). En DIAS_PERM la masa principal de puntos se encuentra entre unos -100 y 0, con una dispersión hacia la derecha que llega hasta cerca de 3.900, y en esa cola predominan los colores naranjas y rojos, es decir, valores altos de días de permanencia. En ESPEC03 y ESPEC07 se ven dos grupos separados: los puntos amarillos, con la especialidad presente, quedan hacia valores negativos, y los morados hacia valores positivos. Para NAT_JUR1244, los puntos amarillos se desplazan hacia la izquierda. Las categorías estado42, NAT_JUR3069 y DIAG_PRINCL088 aparecen en amarillo hacia la derecha, es decir, con efecto positivo cuando su valor es 1. Para edad_anos el efecto es pequeño en casi todo el rango. El gráfico muestra el patrón de color y dirección de cada variable; no explica por qué ESPEC03 tiene un efecto negativo tan grande.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-dep-dias" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dep-dias-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_dep_dias.png" class="img-fluid figure-img" width="1050">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dep-dias-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Dependencia de DIAS_PERM
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>La relación entre DIAS_PERM y su efecto SHAP es aproximadamente creciente. Con unos 25 días, los puntos se ubican entre unos 400 y 1.000 reales, y por encima de 40 días hay muy pocos casos, con más dispersión, y algunos quedan por encima de la tendencia general. Con 120 días el efecto llega a cerca de 3.900. Los puntos de NAT_JUR1244 igual a 1 (amarillo) parecen quedar algo por debajo de los morados para una misma cantidad de días.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-dep-edad" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dep-edad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_dep_edad.png" class="img-fluid figure-img" width="1050">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dep-edad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Dependencia de la edad
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>La relación entre la edad y su efecto SHAP es casi plana entre 0 y 60 años, con valores cercanos a cero. A partir de unos 60 años la nube se desplaza ligeramente hacia valores positivos. Hay pocos casos extremos: el punto más alto, de cerca de 520, corresponde a una persona de unos 61 años, y el más bajo, un valor negativo cercano a -400, corresponde a una persona de unos 29 años. Este último es el mismo caso que la explicación de costo alto de la figura siguiente, con edad_anos = 29 y una contribución de -402.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-ind-alta" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ind-alta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_individual_alta.png" class="img-fluid figure-img" width="1200">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ind-alta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Explicación de una internación de costo alto
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>La predicción de esta internación es de R$ 4.827, frente a un valor base (E[f(x)]) de R$ 430. La contribución más grande es DIAS_PERM = 71, que suma R$ 3.469. Le sigue NAT_JUR2011 = 1, con R$ 1.072. Esta variable no aparece en el gráfico de importancia global, que muestra las 15 variables de mayor valor medio, por lo que su peso parece propio de esta internación. GESTAO2 = 0 suma R$ 406. En sentido contrario, edad_anos = 29 resta R$ 402 y estado23 = 0 resta R$ 199. El resto de las variables tiene efectos pequeños.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-ind-baja" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ind-baja-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="output/shap_individual_baja.png" class="img-fluid figure-img" width="1200">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ind-baja-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Explicación de una internación de costo bajo
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Esta internación tiene una predicción de -R$ 51,3, la menor de la muestra de 3.000 casos según <code>which.min()</code> en <code>03_shap.R</code>. Es un caso de predicción negativa, de los que el informe trunca a cero al reportar. Su valor se explica sobre todo por DIAS_PERM = 0, que resta R$ 237, y por ESPEC03 = 1, que resta R$ 207. estado52 = 1 resta R$ 34,4, y ESPEC07 = 0 suma R$ 19,4. Las cuatro variables no agotan la predicción: el resto de las variables, agrupadas en “95 other features” en el gráfico, contribuye a la diferencia.</p>
+<p>Las asociaciones que muestran los gráficos SHAP no implican causalidad: una internación prolongada puede ser consecuencia de una complicación y no su causa, por lo que estos resultados orientan revisiones y no justifican por sí solos cambios de tratamiento o de pago.</p>
+</section>
+<section id="conclusiones-y-limitaciones" class="level2">
+<h2 class="anchored" data-anchor-id="conclusiones-y-limitaciones">7. Conclusiones y limitaciones</h2>
+<p><strong>¿Qué tan bien se predijo el costo?</strong> El modelo de error absoluto obtuvo un WAPE de 43,49 % en 2025, frente a 51,91 % del baseline. Hay mejora, pero no se cumple la meta de menos de 15 %. El error se concentra en el 1 % más caro de las internaciones.</p>
+<p><strong>¿Qué variables explican más?</strong> En el ranking de SHAP de <code>03_shap.R</code>, las variables de mayor valor medio absoluto son DIAS_PERM, ESPEC03, ESPEC07, edad_anos y NAT_JUR1244.</p>
+<p><strong>¿Qué tan confiable es el modelo con datos no usados?</strong> El WAPE de 43,49 % proviene de 2025, que no participó en la selección del modelo, por lo que es una estimación razonable del error con datos nuevos. Como el error depende de unas pocas internaciones muy caras, conviene reportar también el WAPE sin el 1 % más caro.</p>
+<p><strong>¿Qué decisiones se tomaron sobre las proxies?</strong> Se conservaron en la tabla y se excluyeron de la matriz de predictores. La decisión se basa en que son componentes de pago del mismo costo que se quiere predecir; incluirlas produciría una predicción que reproduce parte del pago en lugar de estimar el costo. Las correlaciones bajas de VAL_UCI, FED y GES no cambian esa decisión.</p>
+<p><strong>¿Qué limitaciones tienen la base y el modelo?</strong> La base es administrativa: registra lo cobrado, no el costo real de atención, y depende de tablas de precios que pueden cambiar entre 2024 y 2025. No incluye información de gravedad clínica ni comorbilidades. <code>DIAS_PERM</code> no incluye las continuaciones, y el modelo usa solo esa variable de días. La validación es aleatoria dentro de 2024. El modelo entrega una predicción puntual, sin intervalo. Además, 40 predicciones negativas se truncan solo en el reporte.</p>
+<p><strong>Mejoras para un trabajo futuro.</strong> Validar de forma temporal, usar <code>DIAS_TOTAL</code> en lugar de <code>DIAS_PERM</code>, incorporar procedimientos y comorbilidades del SIH, modelar la cola de alto costo con cuantiles o una segunda etapa, y reportar intervalos de predicción por internación.</p>
+<p><strong>Párrafo para la gerente financiera.</strong> Analizamos 241.708 internaciones por infecciones de la piel del SUS en 2024 y 2025. Una internación típica cuesta unos R$ 340, pero algunas superan los R$ 5.000 y la más cara supera los R$ 74.000, por lo que el promedio es engañoso. Entrenamos un modelo que estima el costo de cada internación a partir de su duración, especialidad, carácter y otras características disponibles al ingreso. Al probarlo con internaciones de 2025 que no usó para construirse, el error fue de 43 % del costo total: es un error ponderado por costo, no un promedio por internación. Con la mediana por especialidad el error fue de 52 %. El modelo todavía no es lo bastante preciso para presupuestar una internación individual, pero puede servir para proyectar el gasto total del grupo, donde los errores individuales tienden a compensarse, y para identificar qué tipos de internación concentran los costos más altos. El modelo muestra asociaciones, no causas, así que sus resultados sirven para orientar revisiones y no para cambiar tratamientos o pagos sin un análisis adicional.</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

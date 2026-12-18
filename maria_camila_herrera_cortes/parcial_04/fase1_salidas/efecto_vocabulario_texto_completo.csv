@@ -1,0 +1,11 @@
+﻿"paso","vocabulario","tokens","cambio_pct"
+"crudo",15214,290674,
+"html",15206,290674,-0.1
+"minusculas",11722,294890,-22.9
+"sinonimos",11710,294816,-0.1
+"presentaciones",11720,292030,0.1
+"puntuacion",9865,323064,-15.8
+"negaciones",9964,319433,1
+"stopwords",9928,266815,-0.4
+"singular",9249,266815,-6.8
+"stem",7811,266815,-15.5

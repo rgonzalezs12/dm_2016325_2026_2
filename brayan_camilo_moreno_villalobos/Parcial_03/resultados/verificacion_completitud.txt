@@ -1,0 +1,13 @@
+======================================================================
+VERIFICACIÓN DE COMPLETITUD - DESCARGA SIH-RD (N20-N23) 2024-2025
+Fecha/hora: 2026-11-28 22:36:53
+======================================================================
+Combinaciones esperadas (27 UFs x 24 meses): 648
+Completadas (OK / SKIP_EXISTENTE):          648
+Sin datos crudos en DATASUS (VACIO):        0
+Con error o faltantes:                      0
+Total registros crudos procesados:          28,819,891
+Total internaciones filtradas (N20-N23):    301,893
+Archivo consolidado: F:/parcial 3_mineria/data_filtrada/sih_rd_urolitiasis_2024_2025.rds (11.40 MB)
+
+RESULTADO: DESCARGA COMPLETA SIN FALTANTES (648/648).

@@ -1,0 +1,59 @@
+anuncio_id,grupo,nombre,marca_ref,contenido_valor_ref,contenido_unidad_ref,n_unidades_ref,variante_ref,nota
+exito:176336,comparable,Repelente STAY OFF de insectos amazonic en spray (120  ml),stay off,120,ml,1,amazonic,
+exito:209941,comparable,Repelente STAY OFF de insectos niños en spray (120  ml),stay off,120,ml,1,nino,
+exito:3046477,comparable,Repelente BACTERION kids crema (120  gr),bacterion,120,g,1,nino,
+exito:3069262,comparable,Repelente BACTERION en loción family spray (150  ml),bacterion,150,ml,1,family,
+exito:3113398,comparable,Repelente AUTAN insectos extra protección en spray (177  ml),autan,177,ml,1,extra proteccion,
+exito:3162384,comparable,Repelente AUTAN insectos vive a tu manera en spray (177  ml),autan,177,ml,1,,
+exito:375905,comparable,Repelente AUTAN de insectos en crema (200  ml),autan,200,ml,1,,
+exito:375906,comparable,Repelente AUTAN de insectos en crema (200  ml),autan,200,ml,1,,la descripcion dice spray pero el nombre dice crema
+exito:392366,comparable,Repelente NOPIKEX líquido (120  ml),nopikex,120,ml,1,,
+exito:724047,comparable,Repelente NOPIKEX barra sólida (50  ml),nopikex,50,ml,1,,es barra y dice ml; se deja lo que dice el anuncio
+exito:934744,comparable,Repelente STAY OFF de insectos adultos spray (120  ml),stay off,120,ml,1,adulto,la descripcion dice familiar
+jumbo:148002,comparable,Repelente Stay off Insectos en Spray para niños x120ml,stay off,120,ml,1,nino,
+jumbo:148004,comparable,Stay Off! Amazonic Repelente de Insectos Spray 120ml,stay off,120,ml,1,amazonic,
+jumbo:18480,comparable,Repelente Liquido Nopikex x 120ml,nopikex,120,ml,1,,
+jumbo:18486,comparable,Repelente En Barra Nopikex x 50gr,nopikex,50,g,1,,
+jumbo:18487,comparable,Crema Autan repelente de insectos no graso con aloe vera Family Care x 200g,autan,200,g,1,family,
+jumbo:20138315,comparable,Repelente spray Adultos x120ml Stay Off,stay off,120,ml,1,adulto,
+jumbo:211669,comparable,Repelente Bacterion Family Spray x 150ml,bacterion,150,ml,1,family,
+jumbo:228023,comparable,Repelente Crema Kids Bacterion X 120g,bacterion,120,g,1,nino,
+la_rebaja:25288,comparable,REPELENTE BACTERION KIDS EN CREMA,bacterion,150,ml,1,nino,la presentacion dice 150 ml pero en los otros comercios es 120 g
+la_rebaja:25760,comparable,REPELENTE BACTERION FAMILY,bacterion,150,ml,1,family,
+la_rebaja:3031,comparable,REPELENTE STAY OFF SPRAY ADULTO,stay off,120,ml,1,adulto,
+la_rebaja:4068,comparable,REPELENTE STAY OFF FSPRAY NIÑOS,stay off,,,1,nino,la presentacion solo dice 1 unidad: no se sabe el tamano
+la_rebaja:52711,comparable,REPELENTE AUTAN LIQUIDO AEROSOL INSECTOS EXTRA PROTECCION,autan,177,ml,1,extra proteccion,
+la_rebaja:5899,comparable,REPELENTE NOPIKEX,nopikex,120,ml,1,,
+la_rebaja:7166,comparable,REPELENTE STAY OFF AMAZONIC SPRAY,stay off,120,ml,1,amazonic,
+la_rebaja:7456,comparable,AUTAN CREMA FAMILY,autan,196,g,1,family,
+la_rebaja:806,comparable,REPELENTE NOPIKEX,nopikex,50,g,1,,
+exito:100148941,aleatoria,Repelente Ultrasonico Pest Reject,pest reject,,,1,,el campo marca trae el vendedor (telecompras)
+exito:3172404,aleatoria,Insecticida Aerosol Acción Tot RAID 262  gr,raid,262,g,1,accion total,
+exito:741585,aleatoria,Repelente BACTERION antibacterial (158  ml),bacterion,158,ml,1,,
+exito:775043,aleatoria,Insecticida x 3unds RAID 591  ml,raid,591,ml,3,,591 es el total de los 3
+jumbo:217224,aleatoria,Insecticida extermin multipropósito 2und x400ml c-u,extermin,800,ml,2,multiproposito,
+exito:104127000,aleatoria,Insecticida En Tubo Cebo En Gel Para Matar Cucarachas Advion,advion,,,1,cucaracha,la marca va al final del nombre y el campo dice generico
+exito:103908459,aleatoria,Bombillo Mata Mosquitos Led Adios Insectos,,,,1,,
+exito:123654772,aleatoria,Shampoo SP Regenerador (200 ml),avene,200,ml,1,,no es de la categoria
+exito:188299,aleatoria,Insecticida Liquido Multiproposito  + Pe Extermin EXTERMIN 750  ml,extermin,750,ml,1,multiproposito,
+exito:125512,aleatoria,Insecticida Aerosol Doble acci RAID 400  ml,raid,400,ml,1,doble accion,
+exito:36562,aleatoria,Insecticida Aerosol Voladores BAYGON 400  ml,baygon,400,ml,1,volador,
+exito:3203875,aleatoria,Repelente AUTAN de insectos en crema (1  UNIDAD),autan,,,1,,no dice el tamano
+jumbo:88313,aleatoria,Insecticidakatorivoladores rastreros liq.valx500ml,katori,500,ml,1,rastrero+volador,el nombre viene pegado
+exito:375901,aleatoria,Crema  AUTAN  (90  ml),autan,90,ml,1,nino,lo de kids solo esta en la descripcion
+exito:915485,aleatoria,Repelente  AUTAN  (165 ml),autan,165,ml,1,,
+la_rebaja:17865,aleatoria,REPEBLANC LOCION,repeblanc,120,ml,1,,
+jumbo:14714,aleatoria,Repelente Raid líquido contra insectos voladores + repuesto x38g,raid,38,g,1,volador,
+la_rebaja:140936,aleatoria,ALUBLOCK KIDS REPELENTE LIQUIDO LOCION,alublock,120,ml,1,nino,
+jumbo:14724,aleatoria,Insecticida liquido Baygon mata insectos voladores y rastreros x230ml,baygon,230,ml,1,rastrero+volador,
+jumbo:228022,aleatoria,Repelente de Insectos Family Crema Bacterion Fco. 120g,bacterion,120,g,1,family,
+exito:29343,aleatoria,INSECTICIDA ZANCUDOS Y MOSCAS RAID 235  ml,raid,235,ml,1,mosca,
+exito:12163,aleatoria,Insecticida Aerosol Voladores BAYGON 285  ml,baygon,285,ml,1,volador,
+exito:103605042,aleatoria,Pulseras Repelente X3 Mosquitos Manilla Anti Insectos Tv17,,3,unidad,3,,
+exito:100038076,aleatoria,Pulsera Antimosquitos Antipiojos En Forma De Expiral X 3,,3,unidad,3,,
+jumbo:11947,aleatoria,Insecticida Aerosol Mata Todo Rayol 2 und x 400ml c-u,rayol,800,ml,2,mata todo,
+exito:100147805,aleatoria,Repelente Electromagnetico Plus,riddex,,,1,plus,
+jumbo:148003,aleatoria,Repelente Stay Off  Extreme Spray x 120 ml,stay off,120,ml,1,extreme,
+exito:3254989,aleatoria,Prom Insecticida Voladores EXTERMIN 800  ml,extermin,800,ml,1,volador,
+exito:3069261,aleatoria,Loción Repelente BACTERION Baby Spray (150  ml),bacterion,150,ml,1,bebe,
+exito:101799304,aleatoria,Repelentes De Mosquitos Niños Adultos Aire Libre Adhesivos,,6,unidad,6,adulto+nino,las 6 unidades solo estan en la descripcion

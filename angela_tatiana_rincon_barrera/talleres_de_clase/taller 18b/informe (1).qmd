@@ -1,0 +1,292 @@
+---
+title: "Taller 18b: K-means sobre el conjunto heart"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: paquetes
+#| include: false
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import Markdown, display
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+
+
+def f(x, d=1):
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def pct(x, d=1):
+    return f"{f(100 * x, d)} %"
+
+
+def tabla(df, d=2, indice=False):
+    salida = df.copy()
+    for c in salida.columns:
+        if pd.api.types.is_float_dtype(salida[c]):
+            salida[c] = salida[c].map(lambda v: f(v, d))
+    display(Markdown(salida.to_markdown(index=indice)))
+```
+
+## Datos
+
+Se usa `heart.csv`, el mismo conjunto del Taller 18. La respuesta (`target`, 1 = enfermedad cardíaca) **se aparta antes de agrupar**: K-means no la ve y solo se usa al final para comparar. Se agrupa con las cinco variables numéricas que propone la clase:
+
+| Variable | Significado | Unidad |
+|---|---|---|
+| `age` | Edad | años |
+| `trestbps` | Presión arterial en reposo | mm Hg |
+| `chol` | Colesterol sérico | mg/dl |
+| `thalach` | Frecuencia cardíaca máxima en la prueba de esfuerzo | latidos por minuto |
+| `oldpeak` | Depresión del segmento ST inducida por el ejercicio | mm |
+
+```{python}
+#| label: datos
+original = pd.read_csv("data/heart.csv")
+d = original.drop_duplicates().reset_index(drop=True)
+variables = ["age", "trestbps", "chol", "thalach", "oldpeak"]
+
+respuesta = d["target"]          # se aparta: K-means no la usa
+X = d[variables]
+print("Filas del archivo:", len(original), "  filas distintas:", len(d))
+X.describe().round(1)
+```
+
+Como en el Taller 18, se quitan las filas repetidas (`{python} f(len(original), 0)` filas en el archivo, `{python} f(len(d), 0)` distintas): una fila repetida pesaría varias veces en los centroides.
+
+## 1. Escalado
+
+```{python}
+#| label: rangos
+rangos = pd.DataFrame({"Variable": variables,
+                       "Mínimo": X.min().values, "Máximo": X.max().values,
+                       "Rango": (X.max() - X.min()).values,
+                       "Desviación estándar": X.std().values})
+tabla(rangos, d=1)
+
+escala = StandardScaler()
+Z = escala.fit_transform(X)
+```
+
+```{python}
+#| label: valores-rangos
+#| include: false
+r = rangos.set_index("Variable")
+```
+
+K-means asigna cada paciente al centroide más cercano con la distancia euclidiana, así que una variable con valores grandes domina la distancia. Sin escalar, el colesterol (rango de `{python} f(r.loc["chol", "Rango"], 0)` mg/dl) y la frecuencia cardíaca máxima (rango de `{python} f(r.loc["thalach", "Rango"], 0)` latidos por minuto) decidirían casi todo, mientras que `oldpeak`, con un rango de apenas `{python} f(r.loc["oldpeak", "Rango"])`, no pesaría prácticamente nada: una diferencia de 1 mm en la depresión del ST contaría lo mismo que 1 mg/dl de colesterol. Por eso se estandarizan las cinco variables (media 0 y desviación 1) antes de agrupar.
+
+```{python}
+#| label: sin-escalar
+km_sin = KMeans(n_clusters=2, n_init=50, random_state=2026).fit(X)
+centros_sin = pd.DataFrame(km_sin.cluster_centers_, columns=variables).round(1)
+centros_sin
+```
+
+```{python}
+#| label: valores-sin-escalar
+#| include: false
+dif_sin = (centros_sin.iloc[0] - centros_sin.iloc[1]).abs() / X.std()
+var_domina = dif_sin.idxmax()
+```
+
+La comprobación lo confirma: sin escalar, con K = 2, los dos centroides se separan sobre todo en `{python} var_domina` (`{python} f(dif_sin.max(), 2)` desviaciones estándar de diferencia), y en `oldpeak` casi no difieren (`{python} f(dif_sin["oldpeak"], 2)`).
+
+## 2. Inercia y silueta para K = 2 a 8
+
+```{python}
+#| label: k-optimo
+filas = []
+for k in range(2, 9):
+    km = KMeans(n_clusters=k, n_init=50, random_state=2026).fit(Z)
+    filas.append({"K": k, "Inercia": km.inertia_, "Silueta": silhouette_score(Z, km.labels_)})
+eleccion = pd.DataFrame(filas)
+tabla(eleccion, d=3)
+```
+
+```{python}
+#| label: fig-k
+#| fig-cap: "Inercia (método del codo) y silueta promedio según K"
+fig, ejes = plt.subplots(1, 2, figsize=(9, 3.5))
+ejes[0].plot(eleccion["K"], eleccion["Inercia"], "o-")
+ejes[0].set_xlabel("K"); ejes[0].set_ylabel("Inercia"); ejes[0].set_title("Codo")
+ejes[1].plot(eleccion["K"], eleccion["Silueta"], "o-", color="darkorange")
+ejes[1].set_xlabel("K"); ejes[1].set_ylabel("Silueta promedio"); ejes[1].set_title("Silueta")
+plt.tight_layout(); plt.show()
+```
+
+```{python}
+#| label: valores-k
+#| include: false
+sil_max = eleccion["Silueta"].max()
+segunda = eleccion.sort_values("Silueta", ascending=False).iloc[1]
+k_max = int(eleccion.loc[eleccion["Silueta"].idxmax(), "K"])
+K = int(eleccion.loc[eleccion["Silueta"] >= sil_max - 0.01, "K"].min())
+sil_K = float(eleccion.loc[eleccion["K"] == K, "Silueta"].iloc[0])
+if K == k_max:
+    frase_k = (f"Su máximo está en K = {K} ({f(sil_max, 3)}), seguido de K = {int(segunda['K'])} "
+               f"({f(segunda['Silueta'], 3)}). Se elige K = {K}.")
+else:
+    frase_k = (f"Su máximo está en K = {k_max} ({f(sil_max, 3)}), pero K = {K} obtiene casi lo mismo "
+               f"({f(sil_K, 3)}, a menos de 0,01). Ante una diferencia tan pequeña se elige el K más bajo, "
+               f"K = {K}: grupos menos numerosos son más fáciles de describir y la ganancia en silueta "
+               "es despreciable.")
+caida = 1 - eleccion["Inercia"].iloc[1] / eleccion["Inercia"].iloc[0]
+if sil_K < 0.25:
+    frase_sil = (f"Una silueta de {f(sil_K, 2)} es baja (los valores cercanos a 1 indican grupos bien "
+                 "separados): los grupos se traslapan y no hay grupos naturales nítidos en estas cinco variables.")
+elif sil_K < 0.5:
+    frase_sil = (f"Una silueta de {f(sil_K, 2)} indica una estructura débil o moderada (los valores cercanos "
+                 "a 1 indican grupos bien separados): los grupos existen, pero con bastante traslape.")
+else:
+    frase_sil = f"Una silueta de {f(sil_K, 2)} indica grupos razonablemente separados."
+```
+
+## 3. Elección de K
+
+La inercia siempre baja al aumentar K, porque con más centroides cada paciente queda más cerca del suyo; por eso no sirve sola para elegir. De K = 2 a K = 3 la inercia baja un `{python} pct(caida)`; la gráfica permite ver si después de algún K la caída se vuelve gradual (el "codo").
+
+La silueta compara, para cada paciente, la distancia a su propio grupo con la distancia al grupo vecino. `{python} frase_k` `{python} frase_sil`
+
+## 4. K-means final
+
+```{python}
+#| label: kmeans-final
+km = KMeans(n_clusters=K, n_init=100, random_state=2026).fit(Z)
+d["grupo"] = km.labels_ + 1
+d["grupo"].value_counts().sort_index()
+```
+
+Con `n_init = 100`, K-means se ejecuta desde 100 inicios distintos y se queda con la solución de menor inercia, para no depender de un mal inicio.
+
+## 5. Perfil y nombre de cada grupo
+
+```{python}
+#| label: perfiles
+perfil = d.groupby("grupo")[variables].mean()
+perfil.insert(0, "Pacientes", d["grupo"].value_counts().sort_index())
+tabla(perfil.reset_index(), d=1)
+
+perfil_z = pd.DataFrame(km.cluster_centers_, columns=variables, index=perfil.index)
+tabla(perfil_z.reset_index(), d=2)
+```
+
+La primera tabla muestra el promedio de cada variable en sus unidades originales; la segunda, el centroide en escala $z$ (0 es el promedio de todos los pacientes y ±1 es una desviación estándar por encima o por debajo).
+
+```{python}
+#| label: nombres
+#| include: false
+etiquetas = {
+    "age": ("mayores", "más jóvenes"),
+    "trestbps": ("presión en reposo alta", "presión en reposo baja"),
+    "chol": ("colesterol alto", "colesterol bajo"),
+    "thalach": ("frecuencia máxima alta", "frecuencia máxima baja"),
+    "oldpeak": ("depresión del ST alta", "depresión del ST baja"),
+}
+
+
+def describir(fila, umbral=0.4):
+    rasgos = [etiquetas[v][0] if z > 0 else etiquetas[v][1]
+              for v, z in fila.sort_values(key=abs, ascending=False).items() if abs(z) >= umbral]
+    return ", ".join(rasgos[:3]) if rasgos else "cerca del promedio en todo"
+
+
+descripciones = {g: describir(perfil_z.loc[g]) for g in perfil_z.index}
+lista = " ".join(f"grupo {g} ({int(perfil.loc[g, 'Pacientes'])} pacientes): {texto};"
+                 for g, texto in descripciones.items())[:-1] + "."
+```
+
+Los rasgos que más distinguen a cada grupo (variables a 0,4 desviaciones estándar o más del promedio) son: `{python} lista`
+
+Con esos rasgos se nombra cada grupo. Con K = 2, la variable que más los separa en sentido opuesto a la edad es la frecuencia cardíaca máxima, así que el nombre se basa en la edad y en la respuesta a la prueba de esfuerzo (frecuencia máxima y depresión del ST):
+
+```{python}
+#| label: nombres-tabla
+def nombrar(g):
+    if K != 2:
+        return f"Grupo {g}"
+    if perfil_z.loc[g, "thalach"] < 0:
+        return "Mayores con menor tolerancia al esfuerzo"
+    return "Más jóvenes con buena respuesta al esfuerzo"
+
+
+nombres = {g: nombrar(g) for g in perfil_z.index}
+d["nombre"] = d["grupo"].map(nombres)
+tabla(pd.DataFrame({"Grupo": list(nombres), "Nombre": list(nombres.values()),
+                    "Rasgos principales": list(descripciones.values())}))
+```
+
+```{python}
+#| label: valores-nombres
+#| include: false
+g_esf = int(perfil_z["thalach"].idxmin())
+g_jov = int(perfil_z["thalach"].idxmax())
+```
+
+- **`{python} nombres[g_esf]`** (grupo `{python} g_esf`, `{python} int(perfil.loc[g_esf, "Pacientes"])` pacientes): edad promedio de `{python} f(perfil.loc[g_esf, "age"])` años, frecuencia cardíaca máxima de `{python} f(perfil.loc[g_esf, "thalach"])` latidos por minuto, depresión del ST de `{python} f(perfil.loc[g_esf, "oldpeak"])` mm y presión en reposo algo más alta (`{python} f(perfil.loc[g_esf, "trestbps"])` mm Hg).
+- **`{python} nombres[g_jov]`** (grupo `{python} g_jov`, `{python} int(perfil.loc[g_jov, "Pacientes"])` pacientes): edad promedio de `{python} f(perfil.loc[g_jov, "age"])` años, frecuencia máxima de `{python} f(perfil.loc[g_jov, "thalach"])` latidos por minuto y depresión del ST de `{python} f(perfil.loc[g_jov, "oldpeak"])` mm.
+
+El colesterol es la variable que menos separa a los dos grupos (sus centroides están a `{python} f(perfil_z.loc[g_esf, "chol"], 2)` y `{python} f(perfil_z.loc[g_jov, "chol"], 2)` desviaciones del promedio).
+
+## 6. Cruce con la respuesta apartada
+
+Solo ahora se recupera `target`.
+
+```{python}
+#| label: cruce
+cruce = pd.crosstab(d["grupo"], respuesta.map({1: "Con enfermedad", 0: "Sin enfermedad"}),
+                    margins=True, margins_name="Total")
+tabla(cruce.reset_index())
+
+porc = pd.crosstab(d["grupo"], respuesta, normalize="index")
+tabla(pd.DataFrame({"Grupo": porc.index,
+                    "% con enfermedad": 100 * porc[1].values,
+                    "% sin enfermedad": 100 * porc[0].values}), d=1)
+```
+
+```{python}
+#| label: valores-cruce
+#| include: false
+tasa_total = respuesta.mean()
+mayoritaria = porc.max(axis=1)
+coincidencia = (pd.crosstab(d["grupo"], respuesta).max(axis=1).sum()) / len(d)
+g_alto = int(porc[1].idxmax())
+g_bajo = int(porc[1].idxmin())
+if mayoritaria.max() >= 0.95:
+    frase_coincide = ("En parte: algún grupo es casi puro, pero el resto mezcla pacientes con y sin enfermedad.")
+elif porc[1].max() - porc[1].min() >= 0.2:
+    frase_coincide = ("Solo en parte. Los grupos tienen proporciones de enfermedad bastante distintas, así que las "
+                      "cinco variables sí guardan relación con ella, pero ningún grupo es puro: en todos hay "
+                      "pacientes con y sin enfermedad.")
+else:
+    frase_coincide = ("Poco. Las proporciones de enfermedad son parecidas entre grupos: lo que separa K-means "
+                      "no es, en lo principal, la enfermedad.")
+```
+
+En toda la muestra, el `{python} pct(tasa_total)` de los pacientes tiene enfermedad cardíaca. En el grupo `{python} g_alto` ese porcentaje sube a `{python} pct(porc.loc[g_alto, 1])` y en el grupo `{python} g_bajo` es de `{python} pct(porc.loc[g_bajo, 1])`. Si a cada grupo se le asigna su clase mayoritaria, coinciden con `target` el `{python} pct(coincidencia)` de los pacientes, frente al `{python} pct(max(tasa_total, 1 - tasa_total))` que se obtiene asignando a todos la clase más común.
+
+**¿Los grupos coinciden con la respuesta?** `{python} frase_coincide` K-means no buscaba separar a los enfermos de los sanos, sino reunir a los pacientes con mediciones parecidas.
+
+**¿Qué encontró K-means que la respuesta no dice?** Perfiles clínicos. `target` solo dice si hay enfermedad; los grupos describen tipos de pacientes según su edad, su presión, su colesterol y su respuesta al esfuerzo. Por ejemplo, el grupo `{python} g_alto` (`{python} descripciones[g_alto]`) reúne a los pacientes con más enfermedad, mientras que el grupo `{python} g_bajo` (`{python} descripciones[g_bajo]`) reúne a los de menos. Las variables en las que difieren los centroides señalan qué mediciones van juntas: edad alta, frecuencia máxima baja y depresión del ST alta aparecen en el mismo grupo.
+
+Hay además un resultado que la respuesta sola no deja ver. El grupo de pacientes mayores, con menor frecuencia máxima y mayor depresión del ST, que clínicamente parecería el de más riesgo, es el que tiene **menos** casos con `target = 1`. Ese resultado no lo produce K-means, que no vio la respuesta; sale del cruce. Puede deberse a cómo se seleccionaron los pacientes de esta base o a cómo está codificada la variable `target` en la fuente. Antes de usar estos datos para sacar conclusiones clínicas, convendría verificar qué significa exactamente `target = 1`.
+
+## Conclusión
+
+Agrupar no es clasificar. Con las cinco variables escaladas, se eligió K = `{python} K`, con una silueta de `{python} f(sil_K, 2)`. Al cruzarlos con la respuesta apartada, tienen proporciones de enfermedad distintas (`{python} pct(porc[1].max())` frente a `{python} pct(porc[1].min())`) sin coincidir del todo con ella. Lo que aporta K-means es una descripción de perfiles de pacientes, que puede servir para orientar el seguimiento clínico, no un diagnóstico.

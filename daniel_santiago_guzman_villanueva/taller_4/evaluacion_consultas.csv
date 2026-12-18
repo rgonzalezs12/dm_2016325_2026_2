@@ -1,0 +1,109 @@
+consulta,tipo,estrategia,posicion,id_anuncio,nombre,relevante
+solucion multiproposito renu,1 términos literales,TF-IDF (coseno),1,farmatodo:281950571,Solución Multipropósito RenuFresh Frasco x 120 ml,1
+solucion multiproposito renu,1 términos literales,TF-IDF (coseno),2,farmatodo:281950589,Solución Multiproposito Renu Fresh Frasco x 355 ml,1
+solucion multiproposito renu,1 términos literales,TF-IDF (coseno),3,colsubsidio:15947,Multisolution Solucion Multiproposito Bex FRASCO X 50 ML,1
+solucion multiproposito renu,1 términos literales,TF-IDF (coseno),4,colsubsidio:176,Renu Plus Solución Multiproposito FRASCO X 355 ML,1
+solucion multiproposito renu,1 términos literales,TF-IDF (coseno),5,locatel:50344,Renu Fresh Solución Multipropósito X 500ml,1
+solucion multiproposito renu,1 términos literales,BM25,1,farmatodo:281950571,Solución Multipropósito RenuFresh Frasco x 120 ml,1
+solucion multiproposito renu,1 términos literales,BM25,2,farmatodo:281950589,Solución Multiproposito Renu Fresh Frasco x 355 ml,1
+solucion multiproposito renu,1 términos literales,BM25,3,locatel:50344,Renu Fresh Solución Multipropósito X 500ml,1
+solucion multiproposito renu,1 términos literales,BM25,4,colsubsidio:176,Renu Plus Solución Multiproposito FRASCO X 355 ML,1
+solucion multiproposito renu,1 términos literales,BM25,5,locatel:50349,Renu Fresh Solución Multipropósito X 60ml,1
+solucion multiproposito renu,1 términos literales,Híbrida (BM25 + atributos),1,farmatodo:281950571,Solución Multipropósito RenuFresh Frasco x 120 ml,1
+solucion multiproposito renu,1 términos literales,Híbrida (BM25 + atributos),2,farmatodo:281950589,Solución Multiproposito Renu Fresh Frasco x 355 ml,1
+solucion multiproposito renu,1 términos literales,Híbrida (BM25 + atributos),3,locatel:50344,Renu Fresh Solución Multipropósito X 500ml,1
+solucion multiproposito renu,1 términos literales,Híbrida (BM25 + atributos),4,colsubsidio:176,Renu Plus Solución Multiproposito FRASCO X 355 ML,1
+solucion multiproposito renu,1 términos literales,Híbrida (BM25 + atributos),5,locatel:50349,Renu Fresh Solución Multipropósito X 60ml,1
+anteojos para leer,2 sinónimo o abreviatura,TF-IDF (coseno),1,locatel:35381,Gafas Foster Grant Zinnia Pas Red + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,TF-IDF (coseno),2,locatel:35384,Gafas Foster Grant Nelson Pas Cafe + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,TF-IDF (coseno),3,locatel:35385,Gafas Foster Grant Nelson Pas Cafe + 1.50,1
+anteojos para leer,2 sinónimo o abreviatura,TF-IDF (coseno),4,locatel:35386,Gafas Foster Grant Nelson Pas Cafe + 2.00,1
+anteojos para leer,2 sinónimo o abreviatura,TF-IDF (coseno),5,locatel:35387,Gafas Foster Grant Nelson Pas Cafe + 2.50,1
+anteojos para leer,2 sinónimo o abreviatura,BM25,1,locatel:35381,Gafas Foster Grant Zinnia Pas Red + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,BM25,2,locatel:35384,Gafas Foster Grant Nelson Pas Cafe + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,BM25,3,locatel:30601,Gafas Foster Grant Zinnia Pas Red +3.00,1
+anteojos para leer,2 sinónimo o abreviatura,BM25,4,locatel:30602,Gafas Foster Grant Zinnia Pas Red +2.00,1
+anteojos para leer,2 sinónimo o abreviatura,BM25,5,locatel:30603,Gafas Foster Grant Zinnia Pas Red +2.50,1
+anteojos para leer,2 sinónimo o abreviatura,Híbrida (BM25 + atributos),1,locatel:35381,Gafas Foster Grant Zinnia Pas Red + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,Híbrida (BM25 + atributos),2,locatel:35384,Gafas Foster Grant Nelson Pas Cafe + 1.00,1
+anteojos para leer,2 sinónimo o abreviatura,Híbrida (BM25 + atributos),3,locatel:30601,Gafas Foster Grant Zinnia Pas Red +3.00,1
+anteojos para leer,2 sinónimo o abreviatura,Híbrida (BM25 + atributos),4,locatel:30602,Gafas Foster Grant Zinnia Pas Red +2.00,1
+anteojos para leer,2 sinónimo o abreviatura,Híbrida (BM25 + atributos),5,locatel:30603,Gafas Foster Grant Zinnia Pas Red +2.50,1
+gafs de lectrua magnivison,3 errores de digitación,TF-IDF (coseno),1,farmatodo:500027623,Gafas De Lectura KAMI 200 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,TF-IDF (coseno),2,farmatodo:500027624,Gafas De Lectura KAMI 250 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,TF-IDF (coseno),3,farmatodo:500027625,Gafas De Lectura KAMI 300 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,TF-IDF (coseno),4,farmatodo:500027622,Gafas De Lectura KAMI 150 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,TF-IDF (coseno),5,farmatodo:500027626,Gafas De Lectura KAMI 350 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,BM25,1,farmatodo:500027622,Gafas De Lectura KAMI 150 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,BM25,2,farmatodo:500027623,Gafas De Lectura KAMI 200 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,BM25,3,farmatodo:500027624,Gafas De Lectura KAMI 250 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,BM25,4,farmatodo:500027625,Gafas De Lectura KAMI 300 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,BM25,5,farmatodo:500027626,Gafas De Lectura KAMI 350 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,Híbrida (BM25 + atributos),1,farmatodo:500027622,Gafas De Lectura KAMI 150 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,Híbrida (BM25 + atributos),2,farmatodo:500027623,Gafas De Lectura KAMI 200 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,Híbrida (BM25 + atributos),3,farmatodo:500027624,Gafas De Lectura KAMI 250 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,Híbrida (BM25 + atributos),4,farmatodo:500027625,Gafas De Lectura KAMI 300 Para Mujer MAGNIVISION Caja x 1,1
+gafs de lectrua magnivison,3 errores de digitación,Híbrida (BM25 + atributos),5,farmatodo:500027626,Gafas De Lectura KAMI 350 Para Mujer MAGNIVISION Caja x 1,1
+opti free 300 ml,4 con presentación,TF-IDF (coseno),1,colsubsidio:2771,Oferta Opti-Free Puremoist Pague: 300ml Lleve: 360ml FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,TF-IDF (coseno),2,colsubsidio:163,Opti-Free Puremoist Solución Desinfectante FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,TF-IDF (coseno),3,locatel:52684,Opti-free Puremoist Solucion Lentes X 300ml,1
+opti free 300 ml,4 con presentación,TF-IDF (coseno),4,farmatodo:1041041,Solución Para Lentes Opti-Free Pure Moist Frasco X 300 ml,1
+opti free 300 ml,4 con presentación,TF-IDF (coseno),5,farmatodo:288500484,Optifree Puremoist Solución para lentes Frasco x 90 ml,1
+opti free 300 ml,4 con presentación,BM25,1,colsubsidio:2771,Oferta Opti-Free Puremoist Pague: 300ml Lleve: 360ml FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,BM25,2,colsubsidio:163,Opti-Free Puremoist Solución Desinfectante FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,BM25,3,locatel:52684,Opti-free Puremoist Solucion Lentes X 300ml,1
+opti free 300 ml,4 con presentación,BM25,4,farmatodo:1041041,Solución Para Lentes Opti-Free Pure Moist Frasco X 300 ml,1
+opti free 300 ml,4 con presentación,BM25,5,farmatodo:288500484,Optifree Puremoist Solución para lentes Frasco x 90 ml,1
+opti free 300 ml,4 con presentación,Híbrida (BM25 + atributos),1,colsubsidio:163,Opti-Free Puremoist Solución Desinfectante FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,Híbrida (BM25 + atributos),2,locatel:52684,Opti-free Puremoist Solucion Lentes X 300ml,1
+opti free 300 ml,4 con presentación,Híbrida (BM25 + atributos),3,farmatodo:1041041,Solución Para Lentes Opti-Free Pure Moist Frasco X 300 ml,1
+opti free 300 ml,4 con presentación,Híbrida (BM25 + atributos),4,colsubsidio:2771,Oferta Opti-Free Puremoist Pague: 300ml Lleve: 360ml FRASCO X 300 ML,1
+opti free 300 ml,4 con presentación,Híbrida (BM25 + atributos),5,farmatodo:288500484,Optifree Puremoist Solución para lentes Frasco x 90 ml,1
+lentes de contacto,5 general (subcategoría),TF-IDF (coseno),1,farmatodo:233950331,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),TF-IDF (coseno),2,farmatodo:234000249,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),TF-IDF (coseno),3,farmatodo:234000337,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),TF-IDF (coseno),4,farmatodo:236650026,Lentes de Contacto,1
+lentes de contacto,5 general (subcategoría),TF-IDF (coseno),5,farmatodo:288800479,Lentes de Contacto,1
+lentes de contacto,5 general (subcategoría),BM25,1,farmatodo:233950331,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),BM25,2,farmatodo:233950411,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),BM25,3,farmatodo:233950429,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),BM25,4,farmatodo:233950437,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),BM25,5,farmatodo:233950445,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),Híbrida (BM25 + atributos),1,farmatodo:233950331,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),Híbrida (BM25 + atributos),2,farmatodo:233950411,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),Híbrida (BM25 + atributos),3,farmatodo:233950429,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),Híbrida (BM25 + atributos),4,farmatodo:233950437,Lentes de Contacto,0
+lentes de contacto,5 general (subcategoría),Híbrida (BM25 + atributos),5,farmatodo:233950445,Lentes de Contacto,0
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",TF-IDF (coseno),1,farmatodo:293400875,//Gafas de Lectura Foster Grant Perkins Blk 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",TF-IDF (coseno),2,farmatodo:293400808,//Gafas de Lectura Foster Grant Ken Gun 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",TF-IDF (coseno),3,farmatodo:293400867,//Gafas de Lectura Foster Grant Perkins Blk 200,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",TF-IDF (coseno),4,farmatodo:293400859,//Gafas de Lectura Foster Grant Perkins Blk 150,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",TF-IDF (coseno),5,farmatodo:293400883,//Gafas de Lectura Foster Grant Perkins Blk 300,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",BM25,1,farmatodo:293400808,//Gafas de Lectura Foster Grant Ken Gun 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",BM25,2,farmatodo:293400875,//Gafas de Lectura Foster Grant Perkins Blk 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",BM25,3,farmatodo:221000240,Gafas Para Lectura Foster Grant Fgr Evalina Win 250 Color Vino,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",BM25,4,farmatodo:221150310,Gafas Para Lectura Foster Grant Fgr Cyrus Tor 250 Color Carey,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",BM25,5,farmatodo:221050212,Gafas Para Lectura Foster Grant Fgr Kyne Gun 250 Color Gris y Negro,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",Híbrida (BM25 + atributos),1,farmatodo:293400808,//Gafas de Lectura Foster Grant Ken Gun 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",Híbrida (BM25 + atributos),2,farmatodo:293400875,//Gafas de Lectura Foster Grant Perkins Blk 250,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",Híbrida (BM25 + atributos),3,farmatodo:221000240,Gafas Para Lectura Foster Grant Fgr Evalina Win 250 Color Vino,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",Híbrida (BM25 + atributos),4,farmatodo:221150310,Gafas Para Lectura Foster Grant Fgr Cyrus Tor 250 Color Carey,1
+gafas lectura foster grant +2.50 mujer,"6 específica: marca, variante y presentación",Híbrida (BM25 + atributos),5,farmatodo:221050212,Gafas Para Lectura Foster Grant Fgr Kyne Gun 250 Color Gris y Negro,1
+acuvue -3.50,8 una estrategia falla,TF-IDF (coseno),1,farmatodo:233950331,Lentes de Contacto,0
+acuvue -3.50,8 una estrategia falla,TF-IDF (coseno),2,farmatodo:234000249,Lentes de Contacto,0
+acuvue -3.50,8 una estrategia falla,TF-IDF (coseno),3,farmatodo:234000337,Lentes de Contacto,0
+acuvue -3.50,8 una estrategia falla,TF-IDF (coseno),4,farmatodo:236650026,Lentes de Contacto,1
+acuvue -3.50,8 una estrategia falla,TF-IDF (coseno),5,farmatodo:288800479,Lentes de Contacto,1
+acuvue -3.50,8 una estrategia falla,BM25,1,farmatodo:285050465,Lentes de Contacto Acuvue Vita Reemplazo Mensual Caja x 6 und,1
+acuvue -3.50,8 una estrategia falla,BM25,2,farmatodo:234000231,Lente de Contacto 1 Day Acuvue Moist -1.00 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,BM25,3,farmatodo:234000302,Lente de Contacto 1 Day Acuvue Moist -3.50 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,BM25,4,farmatodo:233950349,Lente de Contacto 1 Day Acuvue Moist -2.25 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,BM25,5,farmatodo:233950357,Lente de Contacto 1 Day Acuvue Moist -2.50 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,Híbrida (BM25 + atributos),1,farmatodo:234000302,Lente de Contacto 1 Day Acuvue Moist -3.50 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,Híbrida (BM25 + atributos),2,farmatodo:285050465,Lentes de Contacto Acuvue Vita Reemplazo Mensual Caja x 6 und,1
+acuvue -3.50,8 una estrategia falla,Híbrida (BM25 + atributos),3,farmatodo:234000231,Lente de Contacto 1 Day Acuvue Moist -1.00 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,Híbrida (BM25 + atributos),4,farmatodo:233950349,Lente de Contacto 1 Day Acuvue Moist -2.25 Caja x 30 und,1
+acuvue -3.50,8 una estrategia falla,Híbrida (BM25 + atributos),5,farmatodo:233950357,Lente de Contacto 1 Day Acuvue Moist -2.50 Caja x 30 und,1
+protector solar,7 fuera de la categoría,TF-IDF (coseno),,,(sin resultados),
+protector solar,7 fuera de la categoría,BM25,,,(sin resultados),
+protector solar,7 fuera de la categoría,Híbrida (BM25 + atributos),,,(sin resultados),

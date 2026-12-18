@@ -1,0 +1,55 @@
+tipo_muestra,comercio,sku,nombre_original,marca_extraida,marca_referencia,variante_extraida,variante_referencia,unidades_paquete,unidades_referencia,contenido_total_extraido,contenido_referencia,unidad_extraida,unidad_referencia,revision
+comparables_referencia,Cafam,1526,Condones Durex Placer Prolongado - Caja 3 Unidades,durex,durex,placer prolongado,placer prolongado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,4013,Condones Durex Real Feel - Caja 3 Unidades,durex,durex,real feel,real feel,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,1442,Condones Today Long Action 6 Unds,today,today,long action,long action,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,5312,Condones Today Real Sentation 6 Unds,today,today,real sensation,real sensation,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,2084,Condones Today Triple Placer 6 Unds,today,today,triple pleasure,triple pleasure,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,3912,Condones Today Triple Pleasure Caja Pague 6 Lleve 8 Unidades,today,today,triple pleasure,triple pleasure,8.0,8.0,8.0,8.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,790,Gel Lubricante K-y 100 G,k y,k y,,,1.0,1.0,100.0,100.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Cafam,467,Gel Lubricante K-y 50 G,k y,k y,,,1.0,1.0,50.0,50.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_40625,Gel Lubricante Intimo K-Y Caja Individual X 1 Tubo X 100Gr,k y,k y,,,1.0,1.0,100.0,100.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_40626,Gel Lubricante Intimo K-Y Tubo X 50 Gr,k y,k y,,,1.0,1.0,50.0,50.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_384326,Preservativo Durex Real Feel Caja X 3,durex,durex,real feel,real feel,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_560724,Preservativo Long Action Bli Por 6 Sobres Today,today,today,long action,long action,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_573040,Preservativo Placer Prolongado Lubricante Especial Caja 3 Durex,durex,durex,placer prolongado,placer prolongado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_530879,Preservativo Real Sensation Caja 6 Today,today,today,real sensation,real sensation,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_574036,Preservativo Triple Pleasure Caja 6 Today,today,today,triple pleasure,triple pleasure,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Cruz Verde,COCV_560723,Promo Preservativo Triple Pleasure Pague 6 Lleve 8 Caja Por 8Sobre Today,today,today,triple pleasure,triple pleasure,8.0,8.0,8.0,8.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,18973,Condon Durex Placer Prolongado X 3Und,durex,durex,placer prolongado,placer prolongado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,28542,Condon Durex Real Feel X 3Und,durex,durex,real feel,real feel,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,5063,Condon Today Long Action X 6Und,today,today,long action,long action,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,5068,Condon Today Lubricado Triple Pleasure X 6Und,today,today,triple pleasure,triple pleasure,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,30231,Condon Today Real Sensation X 6Und,today,today,real sensation,real sensation,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,21534,Gel Lubricante Intimo K-Y X 50G,k y,k y,,,1.0,1.0,50.0,50.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,965,Lubricante Intimo Gel K-Y X 100g,k y,k y,,,1.0,1.0,100.0,100.0,g,g,lectura_asistida_del_nombre_original
+comparables_referencia,Locatel,5076,Oferta Condones Today Triple Pleasure Pague 6 Lleve 8,today,today,triple pleasure,triple pleasure,8.0,8.0,8.0,8.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,256,Duo Ultrasensible Caja con 3 Condones,duo,duo,ultrasensible,ultrasensible,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,9,Condones Duo Retardante Caja con 6 Unidades,duo,duo,retardante,retardante,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,5313,Condones Today Real Sensation 3 Unds,today,today,real sensation,real sensation,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,2435,Condones Piel Excitante Caja con 3 Unidades - Lubricados,piel,piel,,excitante,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_134558,Condones Today Paquete X 3,today,today,,,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,5075,Oferta Condones Today Punto G Pague 6 Lleve 8,today,today,punto g,punto g,8.0,8.0,8.0,8.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,56011,Lubricante Sen Intimo Multiorgasmo Electrico X 5ml,sen intimo,sen intimo,,multiorgasmo,1.0,1.0,5.0,5.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,59084,Condon Piel Excitante X 3Und,piel,piel,,excitante,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_574771,Preservativo Lubricado Bliter X 6 Today,today,today,lubricado,lubricado,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,50392,Condones Trojan Pro - Tech X 3Und,trojan,trojan,,pro tech,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,5058,Condon Today Lubricado Punto G X 6Und,today,today,lubricado,punto g,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,430,Condones Today Ultra Estimulante 3 Unds,today,today,ultra estimulante,ultra estimulante,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,7262,Lubricante Intimo Duo Gel Pure 75 Ml,duo,duo,,pure,1.0,1.0,75.0,75.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,255,Duo Condones Lubricado Caja con 3 Unidades,duo,duo,lubricado,lubricado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,6244,Gel Lubricante Intimo Prudence,prudence,prudence,,,,,,,,,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,10360,Lubricante Intimo Elixir Xtreme Pleasure Vibrante Intenso Caja 1 Frasco 15 Ml,elixir,elixir,,vibrante intenso,1.0,1.0,15.0,15.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,6431,Prueba De Embarazo Test Emb Caja X 1,test emb,test emb,,,1.0,1.0,1.0,1.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,53705,Lubricante Sen Intimo Lychee Caliente Electrizante X 30ml,sen intimo,sen intimo,,lychee caliente,1.0,1.0,30.0,30.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_42476,Preservativo Today Ultra Estimulante Caja X 3,today,today,ultra estimulante,ultra estimulante,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_552092,Condon Pull No Latex Blister X 3 Uniq,uniq,uniq,,no latex,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,10353,Gel Lubricante Intimo Elixir Xtreme Pleasure Natural Caja 1 Tub 100 Ml,elixir,elixir,natural,natural,1.0,1.0,100.0,100.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,2655,Condones Duo Lubricado x 3und,duo,duo,lubricado,lubricado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,7411,Condones Unique Classic 3 Unds,uniq,uniq,clasico,clasico,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,53921,Lubricante Sen Intimo Crema Whisky Caliente X 30ml,sen intimo,sen intimo,,whisky caliente,1.0,1.0,30.0,30.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Locatel,54706,Lubricante Intimo Elixir Sandia Fria Caliente X 30ml,elixir,elixir,,sandia fria caliente,1.0,1.0,30.0,30.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_111355,Lubricante Íntimo Play Durex Frasco X 50Ml Cereza Sensual,durex,durex,cereza,cereza,1.0,1.0,50.0,50.0,ml,ml,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cafam,5705,Condones Xtrem Normal Lubricado Caja con 3 Unidades,xtrem,xtrem,normal lubricado,normal lubricado,3.0,3.0,3.0,3.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_42345,Condones Duo Lubricado Caja X 6 Unds.,duo,duo,lubricado,lubricado,6.0,6.0,6.0,6.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_139629,Prueba Embarazo Digital Caja X 1,,,,digital,1.0,1.0,1.0,1.0,unidad,unidad,lectura_asistida_del_nombre_original
+aleatoria_no_comparable,Cruz Verde,COCV_164223,Gel Lubricante Fisiomax Tubo X 50Gr,fisiomax,fisiomax,,,1.0,1.0,50.0,50.0,g,g,lectura_asistida_del_nombre_original

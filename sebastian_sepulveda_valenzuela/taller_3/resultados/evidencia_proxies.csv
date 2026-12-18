@@ -1,0 +1,10 @@
+variable,descripcion,n_no_cero,pct_no_cero,cor_pearson_global,cor_spearman_global,cor_pearson_en_no_cero,decision
+US_TOT,Valor total de la AIH convertido a dólares (USD),418056,100,0.9966,0.9672,0.9966,ELIMINAR (proxy directo/componente del costo)
+VAL_SH,Componente de servicios hospitalarios de VAL_TOT (R$),418056,100,0.7701,0.6252,0.7701,ELIMINAR (proxy directo/componente del costo)
+VAL_SP,Componente de servicios profesionales de VAL_TOT (R$),418056,100,0.7142,0.2984,0.7142,ELIMINAR (proxy directo/componente del costo)
+VAL_UTI,"Valor monetario facturado por diarias de UCI (R$, incluido en VAL_TOT)",6991,1.67,0.7033,0.1847,0.9663,ELIMINAR (proxy directo/componente del costo)
+VAL_SH_FED,"Complemento federal a servicios hospitalarios (R$, PNRF/FAEC)",104622,25.03,0.6251,0.7229,0.9057,ELIMINAR (proxy directo/componente del costo)
+VAL_SP_FED,"Complemento federal a servicios profesionales (R$, PNRF/FAEC)",104146,24.91,0.6212,0.7192,0.896,ELIMINAR (proxy directo/componente del costo)
+VAL_UCI,Valor monetario facturado por unidad intermedia (R$),643,0.15,0.2235,0.0512,0.5684,ELIMINAR (proxy directo/componente del costo)
+VAL_SH_GES,Complemento del gestor local a servicios hospitalarios (R$),3572,0.85,0.1079,0.1133,0.4697,ELIMINAR (proxy directo/componente del costo)
+VAL_SP_GES,Complemento del gestor local a servicios profesionales (R$),3018,0.72,0.0999,0.1102,0.2491,ELIMINAR (proxy directo/componente del costo)

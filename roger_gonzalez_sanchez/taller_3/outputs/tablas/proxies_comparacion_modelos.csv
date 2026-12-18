@@ -1,0 +1,5 @@
+escenario,n_variables,WAPE,R2
+A. Final + proxies monetarios,51,1.0717250746337734,0.9884128411152234
+B. Final + cantidades facturadas,45,9.368138436981376,0.8988771038606169
+C. Final (sin proxies),43,9.352857024112026,0.9033377177614064
+D. Final sin procedimiento realizado,36,16.337216166770627,0.7752369388393231

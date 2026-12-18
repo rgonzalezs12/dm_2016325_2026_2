@@ -1,0 +1,118 @@
+variable,tipo_r,n_na,pct_na,n_ceros_o_relleno,pct_ceros_o_relleno,n_unicos,categoria,accion
+UF_ZI,character,0,0,0,0,1566,Activa_candidata,Conservar y procesar
+ANO_CMPT,numeric,0,0,0,0,2,Activa_candidata,Conservar y procesar
+MES_CMPT,numeric,0,0,0,0,12,Activa_candidata,Conservar y procesar
+ESPEC,character,0,0,0,0,6,Activa_candidata,Conservar y procesar
+CGC_HOSP,character,108263,25.897,0,0,1867,Identificador_o_texto_libre,Auditar y excluir como predictor
+N_AIH,character,0,0,0,0,418056,Identificador_o_texto_libre,Auditar y excluir como predictor
+IDENT,character,0,0,0,0,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+CEP,character,0,0,0,0,155214,Identificador_o_texto_libre,Auditar y excluir como predictor
+MUNIC_RES,character,0,0,0,0,5554,Activa_candidata,Conservar y procesar
+NASC,character,0,0,0,0,33081,Identificador_o_texto_libre,Auditar y excluir como predictor
+SEXO,character,0,0,0,0,2,Activa_candidata,Conservar y procesar
+UTI_MES_IN,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_MES_AN,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_MES_AL,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_MES_TO,numeric,0,0,411065,98.328,61,Activa_candidata,Conservar y procesar
+MARCA_UTI,character,0,0,411065,98.328,12,Activa_candidata,Conservar y procesar
+UTI_INT_IN,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_INT_AN,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_INT_AL,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+UTI_INT_TO,numeric,0,0,417413,99.846,43,Activa_candidata,Conservar y procesar
+DIAR_ACOM,numeric,0,0,232168,55.535,53,Activa_candidata,Conservar y procesar
+QT_DIARIAS,numeric,0,0,18274,4.371,95,Activa_candidata,Conservar y procesar
+PROC_SOLIC,character,0,0,0,0,241,Activa_candidata,Conservar y procesar
+PROC_REA,character,0,0,0,0,208,Activa_candidata,Conservar y procesar
+VAL_SH,numeric,0,0,0,0,22623,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_SP,numeric,0,0,0,0,4588,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_SADT,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_RN,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_ACOMP,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_ORTP,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_SANGUE,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_SADTSR,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_TRANSP,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_OBSANG,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_PED1AC,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+VAL_TOT,numeric,0,0,0,0,29179,Objetivo,Conservar (variable objetivo)
+VAL_UTI,numeric,0,0,411065,98.328,202,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+US_TOT,numeric,0,0,0,0,33497,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+DT_INTER,character,0,0,0,0,848,Activa_candidata,Conservar y procesar
+DT_SAIDA,character,0,0,0,0,838,Activa_candidata,Conservar y procesar
+DIAG_PRINC,character,0,0,0,0,7,Activa_candidata,Conservar y procesar
+DIAG_SECUN,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+COBRANCA,character,0,0,0,0,20,Activa_candidata,Conservar y procesar
+NATUREZA,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+NAT_JUR,character,0,0,0,0,25,Activa_candidata,Conservar y procesar
+GESTAO,character,0,0,0,0,2,Activa_candidata,Conservar y procesar
+RUBRICA,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+IND_VDRL,character,0,0,418027,99.993,2,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+MUNIC_MOV,character,0,0,0,0,2035,Activa_candidata,Conservar y procesar
+COD_IDADE,character,0,0,0,0,4,Activa_candidata,Conservar y procesar
+IDADE,numeric,0,0,213,0.051,100,Activa_candidata,Conservar y procesar
+DIAS_PERM,numeric,0,0,55932,13.379,101,Activa_candidata,Conservar y procesar
+MORTE,numeric,0,0,417354,99.832,2,Activa_candidata,Conservar y procesar
+NACIONAL,character,0,0,0,0,91,Activa_candidata,Conservar y procesar
+NUM_PROC,character,418056,100,0,0,0,Vacia_100pct,Eliminar (100% NA)
+CAR_INT,character,0,0,0,0,2,Activa_candidata,Conservar y procesar
+TOT_PT_SP,numeric,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+CPF_AUT,character,418056,100,0,0,0,Vacia_100pct,Eliminar (100% NA)
+HOMONIMO,character,0,0,418034,99.995,3,Activa_candidata,Conservar y procesar
+NUM_FILHOS,numeric,0,0,417978,99.981,5,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+INSTRU,character,0,0,417973,99.98,5,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+CID_NOTIF,character,417973,99.98,0,0,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+CONTRACEP1,character,0,0,417973,99.98,9,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+CONTRACEP2,character,0,0,418043,99.997,5,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+GESTRISCO,character,0,0,0,0,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+INSC_PN,character,0,0,418050,99.999,7,No_aplica_K40_gestacion_planif,Eliminar (específica de obstetricia/esterilización)
+SEQ_AIH5,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+CBOR,character,0,0,418055,100,2,Activa_candidata,Conservar y procesar
+CNAER,character,0,0,418055,100,2,Activa_candidata,Conservar y procesar
+VINCPREV,character,0,0,418055,100,2,Activa_candidata,Conservar y procesar
+GESTOR_COD,character,0,0,0,0,16,Activa_candidata,Conservar y procesar
+GESTOR_TP,character,0,0,398741,95.38,2,Activa_candidata,Conservar y procesar
+GESTOR_CPF,character,0,0,0,0,1096,Identificador_o_texto_libre,Auditar y excluir como predictor
+GESTOR_DT,character,418056,100,0,0,0,Vacia_100pct,Eliminar (100% NA)
+CNES,character,0,0,0,0,2922,Activa_candidata,Conservar y procesar
+CNPJ_MANT,character,204927,49.019,0,0,1061,Identificador_o_texto_libre,Auditar y excluir como predictor
+INFEHOSP,character,418056,100,0,0,0,Vacia_100pct,Eliminar (100% NA)
+CID_ASSO,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+CID_MORTE,character,0,0,418056,100,1,Constante_o_descontinuada,Eliminar (varianza nula / descontinuada)
+COMPLEX,character,0,0,0,0,2,Activa_candidata,Conservar y procesar
+FINANC,character,0,0,0,0,2,Activa_candidata,Conservar y procesar
+FAEC_TP,character,284936,68.157,32,0.008,6,Activa_candidata,Conservar y procesar
+REGCT,character,0,0,333752,79.834,8,Activa_candidata,Conservar y procesar
+RACA_COR,character,0,0,0,0,5,Activa_candidata,Conservar y procesar
+ETNIA,character,0,0,417380,99.838,115,Activa_candidata,Conservar y procesar
+SEQUENCIA,character,0,0,0,0,69037,Identificador_o_texto_libre,Auditar y excluir como predictor
+REMESSA,character,0,0,0,0,25316,Identificador_o_texto_libre,Auditar y excluir como predictor
+AUD_JUST,character,417751,99.927,0,0,129,Identificador_o_texto_libre,Auditar y excluir como predictor
+SIS_JUST,character,417832,99.946,0,0,88,Identificador_o_texto_libre,Auditar y excluir como predictor
+VAL_SH_FED,numeric,0,0,313434,74.974,872,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_SP_FED,numeric,0,0,313910,75.088,885,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_SH_GES,numeric,0,0,414484,99.146,83,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_SP_GES,numeric,0,0,415038,99.278,69,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+VAL_UCI,numeric,0,0,417413,99.846,104,Proxy_del_costo,Conservar hasta Script 03 para evidencia y exclusión
+MARCA_UCI,character,0,0,417413,99.846,3,Activa_candidata,Conservar y procesar
+DIAGSEC1,character,380553,91.029,0,0,911,Activa_candidata,Conservar y procesar
+DIAGSEC2,character,414149,99.065,0,0,484,Activa_candidata,Conservar y procesar
+DIAGSEC3,character,417080,99.767,0,0,283,Activa_candidata,Conservar y procesar
+DIAGSEC4,character,417773,99.932,0,0,150,Activa_candidata,Conservar y procesar
+DIAGSEC5,character,417964,99.978,0,0,71,Activa_candidata,Conservar y procesar
+DIAGSEC6,character,418019,99.991,0,0,35,Activa_candidata,Conservar y procesar
+DIAGSEC7,character,418035,99.995,0,0,18,Activa_candidata,Conservar y procesar
+DIAGSEC8,character,418043,99.997,0,0,10,Activa_candidata,Conservar y procesar
+DIAGSEC9,character,418047,99.998,0,0,6,Activa_candidata,Conservar y procesar
+TPDISEC1,character,0,0,380553,91.029,3,Activa_candidata,Conservar y procesar
+TPDISEC2,character,0,0,414149,99.065,3,Activa_candidata,Conservar y procesar
+TPDISEC3,character,0,0,417080,99.767,3,Activa_candidata,Conservar y procesar
+TPDISEC4,character,0,0,417773,99.932,3,Activa_candidata,Conservar y procesar
+TPDISEC5,character,0,0,417964,99.978,3,Activa_candidata,Conservar y procesar
+TPDISEC6,character,0,0,418019,99.991,3,Activa_candidata,Conservar y procesar
+TPDISEC7,character,0,0,418035,99.995,3,Activa_candidata,Conservar y procesar
+TPDISEC8,character,0,0,418043,99.997,3,Activa_candidata,Conservar y procesar
+TPDISEC9,character,0,0,418047,99.998,2,Activa_candidata,Conservar y procesar
+UF_ARCHIVO,character,0,0,0,0,27,Trazabilidad_descarga,Conservar (geografía/control)
+ANIO_ARCHIVO,numeric,0,0,0,0,2,Trazabilidad_descarga,Conservar (geografía/control)
+MES_ARCHIVO,numeric,0,0,0,0,12,Trazabilidad_descarga,Conservar (geografía/control)
+FONTE_ORC,character,244435,58.469,173569,41.518,3,Activa_candidata,Conservar y procesar

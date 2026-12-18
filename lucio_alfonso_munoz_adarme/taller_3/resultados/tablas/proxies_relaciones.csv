@@ -1,0 +1,5 @@
+relacion,pct_exacta_al_centavo,pct_diferencia_hasta_1_real,correlacion
+VAL_TOT = VAL_SH + VAL_SP,77.8,77.8,0.5771
+VAL_TOT = VAL_SH + VAL_SP + VAL_UTI,68.09,68.09,0.5508
+VAL_TOT = VAL_SH + VAL_SP + complementos,100.0,100.0,1.0
+VAL_TOT = VAL_SH + VAL_SP + VAL_UTI + complementos,88.01,88.01,0.9954

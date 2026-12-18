@@ -1,0 +1,24 @@
+"codigo","etiqueta","n","pct"
+"12","Alta melhorado",100875,59.5
+"21","Permanência por características próprias da doença",22370,13.19
+"31","Transferência para outro estabelecimento",10568,6.23
+"14","Alta a pedido",9370,5.53
+"16","Alta por evasão",7531,4.44
+"51","Encerramento administrativo",5529,3.26
+"23","Permanência por impossibilidade sócio-familiar",4841,2.86
+"15","Alta com previsão de retorno p/acomp do paciente",3517,2.07
+"18","Alta por outros motivos",1938,1.14
+"19","Alta de paciente agudo em psiquiatria",748,0.44
+"28","Permanência por outros motivos",526,0.31
+"22","Permanência por intercorrência",517,0.3
+"11","Alta curado",512,0.3
+"26","Permanência por mudança de procedimento",435,0.26
+"41","Óbito com DO fornecida pelo médico assistente",174,0.1
+"42","Óbito com DO fornecida pelo IML",35,0.02
+"27","Permanência por reoperação",20,0.01
+"43","Óbito com DO fornecida pelo SVO",17,0.01
+"61","Alta da mãe/puérpera e do recém-nascido",5,0
+"25","Permanência proc doação órg, tec, cél-doador morto",3,0
+"24","Permanência proc doação órg, tec, cél-doador vivo",2,0
+"32","Transferência para internação domiciliar",1,0
+"62","Alta da mãe/puérpera e permanência recém-nascido",1,0

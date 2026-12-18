@@ -1,0 +1,21 @@
+# Datos crudos e intermedios (no subir al repositorio segun enunciado del Taller 3)
+data/
+*.dbc
+*.dbf
+*.rds
+*.parquet
+*.RData
+.Rhistory
+.Rproj.user/
+
+# Archivos temporales de Quarto/RMarkdown y renv
+*_files/
+*.knit.md
+*.utf8.md
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/

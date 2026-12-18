@@ -1,0 +1,3 @@
+escenario,n_variables,WAPE_pct,MAE_BRL,RMSE_BRL,R2
+Con variables proxy (fuga de informacion),26,1.091,17.23,148.35,0.98543
+Sin variables proxy (modelo valido),18,17.32,273.52,543.77,0.80419

@@ -1,0 +1,191 @@
+"comercio","sku","nombre_original","marca_extraida","variante_extraida","unidades_paquete","tamano_por_unidad","unidad_extraida","contenido_total_extraido","origen_cantidad","precio_unitario_extraido"
+"Cafam","3468","Clearblue Prueba de Ovulación Caja con 10 Unidades","clearblue",,10,1,"unidad",10,"explicita",11800
+"Cafam","1339","Condones Duo G-sensation Caja con 3 Unidades","duo","g sensation",3,1,"unidad",3,"explicita",5106.67
+"Cafam","7","Condones Duo Normal Lubricado Caja 6 Unidades","duo","normal lubricado",6,1,"unidad",6,"explicita",4200
+"Cafam","257","Condones Duo Retardante Caja con 3 Unidades","duo","retardante",3,1,"unidad",3,"explicita",5300
+"Cafam","9","Condones Duo Retardante Caja con 6 Unidades","duo","retardante",6,1,"unidad",6,"explicita",5208.33
+"Cafam","5087","Condones Durex Clásico 3 Unds","durex","clasico",3,1,"unidad",3,"explicita",4200
+"Cafam","2413","Condones Durex Extra Seguro - Caja 3 Unidades","durex","extra seguro",3,1,"unidad",3,"explicita",3637.33
+"Cafam","4002","Condones Durex Extra Seguro - Caja 6 Unidades","durex","extra seguro",6,1,"unidad",6,"explicita",3866.67
+"Cafam","2412","Condones Durex Invisible - Caja 3 Unidades","durex","invisible",3,1,"unidad",3,"explicita",7766.67
+"Cafam","2414","Condones Durex Máximo Placer - Caja 3 Unidades","durex","maximo placer",3,1,"unidad",3,"explicita",4975
+"Cafam","1526","Condones Durex Placer Prolongado - Caja 3 Unidades","durex","placer prolongado",3,1,"unidad",3,"explicita",4410
+"Cafam","4013","Condones Durex Real Feel - Caja 3 Unidades","durex","real feel",3,1,"unidad",3,"explicita",5737.33
+"Cafam","4778","Condones Femeninos Prudence con 3 Unidades","prudence",,3,1,"unidad",3,"explicita",7016.67
+"Cafam","8294","Condones Piel","piel",,,,,,"no_observada",
+"Cafam","2435","Condones Piel Excitante Caja con 3 Unidades - Lubricados","piel",,3,1,"unidad",3,"explicita",3566.67
+"Cafam","3671","Condones Piel Resistente Caja con 3 Unidades","piel","resistente",3,1,"unidad",3,"explicita",3400
+"Cafam","3672","Condones Piel Sabores Lubricados Caja con 3 Unidades","piel","sabores",3,1,"unidad",3,"explicita",3400
+"Cafam","2434","Condones Piel Sensitivo Caja con 3 Unidades - Lubricados","piel","sensitivo",3,1,"unidad",3,"explicita",3566.67
+"Cafam","6249","Condones Prudence","prudence",,,,,,"no_observada",
+"Cafam","4875","Condones Prudence Caipirinha Caja con 3 Unidades","prudence",,3,1,"unidad",3,"explicita",2433.33
+"Cafam","4779","Condones Prudence Clásico Caja con 3 Unidades","prudence","clasico",3,1,"unidad",3,"explicita",2616.67
+"Cafam","4895","Condones Prudence Corrugado Caja con 3 Unidades","prudence",,3,1,"unidad",3,"explicita",2383.33
+"Cafam","4896","Condones Prudence Latex Mix Caja con 3 Unidades","prudence",,3,1,"unidad",3,"explicita",2316.67
+"Cafam","4885","Condones Prudence Ultra Sensible Caja con 3 Unidades","prudence","ultrasensible",3,1,"unidad",3,"explicita",2383.33
+"Cafam","4789","Condones Prudence de Fresa Caja con 3 Unidades","prudence","fresa",3,1,"unidad",3,"explicita",2433.33
+"Cafam","940","Condones Punto G Today 3 Unds","today","punto g",3,1,"unidad",3,"explicita",8050
+"Cafam","941","Condones Today Condoms Punto G 6 Unds","today","punto g",6,1,"unidad",6,"explicita",5983.33
+"Cafam","1305","Condones Today Hot Sensation 3 Unds","today","hot sensation",3,1,"unidad",3,"explicita",7316.67
+"Cafam","3020","Condones Today Latex Mutual Sensation 6 Unds","today","mutual sensation",6,1,"unidad",6,"explicita",5775
+"Cafam","1441","Condones Today Long Action 3 Unds","today","long action",3,1,"unidad",3,"explicita",7316.67
+"Cafam","1442","Condones Today Long Action 6 Unds","today","long action",6,1,"unidad",6,"explicita",6033.33
+"Cafam","237","Condones Today Lubricado Estuche 3 Unds","today","lubricado",3,1,"unidad",3,"explicita",5733.33
+"Cafam","231","Condones Today Lubricado Máxima Seguridad 6 Unds","today","lubricado",6,1,"unidad",6,"explicita",5558.33
+"Cafam","3911","Condones Today Punto G Caja Pague 6 Lleve 8 Unidades","today","punto g",8,1,"unidad",8,"pague_lleve",4406.25
+"Cafam","5313","Condones Today Real Sensation 3 Unds","today","real sensation",3,1,"unidad",3,"explicita",7233.33
+"Cafam","5312","Condones Today Real Sentation 6 Unds","today","real sensation",6,1,"unidad",6,"explicita",5983.33
+"Cafam","2083","Condones Today Triple Placer 3 Unds","today","triple pleasure",3,1,"unidad",3,"explicita",7316.67
+"Cafam","2084","Condones Today Triple Placer 6 Unds","today","triple pleasure",6,1,"unidad",6,"explicita",5983.33
+"Cafam","3912","Condones Today Triple Pleasure Caja Pague 6 Lleve 8 Unidades","today","triple pleasure",8,1,"unidad",8,"pague_lleve",4362.5
+"Cafam","430","Condones Today Ultra Estimulante 3 Unds","today","ultra estimulante",3,1,"unidad",3,"explicita",7300
+"Cafam","7411","Condones Unique Classic 3 Unds","uniq","clasico",3,1,"unidad",3,"explicita",2450
+"Cafam","5705","Condones Xtrem Normal Lubricado Caja con 3 Unidades","xtrem","normal lubricado",3,1,"unidad",3,"explicita",4333.33
+"Cafam","5686","Condones Xtrem Xtra Xtimulante Caja con 3 Unidades","xtrem",,3,1,"unidad",3,"explicita",4333.33
+"Cafam","3910","Condón Today Lubricado Pague 6 Lleve 8 Unidades","today","lubricado",8,1,"unidad",8,"pague_lleve",4231.25
+"Cafam","255","Duo Condones Lubricado Caja con 3 Unidades","duo","lubricado",3,1,"unidad",3,"explicita",5033.33
+"Cafam","256","Duo Ultrasensible Caja con 3 Condones","duo","ultrasensible",3,1,"unidad",3,"explicita",6316.67
+"Cafam","3999","Fisiomax Gel Lubricante Tubo con 50 G","fisiomax",,1,50,"g",50,"unidad_individual_inferida",605
+"Cafam","1538","Fisiomax Gel Lubricante Íntimo Caja con Tubo con 90 G","fisiomax",,1,90,"g",90,"unidad_individual_inferida",501.11
+"Cafam","2415","Gel Lubricante Durex Cereza 50 Ml","durex","cereza",1,50,"ml",50,"unidad_individual_inferida",695
+"Cafam","5086","Gel Lubricante Durex Cosquillas 50 Ml","durex","cosquillas",1,50,"ml",50,"unidad_individual_inferida",658
+"Cafam","10353","Gel Lubricante Intimo Elixir Xtreme Pleasure Natural Caja 1 Tub 100 Ml","elixir","natural",1,100,"ml",100,"explicita",340
+"Cafam","8807","Gel Lubricante Intimo Intibon 45+ 50g","intibon 45",,1,50,"g",50,"unidad_individual_inferida",639
+"Cafam","6244","Gel Lubricante Intimo Prudence","prudence",,,,,,"no_observada",
+"Cafam","7772","Gel Lubricante Intimo Viga","viga",,,,,,"no_observada",
+"Cafam","790","Gel Lubricante K-y 100 G","k y",,1,100,"g",100,"unidad_individual_inferida",589
+"Cafam","467","Gel Lubricante K-y 50 G","k y",,1,50,"g",50,"unidad_individual_inferida",739
+"Cafam","5790","Lubricante Durex Naturals en Gel 100 Ml","durex",,1,100,"ml",100,"unidad_individual_inferida",502
+"Cafam","7262","Lubricante Intimo Duo Gel Pure 75 Ml","duo",,1,75,"ml",75,"unidad_individual_inferida",420.67
+"Cafam","10360","Lubricante Intimo Elixir Xtreme Pleasure Vibrante Intenso Caja 1 Frasco 15 Ml","elixir",,1,15,"ml",15,"explicita",3373.33
+"Cafam","8293","Lubricante Intimo Piel","piel",,,,,,"no_observada",
+"Cafam","9322","Oferta Condones Today","today",,,,,,"no_observada",
+"Cafam","4894","Preservativos Prudence Neón Caja con 3 Unidades","prudence",,3,1,"unidad",3,"explicita",3083.33
+"Cafam","3019","Today Mutual Sensation 3 Condones","today","mutual sensation",3,1,"unidad",3,"explicita",7450
+"Cruz Verde","COCV_552093","Classic Condon Caja X 3 Uniq","uniq","clasico",3,1,"unidad",3,"explicita",3516.67
+"Cruz Verde","COCV_99221","Comerlife Test Prueba De Embarazo Tipo Casset Caja X 1","comerlife test",,1,1,"unidad",1,"explicita",12750
+"Cruz Verde","COCV_552092","Condon Pull No Latex Blister X 3 Uniq","uniq",,3,1,"unidad",3,"explicita",4733.33
+"Cruz Verde","COCV_42345","Condones Duo Lubricado Caja X 6 Unds.","duo","lubricado",6,1,"unidad",6,"explicita",4266.67
+"Cruz Verde","COCV_154411","Condones Mix Today Caja X 4","today",,4,1,"unidad",4,"explicita",6362.5
+"Cruz Verde","COCV_111165","Condones Resistente Piel Caja X 3 Sobres","piel","resistente",3,1,"unidad",3,"explicita",3350
+"Cruz Verde","COCV_165199","Condones Sabores Piel Caja X 3 Sobres","piel","sabores",3,1,"unidad",3,"explicita",3350
+"Cruz Verde","COCV_134558","Condones Today Paquete X 3","today",,3,1,"unidad",3,"explicita",7400
+"Cruz Verde","COCV_101348","Condones Triple Pleasure Caja X 3",,"triple pleasure",3,1,"unidad",3,"explicita",7383.33
+"Cruz Verde","COCV_42349","Condón Duo Lubricado Caja X 3","duo","lubricado",3,1,"unidad",3,"explicita",4616.67
+"Cruz Verde","COCV_64775","Fisiomax Lubricante Tubo X 90Gr","fisiomax",,1,90,"g",90,"unidad_individual_inferida",435.56
+"Cruz Verde","COCV_164223","Gel Lubricante Fisiomax Tubo X 50Gr","fisiomax",,1,50,"g",50,"unidad_individual_inferida",604
+"Cruz Verde","COCV_40625","Gel Lubricante Intimo K-Y Caja Individual X 1 Tubo X 100Gr","k y",,1,100,"g",100,"explicita",601.5
+"Cruz Verde","COCV_40626","Gel Lubricante Intimo K-Y Tubo X 50 Gr","k y",,1,50,"g",50,"unidad_individual_inferida",749
+"Cruz Verde","COCV_111355","Lubricante Íntimo Play Durex Frasco X 50Ml Cereza Sensual","durex","cereza",1,50,"ml",50,"unidad_individual_inferida",686
+"Cruz Verde","COCV_109907","Piel Condon Excitante Caja X 3","piel",,3,1,"unidad",3,"explicita",3350
+"Cruz Verde","COCV_109908","Piel Condon Sensitivo Caja X 3","piel","sensitivo",3,1,"unidad",3,"explicita",3350
+"Cruz Verde","COCV_111351","Preservat Extra Seguro Caja X 3 Durex","durex","extra seguro",3,1,"unidad",3,"explicita",4983.33
+"Cruz Verde","COCV_281015","Preservativo Clasico Caja Por 3 Durex","durex","clasico",3,1,"unidad",3,"explicita",4433.33
+"Cruz Verde","COCV_384326","Preservativo Durex Real Feel Caja X 3","durex","real feel",3,1,"unidad",3,"explicita",7766.67
+"Cruz Verde","COCV_573039","Preservativo Invisible Caja 3 Durex","durex","invisible",3,1,"unidad",3,"explicita",8000
+"Cruz Verde","COCV_574035","Preservativo Invisible Paq X 6 Durex Precio Especial","durex","invisible",6,1,"unidad",6,"explicita",5610
+"Cruz Verde","COCV_578632","Preservativo Latex Lubricados Excitante Caja 6 Piel","piel",,6,1,"unidad",6,"explicita",2541.67
+"Cruz Verde","COCV_578631","Preservativo Latex Lubricados Sensitivo Caja 6 Piel","piel","sensitivo",6,1,"unidad",6,"explicita",2300
+"Cruz Verde","COCV_560724","Preservativo Long Action Bli Por 6 Sobres Today","today","long action",6,1,"unidad",6,"explicita",6175
+"Cruz Verde","COCV_574771","Preservativo Lubricado Bliter X 6 Today","today","lubricado",6,1,"unidad",6,"explicita",4300
+"Cruz Verde","COCV_573038","Preservativo Maximo Placer Caja Por 3 Durex","durex","maximo placer",3,1,"unidad",3,"explicita",6833.33
+"Cruz Verde","COCV_573040","Preservativo Placer Prolongado Lubricante Especial Caja 3 Durex","durex","placer prolongado",3,1,"unidad",3,"explicita",6800
+"Cruz Verde","COCV_530879","Preservativo Real Sensation Caja 6 Today","today","real sensation",6,1,"unidad",6,"explicita",4983.33
+"Cruz Verde","COCV_563599","Preservativo Referencia Lubricado Blister X 3 Today","today","lubricado",3,1,"unidad",3,"explicita",5983.33
+"Cruz Verde","COCV_269336","Preservativo Sensitivo Delgado Paquete X 3 Durex","durex","sensitivo",3,1,"unidad",3,"explicita",5966.67
+"Cruz Verde","COCV_59335","Preservativo Today Caja X 3","today",,3,1,"unidad",3,"explicita",7333.33
+"Cruz Verde","COCV_59370","Preservativo Today Caja X 3","today",,3,1,"unidad",3,"explicita",7400
+"Cruz Verde","COCV_42474","Preservativo Today Punto G Caja X 3","today","punto g",3,1,"unidad",3,"explicita",7400
+"Cruz Verde","COCV_42476","Preservativo Today Ultra Estimulante Caja X 3","today","ultra estimulante",3,1,"unidad",3,"explicita",7033.33
+"Cruz Verde","COCV_574036","Preservativo Triple Pleasure Caja 6 Today","today","triple pleasure",6,1,"unidad",6,"explicita",4983.33
+"Cruz Verde","COCV_401229","Preservativos Real Sensation Paquete X 3",,"real sensation",3,1,"unidad",3,"explicita",7383.33
+"Cruz Verde","COCV_399617","Promo Preservativo Lubricado Today Paquete Pague 6 Lleve 8","today","lubricado",8,1,"unidad",8,"pague_lleve",4062.5
+"Cruz Verde","COCV_560723","Promo Preservativo Triple Pleasure Pague 6 Lleve 8 Caja Por 8Sobre Today","today","triple pleasure",8,1,"unidad",8,"pague_lleve",4625
+"Cruz Verde","COCV_560860","Prueba De Embarazo Cassette De Un Paso Caja X 1 Scanmed","scanmed",,1,1,"unidad",1,"explicita",11600
+"Cruz Verde","COCV_560859","Prueba De Embarazo Tipo Boligrafo Caja X 1 Scanmed","scanmed",,1,1,"unidad",1,"explicita",12150
+"Cruz Verde","COCV_99220","Prueba De Embarazo Tipo Cinta Caj X 1 Comerlife Test","comerlife test",,1,1,"unidad",1,"explicita",8900
+"Cruz Verde","COCV_99222","Prueba De Embarazo Tipo Esfero Comerlife Test Caja X 1","comerlife test",,1,1,"unidad",1,"explicita",21650
+"Cruz Verde","COCV_139132","Prueba De Embarazo Unitest Caja X 1","unitest",,1,1,"unidad",1,"explicita",11150
+"Cruz Verde","COCV_139633","Prueba De Ovulación Digital Clearblue Caja X 1","clearblue",,1,1,"unidad",1,"explicita",123650
+"Cruz Verde","COCV_139630","Prueba Embarazo Clearblue Plus Caja X 1","clearblue",,1,1,"unidad",1,"explicita",24650
+"Cruz Verde","COCV_139629","Prueba Embarazo Digital Caja X 1",,,1,1,"unidad",1,"explicita",45900
+"Cruz Verde","COCV_124280","Prueba Embarazo En Suero/Orina Caja X 1 Unidad",,,1,1,"unidad",1,"explicita",11350
+"Cruz Verde","COCV_139986","Test De Ovulación Unitest Caja X 10","unitest",,10,1,"unidad",10,"explicita",2665
+"Cruz Verde","COCV_552421","Test Digital Embarazo Ref Fhc-E103H Caja X 1 Scanmed","scanmed",,1,1,"unidad",1,"explicita",30500
+"Cruz Verde","COCV_43163","Today Preservativo Sin Lubricante Caja X 3 Unds","today","sin lubricar",3,1,"unidad",3,"explicita",3625
+"Locatel","29513","Condon Durex Classic X 3Und","durex","clasico",3,1,"unidad",3,"explicita",4033.33
+"Locatel","18973","Condon Durex Placer Prolongado X 3Und","durex","placer prolongado",3,1,"unidad",3,"explicita",6283.33
+"Locatel","28542","Condon Durex Real Feel X 3Und","durex","real feel",3,1,"unidad",3,"explicita",7383.33
+"Locatel","59084","Condon Piel Excitante X 3Und","piel",,3,1,"unidad",3,"explicita",3116.67
+"Locatel","59083","Condon Piel Resistente X 3Und","piel","resistente",3,1,"unidad",3,"explicita",3116.67
+"Locatel","59055","Condon Piel Sabores X 3Und","piel","sabores",3,1,"unidad",3,"explicita",3116.67
+"Locatel","59082","Condon Piel Sensitivo X 3Und","piel","sensitivo",3,1,"unidad",3,"explicita",3116.67
+"Locatel","5060","Condon Today Hot Sensation X 3Und","today","hot sensation",3,1,"unidad",3,"explicita",7016.67
+"Locatel","5063","Condon Today Long Action X 6Und","today","long action",6,1,"unidad",6,"explicita",5741.67
+"Locatel","5058","Condon Today Lubricado Punto G X 6Und","today","lubricado",6,1,"unidad",6,"explicita",5741.67
+"Locatel","5059","Condon Today Lubricado Punto-G X 3Und","today","lubricado",3,1,"unidad",3,"explicita",7016.67
+"Locatel","5067","Condon Today Lubricado Triple Pleasure X 3Und","today","triple pleasure",3,1,"unidad",3,"explicita",7016.67
+"Locatel","5068","Condon Today Lubricado Triple Pleasure X 6Und","today","triple pleasure",6,1,"unidad",6,"explicita",5741.67
+"Locatel","5050","Condon Today Lubricado X 3Und","today","lubricado",3,1,"unidad",3,"explicita",5466.67
+"Locatel","5049","Condon Today Lubricado X 6Und","today","lubricado",6,1,"unidad",6,"explicita",5291.67
+"Locatel","30192","Condon Today Real Sensation X 3Und","today","real sensation",3,1,"unidad",3,"explicita",7033.33
+"Locatel","30231","Condon Today Real Sensation X 6Und","today","real sensation",6,1,"unidad",6,"explicita",5725
+"Locatel","5048","Condon Today Sin Lubricar X 3Und","today","sin lubricar",3,1,"unidad",3,"explicita",4483.33
+"Locatel","5057","Condon Today Ultra Estimulante X 3Und","today","ultra estimulante",3,1,"unidad",3,"explicita",5716.67
+"Locatel","50393","Condon Trojan Ecstasy Texturizado X 2Und","trojan",,2,1,"unidad",2,"explicita",7450
+"Locatel","55300","Condon Xtrem Normal Lubricado X 3","xtrem","normal lubricado",3,1,"unidad",3,"explicita",3150
+"Locatel","55301","Condon Xtrem Xtra Xtimulante X 3","xtrem",,3,1,"unidad",3,"explicita",3466.67
+"Locatel","2625","Condones Duo G-sensation x 6und","duo","g sensation",6,1,"unidad",6,"explicita",5300
+"Locatel","2655","Condones Duo Lubricado x 3und","duo","lubricado",3,1,"unidad",3,"explicita",4450
+"Locatel","2662","Condones Duo Lubricado x 6und","duo","lubricado",6,1,"unidad",6,"explicita",4066.67
+"Locatel","2658","Condones Duo Retardante x 6und","duo","retardante",6,1,"unidad",6,"explicita",5158.33
+"Locatel","2657","Condones Duo Ultrasensible x 3und","duo","ultrasensible",3,1,"unidad",3,"explicita",5950
+"Locatel","2656","Condones Duo Ultrasensible x 6und","duo","ultrasensible",6,1,"unidad",6,"explicita",5350
+"Locatel","18975","Condones Durex Extra Seguro X 3Und","durex","extra seguro",3,1,"unidad",3,"explicita",4616.67
+"Locatel","18976","Condones Durex Maximo Placer X 3Und","durex","maximo placer",3,1,"unidad",3,"explicita",6283.33
+"Locatel","18951","Condones Durex Sensitivo Ultra Delgado X 3Und","durex","sensitivo",3,1,"unidad",3,"explicita",7383.33
+"Locatel","23639","Condones Today Mix X 4Und","today",,4,1,"unidad",4,"explicita",5925
+"Locatel","50392","Condones Trojan Pro - Tech X 3Und","trojan",,3,1,"unidad",3,"explicita",4166.67
+"Locatel","61359","Condón Durex Sensitivo Delgado X 3Und","durex","sensitivo",3,1,"unidad",3,"explicita",5533.33
+"Locatel","3197","Durex Play Gel Lubricante Cereza De Pasion X 50Ml","durex","cereza",1,50,"ml",50,"unidad_individual_inferida",666
+"Locatel","29506","Gel Lubricante Durex Cosquillas De Placer X 50G","durex","cosquillas",1,50,"g",50,"unidad_individual_inferida",640
+"Locatel","54707","Gel Lubricante Intimo Elixir Natural X 100ml","elixir","natural",1,100,"ml",100,"unidad_individual_inferida",304
+"Locatel","21534","Gel Lubricante Intimo K-Y X 50G","k y",,1,50,"g",50,"unidad_individual_inferida",721
+"Locatel","14656","Gel Lubricante Intimo Tubo X 100 Mg",,,1,0.1,"g",0.1,"unidad_individual_inferida",284000
+"Locatel","63708","Gel Lubricante Ludika X 50g","ludika",,1,50,"g",50,"unidad_individual_inferida",513
+"Locatel","35679","Lubricante Durex H2O Naturals X 100ml","durex",,1,100,"ml",100,"unidad_individual_inferida",487.5
+"Locatel","29611","Lubricante Fisiomax X 50G","fisiomax",,1,50,"g",50,"unidad_individual_inferida",581
+"Locatel","54706","Lubricante Intimo Elixir Sandia Fria Caliente X 30ml","elixir",,1,30,"ml",30,"unidad_individual_inferida",908.33
+"Locatel","965","Lubricante Intimo Gel K-Y X 100g","k y",,1,100,"g",100,"unidad_individual_inferida",569.5
+"Locatel","39049","Lubricante Intimo Intimazul X 60Ml","intimazul",,1,60,"ml",60,"unidad_individual_inferida",177.5
+"Locatel","53700","Lubricante Intimo Pocket Pleasure Cereza X 20ml + Dado","pocket pleasure","cereza",1,20,"ml",20,"unidad_individual_inferida",995
+"Locatel","53701","Lubricante Intimo Pocket Pleasure Frambuesa X 20ml","pocket pleasure","frambuesa",1,20,"ml",20,"unidad_individual_inferida",995
+"Locatel","63346","Lubricante Intimo Tango Natural X89ML",,"natural",1,89,"ml",89,"unidad_individual_inferida",853.93
+"Locatel","53706","Lubricante Sen Intimo After Sex X 75ml","sen intimo",,1,75,"ml",75,"unidad_individual_inferida",643.33
+"Locatel","55940","Lubricante Sen Intimo Caramelo Sensacion Caliente X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",851.67
+"Locatel","53702","Lubricante Sen Intimo Chocolate Caliente X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",805
+"Locatel","53921","Lubricante Sen Intimo Crema Whisky Caliente X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",771.67
+"Locatel","55941","Lubricante Sen Intimo Frio Calor X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",1296.67
+"Locatel","53708","Lubricante Sen Intimo Hemolub X 60ml","sen intimo",,1,60,"ml",60,"unidad_individual_inferida",909.17
+"Locatel","53705","Lubricante Sen Intimo Lychee Caliente Electrizante X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",1416.67
+"Locatel","53704","Lubricante Sen Intimo Menta Fria X 30ml","sen intimo",,1,30,"ml",30,"unidad_individual_inferida",836.67
+"Locatel","56011","Lubricante Sen Intimo Multiorgasmo Electrico X 5ml","sen intimo",,1,5,"ml",5,"unidad_individual_inferida",7780
+"Locatel","53703","Lubricante Sen Intimo Neutro X 30ml","sen intimo","neutro",1,30,"ml",30,"unidad_individual_inferida",658.33
+"Locatel","49597","Oferta Condon Durex Invisble X 6Und","durex","invisible",6,1,"unidad",6,"explicita",6116.67
+"Locatel","63348","Oferta Condon Durex Real Feel X6","durex","real feel",6,1,"unidad",6,"explicita",6466.67
+"Locatel","5074","Oferta Condon Lubricado Pague 6 Lleve 8",,"lubricado",8,1,"unidad",8,"pague_lleve",3568.75
+"Locatel","53820","Oferta Condon Today  Real Sensation Pague 6 Lleve 8","today","real sensation",8,1,"unidad",8,"pague_lleve",4193.75
+"Locatel","5075","Oferta Condones Today Punto G Pague 6 Lleve 8","today","punto g",8,1,"unidad",8,"pague_lleve",4368.75
+"Locatel","5076","Oferta Condones Today Triple Pleasure Pague 6 Lleve 8","today","triple pleasure",8,1,"unidad",8,"pague_lleve",4368.75
+"Locatel","27152","Oferta Durex Extra Seguro X 6Und","durex","extra seguro",6,1,"unidad",6,"explicita",3816.67
+"Locatel","19699","Profamilia Prueba De Embarazo","profamilia",,,,,,"no_observada",
+"Locatel","22924","Prueba De Embarazo Digital Clearblue","clearblue",,,,,,"no_observada",
+"Locatel","22925","Prueba De Embarazo Digital Clearblue Plus","clearblue",,,,,,"no_observada",
+"Locatel","6429","Prueba De Embarazo Rapid-O-Test","rapid o test",,,,,,"no_observada",
+"Locatel","6431","Prueba De Embarazo Test Emb Caja X 1","test emb",,1,1,"unidad",1,"explicita",13850
+"Locatel","63350","Prueba Digital Embarazo Indiker X1","indiker",,1,1,"unidad",1,"explicita",21500
+"Locatel","61365","Prueba Embarazo Clearblue Plus X2 Unidades","clearblue",,2,1,"unidad",2,"explicita",16975
+"Locatel","63352","Prueba Embarazo Indiker Indicador De Semanas X1","indiker",,1,1,"unidad",1,"explicita",32300
+"Locatel","5062","Today Condon Long Action X 3Und","today","long action",3,1,"unidad",3,"explicita",6683.33
+"Locatel","19079","Today Condon Mutual Sensation X 3Und","today","mutual sensation",3,1,"unidad",3,"explicita",6683.33
+"Locatel","19077","Today Condon Mutual Sensation X 6Und","today","mutual sensation",6,1,"unidad",6,"explicita",5741.67

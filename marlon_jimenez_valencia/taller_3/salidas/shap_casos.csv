@@ -1,0 +1,4 @@
+caso,observado,predicho,base,proc_rea,financiacion,uf,dias_perm,dias_uci,edad,caracter,desenlace
+alto,10036.35,12906.52,745.34,0407040129,MAC,AL,19,15,43.0,Urgencia,Alta
+bajo,40.38,26.08,745.34,0301060070,MAC,PE,0,0,36.0,Urgencia,Alta
+tipico,475.39,477.21,745.34,0407040129,MAC,MA,1,0,49.0,Electiva,Alta

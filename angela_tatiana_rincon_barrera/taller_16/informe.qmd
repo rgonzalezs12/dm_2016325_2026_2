@@ -1,0 +1,270 @@
+---
+title: "Taller 16: calidad del agua en municipios de Colombia con Gradient Boosting y Stacking"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+#| label: paquetes
+#| include: false
+import time
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import xgboost as xgb
+from IPython.display import Markdown, display
+from sklearn.ensemble import RandomForestClassifier, StackingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.tree import DecisionTreeClassifier, export_text
+from xgboost import XGBClassifier
+
+
+def f(x, d=1):
+    texto = f"{x:,.{d}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def pct(x, d=1):
+    return f"{f(100 * x, d)} %"
+
+
+def tabla(df, d=3):
+    salida = df.copy()
+    for c in salida.columns:
+        if pd.api.types.is_float_dtype(salida[c]):
+            salida[c] = salida[c].map(lambda v: f(v, d))
+    display(Markdown(salida.to_markdown(index=False)))
+```
+
+## Contexto y datos
+
+La autoridad ambiental quiere clasificar si el agua de un municipio cumple la norma de calidad (apta o no apta) a partir de mediciones fisicoquímicas. Los datos son simulados con el código de la clase: 600 municipios con turbiedad (NTU), pH, coliformes (UFC/100 ml), DBO (mg/L), población y altitud (msnm).
+
+```{python}
+#| label: datos
+rng = np.random.default_rng(42)
+n = 600
+df = pd.DataFrame({
+    "turbiedad": rng.exponential(10, n),
+    "pH": rng.normal(7.2, 0.8, n),
+    "coliformes": rng.poisson(80, n),
+    "DBO": rng.exponential(5, n),
+    "poblacion": rng.integers(5000, 500001, n),
+    "altitud": rng.uniform(100, 3000, n),
+})
+df["apta"] = (
+    (df["turbiedad"] < 5) & (df["pH"] > 6.5) & (df["pH"] < 8.5) &
+    (df["coliformes"] < 100) & (df["DBO"] < 5)
+).astype(int)
+
+X = df.drop(columns="apta")
+y = df["apta"]
+df.describe().round(2)
+```
+
+```{python}
+#| label: incumplimientos
+#| include: false
+tasa = y.mean()
+incumple = {
+    "turbiedad": (df["turbiedad"] >= 5).mean(),
+    "pH": (~df["pH"].between(6.5, 8.5, inclusive="neither")).mean(),
+    "coliformes": (df["coliformes"] >= 100).mean(),
+    "DBO": (df["DBO"] >= 5).mean(),
+}
+```
+
+Solo `{python} int(y.sum())` de los `{python} n` municipios tienen agua apta (`{python} pct(tasa)`). Las clases están desbalanceadas: decir siempre "no apta" acierta en el `{python} pct(1 - tasa)` de los casos sin identificar ningún municipio con agua apta. Por eso, además de la exactitud, se reportan el F1 de la clase apta y el AUC.
+
+La regla que define la clase usa umbrales fijos sobre cuatro variables. Cada una incumple la norma con frecuencia muy distinta: la turbiedad en el `{python} pct(incumple["turbiedad"])` de los municipios, la DBO en el `{python} pct(incumple["DBO"])`, el pH en el `{python} pct(incumple["pH"])` y los coliformes solo en el `{python} pct(incumple["coliformes"])`. La población y la altitud no intervienen.
+
+## a. Árbol, Random Forest y XGBoost con validación cruzada
+
+Los tres modelos se evalúan con los mismos cinco pliegues estratificados. El número de árboles de XGBoost es el que se obtiene con early stopping en el punto b.
+
+```{python}
+#| label: early-stopping
+dtrain = xgb.DMatrix(X, label=y)
+parametros = {"objective": "binary:logistic", "eta": 0.1, "max_depth": 4,
+              "eval_metric": "logloss", "seed": 42}
+historia = xgb.cv(parametros, dtrain, num_boost_round=1000, nfold=5, stratified=True,
+                  early_stopping_rounds=20, seed=42)
+n_arboles = len(historia)
+n_arboles
+```
+
+```{python}
+#| label: comparacion
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+metricas = ["accuracy", "f1", "roc_auc"]
+
+modelos = {
+    "Árbol de decisión (profundidad 5)": DecisionTreeClassifier(max_depth=5, random_state=42),
+    "Random Forest (500 árboles)": RandomForestClassifier(n_estimators=500, random_state=42, n_jobs=-1),
+    f"XGBoost ({n_arboles} árboles, eta = 0,1)": XGBClassifier(
+        n_estimators=n_arboles, learning_rate=0.1, max_depth=4,
+        eval_metric="logloss", random_state=42),
+}
+
+
+def evaluar(modelo):
+    inicio = time.time()
+    s = cross_validate(modelo, X, y, cv=cv, scoring=metricas)
+    fila = {m: s[f"test_{m}"].mean() for m in metricas}
+    fila["auc_de"] = s["test_roc_auc"].std()
+    fila["segundos"] = time.time() - inicio
+    return fila
+
+
+resultados = pd.DataFrame({k: evaluar(m) for k, m in modelos.items()}).T
+tabla(resultados.reset_index().set_axis(
+    ["Modelo", "Exactitud", "F1 (apta)", "AUC", "Desv. AUC", "Segundos"], axis=1))
+```
+
+```{python}
+#| label: valores-a
+#| include: false
+r_arbol, r_rf, r_xgb = resultados.iloc[0], resultados.iloc[1], resultados.iloc[2]
+```
+
+Los tres modelos superan con amplitud la regla trivial (`{python} pct(1 - tasa)`):
+
+- El **árbol** tiene la mayor exactitud (`{python} pct(r_arbol["accuracy"])`) y el mayor F1 (`{python} f(r_arbol["f1"], 3)`), aunque su AUC es el más bajo (`{python} f(r_arbol["roc_auc"], 3)`). Sus hojas son casi puras, así que sus probabilidades valen 0 o 1 y ordenan peor a los municipios dudosos.
+- **XGBoost** tiene el AUC más alto (`{python} f(r_xgb["roc_auc"], 3)`) y un F1 de `{python} f(r_xgb["f1"], 3)`.
+- **Random Forest** ordena casi igual de bien (AUC de `{python} f(r_rf["roc_auc"], 3)`), pero clasifica peor la clase apta (F1 de `{python} f(r_rf["f1"], 3)`) y es el más lento.
+
+Que un solo árbol iguale a los ensambles tiene una explicación: la norma es una conjunción de umbrales sobre las variables, que es justamente la forma de las particiones de un árbol. El problema tiene muy poco ruido y casi nada de varianza que reducir, así que promediar o encadenar árboles aporta poco.
+
+```{python}
+#| label: reglas-arbol
+arbol = DecisionTreeClassifier(max_depth=5, random_state=42).fit(X, y)
+print(export_text(arbol, feature_names=list(X.columns), decimals=2))
+```
+
+El árbol ajustado con todos los datos recupera los umbrales de la norma: separa por turbiedad cerca de 5 NTU, DBO cerca de 5 mg/L y pH en los dos extremos (6,5 y 8,5).
+
+## b. Early stopping en XGBoost
+
+Con tasa de aprendizaje de 0,1 y profundidad 4, se dejó crecer XGBoost hasta 1.000 árboles y se detuvo cuando la log-pérdida de validación (en validación cruzada de cinco pliegues) no mejoró durante 20 rondas seguidas.
+
+```{python}
+#| label: fig-early-stopping
+#| fig-cap: "Log-pérdida de entrenamiento y de validación de XGBoost por número de árboles"
+historia_larga = xgb.cv(parametros, dtrain, num_boost_round=n_arboles + 20, nfold=5,
+                        stratified=True, seed=42)
+plt.figure(figsize=(7, 4))
+plt.plot(historia_larga["train-logloss-mean"], label="Entrenamiento")
+plt.plot(historia_larga["test-logloss-mean"], label="Validación")
+plt.axvline(n_arboles - 1, ls="--", color="grey")
+plt.xlabel("Número de árboles")
+plt.ylabel("Log-pérdida")
+plt.legend()
+plt.show()
+```
+
+```{python}
+#| label: valores-b
+#| include: false
+perdida_optima = historia["test-logloss-mean"].iloc[-1]
+perdida_final = historia_larga["test-logloss-mean"].iloc[-1]
+perdida_entrenamiento = historia["train-logloss-mean"].iloc[-1]
+```
+
+El número óptimo es de **`{python} n_arboles` árboles**, con una log-pérdida de validación de `{python} f(perdida_optima, 4)`. Después de ese punto la pérdida de entrenamiento sigue bajando, pero la de validación deja de mejorar (con 20 árboles más es de `{python} f(perdida_final, 4)`). Seguir agregando árboles solo ajustaría el ruido de la muestra. Es un número bajo porque la frontera es sencilla: con pocos árboles el modelo ya aprendió los cuatro umbrales.
+
+## c. Importancia de las variables
+
+```{python}
+#| label: importancia
+rf = RandomForestClassifier(n_estimators=500, random_state=42, n_jobs=-1).fit(X, y)
+modelo_xgb = XGBClassifier(n_estimators=n_arboles, learning_rate=0.1, max_depth=4,
+                           eval_metric="logloss", random_state=42).fit(X, y)
+
+ganancia = modelo_xgb.get_booster().get_score(importance_type="gain")
+ganancia = pd.Series(ganancia).reindex(X.columns).fillna(0)
+
+importancia = pd.DataFrame({
+    "Variable": X.columns,
+    "RF (impureza)": rf.feature_importances_,
+    "XGBoost (Gain)": (ganancia / ganancia.sum()).values,
+}).sort_values("RF (impureza)", ascending=False)
+importancia["Puesto RF"] = importancia["RF (impureza)"].rank(ascending=False).astype(int)
+importancia["Puesto XGBoost"] = importancia["XGBoost (Gain)"].rank(ascending=False).astype(int)
+tabla(importancia)
+```
+
+```{python}
+#| label: fig-importancia
+#| fig-cap: "Importancia relativa de las variables en Random Forest y XGBoost"
+ax = importancia.set_index("Variable")[["RF (impureza)", "XGBoost (Gain)"]].plot.barh(figsize=(7, 4))
+ax.invert_yaxis()
+ax.set_xlabel("Importancia relativa")
+plt.show()
+```
+
+```{python}
+#| label: valores-c
+#| include: false
+imp = importancia.set_index("Variable")
+ruido_rf = imp.loc[["poblacion", "altitud"], "RF (impureza)"].sum()
+ruido_xgb = imp.loc[["poblacion", "altitud"], "XGBoost (Gain)"].sum()
+```
+
+**Coinciden en lo principal.** Los dos modelos ordenan igual las tres primeras variables: turbiedad, DBO y pH, que son las que más municipios dejan por fuera de la norma. XGBoost concentra más la importancia en la turbiedad (`{python} pct(imp.loc["turbiedad", "XGBoost (Gain)"])` frente a `{python} pct(imp.loc["turbiedad", "RF (impureza)"])` en RF).
+
+**Difieren en las variables poco útiles.** En Random Forest, la población y la altitud, que no intervienen en la regla, suman el `{python} pct(ruido_rf)` de la importancia y quedan por encima de los coliformes. En XGBoost suman el `{python} pct(ruido_xgb)`. La importancia por impureza de RF favorece a las variables continuas con muchos puntos de corte: con `mtry` aleatorio, muchos árboles se ven obligados a partir por ellas y acumulan pequeñas reducciones de impureza por azar. XGBoost elige en cada paso la partición con mayor ganancia sobre todas las variables, así que casi no las usa.
+
+Los coliformes quedan abajo en los dos modelos, aunque son parte de la norma. Solo el `{python} pct(incumple["coliformes"])` de los municipios supera 100 UFC/100 ml, así que esa condición casi nunca decide la clase. La importancia mide cuánto ayuda una variable a separar las clases en estos datos, no cuánto pesa en la norma.
+
+## d. Stacking
+
+El stacking usa como modelos base el árbol de profundidad 5 y el Random Forest, y como meta-modelo una regresión logística. `StackingClassifier` entrena la logística con las probabilidades **fuera de pliegue (OOF)** de los modelos base: dentro de cada pliegue de entrenamiento hace otra validación cruzada de cinco pliegues, de modo que la logística nunca ve predicciones de un modelo sobre datos con los que se entrenó. Se evalúa con los mismos cinco pliegues externos del punto a.
+
+```{python}
+#| label: stacking
+stacking = StackingClassifier(
+    estimators=[("arbol", DecisionTreeClassifier(max_depth=5, random_state=42)),
+                ("rf", RandomForestClassifier(n_estimators=500, random_state=42, n_jobs=-1))],
+    final_estimator=LogisticRegression(),
+    cv=5, stack_method="predict_proba",
+)
+resultados.loc["Stacking (árbol + RF, logística)"] = evaluar(stacking)
+tabla(resultados.reset_index().set_axis(
+    ["Modelo", "Exactitud", "F1 (apta)", "AUC", "Desv. AUC", "Segundos"], axis=1))
+```
+
+```{python}
+#| label: pesos-meta
+stacking.fit(X, y)
+pd.Series(stacking.final_estimator_.coef_[0], index=["árbol", "RF"]).round(2)
+```
+
+```{python}
+#| label: valores-d
+#| include: false
+r_st = resultados.loc["Stacking (árbol + RF, logística)"]
+```
+
+**No los supera de forma clara.** Frente a sus propios modelos base, combina lo mejor de cada uno: iguala la exactitud y el F1 del árbol (`{python} f(r_st["f1"], 3)` frente a `{python} f(r_rf["f1"], 3)` del Random Forest) y el AUC del bosque (`{python} f(r_st["roc_auc"], 3)` frente a `{python} f(r_arbol["roc_auc"], 3)` del árbol). Pero no es mejor que el árbol en exactitud ni en F1, y frente a XGBoost la diferencia es de medio punto de exactitud (unos tres municipios de 600) con el mismo AUC. Son diferencias del tamaño de la variación entre pliegues. En cambio, el costo es alto: tarda `{python} f(r_st["segundos"])` segundos frente a `{python} f(r_xgb["segundos"])` de XGBoost, porque entrena cinco veces cada modelo base dentro de cada pliegue.
+
+## Recomendación
+
+```{python}
+#| label: resumen-final
+#| include: false
+mejor_auc = resultados["roc_auc"].idxmax()
+```
+
+Le recomendaría a la autoridad ambiental el **árbol de decisión de profundidad 5**. Clasifica igual de bien que los ensambles (exactitud de `{python} pct(r_arbol["accuracy"])` y F1 de `{python} f(r_arbol["f1"], 3)`). Además, sus reglas reproducen los umbrales de la norma, así que cualquier funcionario puede verificar por qué un municipio quedó como no apto. Si se necesita ordenar a los municipios por riesgo para priorizar visitas, XGBoost con `{python} n_arboles` árboles ordena mejor (AUC de `{python} f(r_xgb["roc_auc"], 3)`) a un costo de cómputo bajo; el stacking no compensa su costo.

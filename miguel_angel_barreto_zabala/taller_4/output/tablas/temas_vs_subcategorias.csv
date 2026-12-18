@@ -1,0 +1,37 @@
+tema_id,tema_nombre,comercio,cat_comercio,n_anuncios
+1,Lagrimas artificiales basicas y soluciones oticas,Farmatodo,Farmatodo: lagrima_artificial,10
+1,Lagrimas artificiales basicas y soluciones oticas,Colsubsidio,Colsubsidio: lagrima_artificial,5
+1,Lagrimas artificiales basicas y soluciones oticas,Farmatodo,Farmatodo: otico,5
+1,Lagrimas artificiales basicas y soluciones oticas,Farmacias Pasteur,Farmacias Pasteur: oftalmico,3
+1,Lagrimas artificiales basicas y soluciones oticas,Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,2
+1,Lagrimas artificiales basicas y soluciones oticas,Colsubsidio,Colsubsidio: otico,1
+1,Lagrimas artificiales basicas y soluciones oticas,Farmatodo,Farmatodo: oftalmico,1
+2,Lubricantes con hialuronato de sodio (Hialtears y afines),Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,9
+2,Lubricantes con hialuronato de sodio (Hialtears y afines),Colsubsidio,Colsubsidio: lagrima_artificial,6
+2,Lubricantes con hialuronato de sodio (Hialtears y afines),Farmacias Pasteur,Farmacias Pasteur: oftalmico,3
+2,Lubricantes con hialuronato de sodio (Hialtears y afines),Farmatodo,Farmatodo: lagrima_artificial,2
+2,Lubricantes con hialuronato de sodio (Hialtears y afines),Colsubsidio,Colsubsidio: oftalmico,1
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Colsubsidio,Colsubsidio: lagrima_artificial,5
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Farmacias Pasteur,Farmacias Pasteur: oftalmico,4
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,3
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Colsubsidio,Colsubsidio: oftalmico,2
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Farmatodo,Farmatodo: lagrima_artificial,2
+3,"Linea oftalmica Sophia Ofteno (Lagricel, Humylub, Nazil)",Farmatodo,Farmatodo: oftalmico,1
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Colsubsidio,Colsubsidio: lagrima_artificial,33
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Farmacias Pasteur,Farmacias Pasteur: oftalmico,21
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Farmatodo,Farmatodo: lagrima_artificial,10
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Colsubsidio,Colsubsidio: oftalmico,9
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,7
+4,"Lineas multidosis y lubricantes especializados (Optive, Hylo, Refresh)",Farmatodo,Farmatodo: oftalmico,4
+5,Promociones Pague 1 Lleve 2 y multipacks,Colsubsidio,Colsubsidio: lagrima_artificial,10
+5,Promociones Pague 1 Lleve 2 y multipacks,Farmacias Pasteur,Farmacias Pasteur: oftalmico,5
+5,Promociones Pague 1 Lleve 2 y multipacks,Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,4
+5,Promociones Pague 1 Lleve 2 y multipacks,Farmatodo,Farmatodo: lagrima_artificial,1
+5,Promociones Pague 1 Lleve 2 y multipacks,Farmatodo,Farmatodo: oftalmico,1
+6,Lagrimas sin conservantes (PF) y carboximetilcelulosa (Freegen),Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,10
+6,Lagrimas sin conservantes (PF) y carboximetilcelulosa (Freegen),Colsubsidio,Colsubsidio: lagrima_artificial,6
+6,Lagrimas sin conservantes (PF) y carboximetilcelulosa (Freegen),Farmatodo,Farmatodo: lagrima_artificial,6
+6,Lagrimas sin conservantes (PF) y carboximetilcelulosa (Freegen),Colsubsidio,Colsubsidio: oftalmico,1
+7,Lubricantes polietilenglicol / propilenglicol (familia Systane),Farmacias Pasteur,Farmacias Pasteur: lagrima_artificial,9
+7,Lubricantes polietilenglicol / propilenglicol (familia Systane),Farmatodo,Farmatodo: lagrima_artificial,8
+7,Lubricantes polietilenglicol / propilenglicol (familia Systane),Colsubsidio,Colsubsidio: lagrima_artificial,7

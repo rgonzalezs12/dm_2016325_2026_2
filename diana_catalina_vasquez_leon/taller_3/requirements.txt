@@ -1,0 +1,10 @@
+# Versiones observadas al ejecutar el taller. Complete las que faltan con `pip list` en Colab
+# y reemplace por el resultado exacto (p. ej. lightgbm==X.Y.Z).
+pysus==2.12.3
+polars==1.35.2
+pyarrow==23.0.1
+pandas==2.2.3
+# lightgbm==
+# shap==
+# scikit-learn==
+# matplotlib==

@@ -1,0 +1,26 @@
+{
+  "imputacion_R_Python_igual": true,
+  "escalado_misma_particion_igual": true,
+  "fuera_particion_R": {
+    "ram": 0.0,
+    "battery_power": 0.1111111111111111,
+    "int_memory": 0.0,
+    "px_height": 0.1111111111111111,
+    "px_width": 0.0
+  },
+  "fuera_particion_sklearn": {
+    "ram": 0.33333333333333337,
+    "battery_power": 0.1111111111111111,
+    "int_memory": 0.0,
+    "px_height": 0.0,
+    "px_width": 0.0
+  },
+  "adult_train": [
+    22792,
+    70
+  ],
+  "adult_test": [
+    9769,
+    70
+  ]
+}

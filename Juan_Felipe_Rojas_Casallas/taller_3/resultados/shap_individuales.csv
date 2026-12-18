@@ -1,0 +1,3 @@
+"caso","costo_real","costo_predicho","articulacion","procedimiento","dias_perm","dias_uci","financiacion","edad","uf"
+"Costo alto",18491.21,14410.3100704649,"Rodilla","TRATAMENTO C/ CIRURGIAS MULTIPLAS",2,2,"MAC",42,"PA"
+"Costo bajo",44.22,71.3431267525666,"Cadera","DIAGNOSTICO E/OU ATENDIMENTO DE URGENCIA EM CLINICA MEDICA",1,0,"MAC",53,"MA"

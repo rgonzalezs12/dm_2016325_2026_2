@@ -1,0 +1,408 @@
+---
+title: "Predicción del Costo Hospitalario en Litiasis Urinaria (CIE-10 N20–N23) en el SUS de Brasil (2024–2025)"
+subtitle: "Taller 3 — Minería de Datos (2016325)"
+author: "Brayan Camilo Moreno Villalobos"
+date: "2026-12-04"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(dplyr)
+library(knitr)
+
+cargar_rds <- function(ruta) {
+  if (file.exists(ruta)) readRDS(ruta) else NULL
+}
+
+fmt_int <- function(x) {
+  format(round(as.numeric(x)), big.mark = ".", decimal.mark = ",", scientific = FALSE)
+}
+
+fmt_num <- function(x, dec = 2) {
+  format(round(as.numeric(x), dec), big.mark = ".", decimal.mark = ",", nsmall = dec, scientific = FALSE)
+}
+
+res_cal       <- cargar_rds("resultados/resumen_calidad.rds")
+res_val_tot   <- cargar_rds("resultados/desc_val_tot.rds")
+res_faltantes <- cargar_rds("resultados/desc_faltantes.rds")
+res_cats      <- cargar_rds("resultados/desc_tablas_categorias.rds")
+comp_modelos  <- cargar_rds("resultados/comparacion_modelos.rds")
+meta_mod      <- cargar_rds("resultados/metadatos_modelamiento.rds")
+imp_shap      <- cargar_rds("resultados/shap_importancia_tabla.rds")
+casos_shap    <- cargar_rds("resultados/resumen_casos_shap.rds")
+
+auditoria_114 <- if (file.exists("resultados/auditoria_114_variables.csv")) {
+  read.csv("resultados/auditoria_114_variables.csv", stringsAsFactors = FALSE, fileEncoding = "UTF-8")
+} else NULL
+
+evidencia_proxies <- if (file.exists("resultados/evidencia_proxies_costo.csv")) {
+  read.csv("resultados/evidencia_proxies_costo.csv", stringsAsFactors = FALSE, fileEncoding = "UTF-8")
+} else NULL
+
+txt_completitud <- if (file.exists("resultados/verificacion_completitud.txt")) {
+  readLines("resultados/verificacion_completitud.txt", encoding = "UTF-8")
+} else character(0)
+
+txt_calidad <- if (file.exists("resultados/resumen_calidad_y_val_tot.txt")) {
+  readLines("resultados/resumen_calidad_y_val_tot.txt", encoding = "UTF-8")
+} else character(0)
+
+txt_identidad <- if (file.exists("resultados/verificacion_identidad_proxies.txt")) {
+  readLines("resultados/verificacion_identidad_proxies.txt", encoding = "UTF-8")
+} else character(0)
+
+fila_ridge <- comp_modelos %>% filter(grepl("Ridge", Modelo))
+fila_xgb   <- comp_modelos %>% filter(grepl("XGBoost", Modelo))
+diff_wape  <- fila_ridge$WAPE_Test_Pct[1] - fila_xgb$WAPE_Test_Pct[1]
+
+shap_top <- function(var_name) {
+  val <- imp_shap$SHAP_Abs_Medio[imp_shap$Variable == var_name]
+  if (length(val) == 0) NA_real_ else val[1]
+}
+```
+
+# Definición del problema y selección de la enfermedad
+
+El Sistema Único de Salud (SUS) de Brasil financia millones de internaciones anuales registradas en el Sistema de Información Hospitalaria (SIH-RD / DATASUS). Para la gestión financiera de aseguradoras, hospitales y entes públicos, anticipar el costo de una hospitalización (`VAL_TOT`, en reales brasileños) y comprender sus factores determinantes permite presupuestar reservas, auditar cobros atípicos y priorizar estrategias preventivas.
+
+**Pregunta de investigación:** *¿Qué tan bien se puede predecir el costo final de una internación por litiasis urinaria (CIE-10 N20–N23) en el SUS a partir de las características del paciente, del hospital, del municipio y de la propia internación, y qué factores explican ese costo?*
+
+## Justificación clínica y epidemiológica (CIE-10 N20–N23)
+
+Se seleccionó el bloque **N20–N23** de la Clasificación Internacional de Enfermedades (CIE-10), correspondiente a la **litiasis del aparato urinario**, compuesto por cuatro categorías diagnósticas principales (`DIAG_PRINC`):
+
+* **N20:** Cálculo del riñón y del uréter.
+* **N21:** Cálculo de las vías urinarias inferiores.
+* **N22:** Cálculo de las vías urinarias en enfermedades clasificadas en otra parte.
+* **N23:** Cólico renal, no especificado.
+
+Durante el periodo **2024–2025**, este grupo acumula **`r fmt_int(res_cal$n_final)` internaciones** válidas en los 27 estados de Brasil, superando ampliamente el umbral mínimo exigido de 10.000 registros. Clínicamente, la urolitiasis ofrece una estructura de costos altamente heterogénea e interpretable: mientras los episodios de cólico renal no complicado (`N23`) suelen requerir manejo analgésico conservador y estancias cortas de bajo costo, los cálculos obstructivos (`N20`) acompañados de infección urinaria, sepsis o fracaso expulsivo demandan procedimientos endourológicos o quirúrgicos especializados, estancias prolongadas y eventual soporte en Unidad de Cuidados Intensivos (UCI).
+
+---
+
+# Adquisición, calidad de datos y variables proxy
+
+## Descarga reproducible (`01_descarga.R`)
+
+Los microdatos públicos del archivo **SIH-RD** fueron descargados mediante un flujo reproducible en R utilizando el paquete `microdatasus`, abarcando las **27 unidades federativas (UF)** y los **24 meses completos de 2024 y 2025** (`ANO_CMPT` 2024–2025), filtrando incrementalmente las internaciones cuyo diagnóstico principal (`DIAG_PRINC`) iniciara con `N20`, `N21`, `N22` o `N23` y liberando memoria RAM en cada iteración. Los microdatos pesados en `data_filtrada/` se excluyen mediante `.gitignore`, mientras que el reporte de auditoría de descarga (`resultados/verificacion_completitud.txt`) confirma cobertura íntegra sin estados ni meses faltantes:
+
+```{r bloque-completitud-descarga}
+if (length(txt_completitud) > 0) {
+  cat(paste(txt_completitud, collapse = "\n"))
+}
+```
+
+## Control de calidad y limpieza (`02_limpieza_y_proxies.R`)
+
+Sobre las **114 variables** del diccionario `diccionario_sih_rd.csv` y los **`r fmt_int(res_cal$n_inicial)` registros** consolidados se aplicó una auditoría sistemática cuyos resultados se resumen a continuación:
+
+```{r tabla-auditoria-resumen}
+if (!is.null(auditoria_114)) {
+  resumen_acc <- auditoria_114 %>%
+    count(Accion = accion, name = "Variables") %>%
+    arrange(desc(Variables))
+  kable(resumen_acc, caption = "Resumen de clasificación de las 114 variables originales del SIH-RD")
+}
+```
+
+Las verificaciones clave registradas en `resultados/resumen_calidad_y_val_tot.txt` confirman:
+
+* **Registros iniciales consolidados:** `r fmt_int(res_cal$n_inicial)` internaciones.
+* **Duplicados por `N_AIH`:** `r fmt_int(res_cal$n_duplicados_n_aih)` duplicados detectados (100 % `IDENT = 1`, con regla determinista preventiva por competencia y secuencia).
+* **Coherencia temporal (`DT_INTER`, `DT_SAIDA`, `DIAS_PERM`):** `r fmt_int(res_cal$na_dt_inter)` NAs en fechas, `r fmt_int(res_cal$n_salida_menor_inter)` inconsistencias con `DT_SAIDA < DT_INTER` y `r fmt_int(res_cal$n_dias_perm_distinto_calc)` discrepancias entre `DIAS_PERM` y `DT_SAIDA - DT_INTER`.
+* **Tratamiento de `VAL_TOT <= 0` y valores extremos:** Se excluyó `r fmt_int(res_cal$n_val_tot_cero_neg)` registro con `VAL_TOT <= 0` (AIH sin liquidación monetaria efectiva), conservando las internaciones de costo elevado reales para preservar la cola derecha de la distribución.
+* **Base limpia resultante:** **`r fmt_int(res_cal$n_final)` filas × `r res_cal$n_cols_final` columnas** libres de variables proxy, campos vacíos o identificadores administrativos.
+
+## Ingeniería de variables y auditoría de variables proxy
+
+Se construyeron variables derivadas alineadas con la sección 4.2: edad unificada en años (`edad_anios`) y grupos etarios (`grupo_edad`) a partir de `IDADE` y `COD_IDADE`, `uf_hospital` y `region_hospital`, `uf_residencia` y `region_residencia`, temporalidad de ingreso (`anio_inter`, `mes_inter`, `dia_semana_inter`, `fin_semana_inter`), atención fuera del municipio o UF de residencia (`fuera_municipio_res`, `fuera_uf_res`), distancia geodésica Haversine entre municipios (`distancia_res_hosp_km`), diagnóstico principal y secundario (`diag_princ_3cat`, `tiene_diag_sec`, `n_diag_sec`, `cap_diag_sec1`), indicador corregido de uso de UCI (`uso_uti`, validando explícitamente `!is.na(MARCA_UTI)`) y la diferencia entre diarias pagadas y días de permanencia (`diferencia_diarias = QT_DIARIAS - DIAS_PERM`, medida en días).
+
+**Evidencia y exclusión de variables proxy del costo (Sección 4.3):**  
+Antes del modelamiento se evaluaron las **19 variables monetarias** del grupo `Valores` (distintas de `VAL_TOT`). Como muestra la tabla siguiente y el archivo `resultados/verificacion_identidad_proxies.txt`, los seis componentes de servicios hospitalarios y profesionales suman exactamente `VAL_TOT`, mientras `US_TOT` expresa el mismo monto en dólares:
+
+```{r tabla-evidencia-proxies}
+if (!is.null(evidencia_proxies)) {
+  evidencia_proxies %>%
+    select(
+      Variable = variable,
+      Cor_Pearson = cor_pearson_val_tot,
+      R2_Lineal = r2_lineal_val_tot,
+      Mecanismo = mecanismo_fuga,
+      Decision = decision
+    ) %>%
+    kable(digits = 4, caption = "Evidencia cuantitativa y decisión de exclusión sobre las 19 variables proxy del costo")
+}
+```
+
+*Nota:* Los valores `NA` en `Cor_Pearson` y `R2_Lineal` corresponden a las 10 variables monetarias descontinuadas que toman valor constante `0` en la totalidad de los registros de 2024–2025 (varianza nula).
+
+```{r bloque-identidad-proxies}
+if (length(txt_identidad) > 0) {
+  cat(paste(txt_identidad, collapse = "\n"))
+}
+```
+
+**Todas estas 19 variables fueron eliminadas antes del modelamiento**, garantizando que la base final (`r fmt_int(res_cal$n_final)` filas × `r res_cal$n_cols_final` columnas) esté libre de fuga de información monetaria.
+
+---
+
+# Análisis descriptivo
+
+## Distribución de `VAL_TOT` y análisis de valores faltantes
+
+```{r tabla-val-tot}
+if (!is.null(res_val_tot)) {
+  kable(res_val_tot, caption = "Estadísticos descriptivos del costo total de internación VAL_TOT (en Reales)")
+}
+```
+
+La distribución de `VAL_TOT` exhibe una fuerte asimetría positiva (`Asimetría =` `r fmt_num(res_val_tot$Asimetria, 3)`): la mediana (`R$` `r fmt_num(res_val_tot$Mediana)`) es inferior a la media (`R$` `r fmt_num(res_val_tot$Media)`), reflejando que la mayoría de las internaciones corresponde a manejos médicos o endoscópicos estándar, mientras la cola derecha (hasta `R$` `r fmt_num(res_val_tot$Maximo)`) concentra cirugías complejas y estancias en UCI.
+
+![](resultados/desc_dist_val_tot.png){width=90%}
+
+En cuanto a los **valores faltantes**, en los datos crudos de 114 variables existían columnas con 100 % de nulidad (`NUM_PROC`, `CPF_AUT`, `GESTOR_DT`, `INFEHOSP`), campos de justificación (`SIS_JUST` 99,88 %, `AUD_JUST` 99,84 %) y diagnósticos secundarios opcionales (`DIAGSEC1` 85,89 %, `DIAGSEC2`–`DIAGSEC9` > 98 %). En la base depurada final de 47 variables se verifica que no quedan valores faltantes:
+
+```{r tabla-faltantes-crudo}
+if (!is.null(auditoria_114)) {
+  auditoria_114 %>%
+    filter(pct_na_vacio > 0) %>%
+    arrange(desc(pct_na_vacio)) %>%
+    select(Variable = variable, Grupo = grupo, Pct_NA_Crudo = pct_na_vacio, Accion = accion) %>%
+    head(12) %>%
+    kable(digits = 2, caption = "Principales variables con valores faltantes en la base cruda original (114 variables)")
+}
+```
+
+```{r tabla-faltantes-limpio}
+#| results: asis
+if (!is.null(res_faltantes)) {
+  top_na <- res_faltantes %>% filter(Faltantes > 0)
+  if (nrow(top_na) > 0) {
+    print(kable(top_na, caption = "Variables con valores faltantes en la base limpia"))
+  } else {
+    cat("Verificación en la base limpia (47 variables): **0 valores faltantes (`NA`)** en todas las columnas.\n")
+  }
+}
+```
+
+## Comportamiento temporal, geográfico, demográfico y clínico
+
+```{r tabla-anio}
+if (!is.null(res_cats$por_anio)) {
+  kable(res_cats$por_anio, caption = "Internaciones y costo según año de competencia (ANO_CMPT)")
+}
+```
+
+```{r tabla-mes}
+if (!is.null(res_cats$por_mes)) {
+  kable(res_cats$por_mes, caption = "Internaciones y costo según mes de competencia (MES_CMPT)")
+}
+```
+
+![](resultados/desc_internaciones_mes.png){width=90%}
+
+```{r tabla-region}
+if (!is.null(res_cats$por_region)) {
+  kable(res_cats$por_region, caption = "Internaciones y costo según macrorregión del hospital")
+}
+```
+
+```{r tabla-estado}
+if (!is.null(res_cats$por_estado)) {
+  kable(res_cats$por_estado, caption = "Internaciones y costo en las 27 unidades federativas (UF)")
+}
+```
+
+```{r tabla-sexo}
+if (!is.null(res_cats$por_sexo)) {
+  kable(res_cats$por_sexo, caption = "Distribución de internaciones y costo por sexo")
+}
+```
+
+```{r tabla-edad}
+if (!is.null(res_cats$por_edad_grp)) {
+  kable(res_cats$por_edad_grp, caption = "Distribución de internaciones y costo por grupo etario")
+}
+```
+
+```{r tabla-raza}
+if (!is.null(res_cats$por_raza)) {
+  kable(res_cats$por_raza, caption = "Distribución de internaciones y costo por raza o color")
+}
+```
+
+```{r tabla-caracter}
+if (!is.null(res_cats$por_caracter)) {
+  kable(res_cats$por_caracter, caption = "Distribución de internaciones y costo según carácter de la internación")
+}
+```
+
+```{r tabla-espec}
+if (!is.null(res_cats$por_espec)) {
+  kable(res_cats$por_espec, caption = "Distribución de internaciones y costo según especialidad de la cama")
+}
+```
+
+```{r tabla-uci}
+if (!is.null(res_cats$por_uci)) {
+  kable(res_cats$por_uci, caption = "Costo según uso de Unidad de Cuidados Intensivos (UCI)")
+}
+```
+
+```{r tabla-desenlace}
+if (!is.null(res_cats$por_desenlace)) {
+  kable(res_cats$por_desenlace, caption = "Costo según motivo de salida hospitalaria")
+}
+```
+
+```{r tabla-morte}
+if (!is.null(res_cats$por_morte)) {
+  kable(res_cats$por_morte, caption = "Costo según condición de óbito durante la internación")
+}
+```
+
+```{r tabla-hospitales}
+if (!is.null(res_cats$top_hospital)) {
+  kable(res_cats$top_hospital, caption = "Top 15 establecimientos hospitalarios (CNES) por volumen de internaciones")
+}
+```
+
+```{r tabla-tramo-dias}
+if (!is.null(res_cats$por_tramo_dias)) {
+  kable(res_cats$por_tramo_dias, caption = "Costo según tramos de días de permanencia (DIAS_PERM)")
+}
+```
+
+![](resultados/desc_costo_uci.png){width=48%}
+![](resultados/desc_costo_dias.png){width=48%}
+
+Como evidencian las tablas y los diagramas de caja, tanto el ingreso a **UCI** como el aumento en los **días de permanencia (`DIAS_PERM`)** desplazan sustancialmente la mediana y el rango intercuartílico del costo hospitalario.
+
+---
+
+# Modelamiento predictivo
+
+## Estrategia de validación y prevención de fuga de datos
+
+La base limpia de **`r fmt_int(meta_mod$n_total)` internaciones** se dividió aleatoriamente en un **80 % para entrenamiento** (`r fmt_int(meta_mod$n_train)` registros) y un **20 % para prueba** (`r fmt_int(meta_mod$n_test)` registros) completamente aislado durante el ajuste. Todos los parámetros de preprocesamiento (imputación por mediana, frecuencia logarítmica y codificación *out-of-fold target encoding* suavizada en 5 pliegues para variables categóricas de alta cardinalidad como `proc_rea_cod` y `CNES`) se estimaron **exclusivamente dentro del conjunto de entrenamiento** y luego se proyectaron sobre el conjunto de prueba.
+
+Se compararon dos enfoques metodológicos distintos:
+
+1. **Regresión Ridge (`glmnet`):** Modelo lineal regularizado L2 entrenado sobre $\log(1 + \text{VAL\_TOT})$ para mitigar la asimetría de la variable respuesta.
+2. **XGBoost (`tree_method = "hist"`):** Ensamble de árboles potenciados por gradiente optimizado directamente bajo pérdida absoluta L1 (`objective = "reg:absoluteerror"`), alineada matemáticamente con el numerador de la métrica oficial **WAPE**.
+
+## Resultados en el conjunto de prueba (*Test*)
+
+```{r tabla-modelos}
+if (!is.null(comp_modelos)) {
+  kable(comp_modelos, caption = "Desempeño de los modelos evaluados en el conjunto de prueba (20% no visto)")
+}
+```
+
+El modelo **XGBoost con codificación fuera de pliegue y objetivo L1** alcanza un **WAPE de `r fmt_num(fila_xgb$WAPE_Test_Pct)` %** en datos no vistos (`WAPE` en entrenamiento: `r fmt_num(meta_mod$wape_xgb_train)` %), cumpliendo la meta exigida ($\text{WAPE} < 15\%$) y reduciendo el error porcentual ponderado en **`r fmt_num(diff_wape)` puntos porcentuales** frente a la Regresión Ridge (`r fmt_num(fila_ridge$WAPE_Test_Pct)` %). La capacidad de capturar interacciones no lineales entre el procedimiento realizado, la complejidad del hospital y la duración de la estancia explica esta ganancia sustancial.
+
+---
+
+# Interpretación del modelo con valores SHAP
+
+Para auditar el comportamiento del modelo final (`XGBoost`), se calcularon los valores SHAP exactos basados en árboles sobre una muestra aleatoria de **`r fmt_int(meta_mod$n_shap_muestra)` internaciones del conjunto de prueba** (valor base esperado: `R$` `r fmt_num(meta_mod$valor_base_shap)`).
+
+## Importancia global y distribución *Beeswarm*
+
+```{r tabla-shap}
+if (!is.null(imp_shap)) {
+  kable(head(imp_shap, 10), row.names = FALSE, digits = 2, caption = "Top 10 variables más influyentes según |SHAP| medio (en Reales)")
+}
+```
+
+![](resultados/shap_importancia.png){width=85%}
+
+![](resultados/shap_beeswarm.png){width=90%}
+
+## Gráficos de dependencia
+
+Los gráficos de dependencia muestran la relación marginal entre el valor de las variables más influyentes (`r meta_mod$var_dep_1`, `r meta_mod$var_dep_2` y `r meta_mod$var_dep_3`) y su impacto SHAP sobre el costo predicho. En `proc_rea_cod` (variable categórica de alta cardinalidad), el eje horizontal representa su **costo mediano histórico codificado en reales (R$)** calculado fuera de pliegue sobre el conjunto de entrenamiento; en `financ` (variable categórica binaria en la cohorte), se muestran directamente sus modalidades DATASUS (`FAEC` frente a `MAC`); y en `UTI_MES_TO`, su escala natural en días de estancia en UCI.
+
+![](resultados/shap_dep_1.png){width=48%}
+![](resultados/shap_dep_2.png){width=48%}
+
+![](resultados/shap_dep_3.png){width=65%}
+
+## Explicación individual de casos extremos
+
+```{r prep-casos-shap}
+c_alto <- casos_shap$alto
+c_bajo <- casos_shap$bajo
+
+fmt_top3 <- function(df_t) {
+  paste0(
+    "`", df_t$Variable, "` = `", df_t$Valor, "` (",
+    ifelse(df_t$SHAP >= 0, "+", ""), "R$ ", fmt_num(df_t$SHAP), ")",
+    collapse = ", "
+  )
+}
+```
+
+* **Caso de costo alto:** Para una internación con costo real de **`r paste0("R$ ", fmt_num(c_alto$costo_real))`** y predicción de **`r paste0("R$ ", fmt_num(c_alto$costo_predicho))`** frente al valor base de `r paste0("R$ ", fmt_num(c_alto$valor_base))`, las tres contribuciones SHAP más determinantes fueron `r fmt_top3(c_alto$top3)`. Esto refleja una estancia hospitalaria prolongada combinada con soporte intensivo en UCI y su correspondiente ajuste de diarias.
+* **Caso de costo bajo:** Para una internación con costo real de **`r paste0("R$ ", fmt_num(c_bajo$costo_real))`** y predicción de **`r paste0("R$ ", fmt_num(c_bajo$costo_predicho))`** (valor base `r paste0("R$ ", fmt_num(c_bajo$valor_base))`), los tres impulsores principales a la baja fueron `r fmt_top3(c_bajo$top3)`, correspondientes a una atención de baja complejidad sin pernocta hospitalaria ni requerimiento de cuidados intensivos.
+
+![](resultados/shap_indiv_alto.png){width=85%}
+
+![](resultados/shap_indiv_bajo.png){width=85%}
+
+## Discusión clínica y administrativa (asociación vs. causalidad)
+
+Los resultados de SHAP muestran una alta coherencia con la operación clínica y financiera del SUS:
+
+* **Procedimiento realizado (`proc_rea_cod`, $|\text{SHAP}|$ = R$ `r fmt_num(shap_top("proc_rea_cod"))`):** Es el predictor dominante porque los aranceles del sistema SIGTAP remuneran de forma diferenciada las intervenciones quirúrgicas y endourológicas frente al manejo clínico conservador del cólico renal.
+* **Fuente de financiamiento (`financ`, $|\text{SHAP}|$ = R$ `r fmt_num(shap_top("financ"))`):** Distingue entre partidas ordinarias de media/alta complejidad (`MAC`) y fondos estratégicos (`FAEC`), los cuales cuentan con reglas de reconocimiento financiero propias dentro del presupuesto público brasileño.
+* **Establecimiento hospitalario (`CNES`, $|\text{SHAP}|$ = R$ `r fmt_num(shap_top("CNES"))`) y días en UCI (`UTI_MES_TO`, $|\text{SHAP}|$ = R$ `r fmt_num(shap_top("UTI_MES_TO"))`):** Reflejan tanto la heterogeneidad institucional en infraestructura y capacidad resolutiva como la severidad clínica de los pacientes que requieren soporte crítico.
+
+**Advertencia sobre causalidad:** Los valores SHAP cuantifican contribuciones asociativas dentro del modelo predictivo, no efectos causales aislados. Por ejemplo, un código hospitalario (`CNES`) o una fuente de financiamiento (`financ`) con contribución SHAP positiva no "causa" por sí mismo mayor enfermedad, sino que actúa como marcador de centros de referencia que reciben casos de litiasis más complejos o aplican tecnologías de mayor costo.
+
+---
+
+# Conclusiones, limitaciones y trabajos futuros
+
+1. **¿Qué tan bien se logró predecir el costo de las internaciones?**  
+   Se logró predecir el costo final con un **WAPE de `r fmt_num(fila_xgb$WAPE_Test_Pct)` %**, un MAE de **`r paste0("R$ ", fmt_num(fila_xgb$MAE_Reales))`** y un RMSE de **`r paste0("R$ ", fmt_num(fila_xgb$RMSE_Reales))`** en el conjunto de prueba, cumpliendo el criterio de precisión establecido ($\text{WAPE} < 15\%$) sobre una población de `r fmt_int(meta_mod$n_total)` internaciones.
+
+2. **¿Qué variables explican en mayor medida el costo?**  
+   El tipo de procedimiento clínico o quirúrgico realizado (`proc_rea_cod`), el mecanismo de financiamiento presupuestal del SUS (`financ`), el establecimiento hospitalario (`CNES`), el tiempo de permanencia en UCI (`UTI_MES_TO`) y la duración total de la hospitalización (`DIAS_PERM`).
+
+3. **¿Qué tan confiable es el modelo con datos que no usó para entrenar?**  
+   El modelo demuestra alta capacidad de generalización sobre las `r fmt_int(meta_mod$n_test)` internaciones del conjunto de prueba completamente aislado (`WAPE` train `r fmt_num(meta_mod$wape_xgb_train)` % vs. test `r fmt_num(fila_xgb$WAPE_Test_Pct)` %). Toda transformación estadística (imputación, frecuencia y *target encoding*) se ajustó exclusivamente en entrenamiento mediante validación cruzada interna, evitando sobreajuste y fuga de información.
+
+4. **¿Qué decisiones se tomaron sobre las variables proxy y cómo afectaron el desempeño?**  
+   Se identificaron y eliminaron las 19 variables monetarias que desglosan o reexpresan `VAL_TOT` (como `VAL_SH`, `VAL_SP`, `VAL_UTI` y `US_TOT`). Aunque conservarlas produciría un error artificialmente cercano a 0 %, invalidaría el propósito analítico del taller. Al excluirlas, el modelo aprende patrones clínicos, operativos y hospitalarios genuinos manteniendo el error por debajo del 15 %.
+
+5. **¿Qué limitaciones tienen la base de datos y la estrategia de modelamiento?**  
+   El archivo SIH-RD registra internaciones administrativas y no contiene un identificador único longitudinal del paciente, lo que impide vincular reingresos repetidos de una misma persona. Asimismo, el sistema refleja valores tabulados reconocidos por el SUS, que pueden diferir del costo contable interno real asumido por cada hospital, y carece de variables clínicas detalladas como tamaño o localización anatómica exacta del cálculo renal.
+
+6. **¿Qué mejoras podrían realizarse en un trabajo futuro?**  
+   En futuras iteraciones se podrían incorporar variables externas de capacidad instalada hospitalaria (número de camas y quirófanos desde CNES) e indicadores socioeconómicos municipales (IBGE), entrenar modelos especializados por subgrupo diagnóstico (`N20` quirúrgico vs. `N23` conservador) y desarrollar una versión *ex-ante* restringida exclusivamente a variables disponibles al momento de la admisión hospitalaria.
+
+7. **Respuesta ejecutiva para la gerente financiera:**
+
+   > Para el periodo 2024–2025 analizamos `r fmt_int(meta_mod$n_total)` hospitalizaciones por cálculos urinarios (CIE-10 N20–N23) y desarrollamos un modelo predictivo capaz de estimar el costo final de cada internación con un margen de error ponderado del **`r fmt_num(fila_xgb$WAPE_Test_Pct)` %** (un error promedio de apenas **`r paste0("R$ ", fmt_num(fila_xgb$MAE_Reales))`** por caso), sin recurrir a variables contables que hagan trampa. Los resultados demuestran que el costo no depende tanto de la edad o el sexo del paciente, sino de cuatro palancas concretas: el tipo de procedimiento quirúrgico o endoscópico ejecutado, la modalidad de financiamiento del caso, el hospital donde se atiende y los días de estancia en cuidados intensivos. Con esta herramienta podemos anticipar con precisión las reservas presupuestales necesarias, identificar hospitales o procedimientos con sobrecostos atípicos y focalizar programas de manejo ambulatorio temprano para evitar que los cólicos renales simples escalen a cirugías complejas o ingresos a UCI.
+
+---
+
+# Fuentes y referencias
+
+* **Organización Mundial de la Salud (OMS):** Clasificación Estadística Internacional de Enfermedades y Problemas Relacionados con la Salud, Décima Revisión (CIE-10, bloque N20–N23). Disponible en: <https://icd.who.int/browse10/2019/en>
+* **DATASUS — Ministério da Saúde do Brasil:** Sistema de Informações Hospitalares do SUS (SIH-RD / AIH Reduzida) y documentación oficial de transferencia de microdatos. Disponible en: <https://datasus.saude.gov.br/transferencia-de-arquivos/>
+* **SIGTAP — Ministério da Saúde do Brasil:** Sistema de Gerenciamento da Tabela de Procedimentos, Medicamentos e OPM do SUS. Disponible en: <http://sigtap.datasus.gov.br>
+* **Saldanha, R. F., Bastos, R. R., & Barcellos, C. (2019):** *Microdatasus: pacote para download e pré-processamento de microdados do Departamento de Informática do SUS (DATASUS)*. Cadernos de Saúde Pública, 35(9), e00032419. Disponible en: <https://github.com/rfsaldanha/microdatasus>

@@ -1,0 +1,16 @@
+data/cache/
+data/raw/
+data/downloads/
+data/intermediate/
+data/*.parquet
+data/*.rds
+*.dbc
+*.dbf
+*.DBF
+renv/library/
+renv/staging/
+.Rhistory
+.RData
+.Rproj.user/
+work/
+*.log

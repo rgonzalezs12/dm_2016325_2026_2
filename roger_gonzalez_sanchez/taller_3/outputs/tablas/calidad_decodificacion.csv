@@ -1,0 +1,62 @@
+variable,codigo,etiqueta,n
+CAR_INT,01,Electiva,50556
+CAR_INT,02,Urgencia,11022
+COBRANCA,12,Alta,45581
+COBRANCA,15,Alta,10417
+COBRANCA,11,Alta,3502
+COBRANCA,27,Permanencia,325
+COBRANCA,31,Transferencia,319
+COBRANCA,18,Alta,291
+COBRANCA,26,Permanencia,266
+COBRANCA,41,Óbito,214
+COBRANCA,51,Cierre administrativo,196
+COBRANCA,22,Permanencia,195
+COBRANCA,21,Permanencia,91
+COBRANCA,14,Alta,64
+COBRANCA,16,Alta,54
+COBRANCA,28,Permanencia,50
+COBRANCA,43,Óbito,7
+COBRANCA,42,Óbito,3
+COBRANCA,25,Permanencia,2
+COBRANCA,23,Permanencia,1
+COMPLEX,02,Media complejidad,61520
+COMPLEX,03,Alta complejidad,58
+ESPEC,01,Quirúrgica,56596
+ESPEC,03,Clínica,4923
+ESPEC,09,Hospital día: quirúrgica,46
+ESPEC,07,Pediátrica,6
+ESPEC,13,Hospital día: geriatría,6
+ESPEC,04,Crónicos,1
+FINANC,06,Media y alta complejidad (MAC),47598
+FINANC,04,FAEC,13980
+IDENT,1,Principal,61578
+MORTE,0,Vivo al egreso,61354
+MORTE,1,Óbito,224
+NAT_JUR,3999,Entidad sin fines de lucro,19050
+NAT_JUR,1023,Administración pública,17120
+NAT_JUR,1244,Administración pública,6566
+NAT_JUR,3069,Entidad sin fines de lucro,4561
+NAT_JUR,2011,Entidad empresarial,3155
+NAT_JUR,2062,Entidad empresarial,2546
+NAT_JUR,1031,Administración pública,1873
+NAT_JUR,1147,Administración pública,1466
+NAT_JUR,1015,Administración pública,1193
+NAT_JUR,1104,Administración pública,831
+NAT_JUR,1279,Administración pública,608
+NAT_JUR,3077,Entidad sin fines de lucro,601
+NAT_JUR,1155,Administración pública,456
+NAT_JUR,1112,Administración pública,392
+NAT_JUR,1120,Administración pública,365
+NAT_JUR,1236,Administración pública,252
+NAT_JUR,1210,Administración pública,194
+NAT_JUR,1139,Administración pública,187
+NAT_JUR,2054,Entidad empresarial,72
+NAT_JUR,1260,Administración pública,58
+NAT_JUR,2089,Entidad empresarial,20
+NAT_JUR,1228,Administración pública,8
+NAT_JUR,2240,Entidad empresarial,4
+RACA_COR,03,Parda,32922
+RACA_COR,01,Blanca,23774
+RACA_COR,02,Negra,3745
+RACA_COR,04,Amarilla,1077
+RACA_COR,05,Indígena,60

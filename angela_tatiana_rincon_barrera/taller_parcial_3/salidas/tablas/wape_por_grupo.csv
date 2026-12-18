@@ -1,0 +1,28 @@
+variable,categoria,internaciones,WAPE_%
+region,Centro-Oeste,1264,16.4
+region,Nordeste,3519,14.61
+region,Norte,983,15.95
+region,Sudeste,6666,14.9
+region,Sur,2401,13.66
+uso_uci,0,11240,17.68
+uso_uci,1,3593,11.35
+desenlace,Alta,10928,13.78
+desenlace,Cierre administrativo,237,17.58
+desenlace,Permanencia,1763,19.25
+desenlace,Transferencia,1417,20.81
+desenlace,Óbito,488,13.9
+subcategoria_s72,Cuello del fémur,4283,13.84
+subcategoria_s72,Diáfisis,3003,19.08
+subcategoria_s72,Extremidad distal,966,22.2
+subcategoria_s72,Fracturas múltiples,362,18.37
+subcategoria_s72,Otras partes,713,18.27
+subcategoria_s72,Parte no especificada,1249,18.98
+subcategoria_s72,Pertrocantérica,3066,9.81
+subcategoria_s72,Subtrocantérica,1191,12.04
+grupo_edad,0-17,894,22.75
+grupo_edad,18-39,2882,19.94
+grupo_edad,40-59,2073,18.55
+grupo_edad,60-69,1786,13.3
+grupo_edad,70-79,2944,12.82
+grupo_edad,80-89,3198,11.62
+grupo_edad,90+,1056,11.56

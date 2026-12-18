@@ -1,0 +1,262 @@
+---
+title: "Taller 4 · Minería de texto en el comparador de precios de bebidas"
+author: "Laura Katherine Martínez Castiblanco"
+date: today
+lang: es
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    code-fold: true
+    code-summary: "Ver código"
+    embed-resources: true
+    fig-align: center
+    fig-dpi: 150
+    include-in-header:
+      - text: |
+          <style>
+            h1 { border-bottom: 2px solid #0E8F6B; padding-bottom: .25em; margin-top: 2.2rem; }
+            table { font-size: .86rem; }
+            thead th { background: #eef5f2; }
+            .quarto-figure img, .cell-output-display img { border: 1px solid #e2e8e5; border-radius: 6px; padding: 6px; }
+          </style>
+execute:
+  warning: false
+  message: false
+---
+
+Este documento reproduce todo el procesamiento de texto de la aplicación del Taller 2 (Éxito, Carulla, Supermercado Comunal y PriceSmart, categoría de bebidas no alcohólicas). Los métodos que se evalúan aquí son los mismos que usa la aplicación publicada. Los objetos se reconstruyen con `Rscript construir_objetos.R`; este informe solo los lee.
+
+```{r setup}
+for (f in c("config.R", "scraper.R", "comparables.R", "texto.R")) source(f, encoding = "UTF-8")
+con <- dbConnect(SQLite(), CFG$db_path, flags = SQLITE_RO)
+# Mismos colores que la aplicación
+cols <- c(Carulla = "#0E8F6B", `Éxito` = "#E8A200", PriceSmart = "#8A5CF6", `Supermercado Comunal` = "#2F6FDE")
+nm <- c("Carulla", "Éxito", "PriceSmart", "Comunal")
+```
+
+# 1. Corpus
+
+La unidad de análisis es el **anuncio** (comercio y SKU), representado por su último precio observado, aunque se haya visto en varias ejecuciones. El texto de cada anuncio es su nombre más la descripción o ficha técnica cuando existe. El texto original no se modifica: las versiones procesadas viven en `corpus_anuncios` y `atributos_texto`.
+
+```{r corpus}
+co <- dbReadTable(con, "corpus_anuncios")
+orig <- dbGetQuery(con, "SELECT * FROM (SELECT comercio, sku_comercio, producto_raw, texto_original_anuncio,
+  ROW_NUMBER() OVER (PARTITION BY comercio, sku_comercio ORDER BY fecha_hora_consulta DESC) AS rn
+  FROM v_obs_validas WHERE modo_ejecucion = 'online') WHERE rn = 1")
+orig$id_anuncio <- paste(orig$comercio, orig$sku_comercio, sep = "|")
+total <- nrow(orig); orig <- orig[orig$id_anuncio %in% co$id_anuncio, ]
+desc <- limpiar_descripcion(stri_replace_all_fixed(orig$texto_original_anuncio, orig$producto_raw, " "))
+por <- function(x) as.vector(tapply(x, orig$comercio, sum))
+nom <- normalizar_texto(orig$producto_raw)
+ingles <- grepl("\\b(the|and|with|for|of|natural|flavor)\\b", tolower(orig$texto_original_anuncio))
+knitr::kable(data.frame(Comercio = sort(unique(orig$comercio)), Anuncios = as.vector(table(orig$comercio)),
+  `Sin descripción útil (< 20 caracteres)` = por(nchar(desc) < 20),
+  `Con HTML` = por(grepl("<[a-zA-Z/]|&[#a-zA-Z0-9]+;", orig$texto_original_anuncio)),
+  `Con emojis o símbolos` = por(stri_detect_regex(orig$texto_original_anuncio, "\\p{So}")),
+  `Posible texto en inglés` = por(ingles),
+  `Nombres repetidos en el comercio` = por(duplicated(paste(orig$comercio, nom))), check.names = FALSE))
+```
+
+Campos de texto usados: nombre del anuncio y, cuando existe, descripción o ficha técnica. Éxito y Carulla casi no publican descripción, por lo que su texto es solo el nombre; PriceSmart y Comunal sí traen texto adicional. Con textos tan cortos hay pocas palabras por documento y cada una pesa mucho. Quedan fuera **`r total - nrow(co)`** anuncios que no son bebidas (cosméticos y un lácteo), detectados por la sección del sitio en la copia cruda. Se eliminan antes de vectorizar los códigos de producto ("Referencia: …", números de 8 a 14 dígitos), porque contienen la respuesta del emparejamiento.
+
+```{r longitud, fig.height=4}
+f <- factor(co$comercio, levels = names(cols))
+par(mfrow = c(1, 2), mar = c(4, 4.5, 3, 1), las = 1)
+boxplot(nchar(co$texto_doc) ~ f, names = nm, col = adjustcolor(cols, 0.55), border = cols, pch = 16, cex = 0.6,
+        log = "y", xlab = "", ylab = "Caracteres (escala log)", main = "Longitud del documento")
+grid(nx = NA, ny = NULL, col = "grey85")
+boxplot(lengths(strsplit(co$texto_norm, " ")) ~ f, names = nm, col = adjustcolor(cols, 0.55), border = cols,
+        pch = 16, cex = 0.6, xlab = "", ylab = "Palabras", main = "Palabras tras normalizar")
+grid(nx = NA, ny = NULL, col = "grey85")
+```
+
+# 2. Procesamiento del texto
+
+## 2.1 Normalización y tokenización
+
+Pasos: HTML a texto plano; Unicode NFKC y quitar tildes; minúsculas; unificar medidas (`1,5 L` → `1500ml`, `x6und` → `6un`, `(3600 ml)`); expandir abreviaturas vistas en Comunal (`azu`, `origi`, `fuzetea`); quitar puntuación; tokenizar por espacios; eliminar stopwords; aplicar stemming Snowball en español. Decisiones: **se conservan los números y las unidades**, porque definen la presentación; **no se eliminan "sin", "con", "para", "no"**, porque cambian el producto ("sin azúcar", "con gas"); la lista de stopwords se redujo a artículos y preposiciones comunes.
+
+```{r vocab}
+knitr::kable(read.csv("objetos/efecto_vocabulario.csv"), col.names = c("Paso", "Tamaño del vocabulario"))
+```
+
+## 2.2 Atributos con reglas
+
+Expresiones regulares y un diccionario de marcas construido del propio corpus (en Éxito y Carulla la marca está en mayúsculas dentro del nombre). Las variantes de escritura se unifican con la distancia de Levenshtein: se fusionan marcas con similitud mayor o igual a **0,85** (por ejemplo "coca cola" y "cocacola"). El contenido es el **total** del paquete normalizado a mL, g o unidad; la variante (sabor, sin azúcar, con o sin gas) usa el diccionario de `comparables.R`.
+
+```{r atributos}
+ra <- read.csv("revision_atributos.csv", fileEncoding = "UTF-8")
+ok <- c("marca_ok", "contenido_ok", "unidades_ok", "variante_ok")
+knitr::kable(data.frame(Atributo = sub("_ok", "", ok), Revisados = colSums(!is.na(ra[ok])),
+  Exactitud = sprintf("%.1f %%", 100 * colMeans(ra[ok], na.rm = TRUE))), row.names = FALSE)
+err <- ra[rowSums(ra[ok] == 0, na.rm = TRUE) > 0, c("nombre", "marca", "variante", "marca_ok", "variante_ok")]
+knitr::kable(head(err[!duplicated(err$nombre), ], 12), row.names = FALSE,
+             col.names = c("Anuncio", "Marca extraída", "Variante extraída", "¿Marca correcta?", "¿Variante correcta?"))
+```
+
+La referencia son los productos comparables más 30 anuncios al azar, **revisados a mano**. Errores frecuentes: sabores y colores ausentes del diccionario (kiwi, banano, albahaca, lila, rosa, açaí, frambuesa), palabras pegadas por el sitio ("fresakiwi") y marcas que coinciden con una línea de producto ("Colombiana" de Postobón; "HIT naranja", donde el sabor se tomó como marca). Contenido y unidades son correctos porque el formato de los nombres es regular.
+
+## 2.3 Corrección de la consulta
+
+Cada palabra de la consulta se compara con el vocabulario del corpus mediante la distancia de edición. Para **no corregir palabras válidas, marcas ni números**: no se tocan palabras de menos de 4 letras, palabras con dígitos, palabras ya presentes en el vocabulario ni palabras de marca; y solo se acepta 1 edición hasta 7 letras (2 en las más largas). Una versión inicial con 2 ediciones convertía "champú" en "campo" y devolvía resultados para una consulta ajena a la categoría; el ajuste es posterior a ver ese resultado. La aplicación muestra "Se buscó: …" y permite buscar el texto original.
+
+```{r correccion}
+idx <- readRDS("objetos/indice.rds")
+marcas <- unique(unlist(strsplit(na.omit(dbReadTable(con, "atributos_texto")$marca), " ")))
+q <- c("gaseosa postobom mansana", "jugo de mora 500 ml", "gazeosa coca cola", "champu anticaspa", "red bull zero")
+knitr::kable(data.frame(Consulta = q, `Se buscó` = vapply(q, function(x) corregir_consulta(normalizar_texto(x), idx$freq, marcas), ""), check.names = FALSE), row.names = FALSE)
+```
+
+# 3. Representación vectorial y buscador
+
+```{r repr}
+dens <- function(M) sprintf("%.3f %%", 100 * Matrix::nnzero(M) / prod(dim(M)))
+knitr::kable(data.frame(Representación = c("BM25 sobre palabras (raíces)", "TF-IDF de n-gramas de caracteres (3 y 4)"),
+  Documentos = nrow(idx$bm25), Columnas = c(ncol(idx$bm25), ncol(idx$tfidf_c)),
+  `Entradas distintas de cero` = c(dens(idx$bm25), dens(idx$tfidf_c)),
+  Filtro = c("ninguno (las marcas raras importan)", "n-gramas en al menos 2 anuncios"), check.names = FALSE))
+```
+
+Las matrices son dispersas (`Matrix`) y se guardan en `objetos/indice.rds`; la aplicación las lee una vez y no reconstruye nada por búsqueda. **Ventajas** para textos cortos: BM25 pondera las palabras raras (marcas) y no depende de la longitud; los n-gramas de caracteres toleran abreviaturas y errores de escritura. **Limitaciones**: ninguna representación entiende la negación ("sin azúcar" pesa poco) y las palabras comunes de un nombre corto dominan el puntaje.
+
+## 3.1 Dos estrategias
+
+- **A. BM25** sobre raíces de palabras (k1 = 1,2; b = 0,75). El IDF es suavizado, `log(1 + (N − df + 0,5)/(df + 0,5))`, y no `log(N/df)` como en la diapositiva de clase, para que nunca sea negativo.
+- **B. Híbrida:** coseno de TF-IDF de n-gramas de caracteres (TF sublineal e IDF suavizado), con diccionario de sinónimos (`energética` → `energizante`) y un bono por coincidencia de marca y de contenido extraídos de la consulta. Solo se devuelven anuncios con coseno de texto mayor o igual a **0,15**: las consultas ajenas a la categoría alcanzan 0,11–0,12 y las legítimas superan 0,30.
+
+El ranking siempre es numérico; ningún filtro de `LIKE` o de expresión regular decide el orden.
+
+# 4. Evaluación del buscador
+
+**Criterio de relevancia (definido antes de revisar):** un anuncio es relevante si cumple **todo lo que pide la consulta** (tipo de producto, marca, variante y contenido). En consultas generales basta el tipo de producto. En una consulta ajena a la categoría, la respuesta correcta es no devolver nada. Se revisaron a mano los 5 primeros resultados de cada consulta y estrategia (`evaluacion_consultas.csv`).
+
+```{r evaluacion}
+cons <- read.csv("consultas.csv", fileEncoding = "UTF-8"); ev <- read.csv("evaluacion_consultas.csv", fileEncoding = "UTF-8")
+met <- function(g) { r <- g$relevante[order(g$posicion)]; r <- r[seq_len(min(5, length(r)))]; k <- sum(r)
+  c(p5 = k / 5, rr = if (k) 1 / which(r == 1)[1] else 0,
+    ndcg = if (k) sum(r / log2(seq_along(r) + 1)) / sum(1 / log2(seq_len(k) + 1)) else 0) }
+res <- do.call(rbind, lapply(split(ev, list(ev$consulta, ev$estrategia), drop = TRUE),
+  function(g) data.frame(consulta = g$consulta[1], estrategia = g$estrategia[1], t(met(g)))))
+todo <- merge(expand.grid(consulta = cons$consulta, estrategia = c("bm25", "hibrida"), stringsAsFactors = FALSE), res, all.x = TRUE)
+todo[is.na(todo)] <- 0; todo <- merge(todo, cons, by = "consulta")
+ancho <- reshape(todo[, c("tipo", "consulta", "estrategia", "p5", "rr", "ndcg")], idvar = c("tipo", "consulta"), timevar = "estrategia", direction = "wide")
+ancho <- ancho[match(cons$consulta, ancho$consulta), ]; ancho$tipo <- gsub("_", " ", ancho$tipo)
+knitr::kable(ancho, digits = 2, row.names = FALSE, col.names = c("Tipo", "Consulta", "P@5 BM25", "MRR BM25", "nDCG BM25", "P@5 híbrida", "MRR híbrida", "nDCG híbrida"))
+agg <- function(d) aggregate(cbind(`Precision@5` = p5, `MRR@5` = rr, `nDCG@5` = ndcg) ~ estrategia, d, mean)
+knitr::kable(cbind(Consultas = "las 8", agg(todo)), digits = 3)
+knitr::kable(cbind(Consultas = "sin la consulta fuera de categoría", agg(todo[todo$tipo != "fuera_de_categoria", ])), digits = 3)
+```
+
+La consulta fuera de categoría no devuelve resultados (respuesta correcta), pero la fórmula le asigna 0; por eso se reportan los promedios con y sin ella. El nDCG usa relevancia binaria sobre los resultados revisados.
+
+**Comparación consulta por consulta.** *Con términos literales* y *con presentación* ambas estrategias funcionan; en "agua 600 ml" suben aguas saborizadas que el criterio no considera relevantes. *Con sinónimo* ("bebida energética"), BM25 solo ve la palabra exacta y devuelve hidratantes que dicen "energética para deportistas"; la híbrida, con el diccionario de sinónimos, acierta 5 de 5. *Con errores de digitación* ambas aciertan gracias a la corrección. En la consulta *difícil* ("refresco sin azúcar para niños"), BM25 pone primero un energizante sin azúcar, porque "para niños" no aparece en ningún anuncio.
+
+**Un resultado irrelevante en detalle.** Consulta "coca cola sin azucar 1.5 l", estrategia híbrida:
+
+```{r detalle}
+knitr::kable(ev[ev$consulta == "coca cola sin azucar 1.5 l" & ev$estrategia == "hibrida", c("posicion", "nombre", "relevante")], row.names = FALSE)
+```
+
+En primer lugar queda la Coca-Cola original de 1,5 L. Casi todos sus n-gramas coinciden con la consulta ("coca cola", "1500ml") y la negación "sin azúcar" aporta pocos; además el bono por atributos revisa marca y contenido, pero no la variante. BM25 acierta el primero pero llena el resto con aguas de coco "sin azúcar". Mejora no implementada, para conservar lo evaluado: incluir la variante en el puntaje híbrido. En la aplicación se observa un efecto parecido con "gaseosa manzana": el *Agua con gas BRISA manzana* comparte los n-gramas "gas" y "manzana".
+
+La respuesta de una consulta tarda entre 2 y 100 ms (se muestra en la aplicación); el índice pesa `r round(file.size("objetos/indice.rds") / 1024^2, 1)` MB y la base `r round(file.size(CFG$db_path) / 1024^2, 1)` MB. **Actualización:** cuando la base reciba anuncios nuevos hay que ejecutar de nuevo `construir_objetos.R`, que reconstruye vocabulario, matrices, emparejamientos y temas.
+
+# 5. Emparejamiento automático entre comercios
+
+**Método.** Para cada par de comercios se calcula el coseno de TF-IDF de n-gramas de caracteres del **nombre** y se exige, además, la misma marca, el mismo contenido (tolerancia del 1 %), el mismo número de unidades y una variante compatible. Las variantes se consideran compatibles si difieren solo en datos que los sitios suelen omitir (gas o "surtido"), nunca si se contradicen ("con gas" frente a "sin gas") ni en sabor o "sin azúcar". Cada anuncio propone su mejor candidato en cada otro comercio. **Ningún identificador entra al método:** EAN, SKU y la correspondencia manual están en la tabla `referencia_emparejamiento` y solo evalúan.
+
+**Referencia.** 558 pares positivos: anuncios de comercios distintos con el mismo código de barras (extraído de la copia cruda; en Comunal, del enlace) o el mismo producto comparable del Taller 1. PriceSmart no publica EAN y no es evaluable. Hay 420 códigos presentes en 2 o más comercios.
+
+```{r curva, fig.height=4}
+cv <- read.csv("objetos/curva_emparejamiento.csv")
+a <- cv[cv$medida == "coseno" & cv$reglas, ]; m3 <- c("precision", "recall", "f1"); cl <- c("#2F6FDE", "#E4572E", "#0E8F6B")
+par(mar = c(4.5, 4.5, 3, 1), las = 1)
+matplot(a$umbral, a[, m3], type = "n", ylim = c(0.7, 1), xlab = "Umbral de coseno", ylab = "Valor", main = "Emparejamiento: coseno con reglas")
+grid(col = "grey88"); abline(v = UMBRAL_PAR, lty = 2, col = "grey35")
+matlines(a$umbral, a[, m3], type = "o", pch = c(16, 17, 15), lty = 1, lwd = 2, col = cl)
+text(UMBRAL_PAR, 0.72, paste("umbral usado:", UMBRAL_PAR), pos = 4, cex = 0.85)
+legend("bottomleft", c("Precisión", "Recall", "F1"), col = cl, pch = c(16, 17, 15), lwd = 2, bty = "n")
+knitr::kable(a[a$umbral %in% c(0.3, 0.4, 0.45, 0.5, 0.6), c("umbral", "precision", "recall", "f1", "propuestos")], digits = 3, row.names = FALSE,
+             col.names = c("Umbral", "Precisión", "Recall", "F1", "Pares propuestos"))
+```
+
+**Umbral.** El F1 máximo está en 0,50 (precisión 0,92, recall 0,93). Se usa **`r format(UMBRAL_PAR, decimal.mark = ",")`** porque la muestra de revisión manual se generó con ese valor y el F1 difiere en menos de 0,01. Entre 0,2 y 0,5 la curva es casi plana (F1 cercano a 0,92): con las reglas exigidas, el umbral de similitud importa poco, y por encima de 0,5 el recall cae. Elegir el umbral con la misma referencia con que se evalúa es optimista, por eso se complementa con la revisión manual.
+
+| Pareja de comercios | Referencia | Método | Precisión | Recall | F1 |
+|---|---:|---|---:|---:|---:|
+| Carulla – Éxito | 412 | coseno + reglas | 0,94 | 0,99 | 0,96 |
+| Carulla – Éxito | 412 | Jaccard sin reglas | 0,95 | 0,98 | 0,97 |
+| Éxito – Comunal | 73 | coseno + reglas | 0,84 | 0,81 | 0,83 |
+| Éxito – Comunal | 73 | Jaccard sin reglas | 0,84 | 0,29 | 0,43 |
+| Carulla – Comunal | 73 | coseno + reglas | 0,85 | 0,78 | 0,81 |
+| Carulla – Comunal | 73 | Jaccard sin reglas | 0,85 | 0,30 | 0,44 |
+
+Éxito y Carulla comparten catálogo y casi los mismos nombres, por lo que ahí la similitud sola ya funciona y el F1 global se infla. Con Comunal, que abrevia y omite datos, las reglas son las que permiten recuperar los pares (recall de 0,29 a 0,81). Quedan 36 falsos negativos; casi todos por variantes que un comercio no publica (por ejemplo "zero").
+
+```{r pares}
+st <- dbGetQuery(con, "SELECT estado, COUNT(*) AS pares FROM emparejamientos_auto GROUP BY estado")
+knitr::kable(st, row.names = FALSE, col.names = c("Estado", "Pares"))
+rp <- read.csv("revision_pares.csv", fileEncoding = "UTF-8")
+cat(sprintf("Pares revisados a mano: %d. Precisión estimada: %.1f %%.\n", sum(!is.na(rp$correcto)), 100 * mean(rp$correcto, na.rm = TRUE)))
+mal <- rp[!is.na(rp$correcto) & rp$correcto == 0, c("nombre_a", "nombre_b", "puntaje")]
+knitr::kable(mal[!duplicated(mal[1:2]), ], row.names = FALSE, col.names = c("Anuncio A", "Anuncio B", "Puntaje"))
+```
+
+**Cobertura.** Además de los 36 productos comparables del Taller 1 aparecen **346 productos nuevos en 2 comercios y 26 en 3**; ninguno en los 4, porque PriceSmart casi no comparte productos con los otros. Los grupos validados a mano en 3 o más comercios se agregan a la canasta de la aplicación con la marca "(auto)". **Análisis de errores:** la revisión incluyó los pares de mayor puntaje, los cercanos al umbral, los que no coincidían con el EAN y algunos al azar (no es una muestra aleatoria simple). Los errores son variantes que el diccionario no distingue (arándano-frambuesa frente a arándano; açaí frente a original; tónica mediterránea frente a Indian), una bebida de coco frente a un agua de coco, y el caso de Brisa con gas frente a otra sin dato de gas.
+
+# 6. Temas de la categoría
+
+LSA (SVD truncada de 30 dimensiones, `irlba`) más K-means (25 inicios) sobre el **nombre** del anuncio, sin marcas, envases ni palabras de relleno, para que los grupos describan el tipo de producto. Se probaron K de 4 a 12.
+
+```{r temas, fig.height=3.5}
+ct <- read.csv("objetos/curva_temas.csv")
+par(mar = c(4.5, 4.5, 3, 1), las = 1)
+plot(ct$K, ct$silueta, type = "n", xlab = "Número de temas (K)", ylab = "Silueta promedio", main = "Silueta según K")
+grid(col = "grey88"); lines(ct$K, ct$silueta, type = "o", pch = 16, lwd = 2, col = "#5B6B7F")
+points(7, ct$silueta[ct$K == 7], pch = 21, cex = 2.2, bg = "#0E8F6B", col = "white", lwd = 2)
+text(7, ct$silueta[ct$K == 7], "K = 7 (elegido)", pos = 2, offset = 1.2, cex = 0.9)
+dt <- read.csv("objetos/descripcion_temas.csv", fileEncoding = "UTF-8")
+knitr::kable(dt[, c("nombre", "n", "terminos")], col.names = c("Tema", "Anuncios", "Términos más representativos"))
+knitr::kable(dt[, c("nombre", "ejemplos")], col.names = c("Tema", "Ejemplos de anuncios"))
+```
+
+**Elección de K.** La silueta crece con K (de 0,22 a 0,39) sin un máximo claro, y es baja en todos los casos: la estructura temática es débil porque los textos son cortos. Se escogió **K = 7** (silueta 0,32) porque los grupos son interpretables y nombrables; con K mayor aparecen grupos que mezclan o repiten tipos de producto. Los nombres los asignó la analista mirando los términos y los ejemplos.
+
+```{r crtab}
+#| include: false
+cr <- read.csv("objetos/tabla_cruzada_temas.csv", fileEncoding = "UTF-8")
+cr$tema <- dt$nombre[match(cr$tema, dt$tema)]; cr$tema[is.na(cr$tema)] <- "Sin texto útil"
+cr$categoria_sitio[is.na(cr$categoria_sitio)] <- "(sin categoría)"
+```
+
+```{r composicion, fig.height=4.2}
+m <- xtabs(Freq ~ comercio + tema, cr)[names(cols), ]; m <- m[, order(colSums(m))]
+par(mar = c(4, 16.5, 3, 1), las = 1)
+barplot(m, horiz = TRUE, col = adjustcolor(cols, 0.85), border = "white", xlab = "Anuncios", cex.names = 0.8,
+        main = "Composición de cada tema por comercio")
+legend("bottomright", nm, fill = adjustcolor(cols, 0.85), bty = "n", cex = 0.9)
+```
+
+```{r cruce}
+#| results: asis
+for (cm in names(cols)) {
+  cat("\n\n**", cm, "** (filas: categoría del sitio; columnas: tema)\n\n", sep = "")
+  cat("::: {style='overflow-x:auto'}\n\n")
+  print(knitr::kable(unclass(xtabs(Freq ~ categoria_sitio + tema, cr[cr$comercio == cm, ], addNA = TRUE))))
+  cat("\n\n:::\n\n")
+}
+```
+
+**Frente a las categorías de los comercios.** Coinciden "Té líquido" de Carulla (29 de 29 en el tema de tés) y "Gaseosas y sodas" (la mayoría en gaseosas). Difieren: "Hidratantes y energizantes" de ambos comercios mezcla dos temas (energizantes e hidratantes); las "Bases para coctel" y "Cocteles" quedan con las aguas y tónicas; Carulla ubica jugos dentro de "Frutas" (24 anuncios); las sodas se separan de las gaseosas, que los comercios agrupan; y PriceSmart solo tiene "Bebidas", así que los temas son la única estructura disponible. Comunal no publica subcategoría en 60 de sus 110 anuncios. En la aplicación, el tema funciona como filtro del buscador y hay una pestaña con la composición por comercio y el precio típico por litro.
+
+# 7. Pruebas, reproducibilidad y limitaciones
+
+Las pruebas (`tests/`) cubren normalización con HTML y tildes, contenido de paquetes múltiples ("Pack x 3 de 200 g" da 600 g y 3 unidades), corrección de consultas sin tocar marcas ni números, ranking en un corpus pequeño, rechazo de presentaciones distintas (400 mL y 700 mL) y compatibilidad de variantes, además de las del Taller 2. Se ejecutan con `Rscript -e "testthat::test_dir('tests')"` y todas pasan.
+
+```{r sesion}
+dbDisconnect(con); sessionInfo()$R.version$version.string
+```
+
+**Limitaciones.** Los textos de Éxito y Carulla son cortos; el diccionario de sabores es incompleto; la referencia de emparejamiento mezcla EAN y comparables hechos con reglas; Comunal y PriceSmart no ofrecen subcategorías confiables; los precios son los del momento de la captura. Ni BM25 ni los n-gramas capturan la negación. La declaración de uso de inteligencia artificial está en el `README.md`.

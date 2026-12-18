@@ -1,0 +1,31 @@
+﻿fuente,predictor,grupo,descripcion,tipo,existe_base_original,existe_base_modelo
+CAR_INT,CAR_INT_COD_MODEL,Internación,"Carácter de la internación (electiva, urgencia, accidentes, entre otros)",Código,TRUE,FALSE
+CBOR,CBOR_COD_MODEL,Paciente,Ocupación del paciente (Clasificación Brasileña de Ocupaciones),Código,TRUE,FALSE
+CNAER,CNAER_COD_MODEL,Paciente,Código de accidente de trabajo,Código,TRUE,FALSE
+DIAG_PRINC,SUBTIPO_N18_MODEL,Diagnósticos,Diagnóstico principal (CID-10),Código,TRUE,FALSE
+DT_INTER,IDADE_ANOS_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,DIA_MES_INTER_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,MES_INTER_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,DIA_SEMANA_INTER_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,GRUPO_EDAD_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,FLAG_FIN_SEMANA_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,FLAG_EDAD_EXTREMA_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+DT_INTER,ANIO_INTER_MODEL,Internación,Fecha de internación (AAAAMMDD),Fecha,TRUE,FALSE
+ESPEC,ESPEC_COD_MODEL,Internación,"Especialidad de la cama (quirúrgica, obstétrica, clínica, crónica, psiquiátrica, pediátrica, entre otras)",Código,TRUE,FALSE
+ETNIA,ETNIA_COD_MODEL,Paciente,Etnia del paciente indígena,Código,TRUE,FALSE
+GESTAO,GESTAO_COD_MODEL,Hospital,Tipo de gestión del establecimiento (estatal o municipal),Código,TRUE,FALSE
+GESTOR_TP,GESTOR_TP_COD_MODEL,Gestión,Tipo de gestor (estatal o municipal),Código,TRUE,FALSE
+HOMONIMO,HOMONIMO_COD_MODEL,Paciente,Indicador de paciente homónimo,Código,TRUE,FALSE
+MUNIC_MOV,FLAG_FUERA_MUNICIPIO_MODEL,Hospital,Municipio del establecimiento (código IBGE de 6 dígitos),Código,TRUE,FALSE
+MUNIC_RES,FLAG_FUERA_MUNICIPIO_MODEL,Paciente,Municipio de residencia del paciente (código IBGE de 6 dígitos),Código,TRUE,FALSE
+NACIONAL,NACIONAL_COD_MODEL,Paciente,Código de nacionalidad del paciente,Código,TRUE,FALSE
+NASC,IDADE_ANOS_MODEL,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,TRUE,FALSE
+NASC,GRUPO_EDAD_MODEL,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,TRUE,FALSE
+NASC,FLAG_EDAD_EXTREMA_MODEL,Paciente,Fecha de nacimiento del paciente (AAAAMMDD),Fecha,TRUE,FALSE
+NAT_JUR,NAT_JUR_COD_MODEL,Hospital,"Naturaleza jurídica del establecimiento (público, filantrópico, privado, entre otras)",Código,TRUE,FALSE
+RACA_COR,RACA_COR_DESC_MODEL,Paciente,Raza o color (01: blanca; 02: negra; 03: parda; 04: amarilla; 05: indígena; 99: sin información),Código,TRUE,FALSE
+REGCT,REGCT_COD_MODEL,Hospital,Régimen contractual del establecimiento,Código,TRUE,FALSE
+SEXO,SEXO_DESC_MODEL,Paciente,Sexo del paciente (1: masculino; 3: femenino; 0 o 9: ignorado),Código,TRUE,FALSE
+UF_ARCHIVO,UF_ARCHIVO_MODEL,,,,TRUE,FALSE
+UF_ARCHIVO,REGION_BR_MODEL,,,,TRUE,FALSE
+VINCPREV,VINCPREV_COD_MODEL,Paciente,Vínculo con la previsión social,Código,TRUE,FALSE

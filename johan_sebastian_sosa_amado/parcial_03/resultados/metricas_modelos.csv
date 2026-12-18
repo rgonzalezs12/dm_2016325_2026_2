@@ -1,0 +1,15 @@
+modelo,escenario,conjunto,WAPE_pct,MAE_R$,RMSE_R$,R2
+Mediana (línea base),B_alta,validacion,41.08,311.3,1289.1,-0.041
+Mediana (línea base),B_alta,prueba,41.61,317.8,1333.9,-0.04
+Regresión lineal (log),B_alta,validacion,11.3,85.6,282.4,0.95
+Regresión lineal (log),B_alta,prueba,11.81,90.2,371.9,0.919
+Árbol de regresión (log),B_alta,validacion,7.5,56.8,284.8,0.949
+Árbol de regresión (log),B_alta,prueba,7.56,57.8,304.6,0.946
+Random Forest (log),B_alta,validacion,5.9,44.7,241.3,0.964
+Random Forest (log),B_alta,prueba,6.24,47.6,363.3,0.923
+"LightGBM (log, cuadrática)",B_alta,validacion,5.25,39.7,184.2,0.979
+"LightGBM (log, cuadrática)",B_alta,prueba,5.1,39.0,246.4,0.965
+"LightGBM (R$, absoluta L1)",B_alta,validacion,4.78,36.2,199.7,0.975
+"LightGBM (R$, absoluta L1)",B_alta,prueba,4.91,37.5,268.7,0.958
+"LightGBM (R$, absoluta L1)",A_ingreso,validacion,32.7,247.8,1189.3,0.114
+"LightGBM (R$, absoluta L1)",A_ingreso,prueba,33.81,258.2,1260.8,0.071

@@ -1,0 +1,97 @@
+---
+title: "Clase 6: tipos, estructuras y dimensionalidad"
+author: "Thomas Felipe Matallana Fiquitiva"
+format:
+  html:
+    embed-resources: true
+---
+
+## 1. Clasificación
+
+| Fuente | Tipo y razón | Preprocesamiento mínimo |
+|---|---|---|
+| GEIH CSV | Estructurada: filas y columnas con esquema | Leer delimitador y codificación; validar tipos, códigos y faltantes |
+| API de calidad del aire JSON | Semiestructurada: claves y posible anidación | Interpretar JSON, aplanar objetos y tipificar valores |
+| Audio judicial | No estructurada respecto al análisis tabular | Transcribir o extraer características acústicas; segmentar con identificadores |
+| Factura XML | Semiestructurada: árbol de etiquetas | Parsear nodos y normalizar factura/detalles en tablas relacionadas |
+| Tabla HTML de Wikipedia | Contenido tabular estructurado dentro de un documento semiestructurado | Extraer tabla, resolver encabezados/celdas combinadas y limpiar tipos |
+
+## 2. Usuarios JSON
+
+```{r}
+library(jsonlite); library(dplyr); library(tibble); library(ggplot2)
+if (!file.exists("datos/users.json")) stop("Falta datos/users.json: ejecutar preparar_datos.R")
+raw <- fromJSON("datos/users.json")
+str(raw)
+usuarios <- as_tibble(fromJSON("datos/users.json",flatten=TRUE)) |>
+  select(name,email,address.city,address.geo.lat,address.geo.lng,company.name) |>
+  mutate(across(c(address.geo.lat,address.geo.lng),as.numeric))
+knitr::kable(usuarios)
+stopifnot(nrow(usuarios)==10, !anyDuplicated(usuarios$email))
+```
+
+`address` y `company` son objetos anidados; `address.geo` contiene latitud y longitud. `fromJSON()` simplifica listas homogéneas a data.frames anidados, pero no aplana todos los niveles salvo que se solicite. El JSON sigue siendo una fuente semiestructurada.
+
+## 3. Matriz de diseño
+
+```{r}
+titanic <- read.csv("datos/titanic.csv")
+vars <- c("age","fare","sibsp","parch")
+completos <- complete.cases(titanic[vars])
+X <- scale(titanic[completos,vars])
+XtX <- crossprod(X)
+knitr::kable(XtX)
+dispersa <- Matrix::Matrix(X,sparse=TRUE)
+data.frame(filas=nrow(X), columnas=ncol(X), bytes_densa=as.numeric(object.size(X)),
+           bytes_dispersa=as.numeric(object.size(dispersa)))
+stopifnot(max(abs(diag(XtX)-(nrow(X)-1)))<1e-8)
+```
+
+La diagonal es n−1, pues `scale()` usa la desviación estándar muestral. Tras centrar casi no quedan ceros; guardar índices de una matriz dispersa puede consumir más memoria. Para relaciones familiares usaría un grafo, pero los conteos `sibsp` y `parch` no identifican por sí solos quién está emparentado con quién: hacen falta identificadores o vinculación adicional.
+
+## 4. Concentración de distancias
+
+```{r}
+set.seed(42)
+ps <- c(1,2,5,10,50,100,500,1000,5000)
+distancias <- bind_rows(lapply(ps,function(p) {
+  m <- matrix(runif(500*p),500,p)
+  a <- sample(500,200,TRUE); b <- sample(499,200,TRUE); b <- b+(b>=a)
+  u <- m[a,,drop=FALSE]; v <- m[b,,drop=FALSE]
+  eu <- sqrt(rowSums((u-v)^2))
+  co <- 1-rowSums(u*v)/sqrt(rowSums(u*u)*rowSums(v*v))
+  tibble(p=p,metrica=c("Euclidiana","Coseno"), media=c(mean(eu),mean(co)),
+         CV=c(sd(eu)/mean(eu),if(mean(co)>1e-12) sd(co)/mean(co) else NA_real_))
+}))
+knitr::kable(distancias)
+ggplot(distancias,aes(p,media,color=metrica))+geom_line()+geom_point()+scale_x_log10()
+ggplot(distancias,aes(p,CV,color=metrica))+geom_line()+geom_point()+scale_x_log10()+geom_hline(yintercept=.05)
+umbral <- distancias |> filter(CV<.05) |> group_by(metrica) |> summarise(primer_p=min(p))
+knitr::kable(umbral)
+```
+
+El umbral depende de esta simulación finita y de la rejilla de dimensiones. Ambas distancias se concentran; el coseno no elimina el problema. En dimensión 1 con valores positivos el coseno es siempre uno y la distancia cero: el CV no está definido. Al reducirse el contraste entre vecinos próximos y lejanos, K-NN pierde capacidad discriminativa y necesita selección de variables o reducción dimensional.
+
+## 5. PCA y comparación con supervivencia
+
+```{r}
+vars <- c(vars,"pclass")
+ok <- complete.cases(titanic[c(vars,"survived")])
+pca <- prcomp(titanic[ok,vars],scale.=TRUE)
+acumulada <- cumsum(pca$sdev^2)/sum(pca$sdev^2)
+knitr::kable(data.frame(componente=1:5,acumulada))
+knitr::kable(pca$rotation[,1:2])
+ggplot(data.frame(k=1:5,acumulada),aes(k,acumulada))+geom_line()+geom_point()+
+  geom_hline(yintercept=c(.8,.95),linetype=2)
+set.seed(42); km_original <- kmeans(scale(titanic[ok,vars]),2,nstart=30)
+set.seed(42); km_pca <- kmeans(pca$x[,1:2],2,nstart=30)
+acierto <- function(cluster) {t <- table(cluster,titanic$survived[ok]); max(sum(diag(t)),t[1,2]+t[2,1])/sum(t)}
+comparacion <- data.frame(representacion=c("Cinco variables","Dos PCs"),
+                          coincidencia=c(acierto(km_original$cluster),acierto(km_pca$cluster)))
+knitr::kable(comparacion)
+dominantes <- apply(abs(pca$rotation[,1:2]),2,function(z) names(sort(z,decreasing=TRUE))[1:2])
+```
+
+Se requieren `r which(acumulada>=.8)[1]` componentes para 80% y `r which(acumulada>=.95)[1]` para 95%. PC1 está dominado por `r paste(dominantes[,1],collapse=' y ')`; PC2 por `r paste(dominantes[,2],collapse=' y ')`. Los signos de la tabla indican qué variables aumentan juntas y cuáles se contraponen: edad y clase/tarifa representan perfil socioeconómico, mientras sibsp/parch representan composición familiar. El signo global de un componente es arbitrario.
+
+La mejor coincidencia observada es `r comparacion$representacion[which.max(comparacion$coincidencia)]`. Se permite intercambiar etiquetas de los grupos; no es exactitud predictiva fuera de muestra. PCA maximiza varianza, no separación por supervivencia.

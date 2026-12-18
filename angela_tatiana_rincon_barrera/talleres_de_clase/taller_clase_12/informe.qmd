@@ -1,0 +1,186 @@
+---
+title: "Taller 12: evaluación docente presencial y virtual"
+subtitle: "Pruebas para tablas de contingencia con datos pareados"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: configuracion
+#| include: false
+f <- function(x, d = 2) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+fp <- function(p) if (p < 0.001) paste0("p = ", formatC(p, format = "f", digits = 4, decimal.mark = ",")) else paste0("p = ", f(p, 3))
+```
+
+## Datos
+
+Una facultad evaluó a 200 docentes que dictaron el mismo curso en modalidad presencial y virtual. Cada docente tiene una calificación consolidada en cada modalidad (Excelente, Bueno o Regular). La tabla cruza las dos calificaciones de cada docente: las filas son la calificación presencial y las columnas la virtual.
+
+```{r}
+#| label: datos
+set.seed(2026)
+niveles <- c("Excelente", "Bueno", "Regular")
+p <- matrix(c(.28, .12, .04,
+              .05, .22, .08,
+              .01, .04, .16), nrow = 3, byrow = TRUE)
+conteos <- rmultinom(1, size = 200, prob = p)
+evaluacion <- matrix(conteos, nrow = 3,
+                     dimnames = list(Presencial = niveles, Virtual = niveles))
+addmargins(evaluacion)
+```
+
+```{r}
+#| label: resumen-datos
+#| include: false
+n <- sum(evaluacion)
+marg_pres <- rowSums(evaluacion)
+marg_virt <- colSums(evaluacion)
+iguales <- sum(diag(evaluacion))
+bajan <- sum(evaluacion[upper.tri(evaluacion)])
+suben <- sum(evaluacion[lower.tri(evaluacion)])
+```
+
+De los `r n` docentes, `r iguales` recibieron la misma calificación en las dos modalidades, `r bajan` obtuvieron una calificación más baja en la virtual y `r suben` una más alta.
+
+## 1. Esquema de muestreo y unidad de análisis
+
+El diseño es **pareado**: cada docente fue evaluado en las dos modalidades, de modo que sus dos calificaciones no son independientes. La **unidad de análisis es el docente**, no la calificación. Aunque hay `r 2 * n` calificaciones, solo hay `r n` unidades.
+
+El tamaño total (n = `r n`) está fijado de antemano y cada docente cae en una de las 9 celdas de la tabla 3×3, por lo que el esquema de muestreo es **multinomial sobre las 9 celdas**. Por eso las pruebas correctas trabajan sobre esa tabla 3×3, en la que las dos calificaciones de cada docente quedan juntas.
+
+## 2. Chi-cuadrado de homogeneidad 2×3 (incorrecta)
+
+Si se ignora el emparejamiento, las 400 calificaciones se organizan en una tabla de modalidad × calificación, usando las marginales de la tabla 3×3.
+
+```{r}
+#| label: chi-cuadrado
+tabla_2x3 <- rbind(Presencial = marg_pres, Virtual = marg_virt)
+tabla_2x3
+chi <- chisq.test(tabla_2x3)
+chi
+```
+
+La prueba da X² = `r f(chi$statistic)`, gl = `r chi$parameter`, `r fp(chi$p.value)`, y no detecta diferencias entre modalidades. El resultado, sin embargo, no es válido. La prueba supone que las dos filas son muestras independientes de 200 calificaciones cada una, cuando en realidad son los mismos 200 docentes medidos dos veces. Además, al usar solo las marginales se pierde la información de cómo cambia cada docente, que es justamente donde está la diferencia. La variabilidad entre docentes (unos son mejores que otros en ambas modalidades) queda mezclada con la diferencia entre modalidades, y eso le resta potencia a la prueba.
+
+## 3. Homogeneidad marginal y simetría en la tabla 3×3
+
+### Stuart-Maxwell (homogeneidad marginal)
+
+La hipótesis nula es que la distribución de calificaciones es la misma en las dos modalidades: P(presencial = *i*) = P(virtual = *i*) para cada categoría. El estadístico usa las diferencias entre marginales, d = n~i+~ − n~+i~, para *I* − 1 categorías, y su matriz de covarianzas S:
+
+$$X^2_{SM} = \mathbf{d}^\top \mathbf{S}^{-1} \mathbf{d}, \qquad S_{ii} = n_{i+} + n_{+i} - 2n_{ii}, \qquad S_{ij} = -(n_{ij} + n_{ji}),$$
+
+con distribución χ² con *I* − 1 grados de libertad.
+
+```{r}
+#| label: stuart-maxwell
+stuart_maxwell <- function(tab) {
+  k <- nrow(tab) - 1
+  d <- (rowSums(tab) - colSums(tab))[1:k]
+  S <- -(tab + t(tab))[1:k, 1:k]
+  diag(S) <- (rowSums(tab) + colSums(tab) - 2 * diag(tab))[1:k]
+  estadistico <- drop(t(d) %*% solve(S) %*% d)
+  c(estadistico = estadistico, gl = k,
+    p = pchisq(estadistico, k, lower.tail = FALSE))
+}
+sm <- stuart_maxwell(evaluacion)
+round(sm, 4)
+
+# Comprobación con DescTools (la función usada en clase), si está instalado
+if (requireNamespace("DescTools", quietly = TRUE)) DescTools::StuartMaxwellTest(evaluacion)
+```
+
+### Bowker (simetría)
+
+La hipótesis nula es que la tabla es simétrica: un docente tiene la misma probabilidad de pasar de la categoría *i* a la *j* que de la *j* a la *i*. `mcnemar.test()` aplicada a una tabla 3×3 calcula la prueba de Bowker, con *I*(*I* − 1)/2 = 3 grados de libertad.
+
+```{r}
+#| label: bowker
+bowker <- mcnemar.test(evaluacion)
+bowker
+```
+
+```{r}
+#| label: celdas-cambio
+#| include: false
+baja_eb <- evaluacion["Excelente", "Bueno"]; sube_be <- evaluacion["Bueno", "Excelente"]
+baja_br <- evaluacion["Bueno", "Regular"];   sube_rb <- evaluacion["Regular", "Bueno"]
+```
+
+| Prueba | Hipótesis nula | Estadístico | gl | Valor p |
+|---|---|---|---|---|
+| Stuart-Maxwell | Marginales iguales | `r f(sm["estadistico"])` | `r sm["gl"]` | `r f(sm["p"], 4)` |
+| Bowker | Tabla simétrica | `r f(bowker$statistic)` | `r bowker$parameter` | `r f(bowker$p.value, 4)` |
+
+Las dos pruebas rechazan la hipótesis nula. Las calificaciones en la modalidad virtual son más bajas: `r baja_eb` docentes bajan de Excelente a Bueno y `r baja_br` de Bueno a Regular, mientras que solo `r sube_be` y `r sube_rb` suben en esas mismas transiciones. En la marginal, la categoría Excelente pasa de `r marg_pres["Excelente"]` docentes en presencial a `r marg_virt["Excelente"]` en virtual, y Regular de `r marg_pres["Regular"]` a `r marg_virt["Regular"]`.
+
+## 4. Aprueba / No aprueba: McNemar y Kappa
+
+Se agrupan Excelente y Bueno como **Aprueba** y Regular como **No aprueba**.
+
+```{r}
+#| label: tabla-2x2
+grupo <- c(Excelente = "Aprueba", Bueno = "Aprueba", Regular = "No aprueba")
+tabla_2x2 <- matrix(0, 2, 2, dimnames = list(Presencial = c("Aprueba", "No aprueba"),
+                                             Virtual = c("Aprueba", "No aprueba")))
+for (i in niveles) for (j in niveles)
+  tabla_2x2[grupo[i], grupo[j]] <- tabla_2x2[grupo[i], grupo[j]] + evaluacion[i, j]
+addmargins(tabla_2x2)
+```
+
+### McNemar
+
+McNemar solo usa las celdas discordantes: los docentes que aprueban en una modalidad y no en la otra.
+
+```{r}
+#| label: mcnemar
+mc_corr <- mcnemar.test(tabla_2x2)                  # con corrección de continuidad
+mc_sin  <- mcnemar.test(tabla_2x2, correct = FALSE)
+mc_corr
+mc_sin
+```
+
+```{r}
+#| label: discordantes
+#| include: false
+b <- tabla_2x2["Aprueba", "No aprueba"]; c_ <- tabla_2x2["No aprueba", "Aprueba"]
+```
+
+Hay `r b` docentes que aprueban en presencial pero no en virtual, frente a `r c_` que no aprueban en presencial y sí en virtual. Con corrección de continuidad, X² = `r f(mc_corr$statistic)`, `r fp(mc_corr$p.value)`; sin corrección, X² = `r f(mc_sin$statistic)`, `r fp(mc_sin$p.value)`. En ambos casos se rechaza que la proporción de aprobación sea igual en las dos modalidades: es menor en la virtual (`r f(100 * sum(tabla_2x2[, "Aprueba"]) / n, 1)` % frente a `r f(100 * sum(tabla_2x2["Aprueba", ]) / n, 1)` %).
+
+### Kappa de Cohen
+
+Kappa mide qué tanto coinciden las dos calificaciones de un mismo docente más allá de lo esperado por azar:
+
+$$\kappa = \frac{P_o - P_e}{1 - P_e}, \qquad P_o = \sum_i \frac{n_{ii}}{n}, \qquad P_e = \sum_i \frac{n_{i+}\, n_{+i}}{n^2}.$$
+
+```{r}
+#| label: kappa
+kappa_cohen <- function(tab) {
+  n <- sum(tab)
+  po <- sum(diag(tab)) / n
+  pe <- sum(rowSums(tab) * colSums(tab)) / n^2
+  c(Po = po, Pe = pe, Kappa = (po - pe) / (1 - pe))
+}
+k2 <- kappa_cohen(tabla_2x2)
+k3 <- kappa_cohen(evaluacion)
+round(rbind("Tabla 2×2" = k2, "Tabla 3×3" = k3), 3)
+```
+
+En la tabla 2×2, P~o~ = `r f(k2["Po"], 3)`, P~e~ = `r f(k2["Pe"], 3)` y κ = `r f(k2["Kappa"])`, un **acuerdo moderado** según la escala de Landis y Koch (0,41–0,60). En la tabla 3×3, κ = `r f(k3["Kappa"])`, también moderado pero menor, porque con tres categorías hay más formas de no coincidir.
+
+Kappa y McNemar responden preguntas distintas. Kappa indica que las dos modalidades coinciden en buena parte de los docentes; McNemar indica que, cuando no coinciden, el desacuerdo tiene una dirección: la virtual califica más bajo.
+
+## Conclusión
+
+La Chi-cuadrado 2×3 no encuentra diferencias (`r fp(chi$p.value)`) porque trata las 400 calificaciones como independientes y compara solo los totales, sin aprovechar que cada docente es su propio control. Las pruebas pareadas sí detectan la diferencia: Stuart-Maxwell (`r fp(sm["p"])`), Bowker (`r fp(bowker$p.value)`) y McNemar (`r fp(mc_corr$p.value)`) coinciden en que los docentes obtienen calificaciones más bajas en la modalidad virtual. El acuerdo entre modalidades es moderado (κ = `r f(k2["Kappa"])`), de modo que la mayoría de docentes conserva su calificación, pero los cambios van principalmente hacia abajo.

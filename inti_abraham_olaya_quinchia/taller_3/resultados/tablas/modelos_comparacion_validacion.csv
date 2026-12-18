@@ -1,0 +1,8 @@
+modelo,conjunto,WAPE,MAE,RMSE,R2,MedAPE,sesgo_pct,segundos
+0. Línea base (mediana proc. × UCI),validación,39.26,550.74,2196.01,0.4268,6.87,-23.57,0.7
+1. Regresión Ridge (log),validación,16.32,228.9,1110.53,0.8534,8.63,-2.29,47.5
+"2. k-NN (k=25, log)",validación (60 mil),14.61,205.94,967.73,0.8929,5.56,-5.91,90.8
+3. Árbol de decisión (prof. 20),validación,11.78,165.24,648.23,0.9501,3.99,-0.55,15.9
+4. Random Forest (200 árboles),validación,10.04,140.85,548.95,0.9642,3.65,-0.35,144.2
+5. LightGBM (L1),validación,7.97,111.77,455.29,0.9754,2.48,-2.79,230.4
+"5b. LightGBM (L2, misma config.)",validación,8.73,122.53,427.99,0.9782,3.86,-0.52,32.6

@@ -1,0 +1,240 @@
+---
+title: "Taller 15: mora en una cooperativa de Robledo con Random Forest"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    code-fold: show
+    code-summary: "Ver código"
+    theme: flatly
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: paquetes
+#| include: false
+for (p in c("randomForest", "rpart")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
+library(randomForest)
+library(rpart)
+
+options(knitr.kable.NA = "—")
+f <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+pct <- function(x, d = 1) paste0(f(100 * x, d), " %")
+```
+
+## Contexto y datos
+
+Una cooperativa de ahorro y crédito de Robledo (Medellín) quiere anticipar qué socios caerán en mora. Los datos son simulados: 1.000 créditos con el ingreso y el monto (en millones), la edad, la antigüedad como socio, el estrato, el tipo de empleo, el historial crediticio y el código del asesor que tramitó el crédito. Como la carpeta `data/` no viaja por Git, el informe genera el archivo con el código de la clase y lo lee desde ahí.
+
+```{r}
+#| label: datos
+set.seed(2026)
+n <- 1000
+historial <- sample(c("bueno", "regular", "malo"), n, replace = TRUE, prob = c(.55, .30, .15))
+empleo <- sample(c("formal", "informal"), n, replace = TRUE, prob = c(.60, .40))
+estrato <- sample(1:6, n, replace = TRUE, prob = c(.18, .32, .28, .13, .06, .03))
+ingreso <- round(exp(rnorm(n, log(1.2 + 0.5 * estrato), 0.35)), 2)
+monto <- round(runif(n, 1, 25), 1)
+edad <- sample(20:70, n, replace = TRUE)
+antiguedad <- pmin(edad - 18, rpois(n, 6))
+cod_asesor <- sample(1:60, n, replace = TRUE)
+
+carga <- monto / (12 * ingreso)  # crédito frente al ingreso anual
+z <- -3.0 + 2.2 * (historial == "malo") + 1.0 * (historial == "regular") +
+  1.0 * (empleo == "informal") + 3.0 * (carga > 0.5) + 0.8 * (edad < 26) -
+  0.10 * antiguedad
+mora <- ifelse(runif(n) < plogis(z), "Si", "No")
+
+cooperativa <- data.frame(ingreso, monto, edad, antiguedad, estrato,
+                          empleo, historial, cod_asesor, mora)
+dir.create("data", showWarnings = FALSE)
+write.csv(cooperativa, "data/cooperativa.csv", row.names = FALSE)
+
+cooperativa <- read.csv("data/cooperativa.csv", stringsAsFactors = TRUE)
+cooperativa$mora <- factor(cooperativa$mora, levels = c("No", "Si"))
+str(cooperativa)
+```
+
+La regla que genera la mora depende del historial, el tipo de empleo, la carga del crédito (monto frente al ingreso anual, con un salto fuerte cuando supera 0,5), la edad menor de 26 años y la antigüedad. El código del asesor **no** interviene.
+
+## a. Tasa de mora y línea base
+
+```{r}
+#| label: tasa
+table(cooperativa$mora)
+tasa <- mean(cooperativa$mora == "Si")
+```
+
+`r sum(cooperativa$mora == "Si")` de los `r f(n, 0)` créditos están en mora (`r pct(tasa)`). Quien predice siempre "No" acierta en el `r pct(1 - tasa)` de los casos, sin detectar ningún moroso.
+
+## b. Árbol, árbol podado y bosque
+
+```{r}
+#| label: particion
+set.seed(2026)
+idx <- sample(n, 0.7 * n)
+entrenamiento <- cooperativa[idx, ]
+prueba <- cooperativa[-idx, ]
+base_prueba <- mean(prueba$mora == "No")
+
+# AUC: probabilidad de que un moroso reciba una probabilidad mayor que un cumplido
+auc <- function(prob, real) {
+  y <- real == "Si"
+  r <- rank(prob)
+  (sum(r[y]) - sum(y) * (sum(y) + 1) / 2) / (sum(y) * sum(!y))
+}
+exactitud <- function(pred, real) mean(pred == real)
+hojas <- function(arbol) sum(arbol$frame$var == "<leaf>")
+```
+
+En la prueba hay `r nrow(prueba)` créditos, `r sum(prueba$mora == "Si")` en mora; predecir siempre "No" da `r pct(base_prueba)`.
+
+```{r}
+#| label: modelos
+set.seed(2026)
+arbol_completo <- rpart(mora ~ ., data = entrenamiento, method = "class",
+                        control = rpart.control(cp = 0, minsplit = 2, minbucket = 1))
+cp_optimo <- arbol_completo$cptable[which.min(arbol_completo$cptable[, "xerror"]), "CP"]
+arbol_podado <- prune(arbol_completo, cp = cp_optimo)
+
+set.seed(2026)
+bosque <- randomForest(mora ~ ., data = entrenamiento, ntree = 500, importance = TRUE)
+bosque
+
+prob_bosque <- predict(bosque, prueba, type = "prob")[, "Si"]
+
+resultados <- data.frame(
+  modelo = c("Árbol sin restricciones", "Árbol podado", "Random Forest (500 árboles)"),
+  hojas = c(hojas(arbol_completo), hojas(arbol_podado), NA),
+  exactitud_entrenamiento = c(exactitud(predict(arbol_completo, entrenamiento, type = "class"), entrenamiento$mora),
+                              exactitud(predict(arbol_podado, entrenamiento, type = "class"), entrenamiento$mora),
+                              NA),
+  exactitud_prueba = c(exactitud(predict(arbol_completo, prueba, type = "class"), prueba$mora),
+                       exactitud(predict(arbol_podado, prueba, type = "class"), prueba$mora),
+                       exactitud(predict(bosque, prueba), prueba$mora)),
+  auc_prueba = c(auc(predict(arbol_completo, prueba)[, "Si"], prueba$mora),
+                 auc(predict(arbol_podado, prueba)[, "Si"], prueba$mora),
+                 auc(prob_bosque, prueba$mora))
+)
+knitr::kable(resultados, digits = 3, format.args = list(decimal.mark = ","),
+             col.names = c("Modelo", "Hojas", "Exactitud entrenamiento", "Exactitud prueba", "AUC prueba"))
+```
+
+```{r}
+#| label: variables-podado
+setdiff(unique(as.character(arbol_podado$frame$var)), "<leaf>")
+```
+
+```{r}
+#| label: valores-b
+#| include: false
+oob_final <- unname(bosque$err.rate[500, "OOB"])
+```
+
+- El **árbol sin restricciones** (`r hojas(arbol_completo)` hojas) acierta el 100 % en entrenamiento pero solo el `r pct(resultados$exactitud_prueba[1])` en prueba, por debajo de la regla trivial, con AUC de `r f(resultados$auc_prueba[1], 2)`: memorizó el entrenamiento.
+- El **árbol podado** (`r hojas(arbol_podado)` hojas) llega a `r pct(resultados$exactitud_prueba[2])` y AUC de `r f(resultados$auc_prueba[2], 2)`. Aun así usa `cod_asesor` en una partición, que es ruido memorizado.
+- El **bosque** tiene un error OOB de `r pct(oob_final)`, `r pct(resultados$exactitud_prueba[3])` de exactitud en prueba y AUC de `r f(resultados$auc_prueba[3], 2)`. Es el único que mejora claramente la regla trivial y el que mejor ordena a los socios por riesgo: el AUC sube más de 0,10 frente al árbol podado.
+
+## c. Error OOB según el número de árboles
+
+```{r}
+#| label: fig-oob
+#| fig-cap: "Error OOB del bosque según el número de árboles"
+plot(bosque$err.rate[, "OOB"], type = "l", lwd = 2, col = "steelblue",
+     xlab = "Número de árboles", ylab = "Error OOB", main = "Error OOB")
+abline(v = 100, lty = 2, col = "grey50")
+oob_puntos <- bosque$err.rate[c(10, 25, 50, 100, 200, 500), "OOB"]
+round(oob_puntos, 3)
+rango_100_500 <- range(bosque$err.rate[100:500, "OOB"])
+```
+
+El error OOB baja de `r pct(oob_puntos[1])` con 10 árboles a `r pct(oob_puntos[2])` con 25, `r pct(oob_puntos[3])` con 50 y `r pct(oob_puntos[4])` con 100. De 100 a 500 árboles se mueve entre `r pct(rango_100_500[1])` y `r pct(rango_100_500[2])`, sin tendencia: **se estabiliza hacia los 100 árboles**. Usar 500 no mejora el error, pero tampoco lo empeora; solo cuesta más tiempo de cómputo.
+
+## d. Variación de mtry
+
+```{r}
+#| label: mtry
+tabla_mtry <- t(sapply(1:8, function(m) {
+  set.seed(2026)
+  rf_m <- randomForest(mora ~ ., data = entrenamiento, ntree = 500, mtry = m)
+  c(mtry = m, oob = unname(rf_m$err.rate[500, "OOB"]),
+    auc_prueba = auc(predict(rf_m, prueba, type = "prob")[, "Si"], prueba$mora))
+}))
+knitr::kable(tabla_mtry, digits = 3, format.args = list(decimal.mark = ","),
+             col.names = c("mtry", "Error OOB", "AUC prueba"))
+```
+
+```{r}
+#| label: fig-mtry
+#| fig-cap: "Error OOB según mtry (mtry = 8 es Bagging)"
+plot(tabla_mtry[, "mtry"], tabla_mtry[, "oob"], type = "b", pch = 19, col = "steelblue",
+     xlab = "mtry", ylab = "Error OOB", main = "Error OOB según mtry")
+```
+
+El error OOB va de `r pct(min(tabla_mtry[, "oob"]))` a `r pct(max(tabla_mtry[, "oob"]))` y el AUC de prueba de `r f(min(tabla_mtry[, "auc_prueba"]), 2)` a `r f(max(tabla_mtry[, "auc_prueba"]), 2)`. Bagging (mtry = 8) da `r pct(tabla_mtry[8, "oob"])`. **No hay un valor claramente mejor**: las diferencias son de dos a tres puntos y no siguen un patrón, del mismo tamaño que el ruido de la muestra. La ganancia de pasar de un árbol a un bosque (AUC de `r f(resultados$auc_prueba[2], 2)` a `r f(resultados$auc_prueba[3], 2)`) es mucho mayor que la de ajustar mtry. Con pocas variables realmente útiles, mtry importa poco en este problema.
+
+## e. Importancia Gini y de permutación
+
+```{r}
+#| label: importancia
+imp <- importance(bosque)[, c("MeanDecreaseGini", "MeanDecreaseAccuracy")]
+imp <- imp[order(-imp[, "MeanDecreaseGini"]), ]
+knitr::kable(imp, digits = 1, format.args = list(decimal.mark = ","),
+             col.names = c("Gini (MeanDecreaseGini)", "Permutación (MeanDecreaseAccuracy)"))
+```
+
+```{r}
+#| label: fig-importancia
+#| fig-cap: "Importancia de las variables según los dos criterios"
+#| fig-width: 9
+#| fig-height: 4
+varImpPlot(bosque, main = "Importancia de las variables", pch = 19)
+```
+
+```{r}
+#| label: sin-asesor
+set.seed(2026)
+bosque_sin_asesor <- randomForest(mora ~ . - cod_asesor, data = entrenamiento, ntree = 500)
+oob_sin_asesor <- bosque_sin_asesor$err.rate[500, "OOB"]
+oob_sin_asesor
+```
+
+```{r}
+#| label: posiciones
+#| include: false
+pos_gini <- which(rownames(imp) == "cod_asesor")
+pos_perm <- which(rownames(imp[order(-imp[, "MeanDecreaseAccuracy"]), ]) == "cod_asesor")
+```
+
+`cod_asesor` queda en el puesto `r pos_gini` de 8 con la importancia Gini (`r f(imp["cod_asesor", "MeanDecreaseGini"])`), por encima del historial, pero en el puesto `r pos_perm` con la de permutación (`r f(imp["cod_asesor", "MeanDecreaseAccuracy"])`), casi cero. La razón es que es una variable de ruido con 60 valores distintos. Ofrece muchos puntos de corte, y en cada nodo alguno separa un poco mejor las clases por azar; la importancia Gini suma esas reducciones aunque no generalicen. La de permutación mide cuánto empeora la predicción en las muestras OOB al barajar la variable, y barajar `cod_asesor` no cambia nada porque el bosque no aprende nada útil de ella. Al quitarla, el error OOB baja de `r pct(oob_final)` a `r pct(oob_sin_asesor)`.
+
+## f. ¿Recupera las variables de la regla?
+
+En parte. El bosque recupera bien el **monto** y el **ingreso**, que juntos forman la carga del crédito, el efecto más fuerte de la simulación, y el **historial**. Las tres están entre las más importantes con ambos criterios.
+
+Le cuesta más el **empleo**: tiene la importancia Gini más baja y una importancia por permutación casi nula (Gini `r f(imp["empleo", "MeanDecreaseGini"])`, permutación `r f(imp["empleo", "MeanDecreaseAccuracy"])`), aunque su efecto en la regla es moderado. Es binaria, así que solo ofrece un corte posible, y la importancia Gini favorece a las variables continuas. La edad (menor de 26) y la antigüedad tienen efectos pequeños y casi no aparecen en la permutación. El estrato aparece porque está relacionado con el ingreso, no porque influya directamente en la mora.
+
+## g. Umbral de decisión
+
+```{r}
+#| label: umbrales
+evaluar_umbral <- function(u) {
+  pred <- prob_bosque >= u
+  y <- prueba$mora == "Si"
+  c(umbral = u, sensibilidad = mean(pred[y]), especificidad = mean(!pred[!y]),
+    exactitud = mean(pred == y), alertas = sum(pred))
+}
+tabla_umbral <- t(sapply(c(0.5, 0.4, 0.3), evaluar_umbral))
+knitr::kable(tabla_umbral, digits = 3, format.args = list(decimal.mark = ","),
+             col.names = c("Umbral", "Sensibilidad", "Especificidad", "Exactitud", "Alertas"))
+```
+
+Con el umbral de 0,5 el bosque detecta el `r pct(tabla_umbral[1, "sensibilidad"])` de los morosos: deja pasar a cuatro de cada diez. Propongo un **umbral de 0,4**: la detección sube a `r pct(tabla_umbral[2, "sensibilidad"])` y las alertas pasan de `r tabla_umbral[1, "alertas"]` a `r tabla_umbral[2, "alertas"]`. Lo que se pierde es especificidad (de `r pct(tabla_umbral[1, "especificidad"])` a `r pct(tabla_umbral[2, "especificidad"])`) y algo de exactitud: la cooperativa revisaría a más socios que iban a pagar. Con 0,3 detectaría el `r pct(tabla_umbral[3, "sensibilidad"])`, pero con `r tabla_umbral[3, "alertas"]` alertas, casi la mitad de los créditos de la prueba. La decisión depende de cuánto cuesta una mora frente a cuánto cuesta revisar un crédito; si una mora cuesta varias veces más que una revisión, conviene bajar el umbral.
+
+## Recomendación
+
+Le recomendaría a la cooperativa el **Random Forest con umbral 0,4**. Es el modelo que mejor ordena a los socios por riesgo (AUC de `r f(resultados$auc_prueba[3], 2)` frente a `r f(resultados$auc_prueba[2], 2)` del árbol podado), y con ese umbral detecta cerca de 7 de cada 10 morosos a cambio de revisar unos 30 créditos más que con 0,5. Además, conviene excluir `cod_asesor`, que no aporta y empeora levemente el error.
